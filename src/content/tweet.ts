@@ -5,7 +5,10 @@ import {
   delay,
   extractAuthorFromArticle,
   extractTweetId,
+  findActionBar,
   getTweetStatusId,
+  isOwnDescendant,
+  queryPostArticles,
   threadRun,
 } from './dom';
 
@@ -16,7 +19,7 @@ import {
 export function extractEngagementMetadata(
   scope: Element | Document = document
 ): TweetMetadata | undefined {
-  const group = scope.querySelector('[role="group"][aria-label]');
+  const group = findActionBar(scope);
   if (!group) return undefined;
 
   const label = group.getAttribute('aria-label') || '';
@@ -80,6 +83,14 @@ const PROMOTED_LABELS = new Set(
 
 export function isPromotedArticle(article: Element): boolean {
   if (article.querySelector('[data-testid="promotedIndicator"]')) return true;
+  // x-web marks promoted disclosures with `[id$="-promoted"]` on the cell.
+  const promotedEl =
+    article.querySelector('[id$="-promoted"]') ||
+    article.closest('[role="article"]')?.querySelector('[id$="-promoted"]');
+  if (promotedEl) {
+    const text = (promotedEl.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    if (PROMOTED_LABELS.has(text)) return true;
+  }
   const userNames = article.querySelectorAll('[data-testid="User-Name"]');
   for (const un of userNames) {
     // Only consider the outer article's header, not a quoted tweet's.
@@ -149,7 +160,7 @@ async function waitForGrowth(
   while (Date.now() - start < idleCapMs) {
     await delay(80);
     if (
-      document.querySelectorAll('article[role="article"]').length > beforeCount ||
+      queryPostArticles().length > beforeCount ||
       document.documentElement.scrollHeight > beforeHeight
     ) {
       return true;
@@ -180,11 +191,11 @@ const atPageBottom = () =>
 // whatever post is still mounted. Null when it never shows up.
 async function findFocalArticle(focalId: string): Promise<Element | null> {
   const find = () =>
-    Array.from(document.querySelectorAll('article[role="article"]'))
+    queryPostArticles()
       .find((a) => !isPromotedArticle(a) && getTweetStatusId(a) === focalId) ?? null;
   let focal = find();
   for (let step = 0; !focal && step < MAX_UP_STEPS; step++) {
-    const beforeCount = document.querySelectorAll('article[role="article"]').length;
+    const beforeCount = queryPostArticles().length;
     const beforeHeight = document.documentElement.scrollHeight;
     window.scrollTo({ top: 0, behavior: 'instant' });
     // Jumping to the top swaps the mounted posts without growing the page, so
@@ -194,7 +205,7 @@ async function findFocalArticle(focalId: string): Promise<Element | null> {
     if (!grew) break;
   }
   for (let step = 0; !focal && step < MAX_STEPS; step++) {
-    const beforeCount = document.querySelectorAll('article[role="article"]').length;
+    const beforeCount = queryPostArticles().length;
     const beforeHeight = document.documentElement.scrollHeight;
     window.scrollBy({ top: scrollStep(), behavior: 'instant' });
     const grew = await waitForGrowth(beforeCount, beforeHeight, DOWN_SETTLE_CAP);
@@ -219,7 +230,7 @@ async function loadThreadIntoDom(): Promise<Element | null> {
   const readyStart = Date.now();
   while (
     Date.now() - readyStart < READY_BUDGET_MS &&
-    document.querySelectorAll('article[role="article"]').length <= 1 &&
+    queryPostArticles().length <= 1 &&
     isTimelineLoading()
   ) {
     await delay(250);
@@ -236,7 +247,7 @@ async function loadThreadIntoDom(): Promise<Element | null> {
   // Upward walk: coax X into loading any ancestors above the focused tweet.
   // No capture yet — the author's earlier posts in the thread are among them.
   for (let step = 0; step < MAX_UP_STEPS; step++) {
-    const beforeCount = document.querySelectorAll('article[role="article"]').length;
+    const beforeCount = queryPostArticles().length;
     const beforeHeight = document.documentElement.scrollHeight;
     window.scrollTo({ top: 0, behavior: 'instant' });
     if (!(await waitForGrowth(beforeCount, beforeHeight, UP_SETTLE_CAP))) break;
@@ -256,7 +267,7 @@ async function loadThreadIntoDom(): Promise<Element | null> {
   const SCROLL_STEP = scrollStep();
 
   for (let step = 0; step < MAX_STEPS; step++) {
-    const articleCount = document.querySelectorAll('article[role="article"]').length;
+    const articleCount = queryPostArticles().length;
     const sizeBefore = seen.size;
     captureArticles(seen);
     // Stop at the comment boundary, so reply-section tweets by the author
@@ -301,8 +312,12 @@ function isTimelineLoading(): boolean {
 // descriptions that stream in late).
 function hydrationScore(article: Element): number {
   let score = article.querySelectorAll('video').length * 2;
-  for (const img of article.querySelectorAll('[data-testid="tweetPhoto"] img')) {
-    if ((img as HTMLImageElement).src) score += 1;
+  const legacyImgs = article.querySelectorAll('[data-testid="tweetPhoto"] img');
+  const imgs = legacyImgs.length > 0
+    ? legacyImgs
+    : article.querySelectorAll('img[src*="pbs.twimg.com/media/"]');
+  for (const img of imgs) {
+    if (isOwnDescendant(article, img) && (img as HTMLImageElement).src) score += 1;
   }
   return score;
 }
@@ -314,7 +329,7 @@ function hydrationScore(article: Element): number {
 // earlier, so a downward walk keeps page order. Tombstones are skipped — they
 // have no author to show, and no stable id to dedupe on.
 function captureArticles(store: Map<string, Element>): void {
-  for (const article of document.querySelectorAll('article[role="article"]')) {
+  for (const article of queryPostArticles()) {
     if (isPromotedArticle(article)) continue;
     if (extractAuthorFromArticle(article).handle === 'unknown') continue;
     keepSnapshot(store, article);
@@ -339,7 +354,14 @@ function keepSnapshot(store: Map<string, Element>, article: Element): void {
       return;
     }
   }
-  store.set(id, article.cloneNode(true) as Element);
+  const clone = article.cloneNode(true) as Element;
+  // Preserve x-web's outer `[role="article"][data-href]` link on the detached
+  // clone so getTweetStatusId keeps resolving even without the parent wrapper.
+  const dataHref = article.closest('[role="article"][data-href]')?.getAttribute('data-href');
+  if (dataHref && !clone.hasAttribute('data-xclipper-href')) {
+    clone.setAttribute('data-xclipper-href', dataHref);
+  }
+  store.set(id, clone);
 }
 
 // Inject the captured thread, after the posts it answers (`context`), into an
