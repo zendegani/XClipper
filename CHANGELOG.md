@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.8.12] - 2026-12-13
+
+### Fixed
+
+- **Exports work again on X's rebuilt web app**: X rolled out a new web frontend (`x-web`) that removed the page hooks XClipper relied on (`data-testid` attributes, `<time>` elements, and legacy article containers). Single exports, threads, quote posts, media, polls, link cards, X Articles, the inline download button, selection mode, and Scroll batch export now read the new page structure while keeping support for the previous layout. (#204)
+- **Focal quote posts no longer fail with "Couldn't find this post on the page"**: on X's new layout, a quoted post's hidden link overlay sits ahead of the outer post's timestamp link, which caused XClipper to read the quoted post's ID instead of the requested post's. Quote overlays, inline tweet links, and video attribution pills are now ignored when matching the focal post. (#204)
+- **Auto Full, Auto Fast, and local video saving work again on X's new GraphQL API**: X moved its web GraphQL requests from `x.com/i/api/graphql` to `api.x.com/graphql`, renamed the Bookmarks and Likes operations (`BookmarkTimeline`, `likesQuery`), reshaped tweet and timeline payloads, and split full X Article bodies into `ArticleByTweetId`. Auto Full, Auto Fast, full-text expansion, and local **Media** video saving now capture and read the new `api.x.com` endpoints. Existing Auto Full / Auto Fast / Media users will see a one-time browser prompt to grant optional access to `api.x.com`. (#204)
+
 ## [2.8.11] - 2026-11-23
 
 ### Fixed
