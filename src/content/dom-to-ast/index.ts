@@ -4,6 +4,7 @@ import {
   extractTweetId,
   getTweetStatusId,
   isArticlePage,
+  queryPostArticles,
   threadRun,
 } from '../dom';
 import { FOCAL_NOT_FOUND, extractEngagementMetadata, isPromotedArticle } from '../tweet';
@@ -22,7 +23,7 @@ export function domToAst(opts: { singleTweet?: boolean } = {}): Document {
     return articleDocument();
   }
 
-  const allArticles = Array.from(document.querySelectorAll('article[role="article"]'))
+  const allArticles = queryPostArticles()
     .filter((a) => !isPromotedArticle(a));
   if (allArticles.length === 0) {
     throw new Error('domToAst: no <article> found');
