@@ -4,6 +4,10 @@ export const SELECTORS = {
   articleRichText: '[data-testid="twitterArticleRichTextView"]',
   articleDraftContent: '[data-testid="longformRichTextComponent"]',
   articleCodeBlock: '[data-testid="markdown-code-block"]',
+  // x-web (new React/Relay/XDS frontend) article hooks
+  xwebArticleTitle: '[data-article-part="title"]',
+  xwebArticleBody: '[data-article-part="body"]',
+  xwebArticleCover: '[data-article-part="cover"]',
   // Tweet-specific
   tweetText: '[data-testid="tweetText"]',
   userName: '[data-testid="User-Name"]',
@@ -23,17 +27,102 @@ export function isArticlePage(): boolean {
   return !!(
     document.querySelector(SELECTORS.articleTitle) ||
     document.querySelector(SELECTORS.articleRichText) ||
-    document.querySelector(SELECTORS.articleDraftContent)
+    document.querySelector(SELECTORS.articleDraftContent) ||
+    document.querySelector(SELECTORS.xwebArticleTitle) ||
+    document.querySelector(SELECTORS.xwebArticleBody)
+  );
+}
+
+// True when `el` belongs to `scope` directly, not to a nested <article>
+// (a quoted tweet or an embedded tweet inside an article).
+export function isOwnDescendant(scope: Element, el: Element): boolean {
+  if (scope.tagName !== 'ARTICLE') return true;
+  return el.closest('article') === scope;
+}
+
+// Legacy x.com marks every post with `article[role="article"]`. The rebuilt
+// x-web frontend drops `role="article"` from <article> (putting it on a parent
+// <div> for timeline cells and omitting it on the focal post) and also uses
+// nested <article> for quoted/embedded tweets — filter those out here.
+export function queryPostArticles(root: ParentNode = document): Element[] {
+  const legacy = root.querySelectorAll('article[role="article"]');
+  if (legacy.length > 0) return Array.from(legacy);
+  return Array.from(root.querySelectorAll('article')).filter(
+    (a) => !a.parentElement?.closest('article')
+  );
+}
+
+export function hasPostArticle(root: ParentNode = document): Element | null {
+  return root.querySelector('article[role="article"]') || queryPostArticles(root)[0] || null;
+}
+
+export function closestPostArticle(target: Element | null): Element | null {
+  const legacy = target?.closest?.('article[role="article"]');
+  if (legacy) return legacy;
+  let cur = target?.closest?.('article') ?? null;
+  while (cur?.parentElement?.closest?.('article')) {
+    cur = cur.parentElement.closest('article');
+  }
+  return cur;
+}
+
+// Decode a Twitter/X Snowflake status ID to its UTC ISO timestamp (to the
+// second, matching legacy `<time datetime>` precision). Needed on x-web, which
+// dropped `<time>` tags in favor of client-formatted relative/local text.
+const TWITTER_EPOCH_MS = 1288834974657n;
+export function snowflakeToIso(id: string): string | null {
+  if (!/^\d{15,22}$/.test(id)) return null;
+  try {
+    const ms = Number((BigInt(id) >> 22n) + TWITTER_EPOCH_MS);
+    if (!Number.isFinite(ms) || ms <= 0) return null;
+    return new Date(Math.floor(ms / 1000) * 1000).toISOString();
+  } catch {
+    return null;
+  }
+}
+
+// Find a post's engagement action bar (`role="group"`), skipping nested
+// articles and x-web's video player containers (which also use `role="group"`
+// with `aria-label="Video"`).
+export function findActionBar(scope: Element | Document): Element | null {
+  const isDoc = scope.nodeType === 9;
+  const articleScope = isDoc ? hasPostArticle(scope) : (scope as Element);
+  const root = articleScope || scope;
+  const groups = Array.from(root.querySelectorAll('[role="group"]'));
+  const own = articleScope && articleScope.tagName === 'ARTICLE'
+    ? groups.filter((g) => isOwnDescendant(articleScope, g))
+    : groups;
+
+  // Prefer explicit x-web engagement bar or legacy `id^="id__"` bar.
+  const explicit = own.find(
+    (g) => g.querySelector('[data-engagement-action]') || g.id.startsWith('id__')
+  );
+  if (explicit) return explicit;
+
+  // Fallback: first non-Video role="group" with a metric aria-label or any
+  // non-Video role="group" (legacy tests without id__ or data-engagement-action).
+  return (
+    own.find((g) => {
+      const label = (g.getAttribute('aria-label') || '').trim().toLowerCase();
+      return label !== '' && label !== 'video';
+    }) ||
+    own.find((g) => (g.getAttribute('aria-label') || '').trim().toLowerCase() !== 'video') ||
+    null
   );
 }
 
 export function extractDate(): string {
-  const timeEl = document.querySelector('article[role="article"] time');
+  const post = hasPostArticle();
+  const timeEl = post
+    ? Array.from(post.querySelectorAll('time')).find((t) => isOwnDescendant(post, t))
+    : document.querySelector('article[role="article"] time');
   if (timeEl) {
     const datetime = timeEl.getAttribute('datetime');
     if (datetime) return datetime;
     return timeEl.textContent?.trim() || '';
   }
+  const fromSnowflake = snowflakeToIso(extractTweetId());
+  if (fromSnowflake) return fromSnowflake;
   return new Date().toISOString();
 }
 
@@ -44,20 +133,61 @@ export function extractTweetId(): string {
 
 // Stable ID for a tweet article, derived from its timestamp permalink.
 export function getTweetStatusId(article: Element): string {
-  const timeLink = article.querySelector('a[href*="/status/"] time');
-  if (timeLink) {
-    const href = timeLink.closest('a')?.getAttribute('href') || '';
+  const timeLinks = Array.from(article.querySelectorAll('a[href*="/status/"] time')).filter((t) =>
+    isOwnDescendant(article, t)
+  );
+  if (timeLinks[0]) {
+    const href = timeLinks[0].closest('a')?.getAttribute('href') || '';
     const m = href.match(/\/status\/(\d+)/);
     if (m) return m[1];
   }
-  const analyticsLink = article.querySelector('a[href*="/analytics"]');
+  // x-web puts `data-href="/<handle>/status/<id>"` on the wrapper around
+  // timeline/reply cells (`role="article"`) and quoted/embedded cards (`role="link"`).
+  const isNested = article.tagName === 'ARTICLE' && !!article.parentElement?.closest('article');
+  const hrefHolder = isNested
+    ? article.parentElement?.closest('[role="link"][data-href]')
+    : article.closest('[role="article"][data-href]') || article.closest('[data-xclipper-href]');
+  const wrapperHref =
+    hrefHolder?.getAttribute('data-href') || hrefHolder?.getAttribute('data-xclipper-href') || '';
+  const wrapperMatch = wrapperHref.match(/\/status\/(\d+)/);
+  if (wrapperMatch) return wrapperMatch[1];
+
+  // x-web focal/embedded posts carry a bare `/<handle>/status/<id>` timestamp
+  // anchor (no `<time>` child). Prefer bare status links over `/photo/` etc.
+  const ownStatusLinks = Array.from(article.querySelectorAll('a[href*="/status/"]')).filter((a) =>
+    isOwnDescendant(article, a)
+  );
+  for (const a of ownStatusLinks) {
+    const href = a.getAttribute('href') || '';
+    const m = href.match(/\/status\/(\d+)(?:[?#]|$)/);
+    if (m) return m[1];
+  }
+  const analyticsLink = ownStatusLinks.find((a) =>
+    (a.getAttribute('href') || '').includes('/analytics')
+  );
   if (analyticsLink) {
     const href = analyticsLink.getAttribute('href') || '';
     const m = href.match(/\/status\/(\d+)/);
     if (m) return m[1];
   }
-  const textEl = article.querySelector('[data-testid="tweetText"]');
+  for (const a of ownStatusLinks) {
+    const href = a.getAttribute('href') || '';
+    const m = href.match(/\/status\/(\d+)/);
+    if (m) return m[1];
+  }
+  const textEl = findOwnTweetText(article);
   return textEl?.textContent?.trim().slice(0, 80) || Math.random().toString();
+}
+
+// Own tweet text element for a post (legacy `[data-testid="tweetText"]`, or
+// x-web `div[dir="auto"][lang]` directly owned by this article).
+export function findOwnTweetText(article: Element): Element | null {
+  const legacy = article.querySelector(SELECTORS.tweetText);
+  if (legacy) return legacy;
+  const langDivs = Array.from(article.querySelectorAll('div[dir="auto"][lang]')).filter((el) =>
+    isOwnDescendant(article, el)
+  );
+  return langDivs[0] || null;
 }
 
 // The thread author's run of posts around an anchor, in page order: their
@@ -122,16 +252,33 @@ export function cleanContentClone(container: Element): Element {
 
 export function extractAuthor(): { name: string; handle: string } {
   const userNameEl = document.querySelector(SELECTORS.userName);
-  if (!userNameEl) return { name: 'Unknown', handle: 'unknown' };
-  return parseAuthorFromElement(userNameEl);
+  if (userNameEl) return parseAuthorFromElement(userNameEl);
+  const post = hasPostArticle();
+  if (post) return extractAuthorFromArticle(post);
+  return { name: 'Unknown', handle: 'unknown' };
 }
 
 export function extractAuthorFromArticle(
   article: Element
 ): { name: string; handle: string } {
-  const userNameEl = article.querySelector(SELECTORS.userName);
-  if (!userNameEl) return { name: 'Unknown', handle: 'unknown' };
-  return parseAuthorFromElement(userNameEl);
+  const userNameEl = Array.from(article.querySelectorAll(SELECTORS.userName)).find((el) =>
+    isOwnDescendant(article, el)
+  );
+  if (userNameEl) return parseAuthorFromElement(userNameEl);
+
+  // x-web wraps avatar + display name + @handle in `[data-anchor-to-hovered-child]`
+  // (focal, reply, quote, and embedded posts) and labels non-focal headers with
+  // `[id$="-author"]`.
+  const xwebHeader =
+    Array.from(article.querySelectorAll('[id$="-author"]')).find((el) =>
+      isOwnDescendant(article, el)
+    ) ||
+    Array.from(article.querySelectorAll('[data-anchor-to-hovered-child]')).find((el) =>
+      isOwnDescendant(article, el)
+    );
+  if (xwebHeader) return parseAuthorFromElement(xwebHeader);
+
+  return { name: 'Unknown', handle: 'unknown' };
 }
 
 function parseAuthorFromElement(userNameEl: Element): { name: string; handle: string } {

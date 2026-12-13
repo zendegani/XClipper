@@ -9,26 +9,54 @@ export function normalizeStatusUrl(url: string): string | null {
 }
 
 export function getStatusUrl(article: Element): string | null {
+  const isOwn = (el: Element): boolean =>
+    article.tagName !== 'ARTICLE' || el.closest('article') === article;
+
   // On a /status/<id> permalink page, the URL bar is authoritative for the
   // *outer* tweet. The article DOM may contain a quoted tweet whose own
-  // <time> link appears earlier in DOM order than the main tweet's — picking
-  // the first time-link there would return the quoted tweet's URL.
-  // So if the article element references the page's status id anywhere, trust
+  // link appears earlier in DOM order than the main tweet's — picking
+  // the first link there would return the quoted tweet's URL.
+  // So if the article element references the page's status id directly, trust
   // the URL bar instead of walking the DOM.
   if (window.location.pathname.includes('/status/')) {
     const pageUrl = normalizeStatusUrl(window.location.href);
     const id = pageUrl?.match(/status\/(\d+)/)?.[1];
-    if (pageUrl && id && article.querySelector(`a[href*="/status/${id}"]`)) {
+    if (
+      pageUrl &&
+      id &&
+      Array.from(article.querySelectorAll(`a[href*="/status/${id}"]`)).some(isOwn)
+    ) {
       return pageUrl;
     }
   }
 
-  const timeLink = article.querySelector('a[href*="/status/"] time');
+  // x-web timeline cells carry `data-href="/<handle>/status/<id>"` on their
+  // outer `[role="article"]` wrapper.
+  const isNested = article.tagName === 'ARTICLE' && !!article.parentElement?.closest('article');
+  if (!isNested) {
+    const dataHref = article.closest('[role="article"][data-href]')?.getAttribute('data-href');
+    if (dataHref && dataHref.includes('/status/')) {
+      const full = dataHref.startsWith('http') ? dataHref : `https://x.com${dataHref}`;
+      const norm = normalizeStatusUrl(full);
+      if (norm) return norm;
+    }
+  }
+
+  const timeLink = Array.from(article.querySelectorAll('a[href*="/status/"] time')).find(isOwn);
   const a = timeLink?.closest('a') as HTMLAnchorElement | null;
   if (a?.href) {
     const norm = normalizeStatusUrl(a.href);
     if (norm) return norm;
   }
-  const anyStatus = article.querySelector('a[href*="/status/"]') as HTMLAnchorElement | null;
+
+  const ownStatusLinks = Array.from(article.querySelectorAll('a[href*="/status/"]')).filter(
+    isOwn
+  ) as HTMLAnchorElement[];
+  const bare = ownStatusLinks.find((l) => /\/status\/\d+(?:[?#]|$)/.test(l.getAttribute('href') || ''));
+  if (bare?.href) {
+    const norm = normalizeStatusUrl(bare.href);
+    if (norm) return norm;
+  }
+  const anyStatus = ownStatusLinks[0] || null;
   return anyStatus?.href ? normalizeStatusUrl(anyStatus.href) : null;
 }
