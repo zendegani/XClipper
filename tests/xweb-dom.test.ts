@@ -7,6 +7,7 @@ import { postProcess } from '../src/shared/post-process';
 import {
   closestPostArticle,
   findActionBar,
+  getTweetStatusId,
   queryPostArticles,
   snowflakeToIso,
 } from '../src/content/dom';
@@ -177,6 +178,7 @@ describe('x-web DOM extraction (synthetic)', () => {
           </div>
           <div dir="auto" lang="en"><span>Great launch</span></div>
           <div role="link" data-href="/claudeai/status/2053940934736228454">
+            <a aria-hidden="true" class="absolute inset-0 pointer-events-none" href="/claudeai/status/2053940934736228454" tabindex="-1"></a>
             <article class="flex flex-col gap-1">
               <div data-anchor-to-hovered-child="">
                 <a href="/claudeai"><div dir="auto">Claude</div></a>
@@ -193,16 +195,70 @@ describe('x-web DOM extraction (synthetic)', () => {
     );
 
     expect(queryPostArticles()).toHaveLength(1);
+    const outer = queryPostArticles()[0];
+    expect(getTweetStatusId(outer)).toBe('2053982327123132846');
+    expect(getStatusUrl(outer)).toBe('https://x.com/alice/status/2053982327123132846');
     const nestedSpan = document.querySelector('article article span');
-    expect(closestPostArticle(nestedSpan)).toBe(queryPostArticles()[0]);
+    expect(closestPostArticle(nestedSpan)).toBe(outer);
 
     const res = await extract({ includeMetadata: true, fullText: false });
-    expect(res.success).toBe(true);
+    expect(res.success, res.success ? '' : res.error).toBe(true);
     const body = res.data!.body!.body as TweetNode;
+    expect(body.tweetId).toBe('2053982327123132846');
     expect(body.quotedTweet?.author).toEqual({ name: 'Claude', handle: 'claudeai' });
     expect(body.quotedTweet?.tweetId).toBe('2053940934736228454');
     expect(res.data!.markdown).toContain('> **Claude (@claudeai)**');
     expect(res.data!.markdown).toContain('> New in Claude Code');
+
+    const single = await extract({ includeMetadata: true, fullText: false, singleTweet: true });
+    expect(single.success, single.success ? '' : single.error).toBe(true);
+    expect((single.data!.body!.body as TweetNode).tweetId).toBe('2053982327123132846');
+  });
+
+  it('ignores inline tweet links and video attribution pills when resolving focal status ID', async () => {
+    setPage(
+      `<main>
+        <article class="flex flex-col gap-1">
+          <div data-anchor-to-hovered-child="">
+            <a href="/alice"><div dir="auto">Alice</div></a>
+            <a href="/alice"><span dir="ltr">@alice</span></a>
+          </div>
+          <div dir="auto" lang="en"><span>See </span><a href="/other/status/1111111111111111111">other post</a></div>
+          <div role="group" aria-label="Video">
+            <div inert="">
+              <a href="/orig/status/2222222222222222222">OrigAuthor</a>
+            </div>
+            <video poster="https://pbs.twimg.com/amplify_video_thumb/1/img/abc?format=jpg&name=medium"></video>
+          </div>
+          <a href="/alice/status/2093051617721647434">7:02 PM · Aug 27, 2026</a>
+        </article>
+        <div role="article" data-href="/bob/status/2093051999999999999">
+          <article role="none">
+            <div data-anchor-to-hovered-child="">
+              <a href="/bob"><div dir="auto">Bob</div></a>
+              <a href="/bob"><span dir="ltr">@bob</span></a>
+            </div>
+            <div role="link" data-href="/alice/status/2093051617721647434">
+              <a aria-hidden="true" href="/alice/status/2093051617721647434" tabindex="-1"></a>
+              <article><div dir="auto" lang="en">Quoted focal</div></article>
+            </div>
+            <a id="_r_1_-time" href="/bob/status/2093051999999999999">Aug 27</a>
+          </article>
+        </div>
+      </main>`,
+      'https://x.com/alice/status/2093051617721647434'
+    );
+
+    const [focal, reply] = queryPostArticles();
+    expect(getTweetStatusId(focal)).toBe('2093051617721647434');
+    expect(getStatusUrl(focal)).toBe('https://x.com/alice/status/2093051617721647434');
+    // Reply quoting the focal post must NOT be mistaken for the focal post.
+    expect(getTweetStatusId(reply)).toBe('2093051999999999999');
+    expect(getStatusUrl(reply)).toBe('https://x.com/bob/status/2093051999999999999');
+
+    const res = await extract({ includeMetadata: true, fullText: false, singleTweet: true });
+    expect(res.success, res.success ? '' : res.error).toBe(true);
+    expect((res.data!.body!.body as TweetNode).tweetId).toBe('2093051617721647434');
   });
 
   it('extracts an x-web poll and link card', async () => {
@@ -387,5 +443,48 @@ describe('x-web DOM extraction (captured logged-in HTML)', () => {
     expect(urls).toContain('https://x.com/gregpr07/status/2093051617721647434');
     // Must NOT return the quoted tweet's URL as a top-level bookmarked item.
     expect(urls).not.toContain('https://x.com/vercel/status/2092999180780556643');
+  });
+
+  it('extracts focal quote+video post (gregpr07/2093051617721647434) without FOCAL_NOT_FOUND', async () => {
+    const htmlPath = resolve(xwebDir, 'xweb-quote-video-gregpr07.html');
+    if (!existsSync(htmlPath)) return;
+    setPage(readFileSync(htmlPath, 'utf-8'), 'https://x.com/gregpr07/status/2093051617721647434');
+
+    const res = await extract({ includeMetadata: true, fullText: false });
+    expect(res.success, res.success ? '' : res.error).toBe(true);
+    const doc = res.data!.body!;
+    expect(doc.metadata.tweetId).toBe('2093051617721647434');
+    expect(doc.metadata.author.handle).toBe('gregpr07');
+    const body = doc.body as TweetNode;
+    expect(body.tweetId).toBe('2093051617721647434');
+    expect(body.quotedTweet?.author.handle).toBe('vercel');
+    expect(body.quotedTweet?.tweetId).toBe('2092999180780556643');
+    expect(body.media.some((m) => m.kind === 'video')).toBe(true);
+
+    const single = await extract({ includeMetadata: true, fullText: false, singleTweet: true });
+    expect(single.success, single.success ? '' : single.error).toBe(true);
+    expect((single.data!.body!.body as TweetNode).tweetId).toBe('2093051617721647434');
+  });
+
+  it('extracts focal quote+article-card post (neural_avb/2061918166566195329) without FOCAL_NOT_FOUND', async () => {
+    const htmlPath = resolve(xwebDir, 'xweb-quote-article-neural_avb.html');
+    if (!existsSync(htmlPath)) return;
+    setPage(readFileSync(htmlPath, 'utf-8'), 'https://x.com/neural_avb/status/2061918166566195329');
+
+    const res = await extract({ includeMetadata: true, fullText: false });
+    expect(res.success, res.success ? '' : res.error).toBe(true);
+    const doc = res.data!.body!;
+    expect(doc.metadata.tweetId).toBe('2061918166566195329');
+    expect(doc.metadata.author.handle).toBe('neural_avb');
+    const body = doc.body as TweetNode;
+    expect(body.tweetId).toBe('2061918166566195329');
+    expect(body.media.some((m) => m.kind === 'image')).toBe(true);
+    expect(body.quotedTweet?.author.handle).toBe('trq212');
+    expect(body.quotedTweet?.tweetId).toBe('2061907337154367865');
+    expect(body.quotedTweet?.articleCard?.title).toContain('harness for every task');
+
+    const single = await extract({ includeMetadata: true, fullText: false, singleTweet: true });
+    expect(single.success, single.success ? '' : single.error).toBe(true);
+    expect((single.data!.body!.body as TweetNode).tweetId).toBe('2061918166566195329');
   });
 });

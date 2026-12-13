@@ -3,14 +3,15 @@
 // menu) and selection mode both need it, so it lives here to keep either from
 // importing the other.
 
+import { isNonPermalinkStatusLink, isOwnDescendant } from './dom';
+
 export function normalizeStatusUrl(url: string): string | null {
   const m = url.match(/^(https?:\/\/(?:www\.)?x\.com\/[^/]+\/status\/\d+)/);
   return m ? m[1] : null;
 }
 
 export function getStatusUrl(article: Element): string | null {
-  const isOwn = (el: Element): boolean =>
-    article.tagName !== 'ARTICLE' || el.closest('article') === article;
+  const isOwn = (el: Element): boolean => isOwnDescendant(article, el);
 
   // On a /status/<id> permalink page, the URL bar is authoritative for the
   // *outer* tweet. The article DOM may contain a quoted tweet whose own
@@ -24,7 +25,9 @@ export function getStatusUrl(article: Element): string | null {
     if (
       pageUrl &&
       id &&
-      Array.from(article.querySelectorAll(`a[href*="/status/${id}"]`)).some(isOwn)
+      Array.from(article.querySelectorAll(`a[href*="/status/${id}"]`)).some(
+        (a) => isOwn(a) && !isNonPermalinkStatusLink(article, a)
+      )
     ) {
       return pageUrl;
     }
@@ -52,11 +55,19 @@ export function getStatusUrl(article: Element): string | null {
   const ownStatusLinks = Array.from(article.querySelectorAll('a[href*="/status/"]')).filter(
     isOwn
   ) as HTMLAnchorElement[];
-  const bare = ownStatusLinks.find((l) => /\/status\/\d+(?:[?#]|$)/.test(l.getAttribute('href') || ''));
-  if (bare?.href) {
-    const norm = normalizeStatusUrl(bare.href);
-    if (norm) return norm;
+  const permalinkCandidates = ownStatusLinks.filter((l) => !isNonPermalinkStatusLink(article, l));
+  const pools = permalinkCandidates.length > 0 ? [permalinkCandidates, ownStatusLinks] : [ownStatusLinks];
+  for (const pool of pools) {
+    const bare = pool.find((l) => /\/status\/\d+(?:[?#]|$)/.test(l.getAttribute('href') || ''));
+    if (bare?.href) {
+      const norm = normalizeStatusUrl(bare.href);
+      if (norm) return norm;
+    }
+    const anyStatus = pool[0] || null;
+    if (anyStatus?.href) {
+      const norm = normalizeStatusUrl(anyStatus.href);
+      if (norm) return norm;
+    }
   }
-  const anyStatus = ownStatusLinks[0] || null;
-  return anyStatus?.href ? normalizeStatusUrl(anyStatus.href) : null;
+  return null;
 }
