@@ -259,3 +259,123 @@ describe('runGraphqlBatchExport — a run cut off mid-write', () => {
     expect(store[EXPORTED_LEDGER_KEY]).toEqual(['1', '2']);
   });
 });
+
+describe('runGraphqlBatchExport — x-web BookmarkTimeline + ArticleByTweetId', () => {
+  afterEach(() => {
+    delete templates.BookmarkTimeline;
+    delete templates.ArticleByTweetId;
+    templates.Bookmarks = 'https://x.com/i/api/graphql/q/Bookmarks?variables=%7B%7D';
+    templates.TweetDetail = 'https://x.com/i/api/graphql/q/TweetDetail?variables=%7B%7D';
+  });
+
+  it('uses BookmarkTimeline and fetches full X Article body via ArticleByTweetId', async () => {
+    delete templates.Bookmarks;
+    templates.BookmarkTimeline = 'https://api.x.com/graphql/bmQ/BookmarkTimeline?variables=%7B%7D';
+    templates.TweetDetail = 'https://api.x.com/graphql/tdQ/TweetDetail?variables=%7B%7D';
+    templates.ArticleByTweetId = 'https://api.x.com/graphql/artQ/ArticleByTweetId?variables=%7B%7D';
+
+    const writtenFiles: string[] = [];
+    vi.mocked(writeFiles).mockImplementation(async (_folder, files) => {
+      for (const f of files) writtenFiles.push(f.content ?? '');
+    });
+
+    const stubTweet = {
+      rest_id: '777',
+      core: { user_results: { result: { core: { name: 'Alice', screen_name: 'alice' } } } },
+      details: { created_at_ms: 1783956599000, full_text: 'https://t.co/art' },
+      article: {
+        article_results: {
+          result: { rest_id: '900', title: 'My X Article', preview_text: 'Short preview' },
+        },
+      },
+    };
+
+    vi.mocked(authedFetchJson).mockImplementation(async (url: string) => {
+      if (url.includes('/BookmarkTimeline')) {
+        return {
+          data: {
+            bookmark_timeline: {
+              timeline: {
+                instructions: [
+                  {
+                    __typename: 'TimelineAddEntries',
+                    entries: [
+                      {
+                        entry_id: 'tweet-777',
+                        content: {
+                          __typename: 'TimelineTimelineItem',
+                          content: { tweet_results: { result: stubTweet } },
+                        },
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+          },
+        };
+      }
+      if (url.includes('/TweetDetail')) {
+        return {
+          data: {
+            threaded_conversation_with_injections_v2: {
+              instructions: [
+                {
+                  __typename: 'TimelineAddEntries',
+                  entries: [
+                    {
+                      entry_id: 'tweet-777',
+                      content: {
+                        __typename: 'TimelineTimelineItem',
+                        content: { tweet_results: { result: stubTweet } },
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        };
+      }
+      if (url.includes('/ArticleByTweetId')) {
+        return {
+          data: {
+            tweet_result_by_rest_id: {
+              rest_id: '777',
+              result: {
+                __typename: 'Tweet',
+                article: {
+                  article_results: {
+                    result: {
+                      title: 'My X Article',
+                      content_state: {
+                        blocks: [
+                          {
+                            type: 'unstyled',
+                            text: 'Full article paragraph from ArticleByTweetId',
+                            inline_style_ranges: [],
+                            entity_ranges: [],
+                          },
+                        ],
+                        entity_map: [],
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        };
+      }
+      throw new Error(`unexpected url: ${url}`);
+    });
+
+    const res = await runGraphqlBatchExport({ source: 'bookmarks', expandThreads: true });
+    expect(res?.exported).toBe(1);
+    expect(writtenFiles.join('\n')).toContain('Full article paragraph from ArticleByTweetId');
+    expect(writtenFiles.join('\n')).not.toContain('Read the full article on X');
+    expect(
+      vi.mocked(authedFetchJson).mock.calls.some(([u]) => String(u).includes('/ArticleByTweetId'))
+    ).toBe(true);
+  });
+});
