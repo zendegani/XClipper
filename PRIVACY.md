@@ -1,6 +1,6 @@
 # Privacy Policy — XClipper
 
-**Last updated:** June 15, 2026
+**Last updated:** December 13, 2026
 
 ## Summary
 
