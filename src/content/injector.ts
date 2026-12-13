@@ -5,6 +5,7 @@
 import { getStatusUrl, normalizeStatusUrl } from './status-url';
 import { decorateSelection, enterSelection, exitSelection } from './selection';
 import { pageSourceOfPath, type XPage } from '../shared/x-routes';
+import { closestPostArticle, findActionBar, queryPostArticles } from './dom';
 
 const BUTTON_ATTR = 'data-xclipper-injected';
 let decorated = new WeakSet<Element>();
@@ -197,8 +198,7 @@ function matchSiblingIcon(
 function decorateArticleActionBar(article: Element): void {
   if (decorated.has(article)) return;
 
-  const actionBar = article.querySelector('div[role="group"][id^="id__"]')
-    || article.querySelector('div[role="group"]');
+  const actionBar = findActionBar(article);
   if (!actionBar) return;
   if (actionBar.querySelector(`[${BUTTON_ATTR}]`)) {
     decorated.add(article);
@@ -231,8 +231,11 @@ function decorateArticleActionBar(article: Element): void {
 let articleTopBarDecorated = new WeakSet<Element>();
 function decorateArticleTopBar(): void {
   if (!window.location.pathname.includes('/status/')) return;
-  const articleBody = document.querySelector('[data-testid="twitterArticleRichTextView"]')
-    || document.querySelector('[data-testid="twitter-article-title"]');
+  const articleBody =
+    document.querySelector('[data-testid="twitterArticleRichTextView"]') ||
+    document.querySelector('[data-testid="twitter-article-title"]') ||
+    document.querySelector('[data-article-part="body"]') ||
+    document.querySelector('[data-article-part="title"]');
   if (!articleBody) return;
 
   let candidate: Element | null = null;
@@ -240,8 +243,13 @@ function decorateArticleTopBar(): void {
   for (let i = 0; cursor && i < 8; i++) {
     const groups = cursor.parentElement?.querySelectorAll('div[role="group"]');
     if (groups && groups.length) {
-      candidate = groups[0];
-      break;
+      const bar = Array.from(groups).find(
+        (g) => (g.getAttribute('aria-label') || '').trim().toLowerCase() !== 'video'
+      );
+      if (bar) {
+        candidate = bar;
+        break;
+      }
     }
     cursor = cursor.parentElement;
   }
@@ -270,7 +278,7 @@ function decorateArticleTopBar(): void {
 let scanScheduled = false;
 function scan(): void {
   if (!showInlineButton) return;
-  const articles = document.querySelectorAll('article[role="article"]');
+  const articles = queryPostArticles();
   articles.forEach(decorateArticleActionBar);
   decorateArticleTopBar();
 }
@@ -315,7 +323,7 @@ function harvestTimeline(): HarvestSource {
     harvested.clear();
     harvestKey = source.key;
   }
-  for (const article of document.querySelectorAll('article[role="article"]')) {
+  for (const article of queryPostArticles()) {
     const url = getStatusUrl(article);
     if (!url) continue;
     if (source.source === 'profile' && source.handle && !includeReposts) {
@@ -390,7 +398,7 @@ harvestTimeline();
 document.addEventListener('contextmenu', (e) => {
   if (!extensionAlive()) return;
   const target = e.target as Element | null;
-  const article = target?.closest?.('article[role="article"]') as Element | null;
+  const article = closestPostArticle(target);
   let url: string | null = null;
   if (article) {
     url = getStatusUrl(article);

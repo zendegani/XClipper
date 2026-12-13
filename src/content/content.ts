@@ -24,7 +24,7 @@ import { buildFormatExport, type ExportFormat } from '../shared/export-formats';
 import { loadSettings, type Settings } from '../shared/settings';
 import { buildObsidianUrl } from '../shared/obsidian';
 import { recordExport } from '../shared/review-prompt';
-import { delay, extractTweetId, isArticlePage } from './dom';
+import { delay, extractTweetId, hasPostArticle, isArticlePage } from './dom';
 import { extractArticle } from './article';
 import { extractTweetAsync } from './tweet';
 import { waitForArticle } from './wait';
@@ -492,7 +492,7 @@ const BATCH_MARKER_RE = /[#&]xclipper=batch/;
 // exist") also has no article but uses different copy, so it stays a per-item
 // skip and returns null here. The full-text window checks it too, to give up
 // on such a wall at once.
-function detectBatchInterstitial(scope = '#react-root'): string | null {
+function detectBatchInterstitial(scope = '#react-root, main'): string | null {
   if (/^\/(i\/flow\/login|login|account\/access)/.test(window.location.pathname)) {
     return 'Signed out of X';
   }
@@ -582,13 +582,13 @@ async function runFullTextExtract(): Promise<void> {
   const start = Date.now();
   let shown = false;
   while (Date.now() - start < FULL_TEXT_WAIT_MS) {
-    if (document.querySelector('article[role="article"]')) {
+    if (hasPostArticle()) {
       shown = true;
       break;
     }
     // Only the main column: the sidebar can say "Try reloading" on a normal
     // page, and here we check before the post has had time to show.
-    if (detectBatchInterstitial('[data-testid="primaryColumn"]')) break;
+    if (detectBatchInterstitial('[data-testid="primaryColumn"], main')) break;
     await delay(200);
   }
   if (shown) {
