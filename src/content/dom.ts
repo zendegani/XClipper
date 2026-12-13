@@ -34,21 +34,31 @@ export function isArticlePage(): boolean {
 }
 
 // True when `el` belongs to `scope` directly, not to a nested <article>
-// (a quoted tweet or an embedded tweet inside an article).
+// (a quoted tweet or an embedded tweet inside an article) or to the
+// `[role="link"]` card wrapping that nested <article> (e.g. x-web's sibling
+// `<a aria-hidden="true" href="/quoted/status/...">` overlay link).
 export function isOwnDescendant(scope: Element, el: Element): boolean {
   if (scope.tagName !== 'ARTICLE') return true;
-  return el.closest('article') === scope;
+  if (el.closest('article') !== scope) return false;
+  let linkWrap = el.closest('[role="link"]');
+  while (linkWrap && scope.contains(linkWrap) && linkWrap !== scope) {
+    const dataHref = linkWrap.getAttribute('data-href') || '';
+    if (linkWrap.querySelector('article') || dataHref.includes('/status/')) return false;
+    linkWrap = linkWrap.parentElement?.closest('[role="link"]') ?? null;
+  }
+  return true;
 }
 
 // Legacy x.com marks every post with `article[role="article"]`. The rebuilt
 // x-web frontend drops `role="article"` from <article> (putting it on a parent
-// <div> for timeline cells and omitting it on the focal post) and also uses
-// nested <article> for quoted/embedded tweets — filter those out here.
+// <div> for timeline cells and omitting it on the focal post), uses nested
+// <article> for quoted/embedded tweets, and streams SSR Suspense templates in
+// `<div hidden id="S:...">` — filter nested and hidden ones out here.
 export function queryPostArticles(root: ParentNode = document): Element[] {
   const legacy = root.querySelectorAll('article[role="article"]');
   if (legacy.length > 0) return Array.from(legacy);
   return Array.from(root.querySelectorAll('article')).filter(
-    (a) => !a.parentElement?.closest('article')
+    (a) => !a.parentElement?.closest('article') && !a.closest('[hidden]')
   );
 }
 
@@ -131,6 +141,18 @@ export function extractTweetId(): string {
   return match?.[1] || 'unknown';
 }
 
+// True when a status anchor inside `article` is not the post's own permalink
+// (hidden overlay link, inline URL pasted in tweet body, or reused-video
+// attribution pill inside a Video player container).
+export function isNonPermalinkStatusLink(article: Element, a: Element): boolean {
+  if (a.getAttribute('aria-hidden') === 'true') return true;
+  const textWrap = a.closest(`${SELECTORS.tweetText}, div[dir="auto"][lang]`);
+  if (textWrap && article.contains(textWrap)) return true;
+  const mediaOverlay = a.closest('[role="group"][aria-label="Video"], [inert]');
+  if (mediaOverlay && article.contains(mediaOverlay)) return true;
+  return false;
+}
+
 // Stable ID for a tweet article, derived from its timestamp permalink.
 export function getTweetStatusId(article: Element): string {
   const timeLinks = Array.from(article.querySelectorAll('a[href*="/status/"] time')).filter((t) =>
@@ -153,27 +175,38 @@ export function getTweetStatusId(article: Element): string {
   if (wrapperMatch) return wrapperMatch[1];
 
   // x-web focal/embedded posts carry a bare `/<handle>/status/<id>` timestamp
-  // anchor (no `<time>` child). Prefer bare status links over `/photo/` etc.
+  // anchor (no `<time>` child). Prefer visible non-body bare status links over
+  // `/photo/`, inline tweet links, or video attribution pills.
   const ownStatusLinks = Array.from(article.querySelectorAll('a[href*="/status/"]')).filter((a) =>
     isOwnDescendant(article, a)
   );
-  for (const a of ownStatusLinks) {
-    const href = a.getAttribute('href') || '';
-    const m = href.match(/\/status\/(\d+)(?:[?#]|$)/);
-    if (m) return m[1];
-  }
-  const analyticsLink = ownStatusLinks.find((a) =>
-    (a.getAttribute('href') || '').includes('/analytics')
-  );
-  if (analyticsLink) {
-    const href = analyticsLink.getAttribute('href') || '';
-    const m = href.match(/\/status\/(\d+)/);
-    if (m) return m[1];
-  }
-  for (const a of ownStatusLinks) {
-    const href = a.getAttribute('href') || '';
-    const m = href.match(/\/status\/(\d+)/);
-    if (m) return m[1];
+  const permalinkCandidates = ownStatusLinks.filter((a) => !isNonPermalinkStatusLink(article, a));
+  const pools = permalinkCandidates.length > 0 ? [permalinkCandidates, ownStatusLinks] : [ownStatusLinks];
+
+  for (const pool of pools) {
+    const timeIdLink = pool.find((a) => a.id.endsWith('-time'));
+    if (timeIdLink) {
+      const m = (timeIdLink.getAttribute('href') || '').match(/\/status\/(\d+)(?:[?#]|$)/);
+      if (m) return m[1];
+    }
+    for (const a of pool) {
+      const href = a.getAttribute('href') || '';
+      const m = href.match(/\/status\/(\d+)(?:[?#]|$)/);
+      if (m) return m[1];
+    }
+    const analyticsLink = pool.find((a) =>
+      (a.getAttribute('href') || '').includes('/analytics')
+    );
+    if (analyticsLink) {
+      const href = analyticsLink.getAttribute('href') || '';
+      const m = href.match(/\/status\/(\d+)/);
+      if (m) return m[1];
+    }
+    for (const a of pool) {
+      const href = a.getAttribute('href') || '';
+      const m = href.match(/\/status\/(\d+)/);
+      if (m) return m[1];
+    }
   }
   const textEl = findOwnTweetText(article);
   return textEl?.textContent?.trim().slice(0, 80) || Math.random().toString();
