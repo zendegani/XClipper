@@ -19,17 +19,24 @@ export interface TimelinePage {
 }
 
 interface RawTimeline {
-  instructions?: { type?: string; entries?: RawEntry[] }[];
+  instructions?: { type?: string; __typename?: string; entries?: RawEntry[] }[];
+}
+interface RawItemContent {
+  tweet_results?: { result?: unknown };
 }
 interface RawEntry {
   entryId?: string;
+  entry_id?: string;
   content?: {
     entryType?: string;
+    __typename?: string;
     cursorType?: string;
+    cursor_type?: string;
     value?: string;
-    itemContent?: { tweet_results?: { result?: unknown } };
+    itemContent?: RawItemContent;
+    content?: RawItemContent;
     // Profile/likes self-thread cells wrap tweets in a module's `items`.
-    items?: { item?: { itemContent?: { tweet_results?: { result?: unknown } } } }[];
+    items?: { item?: { itemContent?: RawItemContent; content?: RawItemContent } }[];
   };
 }
 
@@ -50,7 +57,7 @@ function findTimeline(raw: unknown): RawTimeline | null {
 
 // Depth-limited search for the first object carrying an `instructions` array.
 function searchTimeline(o: unknown, depth = 0): RawTimeline | null {
-  if (!o || typeof o !== 'object' || depth > 6) return null;
+  if (!o || typeof o !== 'object' || depth > 8) return null;
   const obj = o as Record<string, unknown>;
   if (Array.isArray(obj.instructions)) return obj as RawTimeline;
   for (const v of Object.values(obj)) {
@@ -63,25 +70,32 @@ function searchTimeline(o: unknown, depth = 0): RawTimeline | null {
 export function parseTimelinePage(raw: unknown): TimelinePage {
   const timeline = findTimeline(raw);
   const entries: RawEntry[] = (timeline?.instructions ?? [])
-    .filter((i) => i.type === 'TimelineAddEntries')
+    .filter((i) => (i.type ?? i.__typename) === 'TimelineAddEntries')
     .flatMap((i) => i.entries ?? []);
 
   const tweetResults: unknown[] = [];
   let bottomCursor: string | null = null;
   for (const e of entries) {
     const c = e.content;
-    if (c?.cursorType === 'Bottom' && typeof c.value === 'string') {
+    const cursorType = c?.cursorType ?? c?.cursor_type;
+    const entryType = c?.entryType ?? c?.__typename;
+    const entryId = e.entryId ?? e.entry_id ?? '';
+    if (
+      typeof c?.value === 'string' &&
+      (cursorType === 'Bottom' ||
+        (entryType === 'TimelineTimelineCursor' && entryId.startsWith('cursor-bottom-')))
+    ) {
       bottomCursor = c.value;
       continue;
     }
     // A plain tweet cell, or a module (self-thread) wrapping several tweets.
-    const top = c?.itemContent?.tweet_results?.result;
+    const top = (c?.itemContent ?? c?.content)?.tweet_results?.result;
     if (top != null) {
       tweetResults.push(top);
       continue;
     }
     for (const it of c?.items ?? []) {
-      const r = it.item?.itemContent?.tweet_results?.result;
+      const r = (it.item?.itemContent ?? it.item?.content)?.tweet_results?.result;
       if (r != null) tweetResults.push(r);
     }
   }

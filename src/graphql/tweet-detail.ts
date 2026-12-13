@@ -12,11 +12,16 @@ import type { Document, TweetNode } from '../ast/types';
 import type { EmbeddedTweets } from './json-to-ast';
 import { articleEmbeddedTweetIds, jsonToAst, jsonToTweetNode } from './json-to-ast';
 
+interface RawItemContent {
+  tweet_results?: { result?: unknown };
+}
 interface RawEntry {
   content?: {
     entryType?: string;
-    itemContent?: { tweet_results?: { result?: unknown } };
-    items?: { item?: { itemContent?: { tweet_results?: { result?: unknown } } } }[];
+    __typename?: string;
+    itemContent?: RawItemContent;
+    content?: RawItemContent;
+    items?: { item?: { itemContent?: RawItemContent; content?: RawItemContent } }[];
   };
 }
 
@@ -31,26 +36,68 @@ function unwrap(r: unknown): { article?: unknown } & Record<string, unknown> {
 // carry no tweet_results).
 export function flattenTweetDetail(raw: unknown): unknown[] {
   const instructions =
-    (raw as { data?: { threaded_conversation_with_injections_v2?: { instructions?: { type?: string; entries?: RawEntry[] }[] } } })
-      .data?.threaded_conversation_with_injections_v2?.instructions ?? [];
+    (
+      raw as {
+        data?: {
+          threaded_conversation_with_injections_v2?: {
+            instructions?: { type?: string; __typename?: string; entries?: RawEntry[] }[];
+          };
+        };
+      }
+    ).data?.threaded_conversation_with_injections_v2?.instructions ?? [];
   const entries = instructions
-    .filter((i) => i.type === 'TimelineAddEntries')
+    .filter((i) => (i.type ?? i.__typename) === 'TimelineAddEntries')
     .flatMap((i) => i.entries ?? []);
 
   const out: unknown[] = [];
   for (const e of entries) {
     const c = e.content;
-    if (c?.entryType === 'TimelineTimelineItem') {
-      const r = c.itemContent?.tweet_results?.result;
+    const entryType = c?.entryType ?? c?.__typename;
+    if (entryType === 'TimelineTimelineItem') {
+      const r = (c?.itemContent ?? c?.content)?.tweet_results?.result;
       if (r != null) out.push(r);
-    } else if (c?.entryType === 'TimelineTimelineModule') {
-      for (const it of c.items ?? []) {
-        const r = it.item?.itemContent?.tweet_results?.result;
+    } else if (entryType === 'TimelineTimelineModule') {
+      for (const it of c?.items ?? []) {
+        const r = (it.item?.itemContent ?? it.item?.content)?.tweet_results?.result;
         if (r != null) out.push(r);
       }
     }
   }
   return out;
+}
+
+// Extract the full `article` object from an x-web `ArticleByTweetId` response
+// (`data.tweet_result_by_rest_id.result.article`).
+export function extractArticlePayload(raw: unknown): unknown | null {
+  const tr = (raw as { data?: { tweet_result_by_rest_id?: { result?: unknown } } } | null)?.data
+    ?.tweet_result_by_rest_id?.result;
+  if (!tr || typeof tr !== 'object') return null;
+  const article = unwrap(tr).article;
+  return article && typeof article === 'object' ? article : null;
+}
+
+// Attach a separately fetched `ArticleByTweetId` `article` payload onto a tweet
+// result without mutating the original object.
+function withArticleOverride(tweetResult: unknown, articleOverride?: unknown): unknown {
+  if (!articleOverride || typeof articleOverride !== 'object') return tweetResult;
+  const r = (tweetResult ?? {}) as { __typename?: string; tweet?: Record<string, unknown> } & Record<string, unknown>;
+  if (r.__typename === 'TweetWithVisibilityResults' && r.tweet) {
+    return { ...r, tweet: { ...r.tweet, article: articleOverride } };
+  }
+  return { ...r, article: articleOverride };
+}
+
+// True when the focal tweet is an X Article whose body (`content_state.blocks`)
+// was omitted by TweetDetail — always the case on x-web, which splits the full
+// article body into a separate `ArticleByTweetId` query.
+export function tweetDetailNeedsArticleBody(raw: unknown, focalId: string): boolean {
+  const results = flattenTweetDetail(raw);
+  if (results.length === 0) return false;
+  const focal = unwrap(results[focalIndex(results, focalId)]);
+  const art = (focal.article as { article_results?: { result?: { content_state?: { blocks?: unknown[] } } } } | undefined)
+    ?.article_results?.result;
+  if (!art) return false;
+  return !(art.content_state?.blocks && art.content_state.blocks.length > 0);
 }
 
 // Where the requested post sits in the flattened conversation. Not always
@@ -67,9 +114,15 @@ function focalIndex(results: unknown[], focalId: string): number {
 // payload names them but carries none of their content, so the caller fetches
 // each one and hands the results back through `tweetDetailToDocument`'s
 // `embeds` (issue #123). Empty for anything that isn't a full Article body.
-export function tweetDetailEmbeddedTweetIds(raw: unknown, focalId: string): string[] {
+export function tweetDetailEmbeddedTweetIds(
+  raw: unknown,
+  focalId: string,
+  articleOverride?: unknown
+): string[] {
   const results = flattenTweetDetail(raw);
-  return results.length === 0 ? [] : articleEmbeddedTweetIds(results[focalIndex(results, focalId)]);
+  if (results.length === 0) return [];
+  const focal = withArticleOverride(results[focalIndex(results, focalId)], articleOverride);
+  return articleEmbeddedTweetIds(focal);
 }
 
 // The focal tweet as a TweetNode — how an embedded post is mapped once its own
@@ -87,14 +140,16 @@ export function tweetDetailToDocument(
   raw: unknown,
   focalId: string,
   sourceUrl?: string,
-  embeds?: EmbeddedTweets
+  embeds?: EmbeddedTweets,
+  articleOverride?: unknown
 ): Document {
   const results = flattenTweetDetail(raw);
   if (results.length === 0) throw new Error('TweetDetail carried no tweets');
   const focal = focalIndex(results, focalId);
+  const focalResult = withArticleOverride(results[focal], articleOverride);
 
-  // Articles are mapped by jsonToAst (stub today, full body next), not threaded.
-  if (unwrap(results[focal]).article) return jsonToAst(results[focal], sourceUrl, embeds);
+  // Articles are mapped by jsonToAst (stub or full body via ArticleByTweetId), not threaded.
+  if (unwrap(focalResult).article) return jsonToAst(focalResult, sourceUrl, embeds);
 
   // The self-thread runs back through the focal author's own earlier posts (a
   // mid-thread request exports from the thread's start) and forward through

@@ -7,8 +7,8 @@
 // orchestrates on top of it. `templates` is exported live — captureHeaders keeps
 // it current and the orchestrator reads it to know which requests it can replay.
 
-const GRAPHQL_FILTER = '*://x.com/i/api/graphql/*';
-const GRAPHQL_ORIGINS = ['*://x.com/*'];
+const GRAPHQL_FILTERS = ['*://api.x.com/graphql/*', '*://x.com/i/api/graphql/*'];
+const GRAPHQL_ORIGINS = ['*://x.com/*', '*://api.x.com/*'];
 const log = (...args: unknown[]): void => console.log('[xclipper fast-batch]', ...args);
 
 interface XAuth {
@@ -31,6 +31,9 @@ let listening = false;
 function captureHeaders(
   details: chrome.webRequest.OnBeforeSendHeadersDetails
 ): chrome.webRequest.BlockingResponse | undefined {
+  // Ignore the extension's own service-worker replay fetches so they don't
+  // overwrite the captured templates or spam logs.
+  if (details.tabId === -1) return undefined;
   const headers = details.requestHeaders ?? [];
   const get = (name: string): string | undefined =>
     headers.find((h) => h.name.toLowerCase() === name)?.value;
@@ -42,10 +45,11 @@ function captureHeaders(
   }
 
   const op = details.url.match(
-    /\/graphql\/[^/]+\/(Bookmarks|Likes|UserOriginalsTimeline|UserTweets|UserRepostsTimeline|TweetDetail)\b/
+    /\/graphql\/[^/]+\/(BookmarkTimeline|Bookmarks|likesQuery|Likes|UserOriginalsTimeline|UserTweets|UserRepostsTimeline|TweetDetail|ArticleByTweetId)\b/
   )?.[1];
   if (op && templates[op] !== details.url) {
     templates[op] = details.url;
+    log('captured', op);
     void chrome.storage.session.set({ [SESSION_TEMPLATES_KEY]: { ...templates } });
   }
   return undefined; // observe-only; never block/modify
@@ -63,12 +67,13 @@ export async function restoreSession(): Promise<void> {
 
 export function startCapturing(): void {
   if (listening) return;
+  if (!chrome.webRequest?.onBeforeSendHeaders) return;
   // extraHeaders so the auth/csrf headers are reliably readable in Chrome MV3.
   // Firefox has no such option (it exposes the headers anyway) and throws on it.
   const extra = chrome.webRequest.OnBeforeSendHeadersOptions?.EXTRA_HEADERS;
   chrome.webRequest.onBeforeSendHeaders.addListener(
     captureHeaders,
-    { urls: [GRAPHQL_FILTER], types: ['xmlhttprequest'] },
+    { urls: GRAPHQL_FILTERS },
     extra ? ['requestHeaders', extra] : ['requestHeaders']
   );
   listening = true;

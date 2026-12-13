@@ -28,10 +28,17 @@ import type {
 } from '../types/messages';
 import type { Routes } from './router';
 import type { EmbeddedTweets } from '../graphql/json-to-ast';
-import { jsonToAst, repliesToAnotherAuthor, repostOriginal } from '../graphql/json-to-ast';
 import {
+  jsonToAst,
+  repliesToAnotherAuthor,
+  repostOriginal,
+  tweetCreatedAtMs,
+} from '../graphql/json-to-ast';
+import {
+  extractArticlePayload,
   tweetDetailEmbeddedTweetIds,
   tweetDetailFocalTweetNode,
+  tweetDetailNeedsArticleBody,
   tweetDetailToDocument,
 } from '../graphql/tweet-detail';
 import { getVariables, paginateTimeline, setVariablesParam } from '../graphql/timeline';
@@ -102,14 +109,12 @@ const RETRY_BASE_MS = 1200;
 // the target id (`focalTweetId` is X's well-known TweetDetail variable). Returns
 // null when no TweetDetail request has been observed yet. Retries transient /
 // rate-limit failures with backoff; throws the last error otherwise.
-export async function fetchTweetDetailJson(id: string): Promise<unknown | null> {
-  const template = templates.TweetDetail;
-  if (!template) return null;
-  const vars = JSON.parse(getVariables(template)) as Record<string, unknown>;
-  vars.focalTweetId = id;
-  delete vars.cursor;
-  const url = setVariablesParam(template, JSON.stringify(vars));
+// x-web splits full X Article bodies out of TweetDetail into `ArticleByTweetId`.
+// Prefer the live captured template; when none was observed yet on an api.x.com
+// session, fall back to the known query id (it only takes `{ restId }`).
+const DEFAULT_ARTICLE_QUERY_ID = 'bmC5VmRgzWUQZWgha8AHyw';
 
+async function fetchGraphqlWithRetry(url: string): Promise<unknown> {
   for (let attempt = 0; ; attempt++) {
     try {
       const json = await authedFetchJson(url);
@@ -123,10 +128,37 @@ export async function fetchTweetDetailJson(id: string): Promise<unknown | null> 
   }
 }
 
+export async function fetchTweetDetailJson(id: string): Promise<unknown | null> {
+  const template = templates.TweetDetail;
+  if (!template) return null;
+  const vars = JSON.parse(getVariables(template)) as Record<string, unknown>;
+  vars.focalTweetId = id;
+  delete vars.cursor;
+  const url = setVariablesParam(template, JSON.stringify(vars));
+  return fetchGraphqlWithRetry(url);
+}
+
+export async function fetchArticleByTweetIdJson(id: string): Promise<unknown | null> {
+  const template = templates.ArticleByTweetId;
+  let url: string | null = null;
+  if (template) {
+    const vars = JSON.parse(getVariables(template)) as Record<string, unknown>;
+    vars.restId = id;
+    url = setVariablesParam(template, JSON.stringify(vars));
+  } else if (templates.TweetDetail?.includes('api.x.com/graphql/')) {
+    url = setVariablesParam(
+      `https://api.x.com/graphql/${DEFAULT_ARTICLE_QUERY_ID}/ArticleByTweetId`,
+      JSON.stringify({ restId: id })
+    );
+  }
+  if (!url) return null;
+  return fetchGraphqlWithRetry(url);
+}
+
 // A fetched item. `incomplete` means the Document is missing content X's rate
-// limit kept us from fetching (today: an article's embedded posts, standing in
-// as links), so the caller must NOT ledger it — it's quarantined and a later
-// run completes it, exactly like an article whose body we never got.
+// limit kept us from fetching (today: an article's body or embedded posts),
+// so the caller must NOT ledger it — it's quarantined and a later run completes
+// it, exactly like an article whose body we never got.
 interface TweetDetailFetch {
   doc: Document;
   incomplete: boolean;
@@ -135,8 +167,28 @@ interface TweetDetailFetch {
 async function fetchTweetDetailDoc(id: string, sourceUrl?: string): Promise<TweetDetailFetch | null> {
   const json = await fetchTweetDetailJson(id);
   if (json === null) return null;
-  const { embeds, rateLimited } = await fetchEmbeddedTweets(json, id);
-  return { doc: tweetDetailToDocument(json, id, sourceUrl, embeds), incomplete: rateLimited };
+
+  let articleOverride: unknown;
+  let articleRateLimited = false;
+  if (tweetDetailNeedsArticleBody(json, id)) {
+    try {
+      const articleJson = await fetchArticleByTweetIdJson(id);
+      articleOverride = extractArticlePayload(articleJson) ?? undefined;
+    } catch (err) {
+      if (classify(err) === 'rate-limit') {
+        log(`rate-limited fetching ArticleByTweetId ${id} — article left for a re-run`);
+        articleRateLimited = true;
+      } else {
+        log(`ArticleByTweetId ${id} unavailable — keeping preview stub:`, err);
+      }
+    }
+  }
+
+  const { embeds, rateLimited } = await fetchEmbeddedTweets(json, id, articleOverride);
+  return {
+    doc: tweetDetailToDocument(json, id, sourceUrl, embeds, articleOverride),
+    incomplete: articleRateLimited || rateLimited,
+  };
 }
 
 // Most TweetDetail embeds an article can name. An article with embedded posts is
@@ -154,9 +206,10 @@ const MAX_ARTICLE_EMBEDS = 8;
 // the article un-ledgered for a re-run.
 async function fetchEmbeddedTweets(
   json: unknown,
-  articleId: string
+  articleId: string,
+  articleOverride?: unknown
 ): Promise<{ embeds?: EmbeddedTweets; rateLimited: boolean }> {
-  const ids = tweetDetailEmbeddedTweetIds(json, articleId).slice(0, MAX_ARTICLE_EMBEDS);
+  const ids = tweetDetailEmbeddedTweetIds(json, articleId, articleOverride).slice(0, MAX_ARTICLE_EMBEDS);
   if (ids.length === 0) return { rateLimited: false };
   const embeds = new Map<string, TweetNode>();
   let rateLimited = false;
@@ -189,11 +242,23 @@ async function mapLimit<T>(items: T[], limit: number, fn: (item: T) => Promise<v
 }
 
 // A retweet is a tweet by the profile owner (the retweeter) carrying the
-// original under legacy.retweeted_status_result — so an author===owner check
-// can't catch it. Detect it structurally instead.
+// original under legacy.retweeted_status_result (or x-web's
+// retweeted_tweet_results / reposted_tweet_results) — so an author===owner
+// check can't catch it. Detect it structurally instead.
 function isRepost(raw: unknown): boolean {
-  const t = (raw as { tweet?: unknown }).tweet ?? raw;
-  return !!(t as { legacy?: { retweeted_status_result?: unknown } }).legacy?.retweeted_status_result;
+  if (repostOriginal(raw) !== null) return true;
+  const t = ((raw as { tweet?: unknown }).tweet ?? raw) as {
+    retweeted_tweet_results?: unknown;
+    reposted_tweet_results?: unknown;
+    retweeted_status_result?: unknown;
+    legacy?: { retweeted_status_result?: unknown };
+  };
+  return Boolean(
+    t.retweeted_tweet_results ||
+      t.reposted_tweet_results ||
+      t.retweeted_status_result ||
+      t.legacy?.retweeted_status_result
+  );
 }
 
 export interface GraphqlBatchResult {
@@ -203,13 +268,14 @@ export interface GraphqlBatchResult {
 }
 
 // Which captured GraphQL operations back each source, + a label for progress.
-// Listed newest-first: X renames these (the profile Posts timeline went from
-// `UserTweets` to `UserOriginalsTimeline`), and the old name keeps working for
-// clients still being served it, so whichever was captured is used (#107).
+// Listed newest-first: X renames these (e.g. `Bookmarks` → `BookmarkTimeline`,
+// `Likes` → `likesQuery`, `UserTweets` → `UserOriginalsTimeline`), and old
+// names keep working for clients still served them, so whichever was captured
+// is used (#107).
 const SOURCE_CONFIG: Record<GraphqlBatchSource, { ops: string[]; label: string }> = {
-  bookmarks: { ops: ['Bookmarks'], label: 'bookmarks' },
+  bookmarks: { ops: ['BookmarkTimeline', 'Bookmarks'], label: 'bookmarks' },
   profile: { ops: ['UserOriginalsTimeline', 'UserTweets'], label: 'posts' },
-  likes: { ops: ['Likes'], label: 'likes' },
+  likes: { ops: ['likesQuery', 'Likes'], label: 'likes' },
 };
 
 // Not a source. Resume and Date range keep a second frontier for the profile
@@ -575,11 +641,7 @@ async function exportGraphqlBatch(opts: GraphqlBatchOptions = {}): Promise<Graph
   };
   // A repost joins the merge, and a date range, by when this profile reposted
   // it. The saved file is the original post, plus who reposted it.
-  const createdMs = (raw: unknown): number => {
-    const t = ((raw as { tweet?: unknown }).tweet ?? raw) as { legacy?: { created_at?: string } };
-    const ms = Date.parse(t.legacy?.created_at ?? '');
-    return Number.isNaN(ms) ? Number.NEGATIVE_INFINITY : ms;
-  };
+  const createdMs = (raw: unknown): number => tweetCreatedAtMs(raw);
   const take = (raw: unknown): void => {
     const original = includeProfileReposts ? repostOriginal(raw) : null;
     // Only a profile run with Include reposts unwraps the row. Bookmarks and
@@ -848,8 +910,13 @@ export function initGraphqlBatch(): void {
   void hasAccess().then((ok) => {
     if (ok) startCapturing();
   });
-  chrome.permissions.onAdded.addListener((p) => {
-    if (p.permissions?.includes('webRequest')) startCapturing();
+  chrome.permissions.onAdded.addListener(() => {
+    // Re-check full access on ANY permission/origin grant: upgrading an
+    // existing install adds `*://api.x.com/*` while `webRequest` was already
+    // granted, so `p.permissions` does not mention `webRequest`.
+    void hasAccess().then((ok) => {
+      if (ok) startCapturing();
+    });
   });
   // Keep the original DevTools trigger names for compatibility.
   (globalThis as Record<string, unknown>).xclipperFastBatch = runGraphqlBatchExport;
@@ -873,6 +940,7 @@ function startGraphqlBatch(m: GraphqlBatchStartRequest): GraphqlBatchStartRespon
 
 async function graphqlBatchReady(msg: GraphqlBatchReadyRequest): Promise<GraphqlBatchReadyResponse> {
   await restoreSession(); // templates may live in session storage after a SW restart
+  if (await hasAccess()) startCapturing();
   const src = msg.source ?? 'bookmarks';
   return {
     feed: !!feedTemplate(src),

@@ -59,8 +59,8 @@ XClipper's **Auto Full** and **Auto Fast** batch engines are optional; **Scroll*
 
 | Optional permission | Purpose |
 |---------------------|---------|
-| `webRequest` (X.com only) | Lets XClipper read the authentication token your browser **already sends** on your own X.com requests, so it can call X's internal data endpoints directly — the same endpoints x.com's own web page calls — instead of opening and rendering each post in a tab. This is much faster. |
-| `host` (X.com, optional) | Grants the `webRequest` access above, scoped to X.com only. |
+| `webRequest` (X.com / api.x.com only) | Lets XClipper read the authentication token your browser **already sends** on your own X.com / `api.x.com` requests, so it can call X's internal data endpoints directly — the same endpoints x.com's own web page calls — instead of opening and rendering each post in a tab. This is much faster. |
+| `host` (X.com & `api.x.com`, optional) | Grants the `webRequest` access above, scoped to `x.com` and `api.x.com` only. |
 
 With your consent, Auto Full and Auto Fast reuse **your existing logged-in X session** to fetch your bookmarks/likes/posts as data; local Media saving uses the same session to resolve video URLs. This does **not** use any paid API and does **not** ask for your password — data is fetched from X into your browser and written to Downloads. You can revoke the permission at any time in your browser's extension settings; the engine selector then falls back to Scroll, and session-based video resolution is unavailable.
 

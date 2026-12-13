@@ -16,7 +16,8 @@
     "webRequest"
   ],
   "optional_host_permissions": [
-    "*://x.com/*"
+    "*://x.com/*",
+    "*://api.x.com/*"
   ],
   "action": {
     "default_popup": "popup.html",
