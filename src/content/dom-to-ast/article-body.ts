@@ -2,6 +2,7 @@ import type {
   Document,
   ArticleNode,
   Block,
+  BlockquoteNode,
   TweetNode,
   ImageNode,
   VideoNode,
@@ -30,7 +31,9 @@ export function articleDocument(): Document {
   const sourceUrl = `https://x.com${window.location.pathname.replace(/\/$/, '')}`;
   const engagement = extractEngagementMetadata(document);
 
-  const titleEl = document.querySelector(SELECTORS.articleTitle);
+  const titleEl =
+    document.querySelector(SELECTORS.articleTitle) ||
+    document.querySelector(SELECTORS.xwebArticleTitle);
   const title = titleEl?.textContent?.trim() || undefined;
 
   const banner = extractArticleBanner();
@@ -55,10 +58,11 @@ export function articleDocument(): Document {
 }
 
 function extractArticleBanner(): ImageNode | undefined {
+  const xwebHero = document.querySelector(`${SELECTORS.xwebArticleCover} img`);
   const articleEl = document.querySelector('article[role="article"]');
-  if (!articleEl) return undefined;
-  const heroImg = articleEl.querySelector(`${SELECTORS.tweetPhoto} img`)
-    || articleEl.querySelector('[data-testid="card.layoutLarge.media"] img');
+  const heroImg = xwebHero
+    || articleEl?.querySelector(`${SELECTORS.tweetPhoto} img`)
+    || articleEl?.querySelector('[data-testid="card.layoutLarge.media"] img');
   if (!heroImg) return undefined;
   let src = (heroImg as HTMLImageElement).src || '';
   if (!src) return undefined;
@@ -73,18 +77,138 @@ function extractArticleBanner(): ImageNode | undefined {
 
 function extractArticleBlocks(): Block[] {
   const richTextView = document.querySelector(SELECTORS.articleRichText);
-  if (!richTextView) {
-    throw new Error('domToAst: article rich-text view missing');
-  }
-  const draftContent = richTextView.querySelector(SELECTORS.articleDraftContent) || richTextView;
-  const dataContents = draftContent.querySelector('[data-contents]') || draftContent;
+  if (richTextView) {
+    const draftContent = richTextView.querySelector(SELECTORS.articleDraftContent) || richTextView;
+    const dataContents = draftContent.querySelector('[data-contents]') || draftContent;
 
+    const out: Block[] = [];
+    for (const block of Array.from(dataContents.children)) {
+      const nodes = articleBlockToNodes(block as HTMLElement);
+      out.push(...nodes);
+    }
+    return out;
+  }
+
+  const xwebBody = document.querySelector(SELECTORS.xwebArticleBody);
+  if (xwebBody) {
+    const root = xwebBody.querySelector('.x-article-body') || xwebBody;
+    return extractXwebArticleBlocks(root);
+  }
+
+  throw new Error('domToAst: article rich-text view missing');
+}
+
+function extractXwebArticleBlocks(root: Element): Block[] {
   const out: Block[] = [];
-  for (const block of Array.from(dataContents.children)) {
-    const nodes = articleBlockToNodes(block as HTMLElement);
-    out.push(...nodes);
+  for (const child of Array.from(root.children)) {
+    const el = child as HTMLElement;
+    const tag = el.tagName;
+    if (tag === 'STYLE' || tag === 'SCRIPT') continue;
+    // x-web wraps runs of prose blocks in `<div class="contents ...">`.
+    if (tag === 'DIV' && el.classList.contains('contents')) {
+      out.push(...extractXwebArticleBlocks(el));
+      continue;
+    }
+    out.push(...xwebArticleBlockToNodes(el));
   }
   return out;
+}
+
+function xwebArticleBlockToNodes(block: HTMLElement): Block[] {
+  const tag = block.tagName;
+
+  // Code block (`<div class="x-article-code" data-language="...">` or `<pre>`).
+  const preEl = tag === 'PRE' ? block : block.querySelector('pre');
+  if (block.classList.contains('x-article-code') || (preEl && !block.querySelector('article'))) {
+    const codeEl = preEl?.querySelector('code') || block.querySelector('code');
+    const lang =
+      block.getAttribute('data-language') ||
+      codeEl?.className?.match(/language-(\w+)/)?.[1] ||
+      '';
+    const codeSource = codeEl || preEl;
+    const value = (codeSource?.textContent || '').replace(/\s+$/, '');
+    const node: CodeBlockNode = { type: 'code', value };
+    if (lang) node.lang = lang;
+    return [node];
+  }
+
+  if (tag === 'HR' || block.querySelector('[role="separator"]')) {
+    return [{ type: 'thematicBreak' } satisfies ThematicBreakNode];
+  }
+
+  const tableEl = tag === 'TABLE' ? block : block.querySelector('table');
+  if (tableEl && !block.querySelector('article')) {
+    const table = tableToNode(tableEl);
+    return table ? [table] : [];
+  }
+
+  // x-web renders Draft.js header-one as <h2> and header-two as <h3> because
+  // <h1> is the article title. Map back to depths 1 / 2 to match existing AST.
+  if (tag === 'H1' || tag === 'H2') {
+    const text = block.textContent?.trim() || '';
+    if (!text) return [];
+    return [{ type: 'heading', depth: 1, children: [{ type: 'text', value: text }] } satisfies HeadingNode];
+  }
+  if (tag === 'H3' || tag === 'H4') {
+    const text = block.textContent?.trim() || '';
+    if (!text) return [];
+    return [{ type: 'heading', depth: 2, children: [{ type: 'text', value: text }] } satisfies HeadingNode];
+  }
+
+  if (tag === 'UL' || tag === 'OL') {
+    const items: ListItemNode[] = [];
+    for (const li of block.querySelectorAll(':scope > li')) {
+      const inline = extractArticleInline(li);
+      if (inline.length === 0) continue;
+      items.push({ type: 'listItem', children: [{ type: 'paragraph', children: inline }] });
+    }
+    return items.length > 0
+      ? [{ type: 'list', ordered: tag === 'OL', children: items } satisfies ListNode]
+      : [];
+  }
+
+  if (tag === 'BLOCKQUOTE') {
+    const inline = extractArticleInline(block);
+    if (inline.length === 0) return [];
+    return [{
+      type: 'blockquote',
+      children: [{ type: 'paragraph', children: inline }],
+    } satisfies BlockquoteNode];
+  }
+
+  // Embedded tweet inside an article body.
+  const embeddedArticle = block.querySelector('article');
+  if (embeddedArticle) {
+    return [articleToTweetNode(embeddedArticle)];
+  }
+
+  // Embedded X Article card.
+  if (block.querySelector('img[alt="Article cover image"]')) {
+    const card = extractArticleCard(block);
+    return card ? [card] : [];
+  }
+
+  // Video block before image/figure so video thumbnails stay video nodes.
+  const video = findArticleBlockVideo(block);
+  if (video) return [video];
+
+  // Media figure or article media permalink image.
+  const articleMediaImg = findArticleMediaImage(block);
+  if (articleMediaImg) return [articleMediaImg];
+
+  if (tag === 'FIGURE') {
+    const img = findArticleBlockImage(block);
+    return img ? [img] : [];
+  }
+
+  const img = findArticleBlockImage(block);
+  if (img && blockHasOnlyImage(block)) {
+    return [img];
+  }
+
+  const inline = extractArticleInline(block);
+  if (inline.length === 0) return [];
+  return [{ type: 'paragraph', children: inline } satisfies ParagraphNode];
 }
 
 // X renders an article's blocks with a `-narrow` class variant when the

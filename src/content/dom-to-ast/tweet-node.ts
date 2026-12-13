@@ -1,5 +1,9 @@
 import type { TweetNode } from '../../ast/types';
-import { SELECTORS, extractAuthorFromArticle, getTweetStatusId } from '../dom';
+import {
+  extractAuthorFromArticle,
+  findOwnTweetText,
+  getTweetStatusId,
+} from '../dom';
 import { extractEngagementMetadata } from '../tweet';
 import { stripHandlePrefix, extractDateFromArticle, isTextTruncated } from './shared';
 import { extractQuotedTweet, quotedTweetContainer } from './quote';
@@ -15,8 +19,7 @@ export function articleToTweetNode(article: Element): TweetNode {
   const engagement = extractEngagementMetadata(article);
   const quotedTweet = extractQuotedTweet(article);
   const quoteContainer = quotedTweetContainer(article);
-  const tweetTextEls = article.querySelectorAll(SELECTORS.tweetText);
-  const mainTextEl = tweetTextEls[0];
+  const mainTextEl = findOwnTweetText(article);
   const text = mainTextEl ? extractInline(mainTextEl, quoteContainer) : [];
   const cardContainer = linkCardContainer(article);
   const excludeContainers: Element[] = [];
@@ -35,7 +38,12 @@ export function articleToTweetNode(article: Element): TweetNode {
   // quote card's link wrapper; a cut-off there is the quote's, not this
   // post's. Defensive: no capture so far shows Show more on a quote card.
   const card = mainTextEl?.closest('div[role="link"]');
-  if (mainTextEl && !(card && article.contains(card)) && isTextTruncated(mainTextEl)) {
+  if (
+    mainTextEl &&
+    !(quoteContainer && quoteContainer.contains(mainTextEl)) &&
+    !(card && article.contains(card)) &&
+    isTextTruncated(mainTextEl)
+  ) {
     node.truncated = true;
   }
   return node;

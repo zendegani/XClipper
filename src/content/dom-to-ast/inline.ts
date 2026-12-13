@@ -37,6 +37,20 @@ function walkInline(node: Node, quoteContainer: Element | null, out: InlineNode[
   if (node.nodeType !== 1) return;
   const el = node as Element;
   const tag = el.tagName;
+  if (tag === 'BUTTON' || tag === 'SCRIPT' || tag === 'STYLE') {
+    // x-web puts `" <button>Show more</button>"` inside the tweet text
+    // container; drop the separating space before the skipped button so
+    // truncated tweets don't end with `" … [Show more]"`.
+    if (tag === 'BUTTON' && out.length > 0) {
+      const prev = out[out.length - 1];
+      if (prev.type === 'text') {
+        const trimmed = prev.value.replace(/[ \t]+$/, '');
+        if (trimmed) out[out.length - 1] = { type: 'text', value: trimmed };
+        else out.pop();
+      }
+    }
+    return;
+  }
   if (tag === 'BR') {
     out.push({ type: 'break' });
     return;
@@ -66,8 +80,12 @@ function walkInline(node: Node, quoteContainer: Element | null, out: InlineNode[
     for (const c of el.childNodes) walkInline(c, quoteContainer, children);
     let merged = mergeAdjacentText(children);
     if (merged.length > 0) {
-      if (isEm) merged = [{ type: 'emphasis', children: merged }];
-      if (isStrong) merged = [{ type: 'strong', children: merged }];
+      // x-web articles nest <b><strong>...</strong></b> — avoid emitting
+      // redundant strong-inside-strong or emphasis-inside-emphasis wrappers.
+      const alreadyEm = merged.length === 1 && merged[0].type === 'emphasis';
+      const alreadyStrong = merged.length === 1 && merged[0].type === 'strong';
+      if (isEm && !alreadyEm) merged = [{ type: 'emphasis', children: merged }];
+      if (isStrong && !alreadyStrong) merged = [{ type: 'strong', children: merged }];
       out.push(...merged);
     }
     return;
