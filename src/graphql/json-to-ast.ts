@@ -39,6 +39,7 @@ interface RawUser {
   legacy?: { name?: string; screen_name?: string; verified?: boolean; profile_image_url_https?: string };
   avatar?: { image_url?: string };
   is_blue_verified?: boolean;
+  verification?: { is_blue_verified?: boolean; verified_type?: string };
 }
 
 interface RawIndexed {
@@ -70,8 +71,9 @@ interface RawVideoVariant {
   url?: string;
 }
 
-interface RawMedia {
+interface RawMedia extends RawIndexed {
   type?: string; // 'photo' | 'video' | 'animated_gif'
+  url?: string;
   media_url_https?: string;
   ext_alt_text?: string | null;
   video_info?: { variants?: RawVideoVariant[] };
@@ -104,20 +106,49 @@ interface RawLegacy {
   in_reply_to_screen_name?: string;
 }
 
+interface RawDetails {
+  full_text?: string;
+  display_text_range?: number[];
+  created_at_ms?: number | string;
+  hashtag_entities?: RawTagEntity[];
+  cashtag_entities?: RawTagEntity[];
+}
+
+interface RawCounts {
+  favorite_count?: number;
+  retweet_count?: number;
+  reply_count?: number;
+  quote_count?: number;
+  bookmark_count?: number;
+}
+
 interface RawTweet {
   rest_id?: string;
   core?: { user_results?: { result?: RawUser } };
   legacy?: RawLegacy;
+  // x-web Relay moved tweet text, timestamps, counts, entities, media, quotes,
+  // and reply pointers out of `legacy` onto top-level structured fields.
+  details?: RawDetails;
+  counts?: RawCounts;
+  media_entities2?: RawMedia[];
+  mention_entities?: RawMentionEntity[];
+  url_entities?: RawUrlEntity[];
   // Long-form (>280) tweets: `text` is the FULL untruncated body and
   // `entity_set` holds entities whose indices align with that full text.
   // legacy.full_text/entities are the truncated form — never mix the two.
   note_tweet?: { note_tweet_results?: { result?: { text?: string; entity_set?: RawEntities } } };
   quoted_status_result?: { result?: RawResult };
+  quoted_tweet_results?: { result?: RawResult };
+  retweeted_tweet_results?: { result?: unknown };
+  reposted_tweet_results?: { result?: unknown };
+  retweeted_status_result?: { result?: unknown };
+  reply_to_results?: { rest_id?: string };
+  reply_to_user_results?: { result?: RawUser };
   card?: RawCard;
   views?: { count?: string };
   // X long-form Article. The bookmarks/timeline response carries only title +
   // preview_text + cover (no full body), so we map a labelled stub here; the
-  // full body needs a separate article-content fetch (ADR 0003 Phase 3).
+  // full body comes from TweetDetail (legacy) or ArticleByTweetId (x-web).
   article?: { article_results?: { result?: RawArticle } };
 }
 
@@ -126,9 +157,9 @@ interface RawArticle {
   title?: string;
   preview_text?: string;
   cover_media?: { media_info?: { original_img_url?: string } };
-  // TweetDetail carries the full body as a Draft.js content_state; the
-  // bookmarks/timeline response omits it (→ preview stub). media_entities
-  // resolves an atomic block's MEDIA entity to an image URL.
+  cover_media_results?: { result?: { media_info?: { original_img_url?: string } } };
+  // TweetDetail (legacy) or ArticleByTweetId (x-web) carries the full body as a
+  // Draft.js content_state; timeline responses omit it (→ preview stub).
   content_state?: RawContentState;
   media_entities?: RawMediaEntity[];
 }
@@ -142,21 +173,31 @@ interface RawStyleRange extends RawDraftRange {
   style?: string; // 'Bold' | 'Italic' (others ignored)
 }
 interface RawEntityRange extends RawDraftRange {
-  key?: number | string; // indexes entityMap by stringified key
+  key?: number | string; // indexes entityMap / entity_map by stringified key
 }
 interface RawDraftBlock {
   type?: string; // unstyled | header-one|two | unordered/ordered-list-item | atomic
   text?: string;
   inlineStyleRanges?: RawStyleRange[];
+  inline_style_ranges?: RawStyleRange[];
   entityRanges?: RawEntityRange[];
+  entity_ranges?: RawEntityRange[];
 }
 interface RawEntityValue {
   type?: string; // 'LINK' | 'MEDIA' | 'DIVIDER' | 'MARKDOWN' | 'TWEET'
-  data?: { url?: string; mediaItems?: { mediaId?: string }[]; markdown?: string; tweetId?: string };
+  data?: {
+    url?: string;
+    mediaItems?: { mediaId?: string }[];
+    media_items?: { media_id?: string }[];
+    markdown?: string;
+    tweetId?: string;
+    tweet_id?: string;
+  };
 }
 interface RawContentState {
   blocks?: RawDraftBlock[];
   entityMap?: { key?: number | string; value?: RawEntityValue }[];
+  entity_map?: { key?: number | string; value?: RawEntityValue }[];
 }
 interface RawMediaEntity {
   media_id?: string;
@@ -186,14 +227,17 @@ export type EmbeddedTweets = ReadonlyMap<string, TweetNode>;
 export function articleEmbeddedTweetIds(raw: unknown): string[] {
   const cs = unwrap(raw).article?.article_results?.result?.content_state;
   const entities = new Map<string, RawEntityValue>();
-  for (const e of cs?.entityMap ?? []) if (e.key != null && e.value) entities.set(String(e.key), e.value);
+  for (const e of cs?.entityMap ?? cs?.entity_map ?? []) {
+    if (e.key != null && e.value) entities.set(String(e.key), e.value);
+  }
 
   const ids = new Set<string>();
   for (const b of cs?.blocks ?? []) {
-    const key = (b.entityRanges ?? [])[0]?.key;
+    const key = (b.entityRanges ?? b.entity_ranges ?? [])[0]?.key;
     if (key == null) continue;
     const ent = entities.get(String(key));
-    if (ent?.type === 'TWEET' && ent.data?.tweetId) ids.add(ent.data.tweetId);
+    const tweetId = ent?.data?.tweetId ?? ent?.data?.tweet_id;
+    if (ent?.type === 'TWEET' && tweetId) ids.add(tweetId);
   }
   return [...ids];
 }
@@ -223,6 +267,13 @@ export function jsonToAst(raw: unknown, sourceUrl?: string, embeds?: EmbeddedTwe
 // extractor produces). The bookmarks/timeline response omits the body, so there
 // we fall back to a faithful *stub*: title + cover + preview + a "read on X"
 // link — honest, and far better than mislabeling it a tweet.
+function articleCoverUrl(article: RawArticle): string | undefined {
+  return (
+    article.cover_media_results?.result?.media_info?.original_img_url ??
+    article.cover_media?.media_info?.original_img_url
+  );
+}
+
 function articleDocument(
   t: RawTweet,
   article: RawArticle,
@@ -231,8 +282,10 @@ function articleDocument(
 ): Document {
   const tweetId = t.rest_id ?? t.legacy?.id_str ?? '';
   const url =
-    t.legacy?.entities?.urls?.[0]?.expanded_url?.replace(/^http:/, 'https:') ??
-    `https://x.com/i/article/${article.rest_id ?? tweetId}`;
+    (t.url_entities?.[0]?.expanded_url ?? t.legacy?.entities?.urls?.[0]?.expanded_url)?.replace(
+      /^http:/,
+      'https:'
+    ) ?? `https://x.com/i/article/${article.rest_id ?? tweetId}`;
 
   const blocks = article.content_state?.blocks ?? [];
   const children: Block[] = blocks.length
@@ -240,7 +293,7 @@ function articleDocument(
     : stubChildren(article, url);
 
   const body: ArticleNode = { type: 'article', children };
-  const cover = article.cover_media?.media_info?.original_img_url;
+  const cover = articleCoverUrl(article);
   if (cover) body.banner = { type: 'image', url: normalizeMediaUrl(cover) };
 
   const eng = engagement(t);
@@ -251,7 +304,7 @@ function articleDocument(
       sourceUrl: sourceUrl ?? url,
       tweetId,
       author: author(t),
-      date: toIso(t.legacy?.created_at),
+      date: tweetDate(t),
       title: (article.title ?? '').trim(),
       ...(eng ? { engagement: eng } : {}),
     },
@@ -285,7 +338,9 @@ function draftToBlocks(
   embeds?: EmbeddedTweets
 ): Block[] {
   const entities = new Map<string, RawEntityValue>();
-  for (const e of cs.entityMap ?? []) if (e.key != null && e.value) entities.set(String(e.key), e.value);
+  for (const e of cs.entityMap ?? cs.entity_map ?? []) {
+    if (e.key != null && e.value) entities.set(String(e.key), e.value);
+  }
   const mediaById = new Map<string, RawMediaEntity>();
   for (const m of mediaEntities) if (m.media_id) mediaById.set(m.media_id, m);
 
@@ -379,14 +434,14 @@ function atomicBlock(
   mediaById: Map<string, RawMediaEntity>,
   embeds?: EmbeddedTweets
 ): Block | undefined {
-  const range = (b.entityRanges ?? [])[0];
+  const range = (b.entityRanges ?? b.entity_ranges ?? [])[0];
   if (!range || range.key == null) return undefined;
   const ent = entities.get(String(range.key));
   if (ent?.type === 'DIVIDER') return { type: 'thematicBreak' };
   if (ent?.type === 'MARKDOWN') return markdownEntityBlock(ent.data?.markdown);
-  if (ent?.type === 'TWEET') return embeddedTweetBlock(ent.data?.tweetId, embeds);
+  if (ent?.type === 'TWEET') return embeddedTweetBlock(ent.data?.tweetId ?? ent.data?.tweet_id, embeds);
   if (ent?.type !== 'MEDIA') return undefined;
-  const mediaId = ent.data?.mediaItems?.[0]?.mediaId;
+  const mediaId = ent.data?.mediaItems?.[0]?.mediaId ?? ent.data?.media_items?.[0]?.media_id;
   if (!mediaId) return undefined;
   const info = mediaById.get(mediaId)?.media_info;
   const posterUrl = info?.preview_image?.original_img_url;
@@ -532,7 +587,7 @@ function draftInline(b: RawDraftBlock, entities: Map<string, RawEntityValue>): I
   const italic = new Array<boolean>(n).fill(false);
   const link = new Array<string | null>(n).fill(null);
 
-  for (const s of b.inlineStyleRanges ?? []) {
+  for (const s of b.inlineStyleRanges ?? b.inline_style_ranges ?? []) {
     const style = (s.style ?? '').toLowerCase();
     if (style !== 'bold' && style !== 'italic') continue; // ignore other styles
     const start = s.offset ?? 0;
@@ -542,7 +597,7 @@ function draftInline(b: RawDraftBlock, entities: Map<string, RawEntityValue>): I
       else italic[i] = true;
     }
   }
-  for (const r of b.entityRanges ?? []) {
+  for (const r of b.entityRanges ?? b.entity_ranges ?? []) {
     if (r.key == null) continue;
     const ent = entities.get(String(r.key));
     if (ent?.type !== 'LINK' || !ent.data?.url) continue;
@@ -585,29 +640,37 @@ function wrapRun(seg: string, bold: boolean, italic: boolean, url: string | null
 export function jsonToTweetNode(raw: unknown): TweetNode {
   const t = unwrap(raw);
   const legacy = t.legacy ?? {};
+  const details = t.details;
   // Long-form tweets carry the full body + matching entities under note_tweet;
-  // fall back to the truncated legacy pair. The text and the entities used to
-  // splice it MUST come from the same source so indices line up.
+  // fall back to x-web `details` or legacy `full_text`/entities. The text and
+  // the entities used to splice it MUST come from the same source so indices line up.
   const note = t.note_tweet?.note_tweet_results?.result;
   // Resolved before the text so the inline builder can drop the t.co the card
   // already represents — X hides it in the page, so rendering both duplicates.
   const card = fromCard(t.card);
   const cardUrl = card?.kind === 'link' ? card.linkCard.url : undefined;
+  const entities: RawEntities = {
+    urls: t.url_entities ?? legacy.entities?.urls,
+    user_mentions: t.mention_entities ?? legacy.entities?.user_mentions,
+    hashtags: details?.hashtag_entities ?? legacy.entities?.hashtags,
+    symbols: details?.cashtag_entities ?? legacy.entities?.symbols,
+    media: t.media_entities2?.length ? t.media_entities2 : legacy.entities?.media,
+  };
   const text =
     note?.text !== undefined
       ? buildInline(note.text, note.entity_set ?? {}, { cardUrl })
-      : buildInline(legacy.full_text ?? '', legacy.entities ?? {}, {
+      : buildInline(details?.full_text ?? legacy.full_text ?? '', entities, {
           cardUrl,
-          displayStart: legacy.display_text_range?.[0],
+          displayStart: details?.display_text_range?.[0] ?? legacy.display_text_range?.[0],
         });
 
   const node: TweetNode = {
     type: 'tweet',
     author: author(t),
-    date: toIso(legacy.created_at),
+    date: tweetDate(t),
     tweetId: t.rest_id ?? legacy.id_str ?? '',
     text,
-    media: media(legacy.extended_entities?.media ?? []),
+    media: media(t.media_entities2 ?? legacy.extended_entities?.media ?? []),
   };
 
   const eng = engagement(t);
@@ -616,20 +679,45 @@ export function jsonToTweetNode(raw: unknown): TweetNode {
   if (card?.kind === 'poll') node.poll = card.poll;
   if (card?.kind === 'link') node.linkCard = card.linkCard;
 
-  const quoted = t.quoted_status_result?.result;
+  // When a tweet carrying an X Article is rendered as a TweetNode (e.g. a
+  // quoted article post), populate `articleCard` to match the DOM extractor.
+  const quotedArticle = t.article?.article_results?.result;
+  if (quotedArticle && (quotedArticle.title || quotedArticle.preview_text)) {
+    const cover = articleCoverUrl(quotedArticle);
+    const artUrl =
+      (t.url_entities?.[0]?.expanded_url ?? legacy.entities?.urls?.[0]?.expanded_url)?.replace(
+        /^http:/,
+        'https:'
+      ) ?? `https://x.com/i/article/${quotedArticle.rest_id ?? node.tweetId}`;
+    node.articleCard = {
+      type: 'articleCard',
+      title: (quotedArticle.title ?? '').trim(),
+      ...(quotedArticle.preview_text ? { description: quotedArticle.preview_text.trim() } : {}),
+      ...(cover ? { imageUrl: normalizeMediaUrl(cover) } : {}),
+      url: artUrl,
+    };
+  }
+
+  const quoted = t.quoted_tweet_results?.result ?? t.quoted_status_result?.result;
   if (quoted) node.quotedTweet = jsonToTweetNode(quoted);
 
   return node;
 }
 
 // The post a repost wraps. X's Reposts tab sends the profile owner as the
-// outer author and the original under legacy.retweeted_status_result (#110).
+// outer author and the original under legacy.retweeted_status_result (legacy)
+// or retweeted_tweet_results / reposted_tweet_results (x-web) (#110).
 // Null when this row is not a repost. The caller exports the original, not
 // the "RT @…" wrapper.
 export function repostOriginal(raw: unknown): unknown | null {
-  const r = (raw ?? {}) as { tweet?: unknown };
-  const t = (r.tweet ?? r) as { legacy?: { retweeted_status_result?: { result?: unknown } } };
-  const inner = t.legacy?.retweeted_status_result?.result;
+  const t = unwrap(raw) as RawTweet & {
+    legacy?: { retweeted_status_result?: { result?: unknown } };
+  };
+  const inner =
+    t.retweeted_tweet_results?.result ??
+    t.reposted_tweet_results?.result ??
+    t.retweeted_status_result?.result ??
+    t.legacy?.retweeted_status_result?.result;
   if (!inner || typeof inner !== 'object') return null;
   return inner;
 }
@@ -638,8 +726,29 @@ export function repostOriginal(raw: unknown): unknown | null {
 // (issue #154). A reply to the author's own post continues their thread.
 export function repliesToAnotherAuthor(raw: unknown): boolean {
   const t = unwrap(raw);
-  if (!t.legacy?.in_reply_to_status_id_str) return false;
-  return (t.legacy.in_reply_to_screen_name ?? '').toLowerCase() !== author(t).handle.toLowerCase();
+  const replyId = t.reply_to_results?.rest_id ?? t.legacy?.in_reply_to_status_id_str;
+  if (!replyId) return false;
+  const replyUser = t.reply_to_user_results?.result;
+  const replyHandle =
+    replyUser?.core?.screen_name ??
+    replyUser?.legacy?.screen_name ??
+    t.legacy?.in_reply_to_screen_name ??
+    '';
+  return replyHandle.toLowerCase() !== author(t).handle.toLowerCase();
+}
+
+// Epoch milliseconds of a tweet's creation time, supporting both x-web
+// (`details.created_at_ms`) and legacy (`legacy.created_at`). Returns -Infinity
+// when absent or unparseable.
+export function tweetCreatedAtMs(raw: unknown): number {
+  const t = unwrap(raw);
+  const msVal = t.details?.created_at_ms;
+  if (msVal !== undefined && msVal !== null && msVal !== '') {
+    const n = Number(msVal);
+    if (Number.isFinite(n)) return n;
+  }
+  const parsed = Date.parse(t.legacy?.created_at ?? '');
+  return Number.isNaN(parsed) ? Number.NEGATIVE_INFINITY : parsed;
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────
@@ -657,8 +766,24 @@ function author(t: RawTweet): AuthorInfo {
   const info: AuthorInfo = { name, handle };
   const avatar = u.legacy?.profile_image_url_https ?? u.avatar?.image_url;
   if (avatar) info.avatarUrl = avatar;
-  if (u.is_blue_verified || u.legacy?.verified) info.verified = true;
+  if (
+    u.verification?.is_blue_verified ||
+    Boolean(u.verification?.verified_type) ||
+    u.is_blue_verified ||
+    u.legacy?.verified
+  ) {
+    info.verified = true;
+  }
   return info;
+}
+
+function tweetDate(t: RawTweet): string {
+  const msVal = t.details?.created_at_ms;
+  if (msVal !== undefined && msVal !== null && msVal !== '') {
+    const n = Number(msVal);
+    if (Number.isFinite(n)) return new Date(n).toISOString();
+  }
+  return toIso(t.legacy?.created_at);
 }
 
 function toIso(created?: string): string {
@@ -668,15 +793,21 @@ function toIso(created?: string): string {
 }
 
 function engagement(t: RawTweet): EngagementCounts | undefined {
+  const c = t.counts;
   const l = t.legacy ?? {};
+  const replies = c?.reply_count ?? l.reply_count;
+  const retweets = c?.retweet_count ?? l.retweet_count;
+  const quotes = c?.quote_count ?? l.quote_count;
+  const likes = c?.favorite_count ?? l.favorite_count;
+  const bookmarks = c?.bookmark_count ?? l.bookmark_count;
   const out: EngagementCounts = {};
-  if (l.reply_count !== undefined) out.replies = l.reply_count;
+  if (replies !== undefined) out.replies = replies;
   // X's own UI — and so the aria-label the DOM extractor reads — shows reposts
   // and quote posts as one number, while the payload splits them. Sum them so
   // both acquisition paths report the count the site displays (#125).
-  if (l.retweet_count !== undefined) out.reposts = l.retweet_count + (l.quote_count ?? 0);
-  if (l.favorite_count !== undefined) out.likes = l.favorite_count;
-  if (l.bookmark_count !== undefined) out.bookmarks = l.bookmark_count;
+  if (retweets !== undefined) out.reposts = retweets + (quotes ?? 0);
+  if (likes !== undefined) out.likes = likes;
+  if (bookmarks !== undefined) out.bookmarks = bookmarks;
   const views = t.views?.count;
   if (views !== undefined) out.views = Number(views);
   return Object.keys(out).length > 0 ? out : undefined;

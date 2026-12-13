@@ -62,7 +62,10 @@ function setStep(el: HTMLElement | undefined, state: StepState, tooltip = ''): v
   else el.removeAttribute('data-tooltip');
 }
 
-const ACCESS: chrome.permissions.Permissions = { permissions: ['webRequest'], origins: ['*://x.com/*'] };
+const ACCESS: chrome.permissions.Permissions = {
+  permissions: ['webRequest'],
+  origins: ['*://x.com/*', '*://api.x.com/*'],
+};
 // Keep storage names stable, including the old two-flag engine migration.
 const BATCH_ENGINE_KEY = 'batchMode';
 const LEGACY_FAST_MODE_KEY = 'fastBatchMode'; // legacy — read once to migrate

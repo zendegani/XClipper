@@ -65,7 +65,7 @@ const t = (key: string, fallback: string): string => chrome.i18n.getMessage(key)
 // Same grant the Auto Full/Auto Fast engines ask for — one capture serves both.
 const MEDIA_ACCESS: chrome.permissions.Permissions = {
   permissions: ['webRequest'],
-  origins: ['*://x.com/*'],
+  origins: ['*://x.com/*', '*://api.x.com/*'],
 };
 
 async function reloadActiveXTab(): Promise<void> {
