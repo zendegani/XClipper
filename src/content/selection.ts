@@ -5,6 +5,7 @@
 // injector's mutation observer) as cells re-mount.
 
 import { getStatusUrl } from './status-url';
+import { queryPostArticles } from './dom';
 
 const SELECT_MARK_ATTR = 'data-xclipper-select';
 const SELECTED_ATTR = 'data-xclipper-selected';
@@ -23,7 +24,7 @@ function syncMark(mark: HTMLElement, selected: boolean): void {
 
 export function decorateSelection(): void {
   if (!selectionMode) return;
-  for (const article of document.querySelectorAll('article[role="article"]')) {
+  for (const article of queryPostArticles()) {
     const url = getStatusUrl(article);
     if (!url) continue;
     let mark = article.querySelector(`[${SELECT_MARK_ATTR}]`) as HTMLElement | null;
