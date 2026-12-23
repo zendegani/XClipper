@@ -137,6 +137,15 @@ interface RawTweet {
   // `entity_set` holds entities whose indices align with that full text.
   // legacy.full_text/entities are the truncated form — never mix the two.
   note_tweet?: { note_tweet_results?: { result?: { text?: string; entity_set?: RawEntities } } };
+  // Grok auto-translation payload carried on x-web TweetDetail responses when
+  // auto-translation is available for the viewer (#206).
+  grok_translated_post_with_availability?: {
+    is_available?: boolean;
+    data?: {
+      translation?: string;
+      entities?: RawEntities;
+    };
+  };
   quoted_status_result?: { result?: RawResult };
   quoted_tweet_results?: { result?: RawResult };
   retweeted_tweet_results?: { result?: unknown };
@@ -637,10 +646,17 @@ function wrapRun(seg: string, bold: boolean, italic: boolean, url: string | null
   return nodes;
 }
 
-export function jsonToTweetNode(raw: unknown): TweetNode {
+export interface TweetNodeOptions {
+  // Tweet IDs whose Grok auto-translation should be used instead of the
+  // original text when available in the payload (#206).
+  translatedIds?: ReadonlySet<string>;
+}
+
+export function jsonToTweetNode(raw: unknown, options?: TweetNodeOptions): TweetNode {
   const t = unwrap(raw);
   const legacy = t.legacy ?? {};
   const details = t.details;
+  const tweetId = t.rest_id ?? legacy.id_str ?? '';
   // Long-form tweets carry the full body + matching entities under note_tweet;
   // fall back to x-web `details` or legacy `full_text`/entities. The text and
   // the entities used to splice it MUST come from the same source so indices line up.
@@ -656,19 +672,26 @@ export function jsonToTweetNode(raw: unknown): TweetNode {
     symbols: details?.cashtag_entities ?? legacy.entities?.symbols,
     media: t.media_entities2?.length ? t.media_entities2 : legacy.entities?.media,
   };
+  const grok = t.grok_translated_post_with_availability;
+  const translatedNodes =
+    options?.translatedIds?.has(tweetId) && grok?.is_available && grok.data?.translation
+      ? buildInline(grok.data.translation, grok.data.entities ?? {}, { cardUrl })
+      : [];
   const text =
-    note?.text !== undefined
-      ? buildInline(note.text, note.entity_set ?? {}, { cardUrl })
-      : buildInline(details?.full_text ?? legacy.full_text ?? '', entities, {
-          cardUrl,
-          displayStart: details?.display_text_range?.[0] ?? legacy.display_text_range?.[0],
-        });
+    translatedNodes.length > 0
+      ? translatedNodes
+      : note?.text !== undefined
+        ? buildInline(note.text, note.entity_set ?? {}, { cardUrl })
+        : buildInline(details?.full_text ?? legacy.full_text ?? '', entities, {
+            cardUrl,
+            displayStart: details?.display_text_range?.[0] ?? legacy.display_text_range?.[0],
+          });
 
   const node: TweetNode = {
     type: 'tweet',
     author: author(t),
     date: tweetDate(t),
-    tweetId: t.rest_id ?? legacy.id_str ?? '',
+    tweetId,
     text,
     media: media(t.media_entities2 ?? legacy.extended_entities?.media ?? []),
   };
@@ -699,7 +722,7 @@ export function jsonToTweetNode(raw: unknown): TweetNode {
   }
 
   const quoted = t.quoted_tweet_results?.result ?? t.quoted_status_result?.result;
-  if (quoted) node.quotedTweet = jsonToTweetNode(quoted);
+  if (quoted) node.quotedTweet = jsonToTweetNode(quoted, options);
 
   return node;
 }
