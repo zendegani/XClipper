@@ -2,6 +2,7 @@ import type { AuthorInfo, TweetNode } from '../../ast/types';
 import {
   SELECTORS,
   getTweetStatusId,
+  isAutoTranslatedTextEl,
   isOwnDescendant,
   snowflakeToIso,
 } from '../dom';
@@ -30,8 +31,8 @@ export function isTextTruncated(textEl: Element): boolean {
 // stay unchanged; consumed by fillTruncatedText() in content.ts.
 const autoTranslatedNodes = new WeakSet<TweetNode>();
 
-export function markIfAutoTranslated(node: TweetNode, textEl: Element | null): void {
-  if (textEl && !textEl.matches(SELECTORS.tweetText) && !textEl.hasAttribute('lang')) {
+export function markIfAutoTranslated(node: TweetNode, textEl: Element): void {
+  if (isAutoTranslatedTextEl(textEl)) {
     autoTranslatedNodes.add(node);
   }
 }

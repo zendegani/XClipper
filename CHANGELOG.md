@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Auto-translated posts now export their translated text**: when X automatically translates a post on its rebuilt web app, it omits the `lang` attribute from the post's text container, causing XClipper to skip the body and save only the header or quoted post. Auto-translated posts, quoted posts, and thread replies now copy and export their displayed translation without leaking X's "Translated from … / Show original" controls. (#206)
-- **Long auto-translated posts cut off at Show more stay translated when expanded**: when expanding a truncated (>280-character) auto-translated post in a thread, reply context, or quote, XClipper now reads X's full Grok translation from `TweetDetail` (falling back to the post's page when `TweetDetail` omits it) instead of replacing the translation with the untranslated original. (#206)
+- **Long auto-translated and Show original posts cut off at Show more match what you see**: when expanding truncated (>280-character) posts in a thread, reply context, or quote, XClipper now resolves each post's displayed language — keeping auto-translated posts in translation and posts switched to **Show original** in their original language — via X's same-origin SSR payload, `TweetDetail`, or post-page fallback. (#206)
 
 ## [2.8.12] - 2026-12-13
 

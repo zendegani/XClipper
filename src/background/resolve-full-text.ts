@@ -14,20 +14,19 @@
 // Best-effort, like resolve-video.ts: a post neither way fills stays cut off,
 // and the renderers end it with a link to the post.
 
-import type { InlineNode, TweetNode } from '../ast/types';
+import type { InlineNode } from '../ast/types';
 import type {
+  FullTextPost,
   FullTextResultMessage,
   ResolveFullTextRequest,
   ResolveFullTextResponse,
 } from '../types/messages';
-import { jsonToTweetNode } from '../graphql/json-to-ast';
-import { flattenTweetDetail } from '../graphql/tweet-detail';
+import { collectFullTextFromResults, extractTweetResults } from '../graphql/tweet-detail';
 import { fetchTweetDetailJson } from './graphql-batch';
 import { hasAccess, restoreSession } from './x-session';
 
 const log = (...args: unknown[]): void => console.log('[xclipper full-text]', ...args);
 
-type Post = ResolveFullTextRequest['posts'][number];
 // The page gives up after 8 s (content.ts); this only covers a page that never
 // answers, with room for it to load before its content script starts.
 const PAGE_TIMEOUT_MS = 12000;
@@ -45,36 +44,21 @@ export async function resolveFullText(msg: ResolveFullTextRequest): Promise<Reso
 
 async function fromTweetDetail(
   tweetId: string,
-  posts: Post[],
+  posts: FullTextPost[],
   texts: Map<string, InlineNode[]>
 ): Promise<void> {
   await restoreSession();
   if (!(await hasAccess())) return;
 
   const wanted = new Set(posts.map((p) => p.tweetId));
-  const translatedIds = new Set(posts.filter((p) => p.translated).map((p) => p.tweetId));
-  const resolvedTranslatedIds = new Set<string>();
-  const opts = translatedIds.size > 0 ? { translatedIds, resolvedTranslatedIds } : undefined;
   const seen = new Set<string>();
-  const keep = (node: TweetNode): void => {
-    seen.add(node.tweetId);
-    if (wanted.has(node.tweetId)) {
-      // If a translated post came back from TweetDetail without a Grok
-      // translation (e.g. stale template or is_available: false), leave it
-      // unset so fromPostPages() can read the translated DOM instead (#206).
-      if (!translatedIds.has(node.tweetId) || resolvedTranslatedIds.has(node.tweetId)) {
-        texts.set(node.tweetId, node.text);
-      }
-    }
-    if (node.quotedTweet) keep(node.quotedTweet);
-  };
   try {
     for (const id of [tweetId, ...wanted]) {
       if (texts.size === wanted.size) return;
       if (texts.has(id) || seen.has(id)) continue;
       const json = await fetchTweetDetailJson(id);
       if (!json) return; // no TweetDetail request observed yet
-      for (const result of flattenTweetDetail(json)) keep(jsonToTweetNode(result, opts));
+      collectFullTextFromResults(extractTweetResults(json), posts, texts, seen);
     }
   } catch (err) {
     log('TweetDetail failed, reading the posts from their pages:', err);
@@ -89,7 +73,7 @@ const waiting = new Map<string, (text: InlineNode[] | undefined) => void>();
 // page that gives no text: a sign-in or rate-limit page would block every
 // post after it too. Only posts X just showed on the user's page get here, so
 // none is a deleted one. Closing the window ends it at once.
-async function fromPostPages(posts: Post[], texts: Map<string, InlineNode[]>): Promise<void> {
+async function fromPostPages(posts: FullTextPost[], texts: Map<string, InlineNode[]>): Promise<void> {
   let windowId: number | undefined;
   let tabId: number | undefined;
   let current: string | undefined;

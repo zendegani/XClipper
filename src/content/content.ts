@@ -28,13 +28,16 @@ import {
   SELECTORS,
   delay,
   extractTweetId,
+  findGrokOriginalToggle,
   findOwnTweetText,
   getTweetStatusId,
   hasPostArticle,
   isArticlePage,
+  isAutoTranslatedTextEl,
   queryPostArticles,
 } from './dom';
-import { isAutoTranslatedNode } from './dom-to-ast/shared';
+import { isAutoTranslatedNode } from './dom-to-ast';
+import { resolveFullTextFromSsr } from './ssr-full-text';
 import { extractArticle } from './article';
 import { extractTweetAsync } from './tweet';
 import { waitForArticle } from './wait';
@@ -74,9 +77,9 @@ export async function extract(options?: {
   }
 }
 
-// Ask the background for the full text of every cut-off post, then re-render
-// the Markdown. A post it can't fill keeps its preview and the "Show more"
-// link the renderers add.
+// Resolve the full text of every cut-off post (same-origin x-web SSR first,
+// then background TweetDetail / post-page fallback) and re-render Markdown.
+// A post neither path can fill keeps its preview and "Show more" link.
 async function fillTruncatedText(data: ExtractedContent): Promise<void> {
   if (!data.body) return;
   const truncated = truncatedTweets(data.body).filter((t) => t.tweetId);
@@ -92,17 +95,30 @@ async function fillTruncatedText(data: ExtractedContent): Promise<void> {
       },
     ])
   );
-  const request: ResolveFullTextRequest = {
-    action: 'RESOLVE_FULL_TEXT',
-    tweetId: data.tweetId,
-    posts: [...posts.values()],
-  };
-  const response = await new Promise<ResolveFullTextResponse | undefined>((resolve) => {
-    chrome.runtime.sendMessage(request, (r?: ResolveFullTextResponse) =>
-      resolve(chrome.runtime.lastError ? undefined : r)
-    );
-  });
-  const texts = new Map(response?.texts ?? []);
+  // On x-web, try resolving directly from the same-origin SSR HTML stream
+  // first: it carries both `note_tweet` and `grok_translated_post_with_availability`
+  // without opening popup windows (which macOS occlusion can pause) or needing
+  // webRequest (#206). Fall back to background resolution for any post left over.
+  const texts = document.querySelector(SELECTORS.tweetText)
+    ? new Map<string, (typeof truncated)[number]['text']>()
+    : await resolveFullTextFromSsr(window.location.pathname, [...posts.values()]);
+
+  const remaining = [...posts.values()].filter((p) => !texts.has(p.tweetId));
+  if (remaining.length > 0) {
+    const request: ResolveFullTextRequest = {
+      action: 'RESOLVE_FULL_TEXT',
+      tweetId: data.tweetId,
+      posts: remaining,
+    };
+    const response = await new Promise<ResolveFullTextResponse | undefined>((resolve) => {
+      chrome.runtime.sendMessage(request, (r?: ResolveFullTextResponse) =>
+        resolve(chrome.runtime.lastError ? undefined : r)
+      );
+    });
+    for (const [id, text] of response?.texts ?? []) {
+      if (!texts.has(id)) texts.set(id, text);
+    }
+  }
   let filled = 0;
   for (const tweet of truncated) {
     const text = texts.get(tweet.tweetId);
@@ -596,32 +612,42 @@ if (BATCH_MARKER_RE.test(window.location.hash)) {
 const FULL_TEXT_WAIT_MS = 8000;
 
 // When the user clicked "Show original" on a truncated post and we had to open
-// its own page to get the full text (`#xclipper=fulltext&original=1`), X may
-// auto-translate that fresh tab back into the viewer's language. Click the
-// Grok translation banner's toggle button so we extract the original text (#206).
-async function ensureOriginalInFullTextTab(): Promise<void> {
-  if (!/[#&]original=1(?:&|$)/.test(window.location.hash)) return;
+// its own page to get the full text (`#xclipper=fulltext&original=1`), x-web
+// SSR-renders the post auto-translated before React hydrates the toggle
+// button's click handler. Re-query the live DOM and retry clicking until `lang`
+// appears on the post text (#206). Returns false if the post stayed
+// auto-translated when the budget expired so the caller keeps the original preview.
+const ORIGINAL_TOGGLE_TIMEOUT_MS = 5000;
+const ORIGINAL_CLICK_RETRY_MS = 300;
+
+async function ensureOriginalInFullTextTab(deadline: number): Promise<boolean> {
   const focalId = extractTweetId();
-  const focal =
+  const findFocal = () =>
     queryPostArticles().find((a) => getTweetStatusId(a) === focalId) ?? hasPostArticle();
-  if (!focal) return;
-  const textEl = findOwnTweetText(focal);
-  if (!textEl || textEl.matches(SELECTORS.tweetText) || textEl.hasAttribute('lang')) return;
-  const banner = textEl.previousElementSibling;
-  if (!banner?.querySelector('[data-icon="icon-logo-grok"]')) return;
-  const toggleBtn = Array.from(banner.querySelectorAll('button')).find(
-    (b) => !b.hasAttribute('aria-haspopup') && b.getAttribute('data-slot') !== 'xds-button'
-  );
-  if (!toggleBtn) return;
-  (toggleBtn as HTMLElement).click();
-  const deadline = Date.now() + 1500;
+
+  let lastClick = 0;
   while (Date.now() < deadline) {
-    if (findOwnTweetText(focal)?.hasAttribute('lang')) break;
+    const focal = findFocal();
+    if (!focal) return true;
+    const textEl = findOwnTweetText(focal);
+    if (!textEl || !isAutoTranslatedTextEl(textEl)) return true;
+    const toggleBtn = findGrokOriginalToggle(textEl);
+    if (!toggleBtn) return true;
+    const now = Date.now();
+    if (now - lastClick >= ORIGINAL_CLICK_RETRY_MS) {
+      toggleBtn.click();
+      lastClick = now;
+    }
+    const updated = findOwnTweetText(findFocal() ?? focal);
+    if (!updated || !isAutoTranslatedTextEl(updated)) return true;
     await delay(50);
   }
+  const finalFocal = findFocal();
+  const finalText = finalFocal ? findOwnTweetText(finalFocal) : null;
+  return !finalText || !isAutoTranslatedTextEl(finalText);
 }
 
-async function runFullTextExtract(): Promise<void> {
+async function runFullTextExtract(wantOriginal: boolean): Promise<void> {
   const msg: FullTextResultMessage = { action: 'FULL_TEXT_RESULT', tweetId: extractTweetId() };
   // Answer at once on a sign-in or rate-limit page rather than wait it out.
   const start = Date.now();
@@ -637,10 +663,14 @@ async function runFullTextExtract(): Promise<void> {
     await delay(200);
   }
   if (shown) {
-    await ensureOriginalInFullTextTab();
-    const response = await extract({ singleTweet: true, fullText: false });
-    const post = response.data?.body?.body;
-    if (post?.type === 'tweet' && !post.truncated) msg.text = post.text;
+    // Keep total wait within fromPostPages's 12 s PAGE_TIMEOUT_MS.
+    const toggleDeadline = Math.min(Date.now() + ORIGINAL_TOGGLE_TIMEOUT_MS, start + 10000);
+    const ready = !wantOriginal || (await ensureOriginalInFullTextTab(toggleDeadline));
+    if (ready) {
+      const response = await extract({ singleTweet: true, fullText: false });
+      const post = response.data?.body?.body;
+      if (post?.type === 'tweet' && !post.truncated) msg.text = post.text;
+    }
   }
   try {
     window.stop();
@@ -651,7 +681,7 @@ async function runFullTextExtract(): Promise<void> {
 }
 
 if (/[#&]xclipper=fulltext/.test(window.location.hash)) {
-  runFullTextExtract();
+  runFullTextExtract(/[#&]original=1(?:&|$)/.test(window.location.hash));
 }
 
 // ─── In-place toast ─────────────────────────────────────────────────

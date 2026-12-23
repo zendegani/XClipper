@@ -255,6 +255,23 @@ export function findOwnTweetText(article: Element): Element | null {
   return null;
 }
 
+// x-web omits `lang` on auto-translated tweet text containers (#206).
+export function isAutoTranslatedTextEl(textEl: Element): boolean {
+  return !textEl.matches(SELECTORS.tweetText) && !textEl.hasAttribute('lang');
+}
+
+// In x-web's Grok auto-translation banner (immediately preceding `textEl`),
+// locate the "Show original" / "Show translation" toggle button while skipping
+// the "About automatic translation" dialog trigger.
+export function findGrokOriginalToggle(textEl: Element): HTMLElement | null {
+  const banner = textEl.previousElementSibling;
+  if (!banner?.querySelector('[data-icon="icon-logo-grok"]')) return null;
+  const btn = Array.from(banner.querySelectorAll('button')).find(
+    (b) => !b.hasAttribute('aria-haspopup') && b.getAttribute('data-slot') !== 'xds-button'
+  );
+  return btn ? (btn as HTMLElement) : null;
+}
+
 // The thread author's run of posts around an anchor, in page order: their
 // posts directly above it and their continuation below, bounded by another
 // author's post on either side. Not simply the top of the page — for a reply,
