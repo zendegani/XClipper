@@ -431,7 +431,10 @@ describe('x-web DOM extraction (synthetic)', () => {
               <a href="/alice"><div dir="auto" class="font-semibold truncate">Alice</div></a>
               <a href="/alice"><span dir="ltr">@alice</span></a>
             </div>
-            <div dir="auto"><span id="_r_2_-text"><span>Follow-up matched via -text id.</span></span></div>
+            <div dir="auto">
+              <span>Translated from Arabic</span>
+              <div dir="auto"><span id="_r_2_-text"><span>Follow-up matched via -text id.</span></span></div>
+            </div>
             <a id="_r_2_-time" href="/alice/status/2135615200000000000">Dec 23</a>
           </article>
         </div>
@@ -441,6 +444,7 @@ describe('x-web DOM extraction (synthetic)', () => {
               <a href="/alice"><div dir="auto" class="font-semibold truncate">Alice</div></a>
               <a href="/alice"><span dir="ltr">@alice</span></a>
             </div>
+            <div aria-hidden="true" dir="auto" class="letterforms-chirp">Post your reply</div>
             <a data-engagement-action="media" href="/alice/status/2135615300000000000/photo/1">
               <img alt="Image" src="https://pbs.twimg.com/media/ONLYIMG?format=jpg&name=medium">
             </a>
@@ -465,8 +469,10 @@ describe('x-web DOM extraction (synthetic)', () => {
     expect(res.data!.markdown).toContain('> I built this website for a painter.');
     expect(res.data!.markdown).toContain('Follow-up matched via -text id.');
     expect(res.data!.markdown).not.toContain('Translated from Persian');
+    expect(res.data!.markdown).not.toContain('Translated from Arabic');
     expect(res.data!.markdown).not.toContain('Show original');
     expect(res.data!.markdown).not.toContain('Rate this translation');
+    expect(res.data!.markdown).not.toContain('Post your reply');
   });
 });
 
