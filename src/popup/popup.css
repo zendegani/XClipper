@@ -661,13 +661,14 @@ body {
 .footer-github {
   color: var(--text-secondary);
   opacity: 0.5;
-  transition: opacity var(--transition);
+  transition: opacity var(--transition), color var(--transition);
   display: flex;
   align-items: center;
 }
 
 .footer-github:hover {
   opacity: 1;
+  color: var(--accent);
 }
 
 .footer-github-icon {
@@ -681,23 +682,23 @@ body {
   opacity: 0.5;
   font-variant-numeric: tabular-nums;
   text-decoration: none;
-  transition: opacity var(--transition);
+  transition: opacity var(--transition), color var(--transition);
 }
 
 .footer-version:hover {
   opacity: 1;
+  color: var(--accent);
   text-decoration: underline;
 }
 
 .footer-feedback {
   font-size: 11px;
-  color: var(--text-secondary);
 }
 
 .footer-support {
   color: var(--text-secondary);
   opacity: 0.7;
-  transition: opacity var(--transition);
+  transition: opacity var(--transition), color var(--transition);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -706,6 +707,7 @@ body {
 
 .footer-support:hover {
   opacity: 1;
+  color: var(--accent);
 }
 
 .footer-support-icon {
