@@ -372,6 +372,65 @@ describe('x-web GraphQL envelope & schema (synthetic)', () => {
     expect(md).toContain('```ts\nconst ok = true;\n```');
     expect(md).toContain('https://x.com/i/status/2071293386724982947');
   });
+
+  it('uses Grok auto-translation only for requested translatedIds (#206)', () => {
+    const rawTweet = {
+      rest_id: '2092275926575055212',
+      core: { user_results: { result: { core: { name: 'Aydin', screen_name: 'aydin' } } } },
+      details: { created_at_ms: 1787660000000, full_text: 'متن کوتاه' },
+      note_tweet: {
+        note_tweet_results: {
+          result: { text: 'متن بلند فارسی کامل درباره هوش مصنوعی' },
+        },
+      },
+      grok_translated_post_with_availability: {
+        is_available: true,
+        data: {
+          translation: 'Full English translation about #AI',
+          entities: { hashtags: [{ indices: [31, 34], text: 'AI' }] },
+        },
+      },
+      quoted_tweet_results: {
+        result: {
+          rest_id: '2092477035826540646',
+          core: { user_results: { result: { core: { name: 'Bob', screen_name: 'bob' } } } },
+          details: { created_at_ms: 1787650000000, full_text: 'متن نقل قول' },
+          grok_translated_post_with_availability: {
+            is_available: true,
+            data: { translation: 'Translated quoted post' },
+          },
+        },
+      },
+    };
+
+    // Default (no translatedIds) keeps original text for both outer and quoted.
+    const original = jsonToTweetNode(rawTweet);
+    expect(original.text).toEqual([{ type: 'text', value: 'متن بلند فارسی کامل درباره هوش مصنوعی' }]);
+    expect(original.quotedTweet?.text).toEqual([{ type: 'text', value: 'متن نقل قول' }]);
+
+    // Requesting translation only for the outer post leaves the quoted post original.
+    const outerOnly = jsonToTweetNode(rawTweet, {
+      translatedIds: new Set(['2092275926575055212']),
+    });
+    expect(outerOnly.text).toEqual([
+      { type: 'text', value: 'Full English translation about ' },
+      { type: 'entity', kind: 'hashtag', value: 'AI', url: 'https://x.com/hashtag/AI' },
+    ]);
+    expect(outerOnly.quotedTweet?.text).toEqual([{ type: 'text', value: 'متن نقل قول' }]);
+
+    // Requesting both translates both.
+    const both = jsonToTweetNode(rawTweet, {
+      translatedIds: new Set(['2092275926575055212', '2092477035826540646']),
+    });
+    expect(both.quotedTweet?.text).toEqual([{ type: 'text', value: 'Translated quoted post' }]);
+
+    // When Grok marks is_available: false, falls back cleanly to original note_tweet.
+    const unavailable = jsonToTweetNode(
+      { ...rawTweet, grok_translated_post_with_availability: { is_available: false } },
+      { translatedIds: new Set(['2092275926575055212']) }
+    );
+    expect(unavailable.text).toEqual([{ type: 'text', value: 'متن بلند فارسی کامل درباره هوش مصنوعی' }]);
+  });
 });
 
 describe('x-web GraphQL payloads (captured SSR Relay JSON)', () => {
@@ -441,5 +500,30 @@ describe('x-web GraphQL payloads (captured SSR Relay JSON)', () => {
     const md = renderMarkdown(doc);
     expect(md).toContain('I run a **$40k MRR agency with zero employees**');
     expect(md).toContain('```plaintext');
+  });
+
+  it('resolves full Grok translation from captured auto-translated TweetDetail (#206)', () => {
+    const jsonPath = resolve(__dirname, '_local/tweet-detail-translated.json');
+    if (!existsSync(jsonPath)) return;
+    const raw = JSON.parse(readFileSync(jsonPath, 'utf-8'));
+    const results = flattenTweetDetail(raw);
+    const longPost = results.find(
+      (r) => (r as { rest_id?: string }).rest_id === '2092275926575055212'
+    );
+    expect(longPost).toBeDefined();
+
+    const untranslated = jsonToTweetNode(longPost);
+    expect(renderMarkdown({ version: 1, metadata: { type: 'tweet', sourceUrl: '', tweetId: '2092275926575055212', author: untranslated.author, date: '' }, body: untranslated })).toContain('معرفی: حیطه کارهای من با AI');
+
+    const translated = jsonToTweetNode(longPost, {
+      translatedIds: new Set(['2092275926575055212']),
+    });
+    const translatedMd = renderMarkdown({
+      version: 1,
+      metadata: { type: 'tweet', sourceUrl: '', tweetId: '2092275926575055212', author: translated.author, date: '' },
+      body: translated,
+    });
+    expect(translatedMd).toContain('1) Introduction: The Scope of My Work with AI');
+    expect(translatedMd).toContain('(With direct API to OpenAI)');
   });
 });
