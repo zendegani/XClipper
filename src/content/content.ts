@@ -25,6 +25,7 @@ import { loadSettings, type Settings } from '../shared/settings';
 import { buildObsidianUrl } from '../shared/obsidian';
 import { recordExport } from '../shared/review-prompt';
 import { delay, extractTweetId, hasPostArticle, isArticlePage } from './dom';
+import { isAutoTranslatedNode } from './dom-to-ast/shared';
 import { extractArticle } from './article';
 import { extractTweetAsync } from './tweet';
 import { waitForArticle } from './wait';
@@ -72,7 +73,16 @@ async function fillTruncatedText(data: ExtractedContent): Promise<void> {
   const truncated = truncatedTweets(data.body).filter((t) => t.tweetId);
   if (truncated.length === 0) return;
 
-  const posts = new Map(truncated.map((t) => [t.tweetId, { tweetId: t.tweetId, handle: t.author.handle }]));
+  const posts = new Map(
+    truncated.map((t) => [
+      t.tweetId,
+      {
+        tweetId: t.tweetId,
+        handle: t.author.handle,
+        ...(isAutoTranslatedNode(t) ? { translated: true } : {}),
+      },
+    ])
+  );
   const request: ResolveFullTextRequest = {
     action: 'RESOLVE_FULL_TEXT',
     tweetId: data.tweetId,

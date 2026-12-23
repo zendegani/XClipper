@@ -1,4 +1,4 @@
-import type { AuthorInfo } from '../../ast/types';
+import type { AuthorInfo, TweetNode } from '../../ast/types';
 import {
   SELECTORS,
   getTweetStatusId,
@@ -22,6 +22,22 @@ export function isTextTruncated(textEl: Element): boolean {
   return Array.from(textEl.querySelectorAll('button')).some(
     (b) => /^show more$/i.test((b.textContent || '').trim())
   );
+}
+
+// Tracks truncated TweetNodes whose DOM text was auto-translated by X
+// (x-web drops `lang` on auto-translated text containers, #206). Stored
+// out-of-band so TweetNode stays strictly JSON-serializable and snapshots
+// stay unchanged; consumed by fillTruncatedText() in content.ts.
+const autoTranslatedNodes = new WeakSet<TweetNode>();
+
+export function markIfAutoTranslated(node: TweetNode, textEl: Element | null): void {
+  if (textEl && !textEl.matches(SELECTORS.tweetText) && !textEl.hasAttribute('lang')) {
+    autoTranslatedNodes.add(node);
+  }
+}
+
+export function isAutoTranslatedNode(node: TweetNode): boolean {
+  return autoTranslatedNodes.has(node);
 }
 
 export function extractDateFromArticle(article: Element): string {

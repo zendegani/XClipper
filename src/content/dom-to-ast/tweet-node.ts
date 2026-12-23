@@ -5,7 +5,12 @@ import {
   getTweetStatusId,
 } from '../dom';
 import { extractEngagementMetadata } from '../tweet';
-import { stripHandlePrefix, extractDateFromArticle, isTextTruncated } from './shared';
+import {
+  stripHandlePrefix,
+  extractDateFromArticle,
+  isTextTruncated,
+  markIfAutoTranslated,
+} from './shared';
 import { extractQuotedTweet, quotedTweetContainer } from './quote';
 import { extractInline } from './inline';
 import { extractLinkCard, linkCardContainer } from './cards';
@@ -45,6 +50,7 @@ export function articleToTweetNode(article: Element): TweetNode {
     isTextTruncated(mainTextEl)
   ) {
     node.truncated = true;
+    markIfAutoTranslated(node, mainTextEl);
   }
   return node;
 }
