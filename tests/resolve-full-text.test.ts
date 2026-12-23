@@ -65,6 +65,32 @@ describe('resolveFullText from post pages', () => {
     expect(windowsRemove).toHaveBeenCalledWith(5);
   });
 
+  it('passes &original=1 only for posts not flagged translated: true (#206)', async () => {
+    const openedUrls: string[] = [];
+    const origCreate = (chromeMock.windows as { create: (o: { url: string }) => Promise<unknown> }).create;
+    (chromeMock.windows as { create: (o: { url: string }) => Promise<unknown> }).create = async (o) => {
+      openedUrls.push(o.url);
+      return origCreate(o);
+    };
+    tabsUpdate.mockImplementation(async (_tabId: number, { url }: { url: string }) => {
+      openedUrls.push(url);
+      answerFor(url);
+    });
+    answers = { '1': 'original in full', '2': 'translated in full' };
+    await resolveFullText({
+      action: 'RESOLVE_FULL_TEXT',
+      tweetId: '9',
+      posts: [
+        { tweetId: '1', handle: 'a' },
+        { tweetId: '2', handle: 'a', translated: true },
+      ],
+    });
+    expect(openedUrls).toEqual([
+      'https://x.com/a/status/1#xclipper=fulltext&original=1',
+      'https://x.com/a/status/2#xclipper=fulltext',
+    ]);
+  });
+
   it('stops at the first page that gives no text', async () => {
     answers = { '1': undefined, '2': 'two in full' };
     const { texts } = await resolveFullText({ action: 'RESOLVE_FULL_TEXT', tweetId: '9', posts });
