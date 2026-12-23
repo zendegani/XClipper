@@ -7,15 +7,18 @@ import { hostMatches } from '../../shared/media';
 // without this check, an un-hydrated video is misclassified as an image.
 export const VIDEO_THUMB_RE = /\/(amplify_video_thumb|tweet_video_thumb|ext_tw_video_thumb)\//;
 
-// Rewrite a thumb img src (…/HE6Z?format=jpg&name=large) into the same form a
-// <video poster> attribute carries (…/HE6Z.jpg), so hydrated and un-hydrated
-// extractions of the same video produce identical URLs.
+// Rewrite a thumb img/poster URL (…/HE6Z?format=webp&name=medium) into the
+// canonical path form GraphQL media_url_https carries (…/HE6Z.jpg), so
+// hydrated, un-hydrated, and GraphQL extractions produce identical URLs.
+// pbs.twimg.com only serves .jpg and .png as path extensions (.webp and .jpeg
+// return 404), so any other format maps to .jpg.
 export function canonicalVideoThumbUrl(src: string): string {
   try {
     const u = new URL(src);
-    const format = u.searchParams.get('format');
+    const format = u.searchParams.get('format')?.toLowerCase();
     if (format && !/\.[a-z0-9]+$/i.test(u.pathname)) {
-      return `${u.origin}${u.pathname}.${format}`;
+      const ext = format === 'png' ? 'png' : 'jpg';
+      return `${u.origin}${u.pathname}.${ext}`;
     }
     return src;
   } catch {
