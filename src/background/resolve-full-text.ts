@@ -53,15 +53,25 @@ async function fromTweetDetail(
 
   const wanted = new Set(posts.map((p) => p.tweetId));
   const translatedIds = new Set(posts.filter((p) => p.translated).map((p) => p.tweetId));
-  const opts = translatedIds.size > 0 ? { translatedIds } : undefined;
+  const resolvedTranslatedIds = new Set<string>();
+  const opts = translatedIds.size > 0 ? { translatedIds, resolvedTranslatedIds } : undefined;
+  const seen = new Set<string>();
   const keep = (node: TweetNode): void => {
-    if (wanted.has(node.tweetId)) texts.set(node.tweetId, node.text);
+    seen.add(node.tweetId);
+    if (wanted.has(node.tweetId)) {
+      // If a translated post came back from TweetDetail without a Grok
+      // translation (e.g. stale template or is_available: false), leave it
+      // unset so fromPostPages() can read the translated DOM instead (#206).
+      if (!translatedIds.has(node.tweetId) || resolvedTranslatedIds.has(node.tweetId)) {
+        texts.set(node.tweetId, node.text);
+      }
+    }
     if (node.quotedTweet) keep(node.quotedTweet);
   };
   try {
     for (const id of [tweetId, ...wanted]) {
       if (texts.size === wanted.size) return;
-      if (texts.has(id)) continue;
+      if (texts.has(id) || seen.has(id)) continue;
       const json = await fetchTweetDetailJson(id);
       if (!json) return; // no TweetDetail request observed yet
       for (const result of flattenTweetDetail(json)) keep(jsonToTweetNode(result, opts));
