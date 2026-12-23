@@ -388,6 +388,86 @@ describe('x-web DOM extraction (synthetic)', () => {
     expect(res.data!.markdown).toContain('> **Bob (@bob)**');
     expect(res.data!.markdown).toContain('> Embedded post');
   });
+
+  it('extracts auto-translated x-web focal, quoted, and timeline posts without lang (#206)', async () => {
+    setPage(
+      `<main>
+        <article class="flex flex-col gap-1">
+          <div data-anchor-to-hovered-child="">
+            <a href="/alice"><div dir="auto" class="font-semibold truncate">Alice</div></a>
+            <a href="/alice"><span dir="ltr">@alice</span></a>
+          </div>
+          <div class="flex items-center">
+            <span>Translated from Persian</span>
+            <button type="button"><span>Show original</span></button>
+          </div>
+          <div class="max-w-full text-lead font-normal text-primary whitespace-pre-wrap letterforms-chirp wrap-anywhere" dir="auto">
+            <span>This design is so beautiful. See </span><a href="/other/status/1111111111111111111">other post</a>
+          </div>
+          <div class="flex items-center gap-1">
+            <span role="status">Rate this translation:</span>
+          </div>
+          <div role="link" data-href="/bob/status/2135416391935123816">
+            <a aria-hidden="true" class="absolute inset-0 pointer-events-none" href="/bob/status/2135416391935123816" tabindex="-1"></a>
+            <article>
+              <div data-anchor-to-hovered-child="">
+                <div dir="auto" class="font-semibold truncate">Bob</div>
+                <span dir="ltr">@bob</span>
+              </div>
+              <div class="flex items-center">
+                <span>Translated from Persian</span>
+                <button type="button"><span>Show original</span></button>
+              </div>
+              <div class="max-w-full text-body font-normal text-primary line-clamp-5 whitespace-pre-wrap letterforms-chirp wrap-anywhere" dir="auto">
+                <span>I built this website for a painter.</span>
+              </div>
+            </article>
+          </div>
+          <a href="/alice/status/2135615101432705073">6:54 AM · Dec 23, 2026</a>
+        </article>
+        <div role="article" data-href="/alice/status/2135615200000000000">
+          <article role="none">
+            <div data-anchor-to-hovered-child="">
+              <a href="/alice"><div dir="auto" class="font-semibold truncate">Alice</div></a>
+              <a href="/alice"><span dir="ltr">@alice</span></a>
+            </div>
+            <div dir="auto"><span id="_r_2_-text"><span>Follow-up matched via -text id.</span></span></div>
+            <a id="_r_2_-time" href="/alice/status/2135615200000000000">Dec 23</a>
+          </article>
+        </div>
+        <div role="article" data-href="/alice/status/2135615300000000000">
+          <article role="none">
+            <div data-anchor-to-hovered-child="">
+              <a href="/alice"><div dir="auto" class="font-semibold truncate">Alice</div></a>
+              <a href="/alice"><span dir="ltr">@alice</span></a>
+            </div>
+            <a data-engagement-action="media" href="/alice/status/2135615300000000000/photo/1">
+              <img alt="Image" src="https://pbs.twimg.com/media/ONLYIMG?format=jpg&name=medium">
+            </a>
+            <a id="_r_3_-time" href="/alice/status/2135615300000000000">Dec 23</a>
+          </article>
+        </div>
+      </main>`,
+      'https://x.com/alice/status/2135615101432705073'
+    );
+
+    const [focal] = queryPostArticles();
+    expect(getTweetStatusId(focal)).toBe('2135615101432705073');
+
+    const res = await extract({ includeMetadata: true, fullText: false });
+    expect(res.success, res.success ? '' : res.error).toBe(true);
+    const thread = res.data!.body!.body as ThreadNode;
+    expect(thread.tweets).toHaveLength(3);
+    expect(thread.tweets[0].quotedTweet?.author.handle).toBe('bob');
+    expect(thread.tweets[2].text).toEqual([]);
+    expect(res.data!.markdown).toContain('This design is so beautiful.');
+    expect(res.data!.markdown).toContain('> **Bob (@bob)**');
+    expect(res.data!.markdown).toContain('> I built this website for a painter.');
+    expect(res.data!.markdown).toContain('Follow-up matched via -text id.');
+    expect(res.data!.markdown).not.toContain('Translated from Persian');
+    expect(res.data!.markdown).not.toContain('Show original');
+    expect(res.data!.markdown).not.toContain('Rate this translation');
+  });
 });
 
 describe('x-web DOM extraction (captured logged-in HTML)', () => {
@@ -486,5 +566,26 @@ describe('x-web DOM extraction (captured logged-in HTML)', () => {
     const single = await extract({ includeMetadata: true, fullText: false, singleTweet: true });
     expect(single.success, single.success ? '' : single.error).toBe(true);
     expect((single.data!.body!.body as TweetNode).tweetId).toBe('2061918166566195329');
+  });
+
+  it('extracts auto-translated focal and quoted post (_ArshiaGerami_/2135615101432705073, #206)', async () => {
+    const htmlPath = resolve(xwebDir, 'xweb-auto-translated-arshia.html');
+    if (!existsSync(htmlPath)) return;
+    setPage(readFileSync(htmlPath, 'utf-8'), 'https://x.com/_ArshiaGerami_/status/2135615101432705073');
+
+    const res = await extract({ includeMetadata: true, fullText: false });
+    expect(res.success, res.success ? '' : res.error).toBe(true);
+    const doc = res.data!.body!;
+    expect(doc.metadata.tweetId).toBe('2135615101432705073');
+    expect(doc.metadata.author.handle).toBe('_ArshiaGerami_');
+    const body = doc.body as TweetNode;
+    expect(body.tweetId).toBe('2135615101432705073');
+    expect(body.quotedTweet?.author.handle).toBe('Hamedstn');
+    expect(res.data!.markdown).toContain('This website’s design is so beautiful.');
+    expect(res.data!.markdown).toContain('I wish I had one like this for my photos.');
+    expect(res.data!.markdown).toContain('I had the chance to build a website');
+    expect(res.data!.markdown).not.toContain('Translated from Persian');
+    expect(res.data!.markdown).not.toContain('Show original');
+    expect(res.data!.markdown).not.toContain('Rate this translation');
   });
 });
