@@ -174,4 +174,83 @@ describe('resolveFullText from TweetDetail (auto-translated #206)', () => {
     ]);
     expect(windowsRemove).not.toHaveBeenCalled();
   });
+
+  it('falls back to fromPostPages when TweetDetail lacks translation for a translated post', async () => {
+    chromeMock.permissions = { contains: async () => true };
+    chromeMock.storage = {
+      ...(chromeMock.storage as object),
+      session: {
+        get: async () => ({
+          fastBatchAuth: { authorization: 'Bearer tok', csrf: 'csrf' },
+          fastBatchTemplates: {
+            TweetDetail:
+              'https://api.x.com/graphql/abc/TweetDetail?variables=%7B%22focalTweetId%22%3A%229%22%7D',
+          },
+        }),
+        set: async () => {},
+      },
+    };
+    const tweetDetailPayload = {
+      data: {
+        threaded_conversation_with_injections_v2: {
+          instructions: [
+            {
+              __typename: 'TimelineAddEntries',
+              entries: [
+                {
+                  content: {
+                    __typename: 'TimelineTimelineItem',
+                    itemContent: {
+                      tweet_results: {
+                        result: {
+                          rest_id: '1',
+                          core: { user_results: { result: { core: { name: 'A', screen_name: 'a' } } } },
+                          note_tweet: { note_tweet_results: { result: { text: 'متن اصلی اول' } } },
+                          grok_translated_post_with_availability: { is_available: false },
+                        },
+                      },
+                    },
+                  },
+                },
+                {
+                  content: {
+                    __typename: 'TimelineTimelineItem',
+                    itemContent: {
+                      tweet_results: {
+                        result: {
+                          rest_id: '2',
+                          core: { user_results: { result: { core: { name: 'A', screen_name: 'a' } } } },
+                          note_tweet: { note_tweet_results: { result: { text: 'متن اصلی دوم' } } },
+                        },
+                      },
+                    },
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      },
+    };
+    const fetchSpy = vi.fn(async () => new Response(JSON.stringify(tweetDetailPayload), { status: 200 }));
+    globalThis.fetch = fetchSpy;
+    answers = { '1': 'Translated text from DOM page' };
+
+    const { texts } = await resolveFullText({
+      action: 'RESOLVE_FULL_TEXT',
+      tweetId: '9',
+      posts: [
+        { tweetId: '1', handle: 'a', translated: true },
+        { tweetId: '2', handle: 'a' },
+      ],
+    });
+    expect(texts).toEqual([
+      ['2', [{ type: 'text', value: 'متن اصلی دوم' }]],
+      ['1', [{ type: 'text', value: 'Translated text from DOM page' }]],
+    ]);
+    // Post 1 was already seen in the first TweetDetail response without a
+    // translation, so it must not be re-fetched via TweetDetail before DOM fallback.
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(windowsRemove).toHaveBeenCalledWith(5);
+  });
 });
