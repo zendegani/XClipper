@@ -6,6 +6,7 @@ import {
   extractAuthorFromArticle,
   extractTweetId,
   findActionBar,
+  findOwnTweetText,
   getTweetStatusId,
   isOwnDescendant,
   queryPostArticles,
@@ -346,6 +347,17 @@ function keepSnapshot(store: Map<string, Element>, article: Element): void {
     // is preserved.
     const oldScore = hydrationScore(existing);
     const newScore = hydrationScore(article);
+    // If the earlier snapshot was in the original language (`lang` present,
+    // e.g. user clicked "Show original") and X's virtualizer later remounted
+    // it auto-translated (`lang` absent), don't let longer translated text
+    // overwrite the user's choice (#206).
+    if (
+      newScore === oldScore &&
+      findOwnTweetText(existing)?.hasAttribute('lang') &&
+      !findOwnTweetText(article)?.hasAttribute('lang')
+    ) {
+      return;
+    }
     if (
       newScore < oldScore ||
       (newScore === oldScore &&

@@ -24,7 +24,16 @@ import { buildFormatExport, type ExportFormat } from '../shared/export-formats';
 import { loadSettings, type Settings } from '../shared/settings';
 import { buildObsidianUrl } from '../shared/obsidian';
 import { recordExport } from '../shared/review-prompt';
-import { delay, extractTweetId, hasPostArticle, isArticlePage } from './dom';
+import {
+  SELECTORS,
+  delay,
+  extractTweetId,
+  findOwnTweetText,
+  getTweetStatusId,
+  hasPostArticle,
+  isArticlePage,
+  queryPostArticles,
+} from './dom';
 import { isAutoTranslatedNode } from './dom-to-ast/shared';
 import { extractArticle } from './article';
 import { extractTweetAsync } from './tweet';
@@ -586,6 +595,32 @@ if (BATCH_MARKER_RE.test(window.location.hash)) {
 // the post's own page normally shows it within a few seconds.
 const FULL_TEXT_WAIT_MS = 8000;
 
+// When the user clicked "Show original" on a truncated post and we had to open
+// its own page to get the full text (`#xclipper=fulltext&original=1`), X may
+// auto-translate that fresh tab back into the viewer's language. Click the
+// Grok translation banner's toggle button so we extract the original text (#206).
+async function ensureOriginalInFullTextTab(): Promise<void> {
+  if (!/[#&]original=1(?:&|$)/.test(window.location.hash)) return;
+  const focalId = extractTweetId();
+  const focal =
+    queryPostArticles().find((a) => getTweetStatusId(a) === focalId) ?? hasPostArticle();
+  if (!focal) return;
+  const textEl = findOwnTweetText(focal);
+  if (!textEl || textEl.matches(SELECTORS.tweetText) || textEl.hasAttribute('lang')) return;
+  const banner = textEl.previousElementSibling;
+  if (!banner?.querySelector('[data-icon="icon-logo-grok"]')) return;
+  const toggleBtn = Array.from(banner.querySelectorAll('button')).find(
+    (b) => !b.hasAttribute('aria-haspopup') && b.getAttribute('data-slot') !== 'xds-button'
+  );
+  if (!toggleBtn) return;
+  (toggleBtn as HTMLElement).click();
+  const deadline = Date.now() + 1500;
+  while (Date.now() < deadline) {
+    if (findOwnTweetText(focal)?.hasAttribute('lang')) break;
+    await delay(50);
+  }
+}
+
 async function runFullTextExtract(): Promise<void> {
   const msg: FullTextResultMessage = { action: 'FULL_TEXT_RESULT', tweetId: extractTweetId() };
   // Answer at once on a sign-in or rate-limit page rather than wait it out.
@@ -602,6 +637,7 @@ async function runFullTextExtract(): Promise<void> {
     await delay(200);
   }
   if (shown) {
+    await ensureOriginalInFullTextTab();
     const response = await extract({ singleTweet: true, fullText: false });
     const post = response.data?.body?.body;
     if (post?.type === 'tweet' && !post.truncated) msg.text = post.text;

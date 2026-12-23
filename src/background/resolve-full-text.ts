@@ -111,7 +111,11 @@ async function fromPostPages(posts: Post[], texts: Map<string, InlineNode[]>): P
         const timer = setTimeout(() => settle(undefined), PAGE_TIMEOUT_MS);
         waiting.set(post.tweetId, settle);
       });
-      const url = `https://x.com/${post.handle}/status/${post.tweetId}#xclipper=fulltext`;
+      // Pass &original=1 when the user was viewing the post untranslated (e.g.
+      // clicked "Show original") so the background tab flips X's auto-translate
+      // back to original before reading it (#206).
+      const hash = post.translated ? '#xclipper=fulltext' : '#xclipper=fulltext&original=1';
+      const url = `https://x.com/${post.handle}/status/${post.tweetId}${hash}`;
       if (tabId === undefined) {
         const win = await chrome.windows.create({ url, focused: false, type: 'popup', width: 1100, height: 900 });
         windowId = win?.id;
