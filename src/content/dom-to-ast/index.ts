@@ -9,6 +9,7 @@ import {
 } from '../dom';
 import { FOCAL_NOT_FOUND, extractEngagementMetadata, isPromotedArticle } from '../tweet';
 import { stripHandlePrefix, extractDateFromArticle } from './shared';
+export { isAutoTranslatedNode } from './shared';
 import { articleToTweetNode } from './tweet-node';
 import { articleDocument } from './article-body';
 

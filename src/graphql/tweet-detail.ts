@@ -8,7 +8,8 @@
 // loadThreadIntoDom. Each tweet is mapped by the shared jsonToTweetNode, so
 // quotes/media/cards/long-form all work for free.
 
-import type { Document, TweetNode } from '../ast/types';
+import type { Document, InlineNode, TweetNode } from '../ast/types';
+import type { FullTextPost } from '../types/messages';
 import type { EmbeddedTweets } from './json-to-ast';
 import { articleEmbeddedTweetIds, jsonToAst, jsonToTweetNode } from './json-to-ast';
 
@@ -64,6 +65,72 @@ export function flattenTweetDetail(raw: unknown): unknown[] {
     }
   }
   return out;
+}
+
+// Extract tweet results from either a TweetDetail conversation envelope or a
+// single-tweet GraphQL payload (`tweet_result_by_rest_id` / `tweetResult`).
+export function extractTweetResults(raw: unknown): unknown[] {
+  const results = flattenTweetDetail(raw);
+  const data = (raw as {
+    data?: {
+      tweet_result_by_rest_id?: { result?: unknown };
+      tweetResult?: { result?: unknown };
+    };
+  } | null)?.data;
+  const direct = data?.tweet_result_by_rest_id?.result ?? data?.tweetResult?.result;
+  if (direct != null) results.push(direct);
+  return results;
+}
+
+function inlineTextLength(nodes: InlineNode[]): number {
+  let len = 0;
+  for (const n of nodes) {
+    if ('value' in n) len += n.value.length;
+    else if ('children' in n) len += inlineTextLength(n.children);
+  }
+  return len;
+}
+
+// Collect full texts for `posts` from GraphQL tweet results, respecting each
+// post's `translated` flag (#206). Uses a fresh `resolvedTranslatedIds` set per
+// result so a duplicate stub without Grok data cannot overwrite an already
+// resolved translation, and avoids marking nested quote stubs as `seen`.
+export function collectFullTextFromResults(
+  results: unknown[],
+  posts: FullTextPost[],
+  texts: Map<string, InlineNode[]>,
+  seen: Set<string>
+): void {
+  const wanted = new Set(posts.map((p) => p.tweetId));
+  const translatedIds = new Set(posts.filter((p) => p.translated).map((p) => p.tweetId));
+
+  const keep = (node: TweetNode, resolvedTranslatedIds: Set<string>, isNested: boolean): void => {
+    if (!node.tweetId) return;
+    if (!isNested) seen.add(node.tweetId);
+    if (wanted.has(node.tweetId) && node.text.length > 0) {
+      if (translatedIds.has(node.tweetId)) {
+        if (resolvedTranslatedIds.has(node.tweetId)) {
+          texts.set(node.tweetId, node.text);
+        }
+      } else {
+        const existing = texts.get(node.tweetId);
+        if (!existing || inlineTextLength(node.text) > inlineTextLength(existing)) {
+          texts.set(node.tweetId, node.text);
+        }
+      }
+    }
+    if (node.quotedTweet) keep(node.quotedTweet, resolvedTranslatedIds, true);
+  };
+
+  for (const result of results) {
+    const resolvedTranslatedIds = new Set<string>();
+    const opts = translatedIds.size > 0 ? { translatedIds, resolvedTranslatedIds } : undefined;
+    try {
+      keep(jsonToTweetNode(result, opts), resolvedTranslatedIds, false);
+    } catch {
+      // Ignore non-tweet / tombstone results.
+    }
+  }
 }
 
 // Extract the full `article` object from an x-web `ArticleByTweetId` response
