@@ -98,6 +98,45 @@ describe('x-web DOM extraction (synthetic)', () => {
     expect(findActionBar(document)?.getAttribute('aria-label')).toContain('30 likes');
   });
 
+  it('canonicalizes ?format=webp video posters to .jpg (pbs.twimg.com 404s on .webp paths)', async () => {
+    setPage(
+      `<main>
+        <article class="flex flex-col gap-1">
+          <div data-anchor-to-hovered-child="">
+            <a href="/SoyKokii"><div dir="auto">Koki</div></a>
+            <a href="/SoyKokii"><span dir="ltr">@SoyKokii</span></a>
+          </div>
+          <div dir="auto"><span>Street Fighter fight video</span></div>
+          <div aria-label="Video" role="group">
+            <video poster="https://pbs.twimg.com/amplify_video_thumb/2135459200000000000/img/6Wf5m3Ytgm7SMulQ?format=webp&name=medium"></video>
+            <img alt="Video thumbnail" src="https://pbs.twimg.com/amplify_video_thumb/2135459200000000000/img/6Wf5m3Ytgm7SMulQ?format=webp&name=medium">
+          </div>
+          <div aria-label="Video" role="group">
+            <video poster="https://pbs.twimg.com/amplify_video_thumb/2135459200000000001/img/PNGTHUMB?format=png&name=medium"></video>
+          </div>
+          <a href="/SoyKokii/status/2135459427205451922">7:36 PM · Dec 22, 2026</a>
+        </article>
+      </main>`,
+      'https://x.com/SoyKokii/status/2135459427205451922'
+    );
+
+    const res = await extract({ includeMetadata: true, fullText: false });
+    expect(res.success).toBe(true);
+    const body = res.data!.body!.body as TweetNode;
+    expect(body.media).toEqual([
+      {
+        kind: 'video',
+        url: 'https://pbs.twimg.com/amplify_video_thumb/2135459200000000000/img/6Wf5m3Ytgm7SMulQ.jpg',
+        posterUrl: 'https://pbs.twimg.com/amplify_video_thumb/2135459200000000000/img/6Wf5m3Ytgm7SMulQ.jpg',
+      },
+      {
+        kind: 'video',
+        url: 'https://pbs.twimg.com/amplify_video_thumb/2135459200000000001/img/PNGTHUMB.png',
+        posterUrl: 'https://pbs.twimg.com/amplify_video_thumb/2135459200000000001/img/PNGTHUMB.png',
+      },
+    ]);
+  });
+
   it('extracts a thread, reply context, promoted skip, and Show more truncation', async () => {
     setPage(
       `<main>

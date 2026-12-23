@@ -54,6 +54,19 @@ describe('applyVideoUrls()', () => {
     expect(applyVideoUrls(d, new Map([[posterKey(POSTER)!, MP4]]))).toBe(1);
   });
 
+  it('matches across poster format extensions and extensionless ?format= URLs', () => {
+    const webpPath = 'https://pbs.twimg.com/amplify_video_thumb/1/img/HE6Z.webp';
+    const webpQuery = 'https://pbs.twimg.com/amplify_video_thumb/1/img/HE6Z?format=webp&name=medium';
+
+    const d1 = doc(tweet([domVideo(webpPath)]));
+    expect(applyVideoUrls(d1, new Map([[posterKey(POSTER)!, MP4]]))).toBe(1);
+    expect((d1.body as TweetNode).media[0].url).toBe(MP4);
+
+    const d2 = doc(tweet([domVideo(webpQuery)]));
+    expect(applyVideoUrls(d2, new Map([['/amplify_video_thumb/1/img/he6z.jpg', MP4]]))).toBe(1);
+    expect((d2.body as TweetNode).media[0].url).toBe(MP4);
+  });
+
   it('leaves a video alone when nothing resolved for it', () => {
     const d = doc(tweet([domVideo()]));
 
