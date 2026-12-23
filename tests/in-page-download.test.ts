@@ -126,6 +126,24 @@ describe('in-page download', () => {
       expect(toastText()).toBe('downloaded');
     });
 
+    it('resolves the video and downloads a valid .jpg poster when the DOM uses ?format=webp', async () => {
+      const WEBP_POSTER = 'https://pbs.twimg.com/amplify_video_thumb/333/img/Poster?format=webp&name=medium';
+      buildTweet(`
+        <div data-testid="tweetPhoto">
+          <div data-testid="videoPlayer"><video poster="${WEBP_POSTER}"></video></div>
+        </div>`);
+      videoUrls = [['/amplify_video_thumb/333/img/poster.jpg', MP4]];
+      await autoExtract('download');
+
+      const req = downloadRequest();
+      expect(req.images).toContainEqual({ url: POSTER, filename: expect.stringMatching(/\/Poster\.jpg$/) });
+      expect(req.images?.some((i) => i.url.endsWith('.webp'))).toBe(false);
+      expect(req.images).toContainEqual({ url: MP4, filename: expect.stringMatching(/\/Clip\.mp4$/) });
+      expect(req.content).toMatch(/!\[🎥 Video\]\([^)]*\/Poster\.jpg\)/);
+      expect(req.content).toMatch(/\[▶ Video\]\([^)]*\/Clip\.mp4\)/);
+      expect(toastText()).toBe('downloaded');
+    });
+
     it('keeps the video as a link and says so when it cannot resolve it', async () => {
       await autoExtract('download');
 
