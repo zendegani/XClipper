@@ -10,6 +10,9 @@ export const SELECTORS = {
   xwebArticleCover: '[data-article-part="cover"]',
   // Tweet-specific
   tweetText: '[data-testid="tweetText"]',
+  xwebTweetTextLang: 'div[dir="auto"][lang]',
+  xwebTweetTextChirp: 'div[dir="auto"].letterforms-chirp',
+  xwebTweetTextId: '[id$="-text"]',
   userName: '[data-testid="User-Name"]',
   tweetPhoto: '[data-testid="tweetPhoto"]',
   // Engagement & UI elements to strip
@@ -141,19 +144,13 @@ export function extractTweetId(): string {
   return match?.[1] || 'unknown';
 }
 
-// x-web tweet text container: untranslated posts carry `lang`, whereas
-// auto-translated posts drop `lang` and keep `letterforms-chirp` (plus a
-// `<span id="...-text">` child on timeline/reply cells, #206).
-const XWEB_TWEET_TEXT_SELECTOR =
-  'div[dir="auto"][lang], div[dir="auto"].letterforms-chirp';
-
 // True when a status anchor inside `article` is not the post's own permalink
 // (hidden overlay link, inline URL pasted in tweet body, or reused-video
 // attribution pill inside a Video player container).
 export function isNonPermalinkStatusLink(article: Element, a: Element): boolean {
   if (a.getAttribute('aria-hidden') === 'true') return true;
   const textWrap = a.closest(
-    `${SELECTORS.tweetText}, ${XWEB_TWEET_TEXT_SELECTOR}, [id$="-text"]`
+    `${SELECTORS.tweetText}, ${SELECTORS.xwebTweetTextLang}, ${SELECTORS.xwebTweetTextChirp}, ${SELECTORS.xwebTweetTextId}`
   );
   if (textWrap && article.contains(textWrap)) return true;
   const mediaOverlay = a.closest('[role="group"][aria-label="Video"], [inert]');
@@ -223,34 +220,39 @@ export function getTweetStatusId(article: Element): string {
 // Own tweet text element for a post: legacy `[data-testid="tweetText"]`,
 // x-web `div[dir="auto"][lang]`, or — when X auto-translates a post and drops
 // `lang` (#206) — an own `div[dir="auto"]` carrying `letterforms-chirp` or a
-// `...-text` span (never inside an anchor, which excludes author names and
-// link/article cards).
+// `...-text` span (never inside an anchor or `aria-hidden="true"`, which
+// excludes author names, link/article cards, and the reply-composer mirror).
 export function findOwnTweetText(article: Element): Element | null {
   const legacy = article.querySelector(SELECTORS.tweetText);
   if (legacy) return legacy;
 
-  const isOwnedNonLink = (el: Element): boolean => {
+  const isOwnedVisibleText = (el: Element): boolean => {
     if (!isOwnDescendant(article, el)) return false;
     const link = el.closest('a');
-    return !(link && article.contains(link));
+    if (link && article.contains(link)) return false;
+    const hidden = el.closest('[aria-hidden="true"]');
+    if (hidden && article.contains(hidden)) return false;
+    return true;
   };
 
-  const langDiv = Array.from(article.querySelectorAll('div[dir="auto"][lang]')).find(
-    isOwnedNonLink
+  const langDiv = Array.from(article.querySelectorAll(SELECTORS.xwebTweetTextLang)).find(
+    isOwnedVisibleText
   );
   if (langDiv) return langDiv;
 
-  const chirpDiv = Array.from(
-    article.querySelectorAll('div[dir="auto"].letterforms-chirp')
-  ).find(isOwnedNonLink);
+  const chirpDiv = Array.from(article.querySelectorAll(SELECTORS.xwebTweetTextChirp)).find(
+    isOwnedVisibleText
+  );
   if (chirpDiv) return chirpDiv;
 
-  const idTextDiv = Array.from(article.querySelectorAll('div[dir="auto"]')).find(
-    (el) =>
-      isOwnedNonLink(el) &&
-      Array.from(el.querySelectorAll('[id$="-text"]')).some((s) => isOwnDescendant(article, s))
+  const idText = Array.from(article.querySelectorAll(SELECTORS.xwebTweetTextId)).find(
+    isOwnedVisibleText
   );
-  return idTextDiv || null;
+  if (idText) {
+    const wrap = idText.closest('div[dir="auto"]');
+    return wrap && article.contains(wrap) && isOwnedVisibleText(wrap) ? wrap : idText;
+  }
+  return null;
 }
 
 // The thread author's run of posts around an anchor, in page order: their
