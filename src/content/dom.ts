@@ -141,12 +141,20 @@ export function extractTweetId(): string {
   return match?.[1] || 'unknown';
 }
 
+// x-web tweet text container: untranslated posts carry `lang`, whereas
+// auto-translated posts drop `lang` and keep `letterforms-chirp` (plus a
+// `<span id="...-text">` child on timeline/reply cells, #206).
+const XWEB_TWEET_TEXT_SELECTOR =
+  'div[dir="auto"][lang], div[dir="auto"].letterforms-chirp';
+
 // True when a status anchor inside `article` is not the post's own permalink
 // (hidden overlay link, inline URL pasted in tweet body, or reused-video
 // attribution pill inside a Video player container).
 export function isNonPermalinkStatusLink(article: Element, a: Element): boolean {
   if (a.getAttribute('aria-hidden') === 'true') return true;
-  const textWrap = a.closest(`${SELECTORS.tweetText}, div[dir="auto"][lang]`);
+  const textWrap = a.closest(
+    `${SELECTORS.tweetText}, ${XWEB_TWEET_TEXT_SELECTOR}, [id$="-text"]`
+  );
   if (textWrap && article.contains(textWrap)) return true;
   const mediaOverlay = a.closest('[role="group"][aria-label="Video"], [inert]');
   if (mediaOverlay && article.contains(mediaOverlay)) return true;
@@ -212,15 +220,37 @@ export function getTweetStatusId(article: Element): string {
   return textEl?.textContent?.trim().slice(0, 80) || Math.random().toString();
 }
 
-// Own tweet text element for a post (legacy `[data-testid="tweetText"]`, or
-// x-web `div[dir="auto"][lang]` directly owned by this article).
+// Own tweet text element for a post: legacy `[data-testid="tweetText"]`,
+// x-web `div[dir="auto"][lang]`, or — when X auto-translates a post and drops
+// `lang` (#206) — an own `div[dir="auto"]` carrying `letterforms-chirp` or a
+// `...-text` span (never inside an anchor, which excludes author names and
+// link/article cards).
 export function findOwnTweetText(article: Element): Element | null {
   const legacy = article.querySelector(SELECTORS.tweetText);
   if (legacy) return legacy;
-  const langDivs = Array.from(article.querySelectorAll('div[dir="auto"][lang]')).filter((el) =>
-    isOwnDescendant(article, el)
+
+  const isOwnedNonLink = (el: Element): boolean => {
+    if (!isOwnDescendant(article, el)) return false;
+    const link = el.closest('a');
+    return !(link && article.contains(link));
+  };
+
+  const langDiv = Array.from(article.querySelectorAll('div[dir="auto"][lang]')).find(
+    isOwnedNonLink
   );
-  return langDivs[0] || null;
+  if (langDiv) return langDiv;
+
+  const chirpDiv = Array.from(
+    article.querySelectorAll('div[dir="auto"].letterforms-chirp')
+  ).find(isOwnedNonLink);
+  if (chirpDiv) return chirpDiv;
+
+  const idTextDiv = Array.from(article.querySelectorAll('div[dir="auto"]')).find(
+    (el) =>
+      isOwnedNonLink(el) &&
+      Array.from(el.querySelectorAll('[id$="-text"]')).some((s) => isOwnDescendant(article, s))
+  );
+  return idTextDiv || null;
 }
 
 // The thread author's run of posts around an anchor, in page order: their
