@@ -650,6 +650,9 @@ export interface TweetNodeOptions {
   // Tweet IDs whose Grok auto-translation should be used instead of the
   // original text when available in the payload (#206).
   translatedIds?: ReadonlySet<string>;
+  // Populated with each ID from `translatedIds` whose Grok translation was
+  // actually present and used (lets callers fall back to DOM when absent).
+  resolvedTranslatedIds?: Set<string>;
 }
 
 export function jsonToTweetNode(raw: unknown, options?: TweetNodeOptions): TweetNode {
@@ -677,6 +680,7 @@ export function jsonToTweetNode(raw: unknown, options?: TweetNodeOptions): Tweet
     options?.translatedIds?.has(tweetId) && grok?.is_available && grok.data?.translation
       ? buildInline(grok.data.translation, grok.data.entities ?? {}, { cardUrl })
       : [];
+  if (translatedNodes.length > 0) options?.resolvedTranslatedIds?.add(tweetId);
   const text =
     translatedNodes.length > 0
       ? translatedNodes
