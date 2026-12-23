@@ -594,4 +594,21 @@ describe('x-web DOM extraction (captured logged-in HTML)', () => {
     expect(res.data!.markdown).not.toContain('Show original');
     expect(res.data!.markdown).not.toContain('Rate this translation');
   });
+
+  it('preserves mixed Show-original and auto-translated tweets in captured thread (#206)', async () => {
+    const htmlPath = resolve(xwebDir, 'xweb-show-original.html');
+    if (!existsSync(htmlPath)) return;
+    setPage(readFileSync(htmlPath, 'utf-8'), 'https://x.com/Loc0m0/status/2092275925123838343');
+
+    const res = await extract({ includeMetadata: true, fullText: false });
+    expect(res.success, res.success ? '' : res.error).toBe(true);
+    const thread = res.data!.body!.body as ThreadNode;
+    // 1st, 2nd, 4th tweets were clicked "Show original" (Persian); 3rd and 5th-8th remain English.
+    expect(res.data!.markdown).toContain('بلند بلند فکر کردن');
+    expect(res.data!.markdown).toContain('۱) معرفی: حیطه کارهای من با AI');
+    expect(res.data!.markdown).toContain('2) Paradigm-Shifting Parameters');
+    expect(res.data!.markdown).toContain('۳) صندلی جدید');
+    expect(res.data!.markdown).toContain('4) And the future');
+    expect(thread.tweets.length).toBeGreaterThanOrEqual(8);
+  });
 });

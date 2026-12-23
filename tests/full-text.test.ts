@@ -207,6 +207,58 @@ describe('the post\'s own page (#xclipper=fulltext)', () => {
       text: [{ type: 'text', value: 'A long post, in full.' }],
     });
   });
+
+  it('clicks Show original when #xclipper=fulltext&original=1 opens auto-translated (#206)', async () => {
+    document.body.innerHTML = `
+      <main>
+        <article class="flex flex-col gap-1">
+          <div data-anchor-to-hovered-child="">
+            <a href="/bob"><div dir="auto">Bob</div></a>
+            <a href="/bob"><span dir="ltr">@bob</span></a>
+          </div>
+          <div class="flex items-center">
+            <div class="flex items-center gap-1">
+              <span><svg data-icon="icon-logo-grok"></svg></span>
+              <span>Translated from Persian</span>
+              <button type="button" id="toggle-original"><span>Show original</span></button>
+            </div>
+            <button data-slot="xds-button" aria-haspopup="dialog" aria-label="About automatic translation" id="about-btn" type="button"></button>
+          </div>
+          <div class="whitespace-pre-wrap letterforms-chirp" dir="auto"><span>Auto-translated English text</span></div>
+          <a href="/bob/status/111">Aug 25</a>
+        </article>
+      </main>`;
+    const aboutClicked = vi.fn();
+    document.getElementById('about-btn')!.addEventListener('click', aboutClicked);
+    document.getElementById('toggle-original')!.addEventListener('click', () => {
+      const textEl = document.querySelector('div[dir="auto"].letterforms-chirp')!;
+      textEl.setAttribute('lang', 'fa');
+      textEl.innerHTML = '<span>متن کامل اصلی فارسی</span>';
+    });
+    Object.defineProperty(window, 'location', {
+      value: {
+        ...window.location,
+        pathname: '/bob/status/111',
+        href: 'https://x.com/bob/status/111#xclipper=fulltext&original=1',
+        hash: '#xclipper=fulltext&original=1',
+      },
+      writable: true,
+      configurable: true,
+    });
+    const result = new Promise<unknown>((resolve) => {
+      runtime.sendMessage = vi.fn((msg: { action: string }) => {
+        if (msg.action === 'FULL_TEXT_RESULT') resolve(msg);
+      });
+    });
+    vi.resetModules();
+    await import('../src/content/content');
+    expect(await result).toEqual({
+      action: 'FULL_TEXT_RESULT',
+      tweetId: '111',
+      text: [{ type: 'text', value: 'متن کامل اصلی فارسی' }],
+    });
+    expect(aboutClicked).not.toHaveBeenCalled();
+  });
 });
 
 describe('truncatedTweets', () => {
