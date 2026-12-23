@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { extract } from '../src/content/content';
+import { extractSsrGraphqlPayloads, resolveFullTextFromSsr } from '../src/content/ssr-full-text';
 import { truncatedTweets } from '../src/ast/full-text';
 import { renderPdfHtml } from '../src/ast/render-pdf-html';
 import type { Document, TweetNode } from '../src/ast/types';
@@ -258,6 +261,314 @@ describe('the post\'s own page (#xclipper=fulltext)', () => {
       text: [{ type: 'text', value: 'متن کامل اصلی فارسی' }],
     });
     expect(aboutClicked).not.toHaveBeenCalled();
+  });
+
+  it('retries clicking Show original when SSR button hydrates asynchronously (#206)', async () => {
+    document.body.innerHTML = `
+      <main>
+        <article class="flex flex-col gap-1">
+          <div data-anchor-to-hovered-child="">
+            <a href="/bob"><div dir="auto">Bob</div></a>
+            <a href="/bob"><span dir="ltr">@bob</span></a>
+          </div>
+          <div class="flex items-center">
+            <div class="flex items-center gap-1">
+              <span><svg data-icon="icon-logo-grok"></svg></span>
+              <span>Translated from Persian</span>
+              <button type="button" id="toggle-original"><span>Show original</span></button>
+            </div>
+            <button data-slot="xds-button" aria-haspopup="dialog" aria-label="About automatic translation" id="about-btn" type="button"></button>
+          </div>
+          <div class="whitespace-pre-wrap letterforms-chirp" dir="auto"><span>Auto-translated English text</span></div>
+          <a href="/bob/status/111">Aug 25</a>
+        </article>
+      </main>`;
+    // Simulate SSR: button is already in the DOM at document_idle, but React
+    // does not attach its click handler until hydration completes (~200 ms later),
+    // and TanStack Router clears the hash during hydration.
+    setTimeout(() => {
+      Object.defineProperty(window, 'location', {
+        value: {
+          ...window.location,
+          pathname: '/bob/status/111',
+          href: 'https://x.com/bob/status/111',
+          hash: '',
+        },
+        writable: true,
+        configurable: true,
+      });
+      document.getElementById('toggle-original')!.addEventListener('click', () => {
+        const textEl = document.querySelector('div[dir="auto"].letterforms-chirp')!;
+        textEl.setAttribute('lang', 'fa');
+        textEl.innerHTML = '<span>متن کامل اصلی فارسی پس از هیدریشن</span>';
+      });
+    }, 200);
+    Object.defineProperty(window, 'location', {
+      value: {
+        ...window.location,
+        pathname: '/bob/status/111',
+        href: 'https://x.com/bob/status/111#xclipper=fulltext&original=1',
+        hash: '#xclipper=fulltext&original=1',
+      },
+      writable: true,
+      configurable: true,
+    });
+    const result = new Promise<Record<string, unknown>>((resolve) => {
+      runtime.sendMessage = vi.fn((msg: Record<string, unknown>) => {
+        if (msg.action === 'FULL_TEXT_RESULT') resolve(msg);
+      });
+    });
+    vi.resetModules();
+    await import('../src/content/content');
+    const msg = await result;
+    expect(msg.tweetId).toBe('111');
+    expect(msg.text).toEqual([{ type: 'text', value: 'متن کامل اصلی فارسی پس از هیدریشن' }]);
+  });
+});
+
+describe('x-web SSR full-text resolution (#206)', () => {
+  const wrapSsr = (payload: unknown): string =>
+    `<script>($R=>$R[85].next({kind:1,result:$R[87]={kind:0,value:${JSON.stringify(JSON.stringify(payload))}}}))($R["tsr"]);</script>`;
+
+  const originalFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    runtime.sendMessage = originalSendMessage;
+  });
+
+  it('extracts GraphQL payloads from real captured x-web SSR HTML and handles seroval escapes', () => {
+    const htmlPath = resolve(__dirname, 'fixtures/xweb/xweb-article-ssr-deronin.html');
+    if (existsSync(htmlPath)) {
+      const payloads = extractSsrGraphqlPayloads(readFileSync(htmlPath, 'utf-8'));
+      expect(payloads.length).toBeGreaterThanOrEqual(4);
+    }
+
+    // Seroval escapes single quotes and angle brackets as \' and \x3c / \x3e,
+    // and malformed literals (including out-of-range \u{...}) must be skipped
+    // without crashing or aborting subsequent payloads.
+    const raw =
+      '<script>value:"{\\"data\\":\\"\\u{FFFFFF}\\""</script>' +
+      '<script>result:$R[1]={kind:0,value:"{\\"data\\":{\\"msg\\":\\"it\\\'s \\x3cb\\x3eok\\x3c/b\\x3e\\"}}"}</script>';
+    expect(extractSsrGraphqlPayloads(raw)).toEqual([{ data: { msg: "it's <b>ok</b>" } }]);
+  });
+
+  it('resolves mixed Show-original and auto-translated posts from SSR HTML and leaves unavailable translations for fallback', async () => {
+    const focalPayload = {
+      data: {
+        threaded_conversation_with_injections_v2: {
+          instructions: [
+            {
+              __typename: 'TimelineAddEntries',
+              entries: [
+                {
+                  content: {
+                    __typename: 'TimelineTimelineItem',
+                    itemContent: {
+                      tweet_results: {
+                        result: {
+                          rest_id: '111',
+                          core: { user_results: { result: { core: { name: 'A', screen_name: 'alice' } } } },
+                          note_tweet: { note_tweet_results: { result: { text: 'متن کامل فارسی توییت دوم' } } },
+                          grok_translated_post_with_availability: {
+                            is_available: true,
+                            data: { translation: 'Full English translation of tweet 2' },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+                {
+                  content: {
+                    __typename: 'TimelineTimelineItem',
+                    itemContent: {
+                      tweet_results: {
+                        result: {
+                          rest_id: '112',
+                          core: { user_results: { result: { core: { name: 'A', screen_name: 'alice' } } } },
+                          note_tweet: { note_tweet_results: { result: { text: 'متن کامل فارسی توییت سوم' } } },
+                          grok_translated_post_with_availability: {
+                            is_available: true,
+                            data: { translation: 'Full English translation of tweet 3' },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+                {
+                  content: {
+                    __typename: 'TimelineTimelineItem',
+                    itemContent: {
+                      tweet_results: {
+                        result: {
+                          rest_id: '113',
+                          core: { user_results: { result: { core: { name: 'A', screen_name: 'alice' } } } },
+                          note_tweet: { note_tweet_results: { result: { text: 'متن اصلی بدون ترجمه' } } },
+                          grok_translated_post_with_availability: { is_available: false },
+                        },
+                      },
+                    },
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      },
+    };
+    const duplicateStubPayload = {
+      data: {
+        tweet_result_by_rest_id: {
+          result: {
+            rest_id: '112',
+            core: { user_results: { result: { core: { name: 'A', screen_name: 'alice' } } } },
+            note_tweet: { note_tweet_results: { result: { text: 'متن کامل فارسی توییت سوم' } } },
+          },
+        },
+      },
+    };
+    const otherPayload = {
+      data: {
+        tweet_result_by_rest_id: {
+          result: {
+            rest_id: '114',
+            core: { user_results: { result: { core: { name: 'B', screen_name: 'bob' } } } },
+            note_tweet: { note_tweet_results: { result: { text: 'Separate post original full text' } } },
+          },
+        },
+      },
+    };
+
+    const fetchSpy = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === '/alice/status/100') {
+        return new Response(wrapSsr(focalPayload) + wrapSsr(duplicateStubPayload), { status: 200 });
+      }
+      if (url === '/carol/status/115') return new Response('', { status: 404 });
+      if (url === '/bob/status/114') return new Response(wrapSsr(otherPayload), { status: 200 });
+      return new Response('', { status: 404 });
+    });
+    globalThis.fetch = fetchSpy as unknown as typeof fetch;
+
+    const texts = await resolveFullTextFromSsr('/alice/status/100/photo/1', [
+      { tweetId: '111', handle: 'alice' },
+      { tweetId: '112', handle: 'alice', translated: true },
+      { tweetId: '113', handle: 'alice', translated: true },
+      { tweetId: '115', handle: 'carol' },
+      { tweetId: '114', handle: 'bob' },
+    ]);
+
+    expect(texts.get('111')).toEqual([{ type: 'text', value: 'متن کامل فارسی توییت دوم' }]);
+    // Duplicate payload without Grok data must NOT overwrite resolved English translation.
+    expect(texts.get('112')).toEqual([{ type: 'text', value: 'Full English translation of tweet 3' }]);
+    expect(texts.has('113')).toBe(false);
+    expect(texts.has('115')).toBe(false);
+    expect(texts.get('114')).toEqual([{ type: 'text', value: 'Separate post original full text' }]);
+    // 113 was seen in focal SSR with is_available: false (not re-fetched);
+    // 404 on 115 did not abort fetching 114.
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+  });
+
+  it('fills mixed Show-original and auto-translated truncated tweets via SSR without background popup tabs', async () => {
+    document.body.innerHTML = `
+      <main>
+        <div role="article" data-href="/bob/status/111">
+          <article role="none">
+            <div data-anchor-to-hovered-child="">
+              <a href="/bob"><div dir="auto">Bob</div></a>
+              <a href="/bob"><span dir="ltr">@bob</span></a>
+            </div>
+            <div class="whitespace-pre-wrap letterforms-chirp" dir="auto">
+              <span>Translated preview</span> <button type="button">Show more</button>
+            </div>
+            <a id="_r_1_-time" href="/bob/status/111">Dec 23</a>
+          </article>
+        </div>
+        <div role="article" data-href="/carol/status/112">
+          <article role="none">
+            <div data-anchor-to-hovered-child="">
+              <a href="/carol"><div dir="auto">Carol</div></a>
+              <a href="/carol"><span dir="ltr">@carol</span></a>
+            </div>
+            <div class="whitespace-pre-wrap letterforms-chirp" dir="auto" lang="fa">
+              <span>پیش‌نمایش فارسی</span> <button type="button">Show more</button>
+            </div>
+            <a id="_r_2_-time" href="/carol/status/112">Dec 23</a>
+          </article>
+        </div>
+        <article class="flex flex-col gap-1">
+          <div data-anchor-to-hovered-child="">
+            <a href="/alice"><div dir="auto">Alice</div></a>
+            <a href="/alice"><span dir="ltr">@alice</span></a>
+          </div>
+          <div dir="auto" lang="en"><span>Agreed</span></div>
+          <a href="/alice/status/222">Dec 23</a>
+        </article>
+      </main>`;
+    Object.defineProperty(window, 'location', {
+      value: { ...window.location, pathname: '/alice/status/222', href: 'https://x.com/alice/status/222', hash: '' },
+      writable: true,
+      configurable: true,
+    });
+    const ssrPayload = {
+      data: {
+        threaded_conversation_with_injections_v2: {
+          instructions: [
+            {
+              __typename: 'TimelineAddEntries',
+              entries: [
+                {
+                  content: {
+                    __typename: 'TimelineTimelineItem',
+                    itemContent: {
+                      tweet_results: {
+                        result: {
+                          rest_id: '111',
+                          core: { user_results: { result: { core: { name: 'Bob', screen_name: 'bob' } } } },
+                          note_tweet: { note_tweet_results: { result: { text: 'متن فارسی باب' } } },
+                          grok_translated_post_with_availability: {
+                            is_available: true,
+                            data: { translation: 'Bob full English translation.' },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+                {
+                  content: {
+                    __typename: 'TimelineTimelineItem',
+                    itemContent: {
+                      tweet_results: {
+                        result: {
+                          rest_id: '112',
+                          core: { user_results: { result: { core: { name: 'Carol', screen_name: 'carol' } } } },
+                          note_tweet: { note_tweet_results: { result: { text: 'متن کامل فارسی کارول.' } } },
+                          grok_translated_post_with_availability: {
+                            is_available: true,
+                            data: { translation: 'Carol English translation.' },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      },
+    };
+    globalThis.fetch = vi.fn(async () => new Response(wrapSsr(ssrPayload), { status: 200 })) as unknown as typeof fetch;
+    const send = answerFullText([]);
+
+    const res = await extract({ singleTweet: true });
+    expect(send).not.toHaveBeenCalled();
+    expect(res.data!.markdown).toContain('Bob full English translation.');
+    expect(res.data!.markdown).toContain('متن کامل فارسی کارول.');
+    expect(res.data!.markdown).not.toContain('Carol English translation.');
+    expect(res.data!.markdown).not.toContain('Show more');
   });
 });
 
