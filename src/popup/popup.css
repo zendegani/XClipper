@@ -681,7 +681,7 @@ body {
   color: var(--text-secondary);
 }
 
-.footer-feedback-link {
+.footer-support {
   color: var(--text-secondary);
   opacity: 0.7;
   transition: opacity var(--transition);
@@ -691,8 +691,13 @@ body {
   text-decoration: none;
 }
 
-.footer-feedback-link:hover {
+.footer-support:hover {
   opacity: 1;
+}
+
+.footer-support-icon {
+  width: 14px;
+  height: 14px;
 }
 
 /* Mirror of .footer-meta on the right edge: a one-tap link to the Web Store
