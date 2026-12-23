@@ -131,7 +131,7 @@ export interface ResolveVideoUrlsResponse {
 export interface ResolveFullTextRequest {
   action: 'RESOLVE_FULL_TEXT';
   tweetId: string;
-  posts: { tweetId: string; handle: string }[];
+  posts: { tweetId: string; handle: string; translated?: boolean }[];
 }
 
 export interface ResolveFullTextResponse {

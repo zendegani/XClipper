@@ -52,6 +52,8 @@ async function fromTweetDetail(
   if (!(await hasAccess())) return;
 
   const wanted = new Set(posts.map((p) => p.tweetId));
+  const translatedIds = new Set(posts.filter((p) => p.translated).map((p) => p.tweetId));
+  const opts = translatedIds.size > 0 ? { translatedIds } : undefined;
   const keep = (node: TweetNode): void => {
     if (wanted.has(node.tweetId)) texts.set(node.tweetId, node.text);
     if (node.quotedTweet) keep(node.quotedTweet);
@@ -62,7 +64,7 @@ async function fromTweetDetail(
       if (texts.has(id)) continue;
       const json = await fetchTweetDetailJson(id);
       if (!json) return; // no TweetDetail request observed yet
-      for (const result of flattenTweetDetail(json)) keep(jsonToTweetNode(result));
+      for (const result of flattenTweetDetail(json)) keep(jsonToTweetNode(result, opts));
     }
   } catch (err) {
     log('TweetDetail failed, reading the posts from their pages:', err);
