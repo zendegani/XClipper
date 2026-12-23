@@ -6,17 +6,24 @@
 // list lives only in X's GraphQL payload, so the single-export path resolves it
 // separately and applies it here, keyed by poster.
 //
-// Matching is on the poster's path rather than its full URL: the DOM and the
-// GraphQL payload agree on the media key in the path but not always on the
-// query string (`?format=jpg&name=small`). A node whose poster isn't in the map
+// Matching is on the poster's extensionless path rather than its full URL: the
+// DOM and the GraphQL payload agree on the media key in the path, but not
+// always on the query string (`?format=webp&name=medium`) or image format
+// extension (`.jpg` vs `.webp` / `.png`). A node whose poster isn't in the map
 // is left exactly as it was, so an unresolved video degrades to the thumbnail
 // it renders today rather than breaking the export.
 
 import type { Block, Document, MediaItem, TweetNode } from './types';
 
+const IMAGE_EXT_RE = /\.(?:jpe?g|png|webp)$/i;
+
+function normalizePosterKey(key: string): string {
+  return key.toLowerCase().replace(IMAGE_EXT_RE, '');
+}
+
 export function posterKey(url: string): string | null {
   try {
-    return new URL(url).pathname.toLowerCase();
+    return normalizePosterKey(new URL(url).pathname);
   } catch {
     return null;
   }
@@ -26,17 +33,21 @@ export function posterKey(url: string): string | null {
 // boundary, never shared state. Returns how many nodes were filled in.
 export function applyVideoUrls(doc: Document, mp4ByPoster: Map<string, string>): number {
   if (mp4ByPoster.size === 0) return 0;
+  const normalized = new Map<string, string>();
+  for (const [key, url] of mp4ByPoster) {
+    normalized.set(normalizePosterKey(key), url);
+  }
   const state = { applied: 0 };
 
   switch (doc.body.type) {
     case 'tweet':
-      applyToTweet(doc.body, mp4ByPoster, state);
+      applyToTweet(doc.body, normalized, state);
       break;
     case 'thread':
-      for (const tweet of doc.body.tweets) applyToTweet(tweet, mp4ByPoster, state);
+      for (const tweet of doc.body.tweets) applyToTweet(tweet, normalized, state);
       break;
     case 'article':
-      applyToBlocks(doc.body.children, mp4ByPoster, state);
+      applyToBlocks(doc.body.children, normalized, state);
       break;
   }
 
