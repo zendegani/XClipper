@@ -95,11 +95,24 @@ body {
 }
 
 .logo-row {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
   margin-bottom: 6px;
+  text-decoration: none;
+  color: inherit;
+  border-radius: var(--radius-sm);
+  transition: opacity var(--transition);
+}
+
+.logo-row:hover {
+  opacity: 0.85;
+}
+
+.logo-row:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
 }
 
 .logo-icon {
