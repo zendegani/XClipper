@@ -106,6 +106,59 @@ describe('posts X cut off at "Show more"', () => {
     const res = await extract({ singleTweet: true, fullText: false });
     expect(res.data!.body!.context?.[0].truncated).toBeUndefined();
   });
+
+  it('marks truncated auto-translated x-web posts with translated: true on RESOLVE_FULL_TEXT (#206)', async () => {
+    document.body.innerHTML = `
+      <main>
+        <div role="article" data-href="/bob/status/111">
+          <article role="none">
+            <div data-anchor-to-hovered-child="">
+              <a href="/bob"><div dir="auto">Bob</div></a>
+              <a href="/bob"><span dir="ltr">@bob</span></a>
+            </div>
+            <div class="whitespace-pre-wrap letterforms-chirp" dir="auto">
+              <span>Translated preview cut off</span> <button type="button">Show more</button>
+            </div>
+            <a id="_r_1_-time" href="/bob/status/111">Dec 23</a>
+          </article>
+        </div>
+        <div role="article" data-href="/carol/status/112">
+          <article role="none">
+            <div data-anchor-to-hovered-child="">
+              <a href="/carol"><div dir="auto">Carol</div></a>
+              <a href="/carol"><span dir="ltr">@carol</span></a>
+            </div>
+            <div class="whitespace-pre-wrap letterforms-chirp" dir="auto" lang="en">
+              <span>Untranslated preview cut off</span> <button type="button">Show more</button>
+            </div>
+            <a id="_r_2_-time" href="/carol/status/112">Dec 23</a>
+          </article>
+        </div>
+        <article class="flex flex-col gap-1">
+          <div data-anchor-to-hovered-child="">
+            <a href="/alice"><div dir="auto">Alice</div></a>
+            <a href="/alice"><span dir="ltr">@alice</span></a>
+          </div>
+          <div dir="auto" lang="en"><span>Agreed</span></div>
+          <a href="/alice/status/222">Dec 23</a>
+        </article>
+      </main>`;
+    const send = answerFullText([
+      ['111', [{ type: 'text', value: 'Translated full text.' }]],
+      ['112', [{ type: 'text', value: 'Untranslated full text.' }]],
+    ]);
+    const res = await extract({ singleTweet: true });
+    expect(send.mock.calls[0][0]).toEqual({
+      action: 'RESOLVE_FULL_TEXT',
+      tweetId: '222',
+      posts: [
+        { tweetId: '111', handle: 'bob', translated: true },
+        { tweetId: '112', handle: 'carol' },
+      ],
+    });
+    expect(res.data!.markdown).toContain('Translated full text.');
+    expect(res.data!.markdown).toContain('Untranslated full text.');
+  });
 });
 
 describe('the post\'s own page (#xclipper=fulltext)', () => {

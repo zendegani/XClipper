@@ -1,5 +1,6 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { receiveFullText, resolveFullText } from '../src/background/resolve-full-text';
+import { templates } from '../src/background/x-session';
 
 // Without the webRequest grant, each cut-off post is read from its own page in
 // one window. The content script there answers with FULL_TEXT_RESULT; here the
@@ -82,5 +83,95 @@ describe('resolveFullText from post pages', () => {
     expect(tabsUpdate).not.toHaveBeenCalled();
     expect(windowsRemove).not.toHaveBeenCalled();
     expect(removedListeners).toEqual([]);
+  });
+});
+
+describe('resolveFullText from TweetDetail (auto-translated #206)', () => {
+  const originalFetch = globalThis.fetch;
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+    delete templates.TweetDetail;
+  });
+
+  it('uses Grok translation only for posts flagged translated: true', async () => {
+    chromeMock.permissions = { contains: async () => true };
+    chromeMock.storage = {
+      ...(chromeMock.storage as object),
+      session: {
+        get: async () => ({
+          fastBatchAuth: { authorization: 'Bearer tok', csrf: 'csrf' },
+          fastBatchTemplates: {
+            TweetDetail:
+              'https://api.x.com/graphql/abc/TweetDetail?variables=%7B%22focalTweetId%22%3A%229%22%7D',
+          },
+        }),
+        set: async () => {},
+      },
+    };
+    const tweetDetailPayload = {
+      data: {
+        threaded_conversation_with_injections_v2: {
+          instructions: [
+            {
+              __typename: 'TimelineAddEntries',
+              entries: [
+                {
+                  content: {
+                    __typename: 'TimelineTimelineItem',
+                    itemContent: {
+                      tweet_results: {
+                        result: {
+                          rest_id: '1',
+                          core: { user_results: { result: { core: { name: 'A', screen_name: 'a' } } } },
+                          note_tweet: { note_tweet_results: { result: { text: 'متن اصلی اول' } } },
+                          grok_translated_post_with_availability: {
+                            is_available: true,
+                            data: { translation: 'Translated full text one' },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+                {
+                  content: {
+                    __typename: 'TimelineTimelineItem',
+                    itemContent: {
+                      tweet_results: {
+                        result: {
+                          rest_id: '2',
+                          core: { user_results: { result: { core: { name: 'A', screen_name: 'a' } } } },
+                          note_tweet: { note_tweet_results: { result: { text: 'متن اصلی دوم' } } },
+                          grok_translated_post_with_availability: {
+                            is_available: true,
+                            data: { translation: 'Translated full text two' },
+                          },
+                        },
+                      },
+                    },
+                  },
+                },
+              ],
+            },
+          ],
+        },
+      },
+    };
+    globalThis.fetch = vi.fn(async () => new Response(JSON.stringify(tweetDetailPayload), { status: 200 }));
+
+    const { texts } = await resolveFullText({
+      action: 'RESOLVE_FULL_TEXT',
+      tweetId: '9',
+      posts: [
+        { tweetId: '1', handle: 'a', translated: true },
+        { tweetId: '2', handle: 'a' },
+      ],
+    });
+    expect(texts).toEqual([
+      ['1', [{ type: 'text', value: 'Translated full text one' }]],
+      ['2', [{ type: 'text', value: 'متن اصلی دوم' }]],
+    ]);
+    expect(windowsRemove).not.toHaveBeenCalled();
   });
 });
