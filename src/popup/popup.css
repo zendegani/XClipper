@@ -637,9 +637,32 @@ body {
 
 /* Pulled out of the flex flow so the centered "Issues…" cluster stays
  * actually centered relative to the popup width. */
-.footer-version {
+.footer-meta {
   position: absolute;
   inset-inline-start: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.footer-github {
+  color: var(--text-secondary);
+  opacity: 0.5;
+  transition: opacity var(--transition);
+  display: flex;
+  align-items: center;
+}
+
+.footer-github:hover {
+  opacity: 1;
+}
+
+.footer-github-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.footer-version {
   font-size: 10.5px;
   color: var(--text-secondary);
   opacity: 0.5;
@@ -658,7 +681,7 @@ body {
   color: var(--text-secondary);
 }
 
-.footer-github {
+.footer-feedback-link {
   color: var(--text-secondary);
   opacity: 0.7;
   transition: opacity var(--transition);
@@ -668,16 +691,11 @@ body {
   text-decoration: none;
 }
 
-.footer-github:hover {
+.footer-feedback-link:hover {
   opacity: 1;
 }
 
-.footer-github-icon {
-  width: 14px;
-  height: 14px;
-}
-
-/* Mirror of .footer-version on the right edge: a one-tap link to the Web Store
+/* Mirror of .footer-meta on the right edge: a one-tap link to the Web Store
  * review page (same target as the post-30-export review banner). */
 .footer-review {
   position: absolute;
