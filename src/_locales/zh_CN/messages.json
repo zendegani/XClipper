@@ -333,7 +333,7 @@
     "message": "已有批量任务正在运行。"
   },
   "btn_obsidian_hint": {
-    "message": "在「设置」中配置 Vault、子文件夹和 frontmatter 字段。\n笔记通过剪贴板发送。如需将图片保存到本地，请改用「下载 .md」按钮。"
+    "message": "在「设置」中配置 Vault、子文件夹和 frontmatter 字段。\n笔记通过剪贴板发送。如需将图片保存到本地，请改用「下载」按钮。"
   },
   "obsidian_opened": {
     "message": "笔记已复制到剪贴板。正在打开 Obsidian…"
@@ -471,7 +471,7 @@
     "message": "关闭：媒体保留为 X 链接。图片：将图片下载到与 Markdown 文件同级的文件夹中。媒体：同时将视频保存为 .mp4——体积大得多。"
   },
   "opt_save_local": {
-    "message": "本地保存（仅适用于 .md）"
+    "message": "本地保存媒体"
   },
   "opt_save_local_off": {
     "message": "关闭"
@@ -607,5 +607,95 @@
   },
   "video_unresolved": {
     "message": "视频保留为链接 — 重新加载帖子一次，然后再次导出。"
+  },
+  "group_batch_options": {
+    "message": "批量选项"
+  },
+  "batch_fetch_engine": {
+    "message": "抓取引擎"
+  },
+  "batch_scope": {
+    "message": "范围"
+  },
+  "batch_output_section": {
+    "message": "输出"
+  },
+  "batch_scroll_only_hint": {
+    "message": "$SOURCE$ 仅支持滚动模式。"
+  },
+  "batch_switch_scroll": {
+    "message": "切换到滚动模式"
+  },
+  "batch_use_scroll_instead": {
+    "message": "改用滚动模式"
+  },
+  "batch_checklist_one": {
+    "message": "启动 $ENGINE$ 还需 1 步"
+  },
+  "batch_checklist_two": {
+    "message": "启动 $ENGINE$ 还需 2 步"
+  },
+  "batch_step_reload": {
+    "message": "重新加载"
+  },
+  "batch_step_ready": {
+    "message": "就绪"
+  },
+  "batch_step_how": {
+    "message": "如何操作？"
+  },
+  "batch_step_tweet_help": {
+    "message": "在 x.com 上打开任意一条推文一次，以便展开推文串和文章。"
+  },
+  "batch_complete_steps": {
+    "message": "请先完成上述步骤"
+  },
+  "batch_stopping_keeps": {
+    "message": "停止后已保存的文件会保留。"
+  },
+  "batch_rate_limit_title": {
+    "message": "触发 X 限流已暂停 — 已导出 $COUNT$ 条"
+  },
+  "batch_rate_limit_body": {
+    "message": "X 的临时限流约 15 分钟后恢复。稍后可切换到「继续」模式接着导出，不会重复导出之前的帖子。"
+  },
+  "batch_rate_limit_resume": {
+    "message": "切换到继续模式"
+  },
+  "batch_rate_limit_dismiss": {
+    "message": "关闭"
+  },
+  "batch_reset_confirm": {
+    "message": "清除 $COUNT$ 条导出记录？"
+  },
+  "batch_reset_confirm_generic": {
+    "message": "清除导出记录？"
+  },
+  "batch_reset_confirm_btn": {
+    "message": "清除"
+  },
+  "batch_cancel": {
+    "message": "取消"
+  },
+  "batch_csv_lock_note": {
+    "message": "CSV 始终导出为合并单个文件。"
+  },
+  "batch_zip_lock_local": {
+    "message": "开启本地保存媒体时不可用。"
+  },
+  "batch_zip_lock_combined": {
+    "message": "合并为单个文件时无需打包。"
+  },
+  "batch_skipped": {
+    "message": "条已跳过"
+  },
+  "batch_cancelled": {
+    "message": "已取消"
+  },
+  "batch_auto_failed": {
+    "message": "Auto Full/Auto Fast 导出失败"
+  },
+  "batch_auto_start_failed": {
+    "message": "无法启动 Auto Full/Auto Fast 导出。"
   }
 }

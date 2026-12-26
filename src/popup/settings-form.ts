@@ -230,8 +230,8 @@ function syncBatchToggles(): void {
     batchZipLockNote.classList.toggle('hidden', !showZipNote);
     if (showZipNote) {
       batchZipLockNote.textContent = readSaveLocal() !== 'off' && fmt === 'md'
-        ? 'Unavailable while Save media locally is on.'
-        : 'Not needed with One for all.';
+        ? t('batch_zip_lock_local', 'Unavailable while Save media locally is on.')
+        : t('batch_zip_lock_combined', 'Not needed with One for all.');
     }
   }
 }

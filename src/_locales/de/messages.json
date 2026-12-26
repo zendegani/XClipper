@@ -333,7 +333,7 @@
     "message": "Ein Batch-Job läuft bereits."
   },
   "btn_obsidian_hint": {
-    "message": "Vault, Unterordner und Frontmatter-Felder lassen sich in den Einstellungen konfigurieren.\nDie Notiz wird über die Zwischenablage übergeben. Um Bilder lokal zu speichern, nutze den Button „.md herunterladen“."
+    "message": "Vault, Unterordner und Frontmatter-Felder lassen sich in den Einstellungen konfigurieren.\nDie Notiz wird über die Zwischenablage übergeben. Um Bilder lokal zu speichern, nutze den Button „Herunterladen“."
   },
   "obsidian_opened": {
     "message": "Notiz in die Zwischenablage kopiert. Obsidian wird geöffnet…"
@@ -471,7 +471,7 @@
     "message": "Aus: Medien als Links zu X behalten. Bilder: Bilder in einem Ordner neben der Markdown-Datei speichern. Medien: zusätzlich Videos als .mp4 speichern — diese sind deutlich größer."
   },
   "opt_save_local": {
-    "message": "Lokal speichern (nur mit .md)"
+    "message": "Medien lokal speichern"
   },
   "opt_save_local_off": {
     "message": "Aus"
@@ -607,5 +607,95 @@
   },
   "video_unresolved": {
     "message": "Video bleibt als Link erhalten - lade den Post einmal neu und exportiere erneut."
+  },
+  "group_batch_options": {
+    "message": "Batch-Optionen"
+  },
+  "batch_fetch_engine": {
+    "message": "Abruf-Engine"
+  },
+  "batch_scope": {
+    "message": "Bereich"
+  },
+  "batch_output_section": {
+    "message": "Ausgabe"
+  },
+  "batch_scroll_only_hint": {
+    "message": "$SOURCE$ funktioniert nur im Scroll-Modus."
+  },
+  "batch_switch_scroll": {
+    "message": "Zu Scroll wechseln"
+  },
+  "batch_use_scroll_instead": {
+    "message": "Stattdessen Scroll nutzen"
+  },
+  "batch_checklist_one": {
+    "message": "1 kurzer Schritt für $ENGINE$"
+  },
+  "batch_checklist_two": {
+    "message": "2 kurze Schritte für $ENGINE$"
+  },
+  "batch_step_reload": {
+    "message": "Neu laden"
+  },
+  "batch_step_ready": {
+    "message": "Bereit"
+  },
+  "batch_step_how": {
+    "message": "Wie?"
+  },
+  "batch_step_tweet_help": {
+    "message": "Öffne einmal einen beliebigen einzelnen Tweet auf x.com, damit Threads und Artikel erweitert werden können."
+  },
+  "batch_complete_steps": {
+    "message": "Obige Schritte abschließen"
+  },
+  "batch_stopping_keeps": {
+    "message": "Stoppen behält gespeicherte Dateien."
+  },
+  "batch_rate_limit_title": {
+    "message": "Durch X-Rate-Limit pausiert — $COUNT$ exportiert"
+  },
+  "batch_rate_limit_body": {
+    "message": "Das weiche Limit von X wird nach ca. 15 Minuten zurückgesetzt. Warte kurz und fahre dann im Fortsetzen-Modus fort."
+  },
+  "batch_rate_limit_resume": {
+    "message": "Im Fortsetzen-Modus weiter"
+  },
+  "batch_rate_limit_dismiss": {
+    "message": "Schließen"
+  },
+  "batch_reset_confirm": {
+    "message": "$COUNT$ exportierte Einträge löschen?"
+  },
+  "batch_reset_confirm_generic": {
+    "message": "Exportierte Einträge löschen?"
+  },
+  "batch_reset_confirm_btn": {
+    "message": "Löschen"
+  },
+  "batch_cancel": {
+    "message": "Abbrechen"
+  },
+  "batch_csv_lock_note": {
+    "message": "CSV wird immer als Eine Datei für alle exportiert."
+  },
+  "batch_zip_lock_local": {
+    "message": "Nicht verfügbar, solange Medien lokal speichern aktiv ist."
+  },
+  "batch_zip_lock_combined": {
+    "message": "Bei Eine Datei für alle nicht nötig."
+  },
+  "batch_skipped": {
+    "message": "übersprungen"
+  },
+  "batch_cancelled": {
+    "message": "Abgebrochen"
+  },
+  "batch_auto_failed": {
+    "message": "Auto-Full-/Auto-Fast-Export fehlgeschlagen"
+  },
+  "batch_auto_start_failed": {
+    "message": "Auto-Full-/Auto-Fast-Export konnte nicht gestartet werden."
   }
 }

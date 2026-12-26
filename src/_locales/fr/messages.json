@@ -333,7 +333,7 @@
     "message": "Une tâche en lot est déjà en cours."
   },
   "btn_obsidian_hint": {
-    "message": "Configurez le vault, le sous-dossier et les champs du frontmatter dans les Paramètres.\nLa note passe par le presse-papiers. Pour enregistrer les images localement, utilisez le bouton 'Télécharger .md'."
+    "message": "Configurez le vault, le sous-dossier et les champs du frontmatter dans les Paramètres.\nLa note passe par le presse-papiers. Pour enregistrer les images localement, utilisez le bouton 'Télécharger'."
   },
   "obsidian_opened": {
     "message": "Note copiée dans le presse-papiers. Ouverture d’Obsidian…"
@@ -471,7 +471,7 @@
     "message": "Désactivé : conserver les médias sous forme de liens vers X. Images : enregistrer les images dans un dossier à côté du fichier Markdown. Médias : enregistrer aussi les vidéos en .mp4 — bien plus volumineuses."
   },
   "opt_save_local": {
-    "message": "Enregistrer localement (seulement avec .md)"
+    "message": "Enregistrer les médias"
   },
   "opt_save_local_off": {
     "message": "Désactivé"
@@ -607,5 +607,95 @@
   },
   "video_unresolved": {
     "message": "Vidéo conservée sous forme de lien — rechargez une fois le post, puis réexportez."
+  },
+  "group_batch_options": {
+    "message": "Options par lot"
+  },
+  "batch_fetch_engine": {
+    "message": "Moteur de collecte"
+  },
+  "batch_scope": {
+    "message": "Portée"
+  },
+  "batch_output_section": {
+    "message": "Sortie"
+  },
+  "batch_scroll_only_hint": {
+    "message": "$SOURCE$ fonctionne uniquement en mode Scroll."
+  },
+  "batch_switch_scroll": {
+    "message": "Passer à Scroll"
+  },
+  "batch_use_scroll_instead": {
+    "message": "Utiliser Scroll"
+  },
+  "batch_checklist_one": {
+    "message": "1 étape rapide pour démarrer $ENGINE$"
+  },
+  "batch_checklist_two": {
+    "message": "2 étapes rapides pour démarrer $ENGINE$"
+  },
+  "batch_step_reload": {
+    "message": "Recharger"
+  },
+  "batch_step_ready": {
+    "message": "Prêt"
+  },
+  "batch_step_how": {
+    "message": "Comment ?"
+  },
+  "batch_step_tweet_help": {
+    "message": "Ouvrez une fois un seul post sur x.com pour permettre l’expansion des fils et articles."
+  },
+  "batch_complete_steps": {
+    "message": "Terminez les étapes ci-dessus"
+  },
+  "batch_stopping_keeps": {
+    "message": "Arrêter conserve les fichiers enregistrés."
+  },
+  "batch_rate_limit_title": {
+    "message": "En pause (limite X) — $COUNT$ exportés"
+  },
+  "batch_rate_limit_body": {
+    "message": "La limite temporaire de X se lève en ~15 minutes. Patientez puis reprenez en mode Reprendre sans réexporter le reste."
+  },
+  "batch_rate_limit_resume": {
+    "message": "Continuer en mode Reprendre"
+  },
+  "batch_rate_limit_dismiss": {
+    "message": "Fermer"
+  },
+  "batch_reset_confirm": {
+    "message": "Effacer $COUNT$ entrées exportées ?"
+  },
+  "batch_reset_confirm_generic": {
+    "message": "Effacer les entrées exportées ?"
+  },
+  "batch_reset_confirm_btn": {
+    "message": "Effacer"
+  },
+  "batch_cancel": {
+    "message": "Annuler"
+  },
+  "batch_csv_lock_note": {
+    "message": "CSV est toujours exporté en Un pour tous."
+  },
+  "batch_zip_lock_local": {
+    "message": "Indisponible lorsque Enregistrer les médias est actif."
+  },
+  "batch_zip_lock_combined": {
+    "message": "Inutile avec Un pour tous."
+  },
+  "batch_skipped": {
+    "message": "ignorés"
+  },
+  "batch_cancelled": {
+    "message": "Annulé"
+  },
+  "batch_auto_failed": {
+    "message": "Échec de l’export Auto Full/Auto Fast"
+  },
+  "batch_auto_start_failed": {
+    "message": "Impossible de démarrer l’export Auto Full/Auto Fast."
   }
 }

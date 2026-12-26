@@ -338,14 +338,14 @@ export async function updateGraphqlSteps(source: GraphqlBatchSource): Promise<vo
   setStep(graphqlStepPage, pageReady ? 'ready' : 'missing', pageReady ? '' : pageHint);
   setChecklistBadge(graphqlStepPage, pageReady ? 'ready' : 'missing', '1');
   if (btnFixStepPage) {
-    btnFixStepPage.textContent = pageReady ? 'Ready' : 'Reload';
+    btnFixStepPage.textContent = pageReady ? t('batch_step_ready', 'Ready') : t('batch_step_reload', 'Reload');
     btnFixStepPage.disabled = pageReady;
   }
 
-  setStep(graphqlStepTweet, tweetReady ? 'ready' : 'missing', tweetReady ? '' : 'Open any one tweet so threads & articles can be expanded');
+  setStep(graphqlStepTweet, tweetReady ? 'ready' : 'missing', tweetReady ? '' : t('batch_step_tweet_help', 'Open any single tweet on x.com once so threads and articles can be expanded.'));
   setChecklistBadge(graphqlStepTweet, tweetReady ? 'ready' : 'missing', '2');
   if (btnFixStepTweet) {
-    btnFixStepTweet.textContent = tweetReady ? 'Ready' : 'How?';
+    btnFixStepTweet.textContent = tweetReady ? t('batch_step_ready', 'Ready') : t('batch_step_how', 'How?');
     btnFixStepTweet.disabled = tweetReady;
   }
   if (tweetReady) {
@@ -355,9 +355,10 @@ export async function updateGraphqlSteps(source: GraphqlBatchSource): Promise<vo
 
   if (graphqlChecklistTitle) {
     const engineName = t(ENGINE_LABEL[batchEngine].key, ENGINE_LABEL[batchEngine].text);
-    graphqlChecklistTitle.textContent = missingCount === 1
-      ? `1 quick step to start ${engineName}`
-      : `2 quick steps to start ${engineName}`;
+    const tpl = missingCount === 1
+      ? t('batch_checklist_one', '1 quick step to start $ENGINE$')
+      : t('batch_checklist_two', '2 quick steps to start $ENGINE$');
+    graphqlChecklistTitle.textContent = tpl.replace('$ENGINE$', engineName);
   }
 
   // Show checklist only when missing; keep calm ready state otherwise.
@@ -526,7 +527,7 @@ export async function startGraphqlExport(
     paginate: fetchMode,
   })) as GraphqlBatchStartResponse | undefined;
   if (!resp?.success) {
-    showProgress(resp?.error || 'Could not start Auto Full/Auto Fast export.');
+    showProgress(resp?.error || t('batch_auto_start_failed', 'Could not start Auto Full/Auto Fast export.'));
     return;
   }
   graphqlRunActive = true;
@@ -583,8 +584,8 @@ async function poll(): Promise<void> {
 // Whose/which GraphQL export — shown so progress stays meaningful after navigating.
 function graphqlRunSourceLabel(p: GraphqlBatchProgress): string {
   if (p.source === 'profile' && p.handle) return `@${p.handle}`;
-  if (p.source === 'bookmarks') return 'Bookmarks';
-  if (p.source === 'likes') return 'Likes';
+  if (p.source === 'bookmarks') return t('batch_tab_bookmarks', 'Bookmarks');
+  if (p.source === 'likes') return t('batch_tab_likes', 'Likes');
   return '';
 }
 
@@ -594,7 +595,10 @@ function render(p: GraphqlBatchProgress): void {
   const showRateLimit = !running && Boolean(p.rateLimited);
   batchRateLimit?.classList.toggle('hidden', !showRateLimit);
   if (showRateLimit && batchRateLimitTitle) {
-    batchRateLimitTitle.textContent = `Paused by X rate limit — ${p.exported} exported`;
+    batchRateLimitTitle.textContent = t(
+      'batch_rate_limit_title',
+      'Paused by X rate limit — $COUNT$ exported'
+    ).replace('$COUNT$', String(p.exported));
   }
   // On an error (e.g. preconditions not met) show only the message — no bar,
   // which would otherwise look like a finished run.
@@ -612,21 +616,23 @@ function render(p: GraphqlBatchProgress): void {
 
   const who = graphqlRunSourceLabel(p);
   const prefix = who ? `${who} · ` : '';
+  const skippedWord = t('batch_skipped', 'skipped');
+  const exportedWord = t('batch_exported', 'exported');
   if (running) {
     // While collecting (total unknown) a deep Resume crawl pages past already-
     // exported items with done stuck at 0 — show the skipped count so it reads
     // as working, not stuck.
-    const tail = p.total > 0 ? ` ${p.done}/${p.total}` : ` ${p.done}${p.skipped ? ` · ${p.skipped} skipped` : ''}`;
+    const tail = p.total > 0 ? ` ${p.done}/${p.total}` : ` ${p.done}${p.skipped ? ` · ${p.skipped} ${skippedWord}` : ''}`;
     batchProgressText.textContent = `${prefix}${p.phase}${tail}`;
   } else if (p.status === 'done' || p.status === 'cancelled') {
-    const label = p.status === 'cancelled' ? 'Cancelled' : 'Done';
-    const skipped = p.skipped ? ` · ${p.skipped} skipped` : '';
+    const label = p.status === 'cancelled' ? t('batch_cancelled', 'Cancelled') : t('batch_done', 'Done');
+    const skipped = p.skipped ? ` · ${p.skipped} ${skippedWord}` : '';
     batchProgressText.textContent = showRateLimit
       ? ''
-      : `${prefix}${label} — ${p.exported} exported${skipped}`;
+      : `${prefix}${label} — ${p.exported} ${exportedWord}${skipped}`;
     if (showRateLimit) batchProgress.classList.add('hidden');
   } else if (p.status === 'error') {
-    batchProgressText.textContent = p.error || 'Auto Full/Auto Fast export failed';
+    batchProgressText.textContent = p.error || t('batch_auto_failed', 'Auto Full/Auto Fast export failed');
   }
 }
 

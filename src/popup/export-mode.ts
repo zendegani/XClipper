@@ -40,7 +40,7 @@ export function setExportMode(single: boolean, persist = true): void {
   if (exportSettingsTitle) {
     exportSettingsTitle.textContent = single
       ? t('group_export', 'Export settings')
-      : 'Batch options';
+      : t('group_batch_options', 'Batch options');
   }
   if (exportSettings) exportSettings.open = single ? openState.single : openState.batch;
   // Engine controls ride with the export mode too (batch-only).
