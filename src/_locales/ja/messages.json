@@ -333,7 +333,7 @@
     "message": "一括ジョブはすでに実行中です。"
   },
   "btn_obsidian_hint": {
-    "message": "Vault・サブフォルダ・frontmatter のフィールドは「設定」で構成できます。\nノートはクリップボード経由で送られます。画像をローカルに保存するには「.mdをダウンロード」ボタンをお使いください。"
+    "message": "Vault・サブフォルダ・frontmatter のフィールドは「設定」で構成できます。\nノートはクリップボード経由で送られます。画像をローカルに保存するには「ダウンロード」ボタンをお使いください。"
   },
   "obsidian_opened": {
     "message": "ノートをクリップボードにコピーしました。Obsidianを開いています…"
@@ -471,7 +471,7 @@
     "message": "オフ：メディアは X へのリンクのままにします。画像：Markdown ファイルと同じ階層のフォルダに画像をダウンロードします。メディア：動画も .mp4 形式で保存します（ファイルサイズは大幅に大きくなります）。"
   },
   "opt_save_local": {
-    "message": "ローカル保存（.md の場合のみ）"
+    "message": "メディアをローカル保存"
   },
   "opt_save_local_off": {
     "message": "オフ"
@@ -607,5 +607,95 @@
   },
   "video_unresolved": {
     "message": "動画はリンクのままです—投稿を一度再読み込みしてから、もう一度エクスポートしてください。"
+  },
+  "group_batch_options": {
+    "message": "バッチ設定"
+  },
+  "batch_fetch_engine": {
+    "message": "取得エンジン"
+  },
+  "batch_scope": {
+    "message": "対象範囲"
+  },
+  "batch_output_section": {
+    "message": "出力"
+  },
+  "batch_scroll_only_hint": {
+    "message": "$SOURCE$ はスクロールモード専用です。"
+  },
+  "batch_switch_scroll": {
+    "message": "スクロールに切替"
+  },
+  "batch_use_scroll_instead": {
+    "message": "スクロールを使う"
+  },
+  "batch_checklist_one": {
+    "message": "$ENGINE$ 開始前の確認（1件）"
+  },
+  "batch_checklist_two": {
+    "message": "$ENGINE$ 開始前の確認（2件）"
+  },
+  "batch_step_reload": {
+    "message": "再読み込み"
+  },
+  "batch_step_ready": {
+    "message": "準備完了"
+  },
+  "batch_step_how": {
+    "message": "手順"
+  },
+  "batch_step_tweet_help": {
+    "message": "スレッドや記事を展開できるように、x.com で任意の投稿を 1 件だけ開いてください。"
+  },
+  "batch_complete_steps": {
+    "message": "上の手順を完了してください"
+  },
+  "batch_stopping_keeps": {
+    "message": "停止しても保存済みファイルは残ります。"
+  },
+  "batch_rate_limit_title": {
+    "message": "X のレート制限で一時停止 — $COUNT$ 件エクスポート済み"
+  },
+  "batch_rate_limit_body": {
+    "message": "X の一時制限は約 15 分で解除されます。待機後、「続きから」モードで再開できます。"
+  },
+  "batch_rate_limit_resume": {
+    "message": "続きからモードで再開"
+  },
+  "batch_rate_limit_dismiss": {
+    "message": "閉じる"
+  },
+  "batch_reset_confirm": {
+    "message": "$COUNT$ 件の履歴を消去しますか？"
+  },
+  "batch_reset_confirm_generic": {
+    "message": "エクスポート履歴を消去しますか？"
+  },
+  "batch_reset_confirm_btn": {
+    "message": "消去"
+  },
+  "batch_cancel": {
+    "message": "キャンセル"
+  },
+  "batch_csv_lock_note": {
+    "message": "CSV は常に「1ファイルにまとめる」で出力されます。"
+  },
+  "batch_zip_lock_local": {
+    "message": "メディアをローカル保存中は利用できません。"
+  },
+  "batch_zip_lock_combined": {
+    "message": "「1ファイルにまとめる」では不要です。"
+  },
+  "batch_skipped": {
+    "message": "件スキップ"
+  },
+  "batch_cancelled": {
+    "message": "キャンセル済み"
+  },
+  "batch_auto_failed": {
+    "message": "Auto Full/Auto Fast エクスポートに失敗しました"
+  },
+  "batch_auto_start_failed": {
+    "message": "Auto Full/Auto Fast エクスポートを開始できませんでした。"
   }
 }

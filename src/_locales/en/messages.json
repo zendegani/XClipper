@@ -342,7 +342,7 @@
     "message": "A batch job is already running."
   },
   "btn_obsidian_hint": {
-    "message": "Configure vault, subfolder, and frontmatter fields in Settings.\nThe note is sent through your clipboard. Use the 'Download .md' button to save images locally."
+    "message": "Configure vault, subfolder, and frontmatter fields in Settings.\nThe note is sent through your clipboard. Use the 'Download' button to save images locally."
   },
   "obsidian_opened": {
     "message": "Note copied to clipboard. Opening Obsidian…"
@@ -480,7 +480,7 @@
     "message": "Off: keep media as links to X. Images: download images to a folder next to the Markdown file. Media: save videos as .mp4 too — these are far larger."
   },
   "opt_save_local": {
-    "message": "Save locally (only with .md)"
+    "message": "Save media locally"
   },
   "opt_save_local_off": {
     "message": "Off"
@@ -616,5 +616,95 @@
   },
   "video_unresolved": {
     "message": "Video kept as a link — reload the post once, then export again."
+  },
+  "group_batch_options": {
+    "message": "Batch options"
+  },
+  "batch_fetch_engine": {
+    "message": "Fetch engine"
+  },
+  "batch_scope": {
+    "message": "Scope"
+  },
+  "batch_output_section": {
+    "message": "Output"
+  },
+  "batch_scroll_only_hint": {
+    "message": "$SOURCE$ works in Scroll mode only."
+  },
+  "batch_switch_scroll": {
+    "message": "Switch to Scroll"
+  },
+  "batch_use_scroll_instead": {
+    "message": "Use Scroll instead"
+  },
+  "batch_checklist_one": {
+    "message": "1 quick step to start $ENGINE$"
+  },
+  "batch_checklist_two": {
+    "message": "2 quick steps to start $ENGINE$"
+  },
+  "batch_step_reload": {
+    "message": "Reload"
+  },
+  "batch_step_ready": {
+    "message": "Ready"
+  },
+  "batch_step_how": {
+    "message": "How?"
+  },
+  "batch_step_tweet_help": {
+    "message": "Open any single tweet on x.com once so threads and articles can be expanded."
+  },
+  "batch_complete_steps": {
+    "message": "Complete steps above to export"
+  },
+  "batch_stopping_keeps": {
+    "message": "Stopping keeps saved files."
+  },
+  "batch_rate_limit_title": {
+    "message": "Paused by X rate limit — $COUNT$ exported"
+  },
+  "batch_rate_limit_body": {
+    "message": "X's soft limit clears in ~15 minutes. Wait, then continue in Resume mode without re-exporting earlier posts."
+  },
+  "batch_rate_limit_resume": {
+    "message": "Continue in Resume mode"
+  },
+  "batch_rate_limit_dismiss": {
+    "message": "Dismiss"
+  },
+  "batch_reset_confirm": {
+    "message": "Clear $COUNT$ exported records?"
+  },
+  "batch_reset_confirm_generic": {
+    "message": "Clear exported records?"
+  },
+  "batch_reset_confirm_btn": {
+    "message": "Clear"
+  },
+  "batch_cancel": {
+    "message": "Cancel"
+  },
+  "batch_csv_lock_note": {
+    "message": "CSV always exports as One for all."
+  },
+  "batch_zip_lock_local": {
+    "message": "Unavailable while Save media locally is on."
+  },
+  "batch_zip_lock_combined": {
+    "message": "Not needed with One for all."
+  },
+  "batch_skipped": {
+    "message": "skipped"
+  },
+  "batch_cancelled": {
+    "message": "Cancelled"
+  },
+  "batch_auto_failed": {
+    "message": "Auto Full/Auto Fast export failed"
+  },
+  "batch_auto_start_failed": {
+    "message": "Could not start Auto Full/Auto Fast export."
   }
 }

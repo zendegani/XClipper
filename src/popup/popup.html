@@ -224,7 +224,7 @@
         <div id="batch-scroll-hint" class="notice-card info hidden" role="status">
           <div class="notice-row">
             <span id="batch-scroll-hint-text">Works in Scroll mode only.</span>
-            <button id="btn-switch-scroll-source" class="btn-inline cta-sm" type="button">Switch to Scroll</button>
+            <button id="btn-switch-scroll-source" class="btn-inline cta-sm" type="button" data-i18n="batch_switch_scroll">Switch to Scroll</button>
           </div>
         </div>
         <div id="batch-reposts-row" class="profile-pill-row hidden">
@@ -238,23 +238,23 @@
         <div id="fast-steps" class="fast-steps checklist hidden" role="region" aria-label="Setup needed for Auto export">
           <div class="checklist-head">
             <span id="fast-checklist-title">2 quick steps to start</span>
-            <button id="btn-use-scroll" class="btn-link" type="button">Use Scroll instead</button>
+            <button id="btn-use-scroll" class="btn-link" type="button" data-i18n="batch_use_scroll_instead">Use Scroll instead</button>
           </div>
           <div class="fast-step" id="fast-step-page">
             <span class="fast-step-label-wrap">
               <span class="fast-step-dot" aria-hidden="true">1</span>
               <span class="fast-step-label" data-i18n="fast_step_page_bookmarks">Reload bookmarks</span>
             </span>
-            <button id="btn-fix-step-page" class="btn-inline" type="button">Reload</button>
+            <button id="btn-fix-step-page" class="btn-inline" type="button" data-i18n="batch_step_reload">Reload</button>
           </div>
           <div class="fast-step" id="fast-step-tweet">
             <span class="fast-step-label-wrap">
               <span class="fast-step-dot" aria-hidden="true">2</span>
               <span class="fast-step-label" data-i18n="fast_step_tweet">Open a tweet</span>
             </span>
-            <button id="btn-fix-step-tweet" class="btn-inline" type="button" aria-expanded="false" aria-controls="fast-step-tweet-help">How?</button>
+            <button id="btn-fix-step-tweet" class="btn-inline" type="button" aria-expanded="false" aria-controls="fast-step-tweet-help" data-i18n="batch_step_how">How?</button>
           </div>
-          <p id="fast-step-tweet-help" class="helper-line hidden">Open any single tweet on x.com once so threads and articles can be expanded.</p>
+          <p id="fast-step-tweet-help" class="helper-line hidden" data-i18n="batch_step_tweet_help">Open any single tweet on x.com once so threads and articles can be expanded.</p>
           <div class="fast-run-steps hidden" id="fast-run-steps" role="status" aria-live="polite">
             <span class="fast-step" id="fast-step-fetch"><span class="fast-step-dot" aria-hidden="true"></span><span class="fast-step-label" data-i18n="fast_step_fetch">Fetching</span></span>
             <span class="fast-step" id="fast-step-expand"><span class="fast-step-dot" aria-hidden="true"></span><span class="fast-step-label" data-i18n="fast_step_expand">Expanding</span></span>
@@ -262,10 +262,10 @@
         </div>
         <div id="batch-rate-limit" class="notice-card warning hidden" role="alert">
           <div class="notice-title" id="batch-rate-limit-title">Paused by X rate limit</div>
-          <p class="helper-line" id="batch-rate-limit-body">X's soft limit clears in ~15 minutes. Wait, then continue in Resume mode without re-exporting earlier posts.</p>
+          <p class="helper-line" id="batch-rate-limit-body" data-i18n="batch_rate_limit_body">X's soft limit clears in ~15 minutes. Wait, then continue in Resume mode without re-exporting earlier posts.</p>
           <div class="notice-row">
-            <button id="btn-rate-limit-resume" class="btn-inline cta-sm" type="button">Continue in Resume mode</button>
-            <button id="btn-rate-limit-dismiss" class="btn-link" type="button">Dismiss</button>
+            <button id="btn-rate-limit-resume" class="btn-inline cta-sm" type="button" data-i18n="batch_rate_limit_resume">Continue in Resume mode</button>
+            <button id="btn-rate-limit-dismiss" class="btn-link" type="button" data-i18n="batch_rate_limit_dismiss">Dismiss</button>
           </div>
         </div>
         <p id="batch-run-summary" class="batch-run-summary hidden"></p>
@@ -309,7 +309,7 @@
             </div>
           </div>
           <span id="batch-progress-text" class="batch-progress-text" role="status" aria-live="polite"></span>
-          <span id="batch-progress-note" class="helper-line hidden">Stopping keeps saved files.</span>
+          <span id="batch-progress-note" class="helper-line hidden" data-i18n="batch_stopping_keeps">Stopping keeps saved files.</span>
         </div>
       </div>
 
@@ -329,7 +329,7 @@
           </summary>
           <div id="batch-mode-field" class="mode-field hidden">
             <div class="drawer-section-label">
-              <span>Fetch engine</span>
+              <span data-i18n="batch_fetch_engine">Fetch engine</span>
               <button type="button" id="batch-mode-info" class="info-btn hidden"
                 aria-expanded="false" aria-controls="batch-mode-info-panel"
                 aria-label="About Auto Full & Auto Fast" data-i18n-aria-label="batch_mode_info_label">i</button>
@@ -348,7 +348,7 @@
             <div id="batch-mode-info-panel" class="info-popover hidden" data-i18n="batch_mode_hint">Auto Full and Auto Fast fetch through your logged-in X session — no API key, no password, nothing leaves your browser. Large runs can hit X's soft rate limit; it stops politely and leaves the rest pending — wait ~15 minutes, then re-run to continue where it left off.</div>
             <div id="fast-paginate" class="fast-paginate hidden">
               <div class="drawer-section-label">
-                <span>Scope</span>
+                <span data-i18n="batch_scope">Scope</span>
               </div>
               <div class="fast-seg" role="group" aria-label="Fetch mode" data-i18n-aria-label="fast_paginate">
                 <button type="button" id="fast-paginate-recent" class="fast-seg-btn active" data-mode="recent" data-i18n="fast_paginate_recent">Recent</button>
@@ -365,7 +365,7 @@
             </div>
           </div>
           <div id="batch-output-heading" class="drawer-section-label drawer-section-divider hidden">
-            <span>Output</span>
+            <span data-i18n="batch_output_section">Output</span>
           </div>
           <div class="batch-field save-local-field" id="save-local-field"
             data-tooltip="Off: link to media on X. Images: save images next to the markdown file. Media: save videos as .mp4 too — these are much larger."
@@ -377,7 +377,7 @@
                 <circle cx="8.5" cy="8.5" r="1.5" />
                 <polyline points="21 15 16 10 5 21" />
               </svg>
-              <span data-i18n="opt_save_local">Save locally (only with .md)</span>
+              <span data-i18n="opt_save_local">Save media locally</span>
             </span>
             <div class="segmented" role="radiogroup" aria-label="Save locally">
               <input type="radio" name="save-local" id="save-local-off" value="off" class="seg-input" />
@@ -450,7 +450,7 @@
                 <label for="out-both" class="seg-label" data-i18n="batch_out_both">Both</label>
               </div>
             </div>
-            <p id="batch-csv-lock-note" class="helper-line hidden">CSV always exports as One for all.</p>
+            <p id="batch-csv-lock-note" class="helper-line hidden" data-i18n="batch_csv_lock_note">CSV always exports as One for all.</p>
           </div>
         </details>
       </div>
@@ -469,8 +469,8 @@
       <div id="batch-reset-confirm" class="confirm-bar hidden" role="alertdialog" aria-label="Confirm reset history">
         <span id="batch-reset-confirm-text">Clear exported records?</span>
         <span class="batch-ctl-group">
-          <button id="btn-batch-reset-confirm" class="btn-inline danger" type="button">Clear</button>
-          <button id="btn-batch-reset-cancel" class="btn-inline" type="button">Cancel</button>
+          <button id="btn-batch-reset-confirm" class="btn-inline danger" type="button" data-i18n="batch_reset_confirm_btn">Clear</button>
+          <button id="btn-batch-reset-cancel" class="btn-inline" type="button" data-i18n="batch_cancel">Cancel</button>
         </span>
       </div>
     </main>

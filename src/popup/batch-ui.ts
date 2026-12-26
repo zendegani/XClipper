@@ -236,7 +236,11 @@ async function refreshGraphqlIdle(): Promise<void> {
     hint = t('btn_batch_fast_hint', 'Fetch all your bookmarks through your X session — much faster. Expands threads & articles; stops politely if X rate-limits.');
   }
   const missing = hasMissingGraphqlPreconditions();
-  setButton(missing ? 'Complete steps above to export' : label, !isGraphqlRunActive() && !missing, hint);
+  setButton(
+    missing ? t('batch_complete_steps', 'Complete steps above to export') : label,
+    !isGraphqlRunActive() && !missing,
+    hint
+  );
   void updateGraphqlSteps(activeTab); // refresh the Page/Tweet readiness lights
 }
 
@@ -414,7 +418,7 @@ function hideScrollHint(): void {
 function showScrollHint(src: BatchSource): void {
   pendingScrollSource = src;
   const label = src === 'timeline' ? t('batch_tab_timeline', 'Timeline') : t('batch_tab_selection', 'Selection');
-  batchScrollHintText.textContent = `${label} works in Scroll mode only.`;
+  batchScrollHintText.textContent = t('batch_scroll_only_hint', '$SOURCE$ works in Scroll mode only.').replace('$SOURCE$', label);
   batchScrollHint.classList.remove('hidden');
 }
 
@@ -658,8 +662,8 @@ export async function initBatchUi(): Promise<void> {
   });
   btnBatchReset.addEventListener('click', () => {
     batchResetConfirmText.textContent = lastExportedCount > 0
-      ? `Clear ${lastExportedCount} exported records?`
-      : 'Clear exported records?';
+      ? t('batch_reset_confirm', 'Clear $COUNT$ exported records?').replace('$COUNT$', String(lastExportedCount))
+      : t('batch_reset_confirm_generic', 'Clear exported records?');
     batchDedupRow.classList.add('hidden');
     batchResetConfirm.classList.remove('hidden');
     btnBatchResetCancel.focus();

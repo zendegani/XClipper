@@ -333,7 +333,7 @@
     "message": "Ya hay un lote en ejecución."
   },
   "btn_obsidian_hint": {
-    "message": "Configura el vault, la subcarpeta y los campos del frontmatter en Configuración.\nLa nota se envía a través del portapapeles. Para guardar las imágenes localmente usa el botón 'Descargar .md'."
+    "message": "Configura el vault, la subcarpeta y los campos del frontmatter en Configuración.\nLa nota se envía a través del portapapeles. Para guardar las imágenes localmente usa el botón 'Descargar'."
   },
   "obsidian_opened": {
     "message": "Nota copiada al portapapeles. Abriendo Obsidian…"
@@ -471,7 +471,7 @@
     "message": "Desactivado: mantener los archivos multimedia como enlaces a X. Imágenes: descargar las imágenes en una carpeta junto al archivo Markdown. Multimedia: guardar también los vídeos como archivos .mp4; estos ocupan mucho más espacio."
   },
   "opt_save_local": {
-    "message": "Guardar localmente (solo con .md)"
+    "message": "Guardar medios localmente"
   },
   "opt_save_local_off": {
     "message": "Desactivado"
@@ -607,5 +607,95 @@
   },
   "video_unresolved": {
     "message": "El vídeo se mantiene como enlace — recarga la publicación una vez y vuelve a exportarla."
+  },
+  "group_batch_options": {
+    "message": "Opciones de lote"
+  },
+  "batch_fetch_engine": {
+    "message": "Motor de descarga"
+  },
+  "batch_scope": {
+    "message": "Alcance"
+  },
+  "batch_output_section": {
+    "message": "Salida"
+  },
+  "batch_scroll_only_hint": {
+    "message": "$SOURCE$ solo funciona en modo Scroll."
+  },
+  "batch_switch_scroll": {
+    "message": "Cambiar a Scroll"
+  },
+  "batch_use_scroll_instead": {
+    "message": "Usar Scroll"
+  },
+  "batch_checklist_one": {
+    "message": "1 paso rápido para iniciar $ENGINE$"
+  },
+  "batch_checklist_two": {
+    "message": "2 pasos rápidos para iniciar $ENGINE$"
+  },
+  "batch_step_reload": {
+    "message": "Recargar"
+  },
+  "batch_step_ready": {
+    "message": "Listo"
+  },
+  "batch_step_how": {
+    "message": "¿Cómo?"
+  },
+  "batch_step_tweet_help": {
+    "message": "Abre cualquier publicación individual en x.com una vez para poder expandir hilos y artículos."
+  },
+  "batch_complete_steps": {
+    "message": "Completa los pasos anteriores"
+  },
+  "batch_stopping_keeps": {
+    "message": "Detener conserva los archivos guardados."
+  },
+  "batch_rate_limit_title": {
+    "message": "Pausado por límite de X — $COUNT$ exportados"
+  },
+  "batch_rate_limit_body": {
+    "message": "El límite temporal de X se restablece en ~15 minutos. Espera y continúa en modo Reanudar sin repetir lo anterior."
+  },
+  "batch_rate_limit_resume": {
+    "message": "Continuar en Reanudar"
+  },
+  "batch_rate_limit_dismiss": {
+    "message": "Cerrar"
+  },
+  "batch_reset_confirm": {
+    "message": "¿Borrar $COUNT$ registros exportados?"
+  },
+  "batch_reset_confirm_generic": {
+    "message": "¿Borrar los registros exportados?"
+  },
+  "batch_reset_confirm_btn": {
+    "message": "Borrar"
+  },
+  "batch_cancel": {
+    "message": "Cancelar"
+  },
+  "batch_csv_lock_note": {
+    "message": "CSV siempre se exporta como Uno para todos."
+  },
+  "batch_zip_lock_local": {
+    "message": "No disponible con Guardar medios localmente activo."
+  },
+  "batch_zip_lock_combined": {
+    "message": "No necesario con Uno para todos."
+  },
+  "batch_skipped": {
+    "message": "omitidos"
+  },
+  "batch_cancelled": {
+    "message": "Cancelado"
+  },
+  "batch_auto_failed": {
+    "message": "Falló la exportación Auto Full/Auto Fast"
+  },
+  "batch_auto_start_failed": {
+    "message": "No se pudo iniciar la exportación Auto Full/Auto Fast."
   }
 }
