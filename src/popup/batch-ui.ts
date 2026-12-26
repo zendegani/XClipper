@@ -418,7 +418,8 @@ function hideScrollHint(): void {
 function showScrollHint(src: BatchSource): void {
   pendingScrollSource = src;
   const label = src === 'timeline' ? t('batch_tab_timeline', 'Timeline') : t('batch_tab_selection', 'Selection');
-  batchScrollHintText.textContent = t('batch_scroll_only_hint', '$SOURCE$ works in Scroll mode only.').replace('$SOURCE$', label);
+  batchScrollHintText.textContent =
+    chrome.i18n.getMessage('batch_scroll_only_hint', [label]) || `${label} works in Scroll mode only.`;
   batchScrollHint.classList.remove('hidden');
 }
 
@@ -662,7 +663,7 @@ export async function initBatchUi(): Promise<void> {
   });
   btnBatchReset.addEventListener('click', () => {
     batchResetConfirmText.textContent = lastExportedCount > 0
-      ? t('batch_reset_confirm', 'Clear $COUNT$ exported records?').replace('$COUNT$', String(lastExportedCount))
+      ? chrome.i18n.getMessage('batch_reset_confirm', [String(lastExportedCount)]) || `Clear ${lastExportedCount} exported records?`
       : t('batch_reset_confirm_generic', 'Clear exported records?');
     batchDedupRow.classList.add('hidden');
     batchResetConfirm.classList.remove('hidden');

@@ -621,7 +621,12 @@
     "message": "Ausgabe"
   },
   "batch_scroll_only_hint": {
-    "message": "$SOURCE$ funktioniert nur im Scroll-Modus."
+    "message": "$SOURCE$ funktioniert nur im Scroll-Modus.",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
   },
   "batch_switch_scroll": {
     "message": "Zu Scroll wechseln"
@@ -630,10 +635,20 @@
     "message": "Stattdessen Scroll nutzen"
   },
   "batch_checklist_one": {
-    "message": "1 kurzer Schritt für $ENGINE$"
+    "message": "1 kurzer Schritt für $ENGINE$",
+    "placeholders": {
+      "engine": {
+        "content": "$1"
+      }
+    }
   },
   "batch_checklist_two": {
-    "message": "2 kurze Schritte für $ENGINE$"
+    "message": "2 kurze Schritte für $ENGINE$",
+    "placeholders": {
+      "engine": {
+        "content": "$1"
+      }
+    }
   },
   "batch_step_reload": {
     "message": "Neu laden"
@@ -654,7 +669,12 @@
     "message": "Stoppen behält gespeicherte Dateien."
   },
   "batch_rate_limit_title": {
-    "message": "Durch X-Rate-Limit pausiert — $COUNT$ exportiert"
+    "message": "Durch X-Rate-Limit pausiert — $COUNT$ exportiert",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "batch_rate_limit_body": {
     "message": "Das weiche Limit von X wird nach ca. 15 Minuten zurückgesetzt. Warte kurz und fahre dann im Fortsetzen-Modus fort."
@@ -666,7 +686,12 @@
     "message": "Schließen"
   },
   "batch_reset_confirm": {
-    "message": "$COUNT$ exportierte Einträge löschen?"
+    "message": "$COUNT$ exportierte Einträge löschen?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "batch_reset_confirm_generic": {
     "message": "Exportierte Einträge löschen?"

@@ -355,10 +355,9 @@ export async function updateGraphqlSteps(source: GraphqlBatchSource): Promise<vo
 
   if (graphqlChecklistTitle) {
     const engineName = t(ENGINE_LABEL[batchEngine].key, ENGINE_LABEL[batchEngine].text);
-    const tpl = missingCount === 1
-      ? t('batch_checklist_one', '1 quick step to start $ENGINE$')
-      : t('batch_checklist_two', '2 quick steps to start $ENGINE$');
-    graphqlChecklistTitle.textContent = tpl.replace('$ENGINE$', engineName);
+    graphqlChecklistTitle.textContent = missingCount === 1
+      ? chrome.i18n.getMessage('batch_checklist_one', [engineName]) || `1 quick step to start ${engineName}`
+      : chrome.i18n.getMessage('batch_checklist_two', [engineName]) || `2 quick steps to start ${engineName}`;
   }
 
   // Show checklist only when missing; keep calm ready state otherwise.
@@ -595,10 +594,9 @@ function render(p: GraphqlBatchProgress): void {
   const showRateLimit = !running && Boolean(p.rateLimited);
   batchRateLimit?.classList.toggle('hidden', !showRateLimit);
   if (showRateLimit && batchRateLimitTitle) {
-    batchRateLimitTitle.textContent = t(
-      'batch_rate_limit_title',
-      'Paused by X rate limit — $COUNT$ exported'
-    ).replace('$COUNT$', String(p.exported));
+    batchRateLimitTitle.textContent =
+      chrome.i18n.getMessage('batch_rate_limit_title', [String(p.exported)]) ||
+      `Paused by X rate limit — ${p.exported} exported`;
   }
   // On an error (e.g. preconditions not met) show only the message — no bar,
   // which would otherwise look like a finished run.

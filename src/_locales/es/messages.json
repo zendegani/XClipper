@@ -621,7 +621,12 @@
     "message": "Salida"
   },
   "batch_scroll_only_hint": {
-    "message": "$SOURCE$ solo funciona en modo Scroll."
+    "message": "$SOURCE$ solo funciona en modo Scroll.",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
   },
   "batch_switch_scroll": {
     "message": "Cambiar a Scroll"
@@ -630,10 +635,20 @@
     "message": "Usar Scroll"
   },
   "batch_checklist_one": {
-    "message": "1 paso rápido para iniciar $ENGINE$"
+    "message": "1 paso rápido para iniciar $ENGINE$",
+    "placeholders": {
+      "engine": {
+        "content": "$1"
+      }
+    }
   },
   "batch_checklist_two": {
-    "message": "2 pasos rápidos para iniciar $ENGINE$"
+    "message": "2 pasos rápidos para iniciar $ENGINE$",
+    "placeholders": {
+      "engine": {
+        "content": "$1"
+      }
+    }
   },
   "batch_step_reload": {
     "message": "Recargar"
@@ -654,7 +669,12 @@
     "message": "Detener conserva los archivos guardados."
   },
   "batch_rate_limit_title": {
-    "message": "Pausado por límite de X — $COUNT$ exportados"
+    "message": "Pausado por límite de X — $COUNT$ exportados",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "batch_rate_limit_body": {
     "message": "El límite temporal de X se restablece en ~15 minutos. Espera y continúa en modo Reanudar sin repetir lo anterior."
@@ -666,7 +686,12 @@
     "message": "Cerrar"
   },
   "batch_reset_confirm": {
-    "message": "¿Borrar $COUNT$ registros exportados?"
+    "message": "¿Borrar $COUNT$ registros exportados?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "batch_reset_confirm_generic": {
     "message": "¿Borrar los registros exportados?"
