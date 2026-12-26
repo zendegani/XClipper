@@ -235,6 +235,39 @@
             <span data-i18n="opt_include_reposts">Include reposts (profiles)</span>
           </label>
         </div>
+        <div id="fast-steps" class="fast-steps checklist hidden" role="region" aria-label="Setup needed for Auto export">
+          <div class="checklist-head">
+            <span id="fast-checklist-title">2 quick steps to start</span>
+            <button id="btn-use-scroll" class="btn-link" type="button">Use Scroll instead</button>
+          </div>
+          <div class="fast-step" id="fast-step-page">
+            <span class="fast-step-label-wrap">
+              <span class="fast-step-dot" aria-hidden="true">1</span>
+              <span class="fast-step-label" data-i18n="fast_step_page_bookmarks">Reload bookmarks</span>
+            </span>
+            <button id="btn-fix-step-page" class="btn-inline" type="button">Reload</button>
+          </div>
+          <div class="fast-step" id="fast-step-tweet">
+            <span class="fast-step-label-wrap">
+              <span class="fast-step-dot" aria-hidden="true">2</span>
+              <span class="fast-step-label" data-i18n="fast_step_tweet">Open a tweet</span>
+            </span>
+            <button id="btn-fix-step-tweet" class="btn-inline" type="button" aria-expanded="false" aria-controls="fast-step-tweet-help">How?</button>
+          </div>
+          <p id="fast-step-tweet-help" class="helper-line hidden">Open any single tweet on x.com once so threads and articles can be expanded.</p>
+          <div class="fast-run-steps hidden" id="fast-run-steps" role="status" aria-live="polite">
+            <span class="fast-step" id="fast-step-fetch"><span class="fast-step-dot" aria-hidden="true"></span><span class="fast-step-label" data-i18n="fast_step_fetch">Fetching</span></span>
+            <span class="fast-step" id="fast-step-expand"><span class="fast-step-dot" aria-hidden="true"></span><span class="fast-step-label" data-i18n="fast_step_expand">Expanding</span></span>
+          </div>
+        </div>
+        <div id="batch-rate-limit" class="notice-card warning hidden" role="alert">
+          <div class="notice-title" id="batch-rate-limit-title">Paused by X rate limit</div>
+          <p class="helper-line" id="batch-rate-limit-body">X's soft limit clears in ~15 minutes. Wait, then continue in Resume mode without re-exporting earlier posts.</p>
+          <div class="notice-row">
+            <button id="btn-rate-limit-resume" class="btn-inline cta-sm" type="button">Continue in Resume mode</button>
+            <button id="btn-rate-limit-dismiss" class="btn-link" type="button">Dismiss</button>
+          </div>
+        </div>
         <p id="batch-run-summary" class="batch-run-summary hidden"></p>
         <div id="flood-hint" class="flood-hint hidden">
           <span data-i18n="flood_hint">May start thousands of downloads. Save as one:</span>
@@ -251,12 +284,6 @@
           </svg>
           <span class="btn-label" id="btn-batch-label" data-i18n="btn_batch">Export bookmarks</span>
         </button>
-        <div id="fast-steps" class="fast-steps hidden" role="status">
-          <span class="fast-step" id="fast-step-page"><span class="fast-step-dot"></span><span class="fast-step-label" data-i18n="fast_step_page_bookmarks">Reload bookmarks</span></span>
-          <span class="fast-step" id="fast-step-tweet"><span class="fast-step-dot"></span><span class="fast-step-label" data-i18n="fast_step_tweet">Open a tweet</span></span>
-          <span class="fast-step" id="fast-step-fetch"><span class="fast-step-dot"></span><span class="fast-step-label" data-i18n="fast_step_fetch">Fetching</span></span>
-          <span class="fast-step" id="fast-step-expand"><span class="fast-step-dot"></span><span class="fast-step-label" data-i18n="fast_step_expand">Expanding</span></span>
-        </div>
         <div id="batch-progress" class="batch-progress hidden">
           <div class="batch-progress-row">
             <span class="batch-controls">
@@ -281,11 +308,12 @@
               <div id="batch-bar-fill" class="batch-bar-fill"></div>
             </div>
           </div>
-          <span id="batch-progress-text" class="batch-progress-text"></span>
+          <span id="batch-progress-text" class="batch-progress-text" role="status" aria-live="polite"></span>
+          <span id="batch-progress-note" class="helper-line hidden">Stopping keeps saved files.</span>
         </div>
       </div>
 
-      <div id="status" class="status hidden"></div>
+      <div id="status" class="status hidden" role="status" aria-live="polite"></div>
 
       <div class="options">
         <details id="export-settings" class="option-group" open>
@@ -436,6 +464,13 @@
           <button id="btn-batch-reset" class="batch-ctl" type="button"
             data-tooltip="Forget which posts were already exported in past runs, so the next batch exports everything loaded again."
             data-i18n-tooltip="batch_reset_hint" data-i18n="batch_reset">Reset history</button>
+        </span>
+      </div>
+      <div id="batch-reset-confirm" class="confirm-bar hidden" role="alertdialog" aria-label="Confirm reset history">
+        <span id="batch-reset-confirm-text">Clear exported records?</span>
+        <span class="batch-ctl-group">
+          <button id="btn-batch-reset-confirm" class="btn-inline danger" type="button">Clear</button>
+          <button id="btn-batch-reset-cancel" class="btn-inline" type="button">Cancel</button>
         </span>
       </div>
     </main>
@@ -704,8 +739,8 @@
           <path d="M21 16v2a4 4 0 0 1-4 4h-5"/>
         </svg>
       </a>
-      <a href="https://chromewebstore.google.com/detail/xclipper/epmmehilhbpkgcjbcohgkmihlalagkho/reviews" target="_blank" rel="noopener noreferrer" class="footer-review" id="footer-review" title="Rate XClipper">
-        <svg class="footer-review-icon" viewBox="0 0 24 24" fill="currentColor">
+      <a href="https://chromewebstore.google.com/detail/xclipper/epmmehilhbpkgcjbcohgkmihlalagkho/reviews" target="_blank" rel="noopener noreferrer" class="footer-review" id="footer-review" title="Rate XClipper" aria-label="Rate XClipper">
+        <svg class="footer-review-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M12 .587l3.668 7.431 8.2 1.192-5.934 5.781 1.401 8.169L12 18.896l-7.335 3.864 1.401-8.169L.132 9.21l8.2-1.192z"/>
         </svg>
       </a>

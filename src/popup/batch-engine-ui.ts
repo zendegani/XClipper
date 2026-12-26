@@ -21,9 +21,17 @@ import type {
 import {
   batchProgress,
   batchProgressText,
+  batchProgressNote,
+  batchRateLimit,
+  batchRateLimitTitle,
   btnBatch,
   btnBatchCancel,
   btnBatchPause,
+  btnFixStepPage,
+  btnFixStepTweet,
+  btnRateLimitDismiss,
+  btnRateLimitResume,
+  btnUseScroll,
   batchEngineField,
   batchEngineSelector,
   batchEngineCaption,
@@ -49,6 +57,9 @@ import {
   fetchResume,
   fetchDateRangeButton,
   fetchModeCaption,
+  fastRunSteps,
+  fastStepTweetHelp,
+  graphqlChecklistTitle,
   graphqlSteps,
   graphqlStepPage,
   graphqlStepTweet,
@@ -119,6 +130,8 @@ let fetchMode: FetchMode = 'recent';
 // batch-ui. We lock the selector whenever EITHER session is active so the two
 // can't overlap and the selector can never disagree with the running session.
 let manualJobActive = false;
+let graphqlPreconditionsMissing = false;
+let lastReadinessSource: GraphqlBatchSource = 'bookmarks';
 let pollTimer: ReturnType<typeof setInterval> | undefined;
 
 export function usesGraphqlEngine(): boolean {
@@ -126,6 +139,9 @@ export function usesGraphqlEngine(): boolean {
 }
 export function isGraphqlRunActive(): boolean {
   return graphqlRunActive;
+}
+export function hasMissingGraphqlPreconditions(): boolean {
+  return usesGraphqlEngine() && graphqlPreconditionsMissing;
 }
 
 export function selectManualEngine(): void {
@@ -176,7 +192,13 @@ function applyBatchView(): void {
   const showExtras = usesGraphqlEngine() && inBatchMode;
   fetchModeSelector?.classList.toggle('hidden', !showExtras || running);
   fetchDateRange?.classList.toggle('hidden', !(showExtras && fetchMode === 'dateRange'));
-  graphqlSteps?.classList.toggle('hidden', !showExtras);
+  if (!showExtras) {
+    graphqlSteps?.classList.add('hidden');
+    graphqlPreconditionsMissing = false;
+  } else if (graphqlRunActive) {
+    graphqlSteps?.classList.remove('hidden');
+    graphqlSteps?.classList.add('running');
+  }
   updateBatchOptionsSummary();
   updateFloodHint();
 }
@@ -255,9 +277,23 @@ const PAGE_STEP: Record<GraphqlBatchSource, { key: string; text: string; hint: s
   profile: { key: 'fast_step_page_profile', text: 'Reload profile', hint: 'Open the profile you are exporting and reload it so its feed request is captured' },
 };
 
-// Step lights when idle: Page/Tweet show readiness (what to do before Export);
-// Fetch/Expand are pending. During a run, render() drives them by phase.
+// Step lights when idle: show the actionable checklist card ONLY when at least
+// one prerequisite is missing (clean ready state hides the card entirely).
+// During a run, render() shows only the compact Fetching/Expanding strip.
+const checklistHead = graphqlSteps?.querySelector<HTMLElement>('.checklist-head');
+const SOURCE_OPEN_URLS: Record<GraphqlBatchSource, string> = {
+  bookmarks: 'https://x.com/i/history',
+  likes: 'https://x.com/i/history/likes',
+  profile: 'https://x.com',
+};
+
+function setChecklistBadge(el: HTMLElement | undefined, state: StepState, badgeText: string): void {
+  const dot = el?.querySelector<HTMLElement>('.fast-step-dot');
+  if (dot) dot.textContent = state === 'ready' ? '✓' : badgeText;
+}
+
 export async function updateGraphqlSteps(source: GraphqlBatchSource): Promise<void> {
+  lastReadinessSource = source;
   if (graphqlRunActive) return; // a run owns the steps (see render)
   const page = PAGE_STEP[source];
   const pageLabel = graphqlStepPage?.querySelector('.fast-step-label');
@@ -282,6 +318,11 @@ export async function updateGraphqlSteps(source: GraphqlBatchSource): Promise<vo
   if (typeof r?.feed !== 'boolean') return;
   const repostsMissing = wantReposts && r.reposts === false;
   const pageReady = r.feed && !repostsMissing;
+  const tweetReady = Boolean(r.tweetDetail);
+  const missingCount = (pageReady ? 0 : 1) + (tweetReady ? 0 : 1);
+  const wasMissing = graphqlPreconditionsMissing;
+  graphqlPreconditionsMissing = missingCount > 0;
+
   let pageHint = page.hint;
   if (!r.feed && repostsMissing) {
     pageHint = t(
@@ -295,14 +336,51 @@ export async function updateGraphqlSteps(source: GraphqlBatchSource): Promise<vo
     );
   }
   setStep(graphqlStepPage, pageReady ? 'ready' : 'missing', pageReady ? '' : pageHint);
-  setStep(graphqlStepTweet, r?.tweetDetail ? 'ready' : 'missing', r?.tweetDetail ? '' : 'Open any one tweet so threads & articles can be expanded');
+  setChecklistBadge(graphqlStepPage, pageReady ? 'ready' : 'missing', '1');
+  if (btnFixStepPage) {
+    btnFixStepPage.textContent = pageReady ? 'Ready' : 'Reload';
+    btnFixStepPage.disabled = pageReady;
+  }
+
+  setStep(graphqlStepTweet, tweetReady ? 'ready' : 'missing', tweetReady ? '' : 'Open any one tweet so threads & articles can be expanded');
+  setChecklistBadge(graphqlStepTweet, tweetReady ? 'ready' : 'missing', '2');
+  if (btnFixStepTweet) {
+    btnFixStepTweet.textContent = tweetReady ? 'Ready' : 'How?';
+    btnFixStepTweet.disabled = tweetReady;
+  }
+  if (tweetReady) {
+    fastStepTweetHelp?.classList.add('hidden');
+    btnFixStepTweet?.setAttribute('aria-expanded', 'false');
+  }
+
+  if (graphqlChecklistTitle) {
+    const engineName = t(ENGINE_LABEL[batchEngine].key, ENGINE_LABEL[batchEngine].text);
+    graphqlChecklistTitle.textContent = missingCount === 1
+      ? `1 quick step to start ${engineName}`
+      : `2 quick steps to start ${engineName}`;
+  }
+
+  // Show checklist only when missing; keep calm ready state otherwise.
+  graphqlSteps?.classList.remove('running');
+  checklistHead?.classList.remove('hidden');
+  graphqlStepPage?.classList.remove('hidden');
+  graphqlStepTweet?.classList.remove('hidden');
+  fastRunSteps?.classList.add('hidden');
+  graphqlSteps?.classList.toggle('hidden', missingCount === 0);
+
   setStep(graphqlStepFetch, 'pending');
   setStep(graphqlStepExpand, 'pending');
+  if (wasMissing !== graphqlPreconditionsMissing) notifyChanged();
 }
 
 function stepsFromProgress(p: GraphqlBatchProgress): void {
-  setStep(graphqlStepPage, 'done');
-  setStep(graphqlStepTweet, 'done');
+  graphqlSteps?.classList.remove('hidden');
+  graphqlSteps?.classList.add('running');
+  checklistHead?.classList.add('hidden');
+  graphqlStepPage?.classList.add('hidden');
+  graphqlStepTweet?.classList.add('hidden');
+  fastStepTweetHelp?.classList.add('hidden');
+  fastRunSteps?.classList.remove('hidden');
   const phase = p.phase || '';
   setStep(graphqlStepFetch, phase.startsWith('Fetching') ? 'active' : 'done');
   setStep(graphqlStepExpand, phase.startsWith('Expanding') ? 'active' : phase.startsWith('Writing') ? 'done' : 'pending');
@@ -357,6 +435,36 @@ export function initBatchEngineUi(): void {
   batchEngineInfo?.addEventListener('click', () => {
     const open = batchEngineInfoPanel.classList.toggle('hidden') === false;
     batchEngineInfo.setAttribute('aria-expanded', String(open));
+  });
+  btnUseScroll?.addEventListener('click', () => selectEngine('manual'));
+  btnFixStepPage?.addEventListener('click', async () => {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const url = tab?.url || '';
+    const isTarget =
+      (lastReadinessSource === 'bookmarks' && url.includes('/i/history') && !url.includes('/likes')) ||
+      (lastReadinessSource === 'likes' && url.includes('/i/history/likes')) ||
+      (lastReadinessSource === 'profile' && url.includes('x.com/'));
+    if (tab?.id && isTarget) {
+      await chrome.tabs.reload(tab.id);
+      setTimeout(() => void updateGraphqlSteps(lastReadinessSource), 1200);
+    } else {
+      const targetUrl = SOURCE_OPEN_URLS[lastReadinessSource];
+      if (tab?.id && url.includes('x.com')) await chrome.tabs.update(tab.id, { url: targetUrl });
+      else await chrome.tabs.create({ url: targetUrl });
+      window.close();
+    }
+  });
+  btnFixStepTweet?.addEventListener('click', () => {
+    const open = fastStepTweetHelp.classList.toggle('hidden') === false;
+    btnFixStepTweet.setAttribute('aria-expanded', String(open));
+  });
+  btnRateLimitResume?.addEventListener('click', () => {
+    batchRateLimit?.classList.add('hidden');
+    setFetchMode('resume');
+    notifyChanged();
+  });
+  btnRateLimitDismiss?.addEventListener('click', () => {
+    batchRateLimit?.classList.add('hidden');
   });
 
   // Date-range filter: restore, persist on change, and clear.
@@ -483,12 +591,19 @@ function graphqlRunSourceLabel(p: GraphqlBatchProgress): string {
 function render(p: GraphqlBatchProgress): void {
   batchProgress.classList.remove('hidden');
   const running = p.status === 'running';
+  const showRateLimit = !running && Boolean(p.rateLimited);
+  batchRateLimit?.classList.toggle('hidden', !showRateLimit);
+  if (showRateLimit && batchRateLimitTitle) {
+    batchRateLimitTitle.textContent = `Paused by X rate limit — ${p.exported} exported`;
+  }
   // On an error (e.g. preconditions not met) show only the message — no bar,
   // which would otherwise look like a finished run.
   batchProgressRow?.classList.toggle('hidden', p.status === 'error');
   batchControls?.classList.toggle('hidden', !running);
   btnBatchCancel.classList.toggle('hidden', !running);
   btnBatchPause.classList.add('hidden'); // Auto Full/Auto Fast have no pause
+  batchProgressNote?.classList.toggle('hidden', !running);
+  batchProgressText.setAttribute('role', p.status === 'error' ? 'alert' : 'status');
 
   // No determinate bar for Auto Full/Auto Fast (hidden via #view-main.fast-on .batch-bar):
   // collection is open-ended and Auto Fast streams writes in parallel, so a
@@ -506,8 +621,10 @@ function render(p: GraphqlBatchProgress): void {
   } else if (p.status === 'done' || p.status === 'cancelled') {
     const label = p.status === 'cancelled' ? 'Cancelled' : 'Done';
     const skipped = p.skipped ? ` · ${p.skipped} skipped` : '';
-    const limited = p.rateLimited ? ' · rate-limited — re-run for the rest' : '';
-    batchProgressText.textContent = `${prefix}${label} — ${p.exported} exported${skipped}${limited}`;
+    batchProgressText.textContent = showRateLimit
+      ? ''
+      : `${prefix}${label} — ${p.exported} exported${skipped}`;
+    if (showRateLimit) batchProgress.classList.add('hidden');
   } else if (p.status === 'error') {
     batchProgressText.textContent = p.error || 'Auto Full/Auto Fast export failed';
   }

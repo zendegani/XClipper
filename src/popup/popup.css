@@ -1570,63 +1570,133 @@ body {
   cursor: pointer;
 }
 
-/* Auto Full/Auto Fast step lights: Page → Tweet → Fetch → Expand. */
+/* Actionable readiness checklist card (shown only when idle & missing steps)
+ * and compact Fetch/Expand row during active GraphQL runs. */
 .fast-steps {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
   gap: 6px;
-  font-size: 11px;
-  color: var(--text-secondary);
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  font-size: 12px;
+  color: var(--text-primary);
 }
 
 .fast-steps.hidden {
   display: none;
 }
 
+.fast-steps.running {
+  padding: 6px 10px;
+}
+
+.checklist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.checklist-head.hidden {
+  display: none;
+}
+
+.fast-run-steps {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.fast-run-steps.hidden {
+  display: none;
+}
+
 .fast-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fast-step.hidden {
+  display: none;
+}
+
+.fast-step-label-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 7px;
+  min-width: 0;
 }
 
 .fast-step-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--toggle-off-bg);
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+}
+
+.fast-run-steps .fast-step-dot {
+  width: 9px;
+  height: 9px;
 }
 
 /* States set on the .fast-step container. */
 .fast-step[data-state="ready"] .fast-step-dot,
 .fast-step[data-state="done"] .fast-step-dot {
+  background: var(--success-bg);
+  color: var(--success);
+}
+.fast-run-steps .fast-step[data-state="done"] .fast-step-dot {
   background: var(--success);
 }
 .fast-step[data-state="missing"] .fast-step-dot {
-  background: var(--error);
+  background: var(--warning-bg);
+  color: var(--warning);
 }
 .fast-step[data-state="active"] .fast-step-dot {
-  background: var(--accent);
+  background: var(--cta-bg);
   animation: fast-step-pulse 1s ease-in-out infinite;
 }
 .fast-step[data-state="missing"] .fast-step-label {
-  color: var(--error);
+  color: var(--text-primary);
+  font-weight: 500;
 }
 
 @keyframes fast-step-pulse {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
+  50% { opacity: 0.4; }
 }
 
-/* Anchor step tooltips to the start edge so the leftmost one doesn't clip. */
-.fast-step[data-tooltip]::after {
-  left: 0;
-  transform: translateX(0) translateY(2px);
+.confirm-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--error-bg);
+  border: 1px solid rgba(200, 30, 43, 0.25);
+  font-size: 12px;
+  color: var(--text-primary);
 }
-.fast-step[data-tooltip]:hover::after,
-.fast-step[data-tooltip]:focus-visible::after {
-  transform: translateX(0) translateY(0);
+
+.confirm-bar.hidden {
+  display: none;
 }
 
 /* Auto Full/Auto Fast have no honest determinate total — collection is open-ended and
@@ -1638,12 +1708,13 @@ body {
   display: none;
 }
 
-/* With the bar gone, the Stop button would otherwise sit alone on its own row
- * above the status text. Lay the control row and the status text on one line so
- * a GraphQL run reads "[■] Bookmarks · Fetching… 1300" and reclaims that row.
- * (:not(.hidden) so the idle display:none still wins.) */
 #view-main.fast-on #batch-progress:not(.hidden) {
   display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#view-main.fast-on #batch-progress:not(.hidden) .batch-progress-row {
   align-items: center;
   gap: 8px;
 }
