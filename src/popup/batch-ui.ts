@@ -431,8 +431,8 @@ function render(job: JobSnapshot): void {
   // tab/page, so navigating elsewhere (e.g. another profile) must not hide it.
   batchProgress.classList.remove('hidden');
   const processed = job.completed + job.failed;
-  const pct = job.total > 0 ? Math.round((processed / job.total) * 100) : 0;
-  batchBarFill.style.width = `${pct}%`;
+  const ratio = job.total > 0 ? Math.min(1, processed / job.total) : 0;
+  batchBarFill.style.transform = `scaleX(${ratio.toFixed(4)})`;
 
   const active = job.status === 'running' || job.status === 'paused';
   jobIsActive = active;

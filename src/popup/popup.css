@@ -3,21 +3,33 @@
   --bg-primary: #ffffff;
   --bg-elevated: #f0f3f5;
   --bg-hover: #e4e8eb;
+  --bg-card: #f7f9fa;
   --accent: #1d9bf0;
+  --accent-text: #0f74bc;
+  --cta-bg: #0f74bc;
+  --cta-hover: #0c629f;
+  --cta-fg: #ffffff;
   --accent-glow: rgba(29, 155, 240, 0.25);
-  --accent-tint: rgba(29, 155, 240, 0.12);
+  --accent-tint: rgba(15, 116, 188, 0.10);
   --accent-hover: #1a8cd8;
   --text-primary: #0f1419;
   --text-secondary: #536471;
-  --success: #00ba7c;
-  --success-bg: rgba(0, 186, 124, 0.12);
-  --error: #f4212e;
-  --error-bg: rgba(244, 33, 46, 0.12);
-  --warning: #9a6700;
-  --warning-bg: rgba(212, 167, 44, 0.14);
-  --border-subtle: rgba(0, 0, 0, 0.08);
-  --toggle-off-bg: rgba(0, 0, 0, 0.1);
-  --toggle-off-knob: #8b98a5;
+  --success: #00875a;
+  --success-bg: rgba(0, 135, 90, 0.11);
+  --error: #c81e2b;
+  --error-bg: rgba(244, 33, 46, 0.10);
+  --warning: #8a5a00;
+  --warning-bg: rgba(212, 167, 44, 0.16);
+  --border-subtle: rgba(15, 20, 25, 0.10);
+  --border-strong: rgba(15, 20, 25, 0.16);
+  --pill-active-bg: #ffffff;
+  --pill-active-shadow: 0 1px 2px rgba(15, 20, 25, 0.10), 0 0 0 1px rgba(15, 20, 25, 0.05);
+  --toggle-off-bg: rgba(0, 0, 0, 0.12);
+  --toggle-off-knob: #536471;
+  --obsidian: #7c3aed;
+  --obsidian-glow: rgba(124, 58, 237, 0.18);
+  --pdf: #dc2626;
+  --pdf-glow: rgba(220, 38, 38, 0.18);
   --radius: 12px;
   --radius-sm: 8px;
   /* Shared outer height of the stacked full-width rows: export mode tabs,
@@ -37,14 +49,41 @@
   :root {
     --bg-primary: #0f1419;
     --bg-elevated: #1a2734;
-    --bg-hover: #1e3044;
+    --bg-hover: #223447;
+    --bg-card: #15202b;
+    --accent-text: #5cb8ff;
+    --cta-bg: #0f74bc;
+    --cta-hover: #1384d4;
+    --cta-fg: #ffffff;
+    --accent-tint: rgba(92, 184, 255, 0.14);
     --text-primary: #e7e9ea;
-    --text-secondary: #71767b;
-    --border-subtle: rgba(255, 255, 255, 0.06);
-    --toggle-off-bg: rgba(255, 255, 255, 0.1);
+    --text-secondary: #8b98a5;
+    --border-subtle: rgba(255, 255, 255, 0.10);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --pill-active-bg: #273849;
+    --pill-active-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    --toggle-off-bg: rgba(255, 255, 255, 0.16);
     --toggle-off-knob: var(--text-secondary);
-    --warning: #e3b341;
-    --warning-bg: rgba(227, 179, 65, 0.12);
+    --success: #2dd49c;
+    --success-bg: rgba(45, 212, 156, 0.13);
+    --error: #f87171;
+    --error-bg: rgba(248, 113, 113, 0.14);
+    --warning: #eab308;
+    --warning-bg: rgba(234, 179, 8, 0.14);
+    --obsidian: #a78bfa;
+    --obsidian-glow: rgba(167, 139, 250, 0.18);
+    --pdf: #f87171;
+    --pdf-glow: rgba(248, 113, 113, 0.18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
 
@@ -76,7 +115,7 @@ body {
   color: var(--text-primary);
   width: 416px;
   min-height: 200px;
-  overflow: hidden;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -235,9 +274,9 @@ body {
 }
 
 .fmt-trigger-caption {
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-secondary);
 }
@@ -414,10 +453,6 @@ body {
  * sized so both buttons fit at their natural half-width without shrinking,
  * and the Obsidian hint lives on the button itself via [data-tooltip]. */
 .action-row {
-  --obsidian: #7C3AED;
-  --obsidian-glow: rgba(124, 58, 237, 0.18);
-  --pdf: #dc2626;
-  --pdf-glow: rgba(220, 38, 38, 0.18);
   /* Sit above the Format trigger (z-index: 1). The hover transform makes each
    * button a stacking context, which would cap its tooltip's z-index: 30 and
    * paint it under the trigger. */
@@ -532,8 +567,8 @@ body {
 .review-rate {
   flex: 1;
   padding: 8px 10px;
-  background: var(--accent);
-  color: #ffffff;
+  background: var(--cta-bg);
+  color: var(--cta-fg);
   border: none;
   border-radius: var(--radius-sm);
   font-family: var(--font);
@@ -544,7 +579,7 @@ body {
 }
 
 .review-rate:hover {
-  background: var(--accent-hover);
+  background: var(--cta-hover);
 }
 
 .review-later {
@@ -677,28 +712,25 @@ body {
 }
 
 .footer-version {
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--text-secondary);
-  opacity: 0.5;
   font-variant-numeric: tabular-nums;
   text-decoration: none;
-  transition: opacity var(--transition), color var(--transition);
+  transition: color var(--transition);
 }
 
 .footer-version:hover {
-  opacity: 1;
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: underline;
 }
 
 .footer-feedback {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .footer-support {
   color: var(--text-secondary);
-  opacity: 0.7;
-  transition: opacity var(--transition), color var(--transition);
+  transition: color var(--transition);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -706,8 +738,7 @@ body {
 }
 
 .footer-support:hover {
-  opacity: 1;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .footer-support-icon {
@@ -721,15 +752,13 @@ body {
   position: absolute;
   inset-inline-end: 0;
   color: var(--text-secondary);
-  opacity: 0.5;
-  transition: opacity var(--transition), color var(--transition);
+  transition: color var(--transition);
   display: flex;
   align-items: center;
 }
 
 .footer-review:hover {
-  opacity: 1;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .footer-review-icon {
@@ -738,9 +767,8 @@ body {
 }
 
 .hint {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-secondary);
-  opacity: 0.7;
   margin-top: 4px;
 }
 
@@ -823,9 +851,44 @@ body {
 .settings-help-icon:hover,
 .settings-help-icon:focus-visible {
   opacity: 1;
-  color: var(--accent);
+  color: var(--accent-text);
   background: var(--bg-hover);
-  outline: none;
+}
+
+:is(
+  .export-tab,
+  .batch-tab,
+  .mode-seg-btn,
+  .fast-seg-btn,
+  .btn-action,
+  .btn-fmt-trigger,
+  .btn-fmt,
+  .batch-ctl,
+  .btn-settings-icon,
+  .option-group-summary,
+  .info-btn,
+  .btn-inline,
+  .btn-link,
+  .flood-fix,
+  .review-rate,
+  .review-later,
+  .review-close,
+  .footer-github,
+  .footer-version,
+  .footer-support,
+  .footer-review,
+  .fm-picker-select-all,
+  .field-inline-action,
+  .nav-link
+):focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+.toggle-input:focus-visible + .toggle-switch,
+.fm-field-input:focus-visible + .toggle-switch-mini {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
 }
 
 .settings-help-icon svg {
@@ -1135,9 +1198,9 @@ body {
  * signal is carried by the red warning triangle beside the engine row, not by
  * a red segment. */
 :is(.mode-seg-btn, .fast-seg-btn).active {
-  background: var(--batch);
-  color: #fff;
-  box-shadow: 0 2px 8px var(--batch-glow);
+  background: var(--pill-active-bg);
+  color: var(--text-primary);
+  box-shadow: var(--pill-active-shadow);
 }
 
 /* No box: each caption sits 4px under its own row, and the fetch-mode group
@@ -1163,9 +1226,8 @@ body {
 
 .mode-field-caption {
   margin: 0;
-  min-height: 2.7em;
-  font-size: 11.5px;
-  line-height: 1.35;
+  font-size: 12px;
+  line-height: 1.38;
   color: var(--text-secondary);
 }
 
@@ -1248,10 +1310,11 @@ body {
   justify-content: space-between;
   gap: 8px;
   margin: 4px 0;
-  padding: 5px 5px 5px 8px;
-  font-size: 11px;
+  padding: 8px 10px;
+  font-size: 12px;
   line-height: 1.35;
   border-radius: var(--radius-sm);
+  border: 1px solid rgba(138, 90, 0, 0.28);
   color: var(--warning);
   background: var(--warning-bg);
 }
@@ -1262,17 +1325,17 @@ body {
 
 .flood-fix {
   flex-shrink: 0;
-  padding: 3px 9px;
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  font: 600 11px/1.3 var(--font);
+  padding: 4px 10px;
+  border: 1px solid var(--cta-bg);
+  border-radius: var(--radius-xs);
+  background: var(--cta-bg);
+  color: var(--cta-fg);
+  font: 600 12px/1.3 var(--font);
   cursor: pointer;
 }
 
 .flood-fix:hover {
-  background: var(--warning-bg);
+  background: var(--cta-hover);
 }
 
 /* Auto Full/Auto Fast date-range filter (shown only when Auto Full/Auto Fast is selected). */
@@ -1491,12 +1554,10 @@ details.option-group[open] .option-group-chevron {
 }
 
 .option-group-label {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-  opacity: 0.7;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--text-primary);
   margin-bottom: 2px;
 }
 
@@ -1600,30 +1661,28 @@ details.option-group[open] .option-group-chevron {
 }
 
 .toggle-input:checked + .toggle-switch {
-  background: rgba(29, 155, 240, 0.3);
-  box-shadow: 0 0 8px rgba(29, 155, 240, 0.15);
+  background: var(--cta-bg);
 }
 
 .toggle-input:checked + .toggle-switch::after {
   transform: translateX(16px);
-  background: var(--accent);
+  background: #ffffff;
 }
 
 /* Obsidian-friendly toggle: paint icon + switch in Obsidian purple when
  * checked so the toggle, its icon, and the Add-to-Obsidian button share
  * one visual identity. */
 .toggle-obsidian:has(.toggle-input:checked) .toggle-icon {
-  color: #7C3AED;
-  stroke: #7C3AED;
+  color: #7c3aed;
+  stroke: #7c3aed;
 }
 
 .toggle-obsidian .toggle-input:checked + .toggle-switch {
-  background: rgba(124, 58, 237, 0.3);
-  box-shadow: 0 0 8px rgba(124, 58, 237, 0.15);
+  background: #7c3aed;
 }
 
 .toggle-obsidian .toggle-input:checked + .toggle-switch::after {
-  background: #7C3AED;
+  background: #ffffff;
 }
 
 /* ─── Text-field option (Obsidian vault, etc.) ──────────────── */
@@ -1681,12 +1740,12 @@ details.option-group[open] .option-group-chevron {
 .field-inline-action {
   margin-inline-start: auto;
   font-family: inherit;
-  font-size: 10.5px;
-  color: var(--accent);
+  font-size: 11.5px;
+  color: var(--accent-text);
   background: transparent;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
-  padding: 1px 8px;
+  padding: 2px 8px;
   cursor: pointer;
   transition: background var(--transition), border-color var(--transition);
 }
@@ -1954,18 +2013,17 @@ details.option-group[open] .option-group-chevron {
 }
 
 .fm-picker-mode-label {
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 600;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-secondary);
-  opacity: 0.7;
 }
 
 .fm-picker-select-all {
   font-family: inherit;
-  font-size: 10.5px;
-  color: var(--accent);
+  font-size: 11.5px;
+  color: var(--accent-text);
   background: transparent;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
@@ -2063,13 +2121,12 @@ details.option-group[open] .option-group-chevron {
 }
 
 .fm-field-input:checked + .toggle-switch-mini {
-  background: rgba(29, 155, 240, 0.3);
-  box-shadow: 0 0 6px rgba(29, 155, 240, 0.15);
+  background: var(--cta-bg);
 }
 
 .fm-field-input:checked + .toggle-switch-mini::after {
   transform: translateX(10px);
-  background: var(--accent);
+  background: #ffffff;
 }
 
 .fm-field-input:disabled + .toggle-switch-mini {
@@ -2130,9 +2187,9 @@ details.option-group[open] .option-group-chevron {
 }
 
 .export-tab.active {
-  background: var(--accent);
-  color: #fff;
-  box-shadow: 0 2px 8px var(--accent-glow);
+  background: var(--pill-active-bg);
+  color: var(--text-primary);
+  box-shadow: var(--pill-active-shadow);
 }
 
 /* Tier-1 panels (Single / Batch) are borderless — the mode tabs above carry
@@ -2165,10 +2222,11 @@ details.option-group[open] .option-group-chevron {
 
 .btn-batch {
   width: 100%;
-  height: var(--row-height);
-  background: transparent;
-  color: var(--batch);
-  border: 1px solid var(--batch);
+  height: 40px;
+  background: var(--cta-bg);
+  color: var(--cta-fg);
+  border: 1px solid transparent;
+  font-weight: 600;
 }
 
 /* The Export button is text-only (no leading source icon). */
@@ -2180,16 +2238,14 @@ details.option-group[open] .option-group-chevron {
 .batch-dedup-row .batch-ctl {
   white-space: nowrap;
 }
-.btn-batch .btn-icon {
-  color: var(--batch);
+.btn-batch:hover:not(:disabled) {
+  background: var(--cta-hover);
+  color: var(--cta-fg);
+  box-shadow: none;
 }
-.btn-batch:hover {
-  background: var(--batch-glow);
-  color: var(--batch);
-  box-shadow: 0 4px 16px var(--batch-glow);
-}
-.btn-batch:active {
-  box-shadow: 0 2px 8px var(--batch-glow);
+.btn-batch:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: none;
 }
 
 .batch-progress.hidden {
@@ -2206,10 +2262,12 @@ details.option-group[open] .option-group-chevron {
 
 .batch-bar-fill {
   height: 100%;
-  width: 0%;
+  width: 100%;
   border-radius: 9999px;
-  background: var(--batch);
-  transition: width 300ms ease;
+  background: var(--cta-bg);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 300ms ease;
 }
 
 /* Player-style control row: pause/resume + stop in front, the bar fills the
@@ -2322,15 +2380,13 @@ details.option-group[open] .option-group-chevron {
  * issue #38 fix for toggle labels). The batch button is the one action
  * button that sits disabled WITH a tooltip (off the bookmarks page). */
 .btn-batch:disabled {
-  opacity: 1;
-  border-color: color-mix(in srgb, var(--batch) 45%, transparent);
-}
-.btn-batch:disabled .btn-icon,
-.btn-batch:disabled .btn-label {
-  opacity: 0.5;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
+  cursor: not-allowed;
 }
 .btn-batch:disabled:hover {
-  background: transparent;
+  background: var(--bg-elevated);
   box-shadow: none;
 }
 
@@ -2374,9 +2430,9 @@ details.option-group[open] .option-group-chevron {
 }
 
 .batch-tab.active {
-  background: var(--batch);
-  color: #fff;
-  box-shadow: 0 2px 8px var(--batch-glow);
+  background: var(--pill-active-bg);
+  color: var(--text-primary);
+  box-shadow: var(--pill-active-shadow);
 }
 
 .batch-tab:disabled {
@@ -2519,12 +2575,14 @@ details.option-group[open] .option-group-chevron {
 
 .seg-label:hover {
   background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
 .seg-input:checked + .seg-label,
 .seg-input:checked + .seg-label:hover {
-  background: var(--accent);
-  color: #fff;
+  background: var(--pill-active-bg);
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
 }
 
 .seg-input:disabled + .seg-label,
@@ -2539,9 +2597,9 @@ details.option-group[open] .option-group-chevron {
  * Needs the extra :checked to outrank the equal-specificity rule above. */
 .seg-input:checked:disabled + .seg-label,
 .seg-input:checked:disabled + .seg-label:hover {
-  background: var(--accent);
-  color: #fff;
-  opacity: 0.4;
+  background: var(--pill-active-bg);
+  color: var(--text-primary);
+  opacity: 0.45;
 }
 
 /* The save-locally row greys with the same rule as the toggle rows, but it's a
