@@ -28,6 +28,9 @@ import {
   batchEngineSelector,
   batchEngineCaption,
   batchEngineInfo,
+  batchEngineInfoPanel,
+  batchFormatSelect,
+  batchOptionsSummary,
   engineManual,
   engineAuto,
   engineSuper,
@@ -125,6 +128,28 @@ export function isGraphqlRunActive(): boolean {
   return graphqlRunActive;
 }
 
+export function selectManualEngine(): void {
+  selectEngine('manual');
+}
+
+export function updateBatchOptionsSummary(): void {
+  if (!batchOptionsSummary) return;
+  const parts: string[] = [t(ENGINE_LABEL[batchEngine].key, ENGINE_LABEL[batchEngine].text)];
+  if (usesGraphqlEngine()) {
+    parts.push(t(FETCH_MODE_LABEL[fetchMode].key, FETCH_MODE_LABEL[fetchMode].text));
+  }
+  const fmt = batchFormatSelect?.value || 'md';
+  parts.push(`.${fmt}`);
+  const outLabel = outCombined?.checked || fmt === 'csv'
+    ? t('batch_out_combined', 'One for all')
+    : document.getElementById('out-both') instanceof HTMLInputElement && (document.getElementById('out-both') as HTMLInputElement).checked
+      ? t('batch_out_both', 'Both')
+      : t('batch_out_separate', 'One per post');
+  parts.push(outLabel);
+  if (chkZip?.checked && !chkZip.disabled) parts.push('Zip');
+  batchOptionsSummary.textContent = parts.join(' · ');
+}
+
 // batch-ui listens for engine changes and completed GraphQL runs to re-evaluate
 // the export button. Keep the event name compatible with existing listeners.
 function notifyChanged(): void {
@@ -152,6 +177,7 @@ function applyBatchView(): void {
   fetchModeSelector?.classList.toggle('hidden', !showExtras || running);
   fetchDateRange?.classList.toggle('hidden', !(showExtras && fetchMode === 'dateRange'));
   graphqlSteps?.classList.toggle('hidden', !showExtras);
+  updateBatchOptionsSummary();
   updateFloodHint();
 }
 
@@ -182,6 +208,10 @@ function setBatchEngine(engine: BatchEngine): void {
   // The feed rate-limit / re-run note applies to Auto Full/Auto Fast; Scroll acquires
   // posts through the DOM rather than replaying the source feed.
   batchEngineInfo?.classList.toggle('hidden', engine === 'manual');
+  if (engine === 'manual') {
+    batchEngineInfo?.setAttribute('aria-expanded', 'false');
+    batchEngineInfoPanel?.classList.add('hidden');
+  }
   chrome.storage.local.set({ [BATCH_ENGINE_KEY]: engine });
   applyBatchView();
   notifyChanged();
@@ -314,9 +344,7 @@ export function initBatchEngineUi(): void {
   engineAuto?.addEventListener('click', () => selectEngine('auto'));
   engineSuper?.addEventListener('click', () => selectEngine('super'));
 
-  // Captions explain a choice as it's made: a click on a segment group reveals
-  // its caption, and the next click anywhere else hides it. Hover tooltips
-  // carry the same text for anyone who hasn't clicked yet.
+  // Persistent helper captions live beneath each track; keep tooltips matching.
   const tip = (b: HTMLElement | null, c: { key: string; text: string }): void => {
     if (b) b.dataset.tooltip = t(c.key, c.text);
   };
@@ -326,10 +354,9 @@ export function initBatchEngineUi(): void {
   tip(fetchRecent, FETCH_MODE_CAPTION.recent);
   tip(fetchResume, FETCH_MODE_CAPTION.resume);
   tip(fetchDateRangeButton, FETCH_MODE_CAPTION.dateRange);
-  document.addEventListener('click', (e) => {
-    const target = e.target as Element;
-    batchEngineCaption?.classList.toggle('hidden', !target.closest('.batch-mode'));
-    fetchModeCaption?.classList.toggle('hidden', !target.closest('.fast-seg'));
+  batchEngineInfo?.addEventListener('click', () => {
+    const open = batchEngineInfoPanel.classList.toggle('hidden') === false;
+    batchEngineInfo.setAttribute('aria-expanded', String(open));
   });
 
   // Date-range filter: restore, persist on change, and clear.

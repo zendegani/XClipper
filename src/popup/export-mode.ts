@@ -3,22 +3,24 @@
 // so reopening the popup mid-job lands on the progress, not on Single.
 
 import { syncBatchControls } from './settings-form';
-import { syncBatchEngineVisibility } from './batch-engine-ui';
+import { syncBatchEngineVisibility, updateBatchOptionsSummary } from './batch-engine-ui';
+import { batchDedupRow, batchOptionsSummary, batchOutputHeading, exportSettingsTitle } from './dom';
 
 const EXPORT_MODE_KEY = 'lastExportMode';
 const OPEN_KEY = 'exportSettingsOpen';
+
+const t = (key: string, fallback: string): string => chrome.i18n.getMessage(key) || fallback;
 
 const tabSingle = document.getElementById('tab-mode-single');
 const tabBatch = document.getElementById('tab-mode-batch');
 const panelSingle = document.getElementById('panel-single');
 const panelBatch = document.getElementById('batch-section');
+const headerHint = document.querySelector<HTMLElement>('.popup-header .hint');
 // Format + output controls only apply to batch runs, so they ride with the mode.
 const batchFormatControls = document.getElementById('batch-format-controls');
 // Export settings is collapsible; default expanded in Single, collapsed in Batch
-// (Batch adds the engine selector + source tabs + progress, so it needs the vertical room).
-// Those are only defaults — the user's own fold, per mode, is remembered below.
+// so the Batch resting state stays compact. Per-mode fold state is persisted below.
 const exportSettings = document.getElementById('export-settings') as HTMLDetailsElement | null;
-const exportOptions = exportSettings?.parentElement;
 const openState = { single: true, batch: false };
 let currentSingle = true;
 
@@ -31,25 +33,36 @@ export function setExportMode(single: boolean, persist = true): void {
   panelSingle?.classList.toggle('hidden', !single);
   panelBatch?.classList.toggle('hidden', single);
   batchFormatControls?.classList.toggle('hidden', single);
-  if (exportSettings) exportSettings.open = single ? openState.single : openState.batch;
-  // Export settings is the last row in Single, but sits above the Batch
-  // controls: below them, the taller batch view pushes it past the popup's
-  // height.
-  if (exportOptions) {
-    if (single) exportOptions.parentElement?.append(exportOptions);
-    else panelBatch?.before(exportOptions);
+  batchOutputHeading?.classList.toggle('hidden', single);
+  batchOptionsSummary?.classList.toggle('hidden', single);
+  headerHint?.classList.toggle('hidden', !single);
+  if (single) batchDedupRow?.classList.add('hidden');
+  if (exportSettingsTitle) {
+    exportSettingsTitle.textContent = single
+      ? t('group_export', 'Export settings')
+      : 'Batch options';
   }
+  if (exportSettings) exportSettings.open = single ? openState.single : openState.batch;
   // Engine controls ride with the export mode too (batch-only).
   syncBatchEngineVisibility(single);
   // The format-gated toggle disabling depends on mode, so re-sync after the
   // batch controls' visibility flips.
   syncBatchControls();
+  updateBatchOptionsSummary();
   if (persist) chrome.storage.local.set({ [EXPORT_MODE_KEY]: single ? 'single' : 'batch' });
 }
 
 export function initExportModeTabs(): void {
   tabSingle?.addEventListener('click', () => setExportMode(true));
   tabBatch?.addEventListener('click', () => setExportMode(false));
+  const tabList = tabSingle?.parentElement;
+  tabList?.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const nextSingle = !currentSingle;
+    setExportMode(nextSingle);
+    (nextSingle ? tabSingle : tabBatch)?.focus();
+  });
   // Remember the fold the user leaves each mode in, so it survives re-open.
   exportSettings?.addEventListener('toggle', () => {
     openState[currentSingle ? 'single' : 'batch'] = exportSettings.open;
