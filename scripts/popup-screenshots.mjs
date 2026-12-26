@@ -232,18 +232,17 @@ async function setExportSettingsOpen(page, open) {
 // Select a batch engine ('manual' | 'auto' | 'super') for the screenshot. The
 // real selectMode() path calls chrome.permissions.request('webRequest'), which
 // can't be granted headlessly, so we reproduce the exact DOM state that
-// setBatchMode() + applyGlow() + idle updateFastSteps() leave: the active engine
-// segment, its caption + the (i) note, and — for Auto/Super — the red glow, the
-// fetch-mode segment and step lights (Reload/Open-tweet ready, Fetch/Expand
-// pending; Super dims the Expanding step). Manual clears all of that.
+// setBatchEngine() + applyBatchView() leave in Concept A: engine controls live
+// inside #export-settings, and #fast-steps stays hidden when ready (shown by
+// captureFastSteps() when prerequisites are missing).
 async function setFastBatchArmed(page, mode = 'auto') {
   await page.evaluate((m) => {
     const on = m !== 'manual';
     const t = (key, fallback) => chrome.i18n.getMessage(key) || fallback;
     const CAPTIONS = {
-      manual: ['mode_caption_manual', 'You scroll the page; every post you load is saved. Full threads & articles.'],
-      auto: ['mode_caption_auto', 'Fetches through your X session automatically — no scrolling. Full threads & articles.'],
-      super: ['mode_caption_super', "Fetches thousands at once, but saves each post's first tweet only — threads skipped."],
+      manual: ['mode_caption_manual', 'You scroll and choose what loads. Saves full threads and articles.'],
+      auto: ['mode_caption_auto', 'No scrolling. Fetches posts with full threads and articles.'],
+      super: ['mode_caption_super', 'No scrolling. Skips thread expansion for larger, faster exports. Articles and replies to others still expand.'],
     };
     for (const id of ['manual', 'auto', 'super']) {
       document.getElementById(`mode-${id}`)?.classList.toggle('active', id === m);
@@ -253,38 +252,46 @@ async function setFastBatchArmed(page, mode = 'auto') {
     document.getElementById('batch-mode-info')?.classList.toggle('hidden', !on);
     document.getElementById('view-main')?.classList.toggle('fast-on', on);
     document.getElementById('fast-paginate')?.classList.toggle('hidden', !on);
-    document.getElementById('fast-steps')?.classList.toggle('hidden', !on);
-    // Date-range inputs belong to the Date-range fetch mode only (default Recent).
     document.getElementById('fast-date-range')?.classList.add('hidden');
-    // Super skips thread expansion — dim its Expanding step (kept in place).
-    document.getElementById('fast-step-expand')?.classList.toggle('disabled', m === 'super');
-    const setState = (id, state) => {
-      const el = document.getElementById(id);
-      if (el) el.dataset.state = on ? state : '';
-    };
-    setState('fast-step-page', 'ready');
-    setState('fast-step-tweet', 'ready');
-    setState('fast-step-fetch', 'pending');
-    setState('fast-step-expand', 'pending');
+    // Calm ready state hides #fast-steps; captureFastSteps() reveals it for missing states.
+    document.getElementById('fast-steps')?.classList.add('hidden');
+    document.getElementById('fast-run-steps')?.classList.add('hidden');
+    const summary = document.getElementById('batch-options-summary');
+    if (summary) {
+      const label = m === 'auto' ? t('mode_auto', 'Auto Full') : m === 'super' ? t('mode_super', 'Auto Fast') : t('mode_manual', 'Scroll');
+      summary.textContent = on ? `${label} · ${t('fast_paginate_recent', 'Recent')} · .md · ${t('batch_out_separate', 'One per post')}` : `${label} · .md · ${t('batch_out_separate', 'One per post')}`;
+    }
   }, mode);
   await new Promise((r) => setTimeout(r, 50));
 }
 
-// Close-up of the four Auto/Super step lights with one source's Page label, in
-// its red "missing" state, as updateFastSteps() leaves it. Long translations
-// wrap every pill onto two lines, so warn when any label is taller than one.
+// Close-up of the actionable readiness checklist with one source's Page label
+// in its "missing" state.
 async function captureFastSteps(page, locale, source) {
   const wrapped = await page.evaluate((src) => {
-    const label = document.querySelector('#fast-step-page .fast-step-label');
-    label.textContent = chrome.i18n.getMessage(`fast_step_page_${src}`) || label.textContent;
-    document.getElementById('fast-step-page').dataset.state = 'missing';
-    const labels = [...document.querySelectorAll('#fast-steps .fast-step-label')];
+    const steps = document.getElementById('fast-steps');
+    steps?.classList.remove('hidden', 'running');
+    steps?.querySelector('.checklist-head')?.classList.remove('hidden');
+    document.getElementById('fast-step-page')?.classList.remove('hidden');
+    document.getElementById('fast-step-tweet')?.classList.remove('hidden');
+    document.getElementById('fast-run-steps')?.classList.add('hidden');
+    const pageEl = document.getElementById('fast-step-page');
+    const tweetEl = document.getElementById('fast-step-tweet');
+    const label = pageEl?.querySelector('.fast-step-label');
+    if (label) label.textContent = chrome.i18n.getMessage(`fast_step_page_${src}`) || label.textContent;
+    if (pageEl) pageEl.dataset.state = 'missing';
+    if (tweetEl) tweetEl.dataset.state = 'ready';
+    const labels = [...document.querySelectorAll('#fast-step-page .fast-step-label, #fast-step-tweet .fast-step-label')];
     const oneLine = Math.min(...labels.map((l) => l.getBoundingClientRect().height));
     return labels.filter((l) => l.getBoundingClientRect().height > oneLine * 1.5).map((l) => l.textContent);
   }, source);
   if (wrapped.length) warn(`${locale} [fast-steps ${source}] labels wrap: ${wrapped.join(' · ')}`);
   const el = await page.$('#fast-steps');
   const box = await el.boundingBox();
+  if (!box) {
+    warn(`${locale} [fast-steps ${source}] skipped — element hidden`);
+    return;
+  }
   await page.screenshot({
     path: join(SHOTS, `fast-steps-${locale}-${source}.png`),
     clip: { x: box.x - 8, y: box.y - 6, width: box.width + 16, height: box.height + 12 },
