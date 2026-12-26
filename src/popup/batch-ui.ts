@@ -28,6 +28,8 @@ import {
   batchProgress,
   batchProgressText,
   batchRepostsRow,
+  batchResetConfirm,
+  batchResetConfirmText,
   batchScrollHint,
   batchScrollHintText,
   btnBatch,
@@ -35,6 +37,8 @@ import {
   btnBatchLabel,
   btnBatchPause,
   btnBatchReset,
+  btnBatchResetCancel,
+  btnBatchResetConfirm,
   btnBatchResetQueue,
   btnSwitchScrollSource,
   chkIncludeReposts,
@@ -45,7 +49,17 @@ import {
   tabBatchTimeline,
 } from './dom';
 import { setExportMode } from './export-mode';
-import { usesGraphqlEngine, isGraphqlRunActive, startGraphqlExport, cancelGraphqlRun, setManualJobActive, selectManualEngine, resumeGraphqlRunIfActive, updateGraphqlSteps } from './batch-engine-ui';
+import {
+  usesGraphqlEngine,
+  isGraphqlRunActive,
+  hasMissingGraphqlPreconditions,
+  startGraphqlExport,
+  cancelGraphqlRun,
+  setManualJobActive,
+  selectManualEngine,
+  resumeGraphqlRunIfActive,
+  updateGraphqlSteps,
+} from './batch-engine-ui';
 
 type JobSnapshot = NonNullable<ManualBatchStatusResponse['job']>;
 
@@ -68,6 +82,7 @@ const TAB_BUTTONS: Record<BatchSource, HTMLButtonElement> = {
 };
 
 let pendingScrollSource: BatchSource | null = null;
+let lastExportedCount = 0;
 
 // Sources with a fixed URL we can open directly (no handle needed). Likes is
 // your own and now sits at a fixed address under History, so it qualifies too;
@@ -157,6 +172,7 @@ function setButton(label: string, enabled: boolean, tooltip: string): void {
 // hundreds of downloads — making the buttons flicker every poll tick (#87).
 function hideDedupAndResets(): void {
   batchDedupRow.classList.add('hidden');
+  batchResetConfirm.classList.add('hidden');
   btnBatchResetQueue.disabled = true;
   btnBatchReset.disabled = true;
 }
@@ -193,12 +209,13 @@ async function refreshGraphqlIdle(): Promise<void> {
   // harvested collection), so "Reset queue" is always greyed; "Reset history"
   // greys when the ledger is empty.
   const ledger = new Set(await loadExported());
+  lastExportedCount = ledger.size;
   btnBatchResetQueue.classList.add('hidden');
   btnBatchResetQueue.disabled = true;
   btnBatchReset.disabled = ledger.size === 0;
   batchDedupText.textContent =
     ledger.size > 0 ? `${ledger.size} ${t('batch_already_exported', 'already exported')}` : '';
-  batchDedupRow.classList.remove('hidden');
+  batchDedupRow.classList.toggle('hidden', !batchResetConfirm.classList.contains('hidden'));
   let label: string;
   let hint: string;
   if (activeTab === 'profile') {
@@ -218,7 +235,8 @@ async function refreshGraphqlIdle(): Promise<void> {
     label = t('btn_batch', 'Export bookmarks');
     hint = t('btn_batch_fast_hint', 'Fetch all your bookmarks through your X session — much faster. Expands threads & articles; stops politely if X rate-limits.');
   }
-  setButton(label, !isGraphqlRunActive(), hint);
+  const missing = hasMissingGraphqlPreconditions();
+  setButton(missing ? 'Complete steps above to export' : label, !isGraphqlRunActive() && !missing, hint);
   void updateGraphqlSteps(activeTab); // refresh the Page/Tweet readiness lights
 }
 
@@ -359,9 +377,10 @@ async function renderOnSourceButton(urls: string[], handle: string | undefined):
   btnBatchResetQueue.classList.remove('hidden');
   btnBatchResetQueue.disabled = !(urls.length > 0) || onSameSourceJob;
   const historyEnabled = skipped > 0 && !onSameSourceJob;
+  lastExportedCount = skipped;
   btnBatchReset.disabled = !historyEnabled;
   batchDedupText.textContent = historyEnabled ? `${skipped} ${t('batch_already_exported', 'already exported')}` : '';
-  batchDedupRow.classList.remove('hidden');
+  batchDedupRow.classList.toggle('hidden', !batchResetConfirm.classList.contains('hidden'));
 }
 
 // Auto Full/Auto Fast don't support Selection or Timeline. Keep them clickable
@@ -638,6 +657,20 @@ export async function initBatchUi(): Promise<void> {
     if (resuming) startJobPolling();
   });
   btnBatchReset.addEventListener('click', () => {
+    batchResetConfirmText.textContent = lastExportedCount > 0
+      ? `Clear ${lastExportedCount} exported records?`
+      : 'Clear exported records?';
+    batchDedupRow.classList.add('hidden');
+    batchResetConfirm.classList.remove('hidden');
+    btnBatchResetCancel.focus();
+  });
+  btnBatchResetCancel.addEventListener('click', () => {
+    batchResetConfirm.classList.add('hidden');
+    batchDedupRow.classList.remove('hidden');
+    btnBatchReset.focus();
+  });
+  btnBatchResetConfirm.addEventListener('click', () => {
+    batchResetConfirm.classList.add('hidden');
     void resetHistory().finally(refreshIdleUi);
   });
   btnBatchResetQueue.addEventListener('click', () => void resetQueue());
