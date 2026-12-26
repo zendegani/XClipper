@@ -621,7 +621,12 @@
     "message": "输出"
   },
   "batch_scroll_only_hint": {
-    "message": "$SOURCE$ 仅支持滚动模式。"
+    "message": "$SOURCE$ 仅支持滚动模式。",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
   },
   "batch_switch_scroll": {
     "message": "切换到滚动模式"
@@ -630,10 +635,20 @@
     "message": "改用滚动模式"
   },
   "batch_checklist_one": {
-    "message": "启动 $ENGINE$ 还需 1 步"
+    "message": "启动 $ENGINE$ 还需 1 步",
+    "placeholders": {
+      "engine": {
+        "content": "$1"
+      }
+    }
   },
   "batch_checklist_two": {
-    "message": "启动 $ENGINE$ 还需 2 步"
+    "message": "启动 $ENGINE$ 还需 2 步",
+    "placeholders": {
+      "engine": {
+        "content": "$1"
+      }
+    }
   },
   "batch_step_reload": {
     "message": "重新加载"
@@ -654,7 +669,12 @@
     "message": "停止后已保存的文件会保留。"
   },
   "batch_rate_limit_title": {
-    "message": "触发 X 限流已暂停 — 已导出 $COUNT$ 条"
+    "message": "触发 X 限流已暂停 — 已导出 $COUNT$ 条",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "batch_rate_limit_body": {
     "message": "X 的临时限流约 15 分钟后恢复。稍后可切换到「继续」模式接着导出，不会重复导出之前的帖子。"
@@ -666,7 +686,12 @@
     "message": "关闭"
   },
   "batch_reset_confirm": {
-    "message": "清除 $COUNT$ 条导出记录？"
+    "message": "清除 $COUNT$ 条导出记录？",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "batch_reset_confirm_generic": {
     "message": "清除导出记录？"

@@ -630,7 +630,12 @@
     "message": "Output"
   },
   "batch_scroll_only_hint": {
-    "message": "$SOURCE$ works in Scroll mode only."
+    "message": "$SOURCE$ works in Scroll mode only.",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
   },
   "batch_switch_scroll": {
     "message": "Switch to Scroll"
@@ -639,10 +644,20 @@
     "message": "Use Scroll instead"
   },
   "batch_checklist_one": {
-    "message": "1 quick step to start $ENGINE$"
+    "message": "1 quick step to start $ENGINE$",
+    "placeholders": {
+      "engine": {
+        "content": "$1"
+      }
+    }
   },
   "batch_checklist_two": {
-    "message": "2 quick steps to start $ENGINE$"
+    "message": "2 quick steps to start $ENGINE$",
+    "placeholders": {
+      "engine": {
+        "content": "$1"
+      }
+    }
   },
   "batch_step_reload": {
     "message": "Reload"
@@ -663,7 +678,12 @@
     "message": "Stopping keeps saved files."
   },
   "batch_rate_limit_title": {
-    "message": "Paused by X rate limit — $COUNT$ exported"
+    "message": "Paused by X rate limit — $COUNT$ exported",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "batch_rate_limit_body": {
     "message": "X's soft limit clears in ~15 minutes. Wait, then continue in Resume mode without re-exporting earlier posts."
@@ -675,7 +695,12 @@
     "message": "Dismiss"
   },
   "batch_reset_confirm": {
-    "message": "Clear $COUNT$ exported records?"
+    "message": "Clear $COUNT$ exported records?",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "batch_reset_confirm_generic": {
     "message": "Clear exported records?"

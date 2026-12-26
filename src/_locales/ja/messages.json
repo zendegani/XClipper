@@ -621,7 +621,12 @@
     "message": "出力"
   },
   "batch_scroll_only_hint": {
-    "message": "$SOURCE$ はスクロールモード専用です。"
+    "message": "$SOURCE$ はスクロールモード専用です。",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
   },
   "batch_switch_scroll": {
     "message": "スクロールに切替"
@@ -630,10 +635,20 @@
     "message": "スクロールを使う"
   },
   "batch_checklist_one": {
-    "message": "$ENGINE$ 開始前の確認（1件）"
+    "message": "$ENGINE$ 開始前の確認（1件）",
+    "placeholders": {
+      "engine": {
+        "content": "$1"
+      }
+    }
   },
   "batch_checklist_two": {
-    "message": "$ENGINE$ 開始前の確認（2件）"
+    "message": "$ENGINE$ 開始前の確認（2件）",
+    "placeholders": {
+      "engine": {
+        "content": "$1"
+      }
+    }
   },
   "batch_step_reload": {
     "message": "再読み込み"
@@ -654,7 +669,12 @@
     "message": "停止しても保存済みファイルは残ります。"
   },
   "batch_rate_limit_title": {
-    "message": "X のレート制限で一時停止 — $COUNT$ 件エクスポート済み"
+    "message": "X のレート制限で一時停止 — $COUNT$ 件エクスポート済み",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "batch_rate_limit_body": {
     "message": "X の一時制限は約 15 分で解除されます。待機後、「続きから」モードで再開できます。"
@@ -666,7 +686,12 @@
     "message": "閉じる"
   },
   "batch_reset_confirm": {
-    "message": "$COUNT$ 件の履歴を消去しますか？"
+    "message": "$COUNT$ 件の履歴を消去しますか？",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "batch_reset_confirm_generic": {
     "message": "エクスポート履歴を消去しますか？"
