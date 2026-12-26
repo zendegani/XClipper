@@ -25,12 +25,14 @@ import {
 } from '../shared/post-process';
 import { hostMatches } from '../shared/media';
 import { attachPlaceholderAutocomplete } from './placeholder-autocomplete';
-import { updateFloodHint } from './batch-engine-ui';
+import { updateFloodHint, updateBatchOptionsSummary } from './batch-engine-ui';
 import {
   fmtButtons,
   fmtTriggerValue,
   batchFormatControls,
   batchFormatSelect,
+  batchZipLockNote,
+  batchCsvLockNote,
   outSeparate,
   outBoth,
   outCombined,
@@ -220,6 +222,18 @@ function syncBatchToggles(): void {
   zipToggle.dataset.tooltip = inBatchMode
     ? t('opt_zip_title_batch', 'Pack all per-post files into a single .zip — one download instead of thousands. Not available while local media saving is on, or with One for all.')
     : t('opt_zip_title_single', 'Pack the export into a single .zip — one archive instead of a Markdown file plus a sibling media folder.');
+  if (batchCsvLockNote) {
+    batchCsvLockNote.classList.toggle('hidden', !(inBatchMode && fmt === 'csv'));
+  }
+  if (batchZipLockNote) {
+    const showZipNote = inBatchMode && zipBlocked;
+    batchZipLockNote.classList.toggle('hidden', !showZipNote);
+    if (showZipNote) {
+      batchZipLockNote.textContent = readSaveLocal() !== 'off' && fmt === 'md'
+        ? 'Unavailable while Save media locally is on.'
+        : 'Not needed with One for all.';
+    }
+  }
 }
 
 // Reconcile both batch-only control groups (output radios + format-gated
@@ -228,7 +242,8 @@ function syncBatchToggles(): void {
 export function syncBatchControls(): void {
   syncOutputForFormat();
   syncBatchToggles();
-  // The flood hint reads the zip/output state this sync just settled.
+  // The flood hint and drawer summary read the zip/output state this sync just settled.
+  updateBatchOptionsSummary();
   updateFloodHint();
 }
 
@@ -517,6 +532,7 @@ export function initSettingsForm(): void {
     });
   });
   chkZip.addEventListener('change', () => {
+    updateBatchOptionsSummary();
     updateFloodHint();
     persistAll();
   });

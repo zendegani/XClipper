@@ -27,17 +27,16 @@ import {
   batchDedupText,
   batchProgress,
   batchProgressText,
+  batchRepostsRow,
+  batchScrollHint,
+  batchScrollHintText,
   btnBatch,
   btnBatchCancel,
-  btnBatchIconBookmarks,
-  btnBatchIconProfile,
-  btnBatchIconSelection,
-  btnBatchIconLikes,
-  btnBatchIconTimeline,
   btnBatchLabel,
   btnBatchPause,
   btnBatchReset,
   btnBatchResetQueue,
+  btnSwitchScrollSource,
   chkIncludeReposts,
   tabBatchBookmarks,
   tabBatchProfile,
@@ -46,7 +45,7 @@ import {
   tabBatchTimeline,
 } from './dom';
 import { setExportMode } from './export-mode';
-import { usesGraphqlEngine, isGraphqlRunActive, startGraphqlExport, cancelGraphqlRun, setManualJobActive, resumeGraphqlRunIfActive, updateGraphqlSteps } from './batch-engine-ui';
+import { usesGraphqlEngine, isGraphqlRunActive, startGraphqlExport, cancelGraphqlRun, setManualJobActive, selectManualEngine, resumeGraphqlRunIfActive, updateGraphqlSteps } from './batch-engine-ui';
 
 type JobSnapshot = NonNullable<ManualBatchStatusResponse['job']>;
 
@@ -68,15 +67,7 @@ const TAB_BUTTONS: Record<BatchSource, HTMLButtonElement> = {
   timeline: tabBatchTimeline,
 };
 
-// Per-tab action-button icons (bookmark, user, check-square, heart, home) — all
-// live in the HTML; the inactive ones are hidden.
-const TAB_ICONS: Record<BatchSource, SVGElement> = {
-  bookmarks: btnBatchIconBookmarks,
-  profile: btnBatchIconProfile,
-  selection: btnBatchIconSelection,
-  likes: btnBatchIconLikes,
-  timeline: btnBatchIconTimeline,
-};
+let pendingScrollSource: BatchSource | null = null;
 
 // Sources with a fixed URL we can open directly (no handle needed). Likes is
 // your own and now sits at a fixed address under History, so it qualifies too;
@@ -202,6 +193,7 @@ async function refreshGraphqlIdle(): Promise<void> {
   // harvested collection), so "Reset queue" is always greyed; "Reset history"
   // greys when the ledger is empty.
   const ledger = new Set(await loadExported());
+  btnBatchResetQueue.classList.add('hidden');
   btnBatchResetQueue.disabled = true;
   btnBatchReset.disabled = ledger.size === 0;
   batchDedupText.textContent =
@@ -364,6 +356,7 @@ async function renderOnSourceButton(urls: string[], handle: string | undefined):
   //  • Reset queue — enabled when there's a gathered collection to restart.
   //  • Reset history ("N already exported") — enabled when past runs skipped items.
   // Both disabled while appending to a live job (its queue-exclusion handles it).
+  btnBatchResetQueue.classList.remove('hidden');
   btnBatchResetQueue.disabled = !(urls.length > 0) || onSameSourceJob;
   const historyEnabled = skipped > 0 && !onSameSourceJob;
   btnBatchReset.disabled = !historyEnabled;
@@ -371,37 +364,51 @@ async function renderOnSourceButton(urls: string[], handle: string | undefined):
   batchDedupRow.classList.remove('hidden');
 }
 
-// Auto Full/Auto Fast don't support Selection or Timeline, so disable those tabs when
-// either engine is selected (and bounce off them if active). The tabs dim via
-// color, not opacity, so their tooltips stay readable (issue #38).
+// Auto Full/Auto Fast don't support Selection or Timeline. Keep them clickable
+// with a dashed scroll-only style so clicking reveals an inline "Switch to
+// Scroll" banner rather than a dead disabled button.
 function applyEngineSourceGating(): void {
   const graphqlEngine = usesGraphqlEngine();
-  const sel = TAB_BUTTONS.selection;
-  sel.disabled = graphqlEngine;
-  sel.setAttribute(
-    'data-tooltip',
-    graphqlEngine
-      ? t('batch_tab_selection_fast', 'Switch to Scroll to pick tweets by hand')
-      : t('batch_tab_selection', 'Selection')
-  );
-  const tl = TAB_BUTTONS.timeline;
-  tl.disabled = graphqlEngine;
-  tl.setAttribute(
-    'data-tooltip',
-    graphqlEngine
-      ? t('batch_tab_timeline_fast', 'Switch to Scroll to export your home feed')
-      : t('batch_tab_timeline', 'Timeline')
-  );
-  if (graphqlEngine && (activeTab === 'selection' || activeTab === 'timeline')) setActiveTab('bookmarks');
+  for (const [src, tipKey, tipFallback, label] of [
+    ['selection', 'batch_tab_selection_fast', 'Switch to Scroll to pick tweets by hand', t('batch_tab_selection', 'Selection')],
+    ['timeline', 'batch_tab_timeline_fast', 'Switch to Scroll to export your home feed', t('batch_tab_timeline', 'Timeline')],
+  ] as const) {
+    const tabBtn = TAB_BUTTONS[src];
+    tabBtn.disabled = false;
+    tabBtn.classList.toggle('scroll-only', graphqlEngine);
+    tabBtn.setAttribute('data-tooltip', graphqlEngine ? t(tipKey, tipFallback) : label);
+  }
+  btnBatchResetQueue.classList.toggle('hidden', graphqlEngine);
+  if (graphqlEngine && (activeTab === 'selection' || activeTab === 'timeline')) {
+    hideScrollHint();
+    setActiveTab('bookmarks');
+  } else if (!graphqlEngine) {
+    hideScrollHint();
+  }
+}
+
+function hideScrollHint(): void {
+  pendingScrollSource = null;
+  batchScrollHint.classList.add('hidden');
+}
+
+function showScrollHint(src: BatchSource): void {
+  pendingScrollSource = src;
+  const label = src === 'timeline' ? t('batch_tab_timeline', 'Timeline') : t('batch_tab_selection', 'Selection');
+  batchScrollHintText.textContent = `${label} works in Scroll mode only.`;
+  batchScrollHint.classList.remove('hidden');
 }
 
 function setActiveTab(tab: BatchSource): void {
   activeTab = tab;
+  hideScrollHint();
   void chrome.storage.local.set({ [LAST_TAB_KEY]: tab });
   (Object.keys(TAB_BUTTONS) as BatchSource[]).forEach((k) => {
-    TAB_BUTTONS[k].classList.toggle('active', k === tab);
-    TAB_ICONS[k].classList.toggle('hidden', k !== tab);
+    const isActive = k === tab;
+    TAB_BUTTONS[k].classList.toggle('active', isActive);
+    TAB_BUTTONS[k].setAttribute('aria-selected', String(isActive));
   });
+  batchRepostsRow.classList.toggle('hidden', tab !== 'profile');
   // A running job's progress follows the job, not the tab — keep it visible on
   // every tab while active; only hide it once idle.
   if (jobIsActive && lastJob) {
@@ -634,8 +641,33 @@ export async function initBatchUi(): Promise<void> {
     void resetHistory().finally(refreshIdleUi);
   });
   btnBatchResetQueue.addEventListener('click', () => void resetQueue());
-  (Object.keys(TAB_BUTTONS) as BatchSource[]).forEach((tab) => {
-    TAB_BUTTONS[tab].addEventListener('click', () => setActiveTab(tab));
+  btnSwitchScrollSource.addEventListener('click', () => {
+    const src = pendingScrollSource;
+    hideScrollHint();
+    selectManualEngine();
+    if (src) setActiveTab(src);
+  });
+  const tabOrder: BatchSource[] = ['bookmarks', 'profile', 'likes', 'timeline', 'selection'];
+  tabOrder.forEach((tab) => {
+    TAB_BUTTONS[tab].addEventListener('click', () => {
+      if (usesGraphqlEngine() && (tab === 'selection' || tab === 'timeline')) {
+        showScrollHint(tab);
+        return;
+      }
+      setActiveTab(tab);
+    });
+  });
+  TAB_BUTTONS.bookmarks.parentElement?.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const idx = tabOrder.indexOf(activeTab);
+    const next = tabOrder[(idx + (e.key === 'ArrowRight' ? 1 : tabOrder.length - 1)) % tabOrder.length];
+    TAB_BUTTONS[next].focus();
+    if (usesGraphqlEngine() && (next === 'selection' || next === 'timeline')) {
+      showScrollHint(next);
+      return;
+    }
+    setActiveTab(next);
   });
 
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });

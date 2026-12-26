@@ -171,90 +171,69 @@
       </div>
 
       <div id="batch-section" class="batch-section export-panel hidden">
-        <div id="batch-tabs" class="batch-tabs" role="tablist">
+        <div id="batch-tabs" class="batch-tabs" role="tablist" aria-label="Batch source">
           <button id="tab-batch-bookmarks" class="batch-tab" type="button" role="tab"
-            aria-label="Bookmarks" data-i18n-aria-label="batch_tab_bookmarks"
+            aria-selected="true" aria-label="Bookmarks" data-i18n-aria-label="batch_tab_bookmarks"
             data-tooltip="Bookmarks" data-i18n-tooltip="batch_tab_bookmarks">
             <svg class="batch-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
             </svg>
+            <span class="batch-tab-label" data-i18n="batch_tab_bookmarks">Bookmarks</span>
           </button>
           <button id="tab-batch-profile" class="batch-tab" type="button" role="tab"
-            aria-label="Profile" data-i18n-aria-label="batch_tab_profile"
+            aria-selected="false" aria-label="Profile" data-i18n-aria-label="batch_tab_profile"
             data-tooltip="Profile" data-i18n-tooltip="batch_tab_profile">
             <svg class="batch-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
               <circle cx="12" cy="7" r="4" />
             </svg>
+            <span class="batch-tab-label" data-i18n="batch_tab_profile">Profile</span>
           </button>
           <button id="tab-batch-likes" class="batch-tab" type="button" role="tab"
-            aria-label="Likes" data-i18n-aria-label="batch_tab_likes"
+            aria-selected="false" aria-label="Likes" data-i18n-aria-label="batch_tab_likes"
             data-tooltip="Likes" data-i18n-tooltip="batch_tab_likes">
             <svg class="batch-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
             </svg>
+            <span class="batch-tab-label" data-i18n="batch_tab_likes">Likes</span>
           </button>
           <button id="tab-batch-timeline" class="batch-tab" type="button" role="tab"
-            aria-label="Timeline" data-i18n-aria-label="batch_tab_timeline"
+            aria-selected="false" aria-label="Timeline" data-i18n-aria-label="batch_tab_timeline"
             data-tooltip="Timeline" data-i18n-tooltip="batch_tab_timeline">
             <svg class="batch-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
               <polyline points="9 22 9 12 15 12 15 22" />
             </svg>
+            <span class="batch-tab-label" data-i18n="batch_tab_timeline">Timeline</span>
           </button>
           <button id="tab-batch-selection" class="batch-tab" type="button" role="tab"
-            aria-label="Selection" data-i18n-aria-label="batch_tab_selection"
+            aria-selected="false" aria-label="Selection" data-i18n-aria-label="batch_tab_selection"
             data-tooltip="Selection" data-i18n-tooltip="batch_tab_selection">
             <svg class="batch-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="9 11 12 14 22 4" />
               <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
             </svg>
+            <span class="batch-tab-label" data-i18n="batch_tab_selection">Selection</span>
           </button>
         </div>
-        <div id="batch-mode-field" class="mode-field hidden">
-          <div class="mode-engine-row">
-            <div id="batch-mode" class="batch-mode" role="group" aria-label="Batch engine"
-              data-i18n-aria-label="batch_mode">
-              <button type="button" id="mode-manual" class="mode-seg-btn active" data-mode="manual" data-i18n="mode_manual">Scroll</button>
-              <button type="button" id="mode-auto" class="mode-seg-btn" data-mode="auto">
-                <span data-i18n="mode_auto">Auto Full</span>
-              </button>
-              <button type="button" id="mode-super" class="mode-seg-btn" data-mode="super">
-                <span data-i18n="mode_super">Auto Fast</span>
-              </button>
-            </div>
-            <span id="batch-mode-info" class="mode-info hidden" tabindex="0" role="img"
-                aria-label="About Auto Full & Auto Fast" data-i18n-aria-label="batch_mode_info_label"
-                data-tooltip="Auto Full and Auto Fast fetch through your logged-in X session — no API key, no password, nothing leaves your browser. Large runs can hit X's soft rate limit; it stops politely and leaves the rest pending — wait ~15 minutes, then re-run to continue where it left off."
-                data-i18n-tooltip="batch_mode_hint">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-                  <line x1="12" y1="9" x2="12" y2="13" />
-                  <line x1="12" y1="17" x2="12.01" y2="17" />
-                </svg>
-            </span>
+        <div id="batch-scroll-hint" class="notice-card info hidden" role="status">
+          <div class="notice-row">
+            <span id="batch-scroll-hint-text">Works in Scroll mode only.</span>
+            <button id="btn-switch-scroll-source" class="btn-inline cta-sm" type="button">Switch to Scroll</button>
           </div>
-          <p id="batch-mode-caption" class="mode-field-caption hidden"></p>
-          <div id="fast-paginate" class="fast-paginate hidden">
-            <div class="fast-seg" role="group" aria-label="Fetch mode" data-i18n-aria-label="fast_paginate">
-              <button type="button" id="fast-paginate-recent" class="fast-seg-btn active" data-mode="recent" data-i18n="fast_paginate_recent">Recent</button>
-              <button type="button" id="fast-paginate-resume" class="fast-seg-btn" data-mode="resume" data-i18n="fast_paginate_resume">Resume</button>
-              <button type="button" id="fast-paginate-daterange" class="fast-seg-btn" data-mode="dateRange" data-i18n="fast_date_range">Date range</button>
-            </div>
-            <p id="fast-paginate-caption" class="mode-field-caption hidden"></p>
-            <div id="fast-date-range" class="fast-date-range hidden">
-              <input type="date" id="fast-date-from" class="fast-date-input" aria-label="From date" data-i18n-aria-label="fast_date_from" />
-              <span class="fast-date-sep">→</span>
-              <input type="date" id="fast-date-to" class="fast-date-input" aria-label="To date" data-i18n-aria-label="fast_date_to" />
-              <button id="fast-date-clear" class="batch-ctl" type="button" data-i18n="fast_date_clear">Clear</button>
-            </div>
-          </div>
+        </div>
+        <div id="batch-reposts-row" class="profile-pill-row hidden">
+          <label class="profile-reposts-label"
+            data-tooltip="When batch-exporting a profile, also include the Reposts tab. Off = the profile owner's own posts only. For Auto Full or Auto Fast, open that tab once before you export."
+            data-i18n-tooltip="opt_include_reposts_title">
+            <input type="checkbox" id="chk-include-reposts" />
+            <span data-i18n="opt_include_reposts">Include reposts (profiles)</span>
+          </label>
         </div>
         <p id="batch-run-summary" class="batch-run-summary hidden"></p>
         <div id="flood-hint" class="flood-hint hidden">
@@ -264,28 +243,11 @@
         <button id="btn-batch" class="btn-batch btn-action" type="button"
           data-tooltip="Export every bookmark loaded on this page as Markdown files into one folder. Scroll the bookmarks page to load more."
           data-i18n-tooltip="btn_batch_hint">
-          <svg id="btn-batch-icon-bookmarks" class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-          </svg>
-          <svg id="btn-batch-icon-profile" class="btn-icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-            <circle cx="12" cy="7" r="4" />
-          </svg>
-          <svg id="btn-batch-icon-selection" class="btn-icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="9 11 12 14 22 4" />
-            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-          </svg>
-          <svg id="btn-batch-icon-likes" class="btn-icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-          </svg>
-          <svg id="btn-batch-icon-timeline" class="btn-icon hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-            <polyline points="9 22 9 12 15 12 15 22" />
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
           </svg>
           <span class="btn-label" id="btn-batch-label" data-i18n="btn_batch">Export bookmarks</span>
         </button>
@@ -294,17 +256,6 @@
           <span class="fast-step" id="fast-step-tweet"><span class="fast-step-dot"></span><span class="fast-step-label" data-i18n="fast_step_tweet">Open a tweet</span></span>
           <span class="fast-step" id="fast-step-fetch"><span class="fast-step-dot"></span><span class="fast-step-label" data-i18n="fast_step_fetch">Fetching</span></span>
           <span class="fast-step" id="fast-step-expand"><span class="fast-step-dot"></span><span class="fast-step-label" data-i18n="fast_step_expand">Expanding</span></span>
-        </div>
-        <div id="batch-dedup-row" class="batch-dedup-row hidden">
-          <span id="batch-dedup-text"></span>
-          <span class="batch-ctl-group">
-            <button id="btn-batch-reset-queue" class="batch-ctl" type="button"
-              data-tooltip="Empty the gathered posts and restart collecting from where you've scrolled to — so you can begin at a specific post instead of the top."
-              data-i18n-tooltip="batch_reset_queue_hint" data-i18n="batch_reset_queue">Reset queue</button>
-            <button id="btn-batch-reset" class="batch-ctl" type="button"
-              data-tooltip="Forget which posts were already exported in past runs, so the next batch exports everything loaded again."
-              data-i18n-tooltip="batch_reset_hint" data-i18n="batch_reset">Reset history</button>
-          </span>
         </div>
         <div id="batch-progress" class="batch-progress hidden">
           <div class="batch-progress-row">
@@ -339,12 +290,55 @@
       <div class="options">
         <details id="export-settings" class="option-group" open>
           <summary class="option-group-summary">
-            <span class="option-group-label" data-i18n="group_export">Export settings</span>
+            <span class="option-group-title-wrap">
+              <span id="export-settings-title" class="option-group-label" data-i18n="group_export">Export settings</span>
+              <span id="batch-options-summary" class="options-summary-chips hidden"></span>
+            </span>
             <svg class="option-group-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor"
               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <polyline points="6 9 12 15 18 9" />
             </svg>
           </summary>
+          <div id="batch-mode-field" class="mode-field hidden">
+            <div class="drawer-section-label">
+              <span>Fetch engine</span>
+              <button type="button" id="batch-mode-info" class="info-btn hidden"
+                aria-expanded="false" aria-controls="batch-mode-info-panel"
+                aria-label="About Auto Full & Auto Fast" data-i18n-aria-label="batch_mode_info_label">i</button>
+            </div>
+            <div id="batch-mode" class="batch-mode" role="group" aria-label="Batch engine"
+              data-i18n-aria-label="batch_mode">
+              <button type="button" id="mode-manual" class="mode-seg-btn active" data-mode="manual" data-i18n="mode_manual">Scroll</button>
+              <button type="button" id="mode-auto" class="mode-seg-btn" data-mode="auto">
+                <span data-i18n="mode_auto">Auto Full</span>
+              </button>
+              <button type="button" id="mode-super" class="mode-seg-btn" data-mode="super">
+                <span data-i18n="mode_super">Auto Fast</span>
+              </button>
+            </div>
+            <p id="batch-mode-caption" class="mode-field-caption"></p>
+            <div id="batch-mode-info-panel" class="info-popover hidden" data-i18n="batch_mode_hint">Auto Full and Auto Fast fetch through your logged-in X session — no API key, no password, nothing leaves your browser. Large runs can hit X's soft rate limit; it stops politely and leaves the rest pending — wait ~15 minutes, then re-run to continue where it left off.</div>
+            <div id="fast-paginate" class="fast-paginate hidden">
+              <div class="drawer-section-label">
+                <span>Scope</span>
+              </div>
+              <div class="fast-seg" role="group" aria-label="Fetch mode" data-i18n-aria-label="fast_paginate">
+                <button type="button" id="fast-paginate-recent" class="fast-seg-btn active" data-mode="recent" data-i18n="fast_paginate_recent">Recent</button>
+                <button type="button" id="fast-paginate-resume" class="fast-seg-btn" data-mode="resume" data-i18n="fast_paginate_resume">Resume</button>
+                <button type="button" id="fast-paginate-daterange" class="fast-seg-btn" data-mode="dateRange" data-i18n="fast_date_range">Date range</button>
+              </div>
+              <p id="fast-paginate-caption" class="mode-field-caption"></p>
+              <div id="fast-date-range" class="fast-date-range hidden">
+                <input type="date" id="fast-date-from" class="fast-date-input" aria-label="From date" data-i18n-aria-label="fast_date_from" />
+                <span class="fast-date-sep">→</span>
+                <input type="date" id="fast-date-to" class="fast-date-input" aria-label="To date" data-i18n-aria-label="fast_date_to" />
+                <button id="fast-date-clear" class="batch-ctl" type="button" data-i18n="fast_date_clear">Clear</button>
+              </div>
+            </div>
+          </div>
+          <div id="batch-output-heading" class="drawer-section-label drawer-section-divider hidden">
+            <span>Output</span>
+          </div>
           <div class="batch-field save-local-field" id="save-local-field"
             data-tooltip="Off: link to media on X. Images: save images next to the markdown file. Media: save videos as .mp4 too — these are much larger."
             data-i18n-tooltip="opt_save_local_title">
@@ -403,46 +397,46 @@
             <input type="checkbox" id="chk-zip" class="toggle-input" />
             <span class="toggle-switch"></span>
           </label>
+          <p id="batch-zip-lock-note" class="helper-line hidden"></p>
           <div id="batch-format-controls" class="batch-format-controls hidden">
-          <label class="toggle-label" data-tooltip="When batch-exporting a profile, also include the Reposts tab. Off = the profile owner's own posts only. For Auto Full or Auto Fast, open that tab once before you export." data-i18n-tooltip="opt_include_reposts_title">
-            <span class="toggle-text">
-              <svg class="toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="17 1 21 5 17 9" />
-                <path d="M3 11V9a4 4 0 0 1 4-4h14" />
-                <polyline points="7 23 3 19 7 15" />
-                <path d="M21 13v2a4 4 0 0 1-4 4H3" />
-              </svg>
-              <span data-i18n="opt_include_reposts">Include reposts (profiles)</span>
-            </span>
-            <input type="checkbox" id="chk-include-reposts" class="toggle-input" />
-            <span class="toggle-switch"></span>
-          </label>
-          <label class="batch-field">
-            <span class="batch-field-label" data-i18n="batch_format">Format</span>
-            <select id="batch-format" class="batch-select">
-              <option value="md">Markdown (.md)</option>
-              <option value="txt">Text (.txt)</option>
-              <option value="html">HTML (.html)</option>
-              <option value="json">JSON (.json)</option>
-              <option value="csv">CSV (.csv)</option>
-            </select>
-          </label>
-          <div class="batch-field">
-            <span class="batch-field-label" data-i18n="batch_output">Files</span>
-            <div class="segmented" role="radiogroup" aria-label="Files"
-              data-tooltip="One per post: a file for each post. One for all: every post in a single file. Both: a file for each post plus the single file."
-              data-i18n-tooltip="batch_output_hint">
-              <input type="radio" name="batch-output" id="out-separate" value="separate" class="seg-input" />
-              <label for="out-separate" class="seg-label" data-i18n="batch_out_separate">One per post</label>
-              <input type="radio" name="batch-output" id="out-combined" value="combined" class="seg-input" />
-              <label for="out-combined" class="seg-label" data-i18n="batch_out_combined">One for all</label>
-              <input type="radio" name="batch-output" id="out-both" value="both" class="seg-input" />
-              <label for="out-both" class="seg-label" data-i18n="batch_out_both">Both</label>
+            <label class="batch-field">
+              <span class="batch-field-label" data-i18n="batch_format">Format</span>
+              <select id="batch-format" class="batch-select">
+                <option value="md">Markdown (.md)</option>
+                <option value="txt">Text (.txt)</option>
+                <option value="html">HTML (.html)</option>
+                <option value="json">JSON (.json)</option>
+                <option value="csv">CSV (.csv)</option>
+              </select>
+            </label>
+            <div class="batch-field">
+              <span class="batch-field-label" data-i18n="batch_output">Files</span>
+              <div class="segmented" role="radiogroup" aria-label="Files"
+                data-tooltip="One per post: a file for each post. One for all: every post in a single file. Both: a file for each post plus the single file."
+                data-i18n-tooltip="batch_output_hint">
+                <input type="radio" name="batch-output" id="out-separate" value="separate" class="seg-input" />
+                <label for="out-separate" class="seg-label" data-i18n="batch_out_separate">One per post</label>
+                <input type="radio" name="batch-output" id="out-combined" value="combined" class="seg-input" />
+                <label for="out-combined" class="seg-label" data-i18n="batch_out_combined">One for all</label>
+                <input type="radio" name="batch-output" id="out-both" value="both" class="seg-input" />
+                <label for="out-both" class="seg-label" data-i18n="batch_out_both">Both</label>
+              </div>
             </div>
+            <p id="batch-csv-lock-note" class="helper-line hidden">CSV always exports as One for all.</p>
           </div>
-        </div>
         </details>
+      </div>
+
+      <div id="batch-dedup-row" class="batch-dedup-row hidden">
+        <span id="batch-dedup-text"></span>
+        <span class="batch-ctl-group">
+          <button id="btn-batch-reset-queue" class="batch-ctl" type="button"
+            data-tooltip="Empty the gathered posts and restart collecting from where you've scrolled to — so you can begin at a specific post instead of the top."
+            data-i18n-tooltip="batch_reset_queue_hint" data-i18n="batch_reset_queue">Reset queue</button>
+          <button id="btn-batch-reset" class="batch-ctl" type="button"
+            data-tooltip="Forget which posts were already exported in past runs, so the next batch exports everything loaded again."
+            data-i18n-tooltip="batch_reset_hint" data-i18n="batch_reset">Reset history</button>
+        </span>
       </div>
     </main>
 

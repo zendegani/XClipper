@@ -1209,7 +1209,8 @@ body {
 .mode-field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+  margin-top: 8px;
 }
 
 .mode-field.hidden {
@@ -1248,42 +1249,210 @@ body {
   display: none;
 }
 
-/* Shown for Auto Full/Auto Fast only — it is the single red mark in the batch view, the
- * "uses your logged-in X session" signal that used to colour the whole engine
- * segment and the active source tab. It sits centered in the popup's 20px end
- * gutter (half the gutter 10px + half the icon 7.5px), so it takes no row of
- * its own between the engine and fetch-mode selectors. */
-.mode-info {
-  position: absolute;
-  top: 50%;
-  inset-inline-end: -17.5px;
-  transform: translateY(-50%);
+/* Info disclosure button inside the Batch options drawer (replaces the old
+ * error-red warning triangle that floated in the right gutter). */
+.info-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
   display: inline-flex;
   align-items: center;
-  color: var(--error);
-  cursor: help;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background var(--transition), color var(--transition), border-color var(--transition);
 }
 
-.mode-info.hidden {
+.info-btn:hover,
+.info-btn[aria-expanded="true"] {
+  background: var(--accent-tint);
+  color: var(--accent-text);
+  border-color: var(--accent-text);
+}
+
+.info-btn.hidden {
   display: none;
 }
 
-.mode-info svg {
-  width: 15px;
-  height: 15px;
+.info-popover {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-primary);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
 }
 
-/* The triangle sits at the popup's right edge — anchor its tooltip to the end edge so
- * it grows inward instead of clipping off-screen. */
-.mode-info[data-tooltip]::after {
-  left: auto;
-  inset-inline-end: 0;
-  transform: translateX(0) translateY(2px);
+.info-popover.hidden {
+  display: none;
 }
 
-.mode-info[data-tooltip]:hover::after,
-.mode-info[data-tooltip]:focus-visible::after {
-  transform: translateX(0) translateY(0);
+.drawer-section-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.drawer-section-label.hidden {
+  display: none;
+}
+
+.drawer-section-divider {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.helper-line {
+  font-size: 12px;
+  line-height: 1.38;
+  color: var(--text-secondary);
+}
+
+.helper-line.hidden {
+  display: none;
+}
+
+.notice-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  line-height: 1.4;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+.notice-card.hidden {
+  display: none;
+}
+
+.notice-card.info {
+  background: var(--accent-tint);
+  border-color: rgba(15, 116, 188, 0.28);
+}
+
+.notice-card.warning {
+  background: var(--warning-bg);
+  border-color: rgba(138, 90, 0, 0.30);
+}
+
+@media (prefers-color-scheme: dark) {
+  .notice-card.warning {
+    border-color: rgba(234, 179, 8, 0.34);
+  }
+}
+
+.notice-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.notice-title {
+  font-weight: 700;
+  color: var(--warning);
+}
+
+.btn-inline {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background var(--transition), border-color var(--transition);
+}
+
+.btn-inline:hover {
+  background: var(--bg-hover);
+}
+
+.btn-inline.cta-sm {
+  background: var(--cta-bg);
+  border-color: var(--cta-bg);
+  color: var(--cta-fg);
+}
+
+.btn-inline.cta-sm:hover {
+  background: var(--cta-hover);
+}
+
+.btn-inline.danger {
+  color: var(--error);
+  border-color: var(--error);
+  background: var(--error-bg);
+}
+
+.btn-link {
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 2px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+}
+
+.btn-link:hover {
+  color: var(--text-primary);
+}
+
+.profile-pill-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  font-size: 12px;
+}
+
+.profile-pill-row.hidden {
+  display: none;
+}
+
+.profile-reposts-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.profile-reposts-label input[type="checkbox"] {
+  width: 14px;
+  height: 14px;
+  accent-color: var(--cta-bg);
+  cursor: pointer;
 }
 
 /* Replaces the engine + fetch-mode selectors while a run is active. Centered
@@ -1529,6 +1698,26 @@ details.option-group:not([open]) {
 }
 
 .option-group-summary::-webkit-details-marker {
+  display: none;
+}
+
+.option-group-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.options-summary-chips {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.options-summary-chips.hidden {
   display: none;
 }
 
@@ -2229,11 +2418,6 @@ details.option-group[open] .option-group-chevron {
   font-weight: 600;
 }
 
-/* The Export button is text-only (no leading source icon). */
-.btn-batch .btn-icon {
-  display: none;
-}
-
 /* Reset queue / history sit on the status row; keep their labels one line. */
 .batch-dedup-row .batch-ctl {
   white-space: nowrap;
@@ -2366,9 +2550,12 @@ details.option-group[open] .option-group-chevron {
  * [data-tooltip]::after and renders the hint half-transparent (issue #38). The
  * tooltip sets its own color, so a color/border change leaves it fully legible. */
 .batch-ctl:disabled {
-  color: color-mix(in srgb, var(--batch) 42%, transparent);
-  border-color: color-mix(in srgb, var(--batch) 28%, transparent);
+  color: var(--text-secondary);
+  border-color: var(--border-subtle);
   cursor: default;
+}
+.batch-ctl.hidden {
+  display: none;
 }
 .batch-ctl:disabled:hover {
   background: transparent;
@@ -2391,11 +2578,12 @@ details.option-group[open] .option-group-chevron {
 }
 
 .batch-tabs {
-  display: flex;
-  height: var(--row-height);
-  gap: 4px;
-  margin-bottom: 8px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+  margin-bottom: 0;
   padding: 3px;
+  background: var(--bg-elevated);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius);
 }
@@ -2405,12 +2593,14 @@ details.option-group[open] .option-group-chevron {
 }
 
 .batch-tab {
-  flex: 1;
+  min-width: 0;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 7px 0;
-  border: none;
+  gap: 3px;
+  padding: 6px 2px;
+  border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
@@ -2419,14 +2609,24 @@ details.option-group[open] .option-group-chevron {
 }
 
 .batch-tab-icon {
-  width: 17px;
-  height: 17px;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
 }
 
-/* Don't re-color the active tab on hover — the icon is white on a blue
- * fill, so tinting it blue would make it vanish. */
-.batch-tab:hover:not(:disabled):not(.active) {
-  color: var(--batch);
+.batch-tab-label {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.15;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.batch-tab:hover:not(.active) {
+  color: var(--text-primary);
+  background: var(--bg-hover);
 }
 
 .batch-tab.active {
@@ -2435,13 +2635,14 @@ details.option-group[open] .option-group-chevron {
   box-shadow: var(--pill-active-shadow);
 }
 
-.batch-tab:disabled {
-  cursor: default;
-  /* Dim via color, not opacity, so the tab's [data-tooltip] stays readable. */
-  color: color-mix(in srgb, var(--text-secondary) 45%, transparent);
+.batch-tab.active .batch-tab-label {
+  font-weight: 600;
 }
-.batch-tab:disabled .batch-tab-icon {
-  opacity: 0.45;
+
+.batch-tab.scroll-only {
+  border-style: dashed;
+  border-color: var(--border-strong);
+  color: var(--text-secondary);
 }
 
 /* Icon tabs lean on tooltips for their names; the first/last sit at the
