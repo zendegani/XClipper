@@ -474,19 +474,19 @@
     "message": "メディアをローカル保存"
   },
   "opt_save_local_off": {
-    "message": "オフ"
+    "message": "オフ（Xへのリンク）"
   },
   "opt_save_local_images": {
     "message": "画像"
   },
   "opt_save_local_media": {
-    "message": "メディア"
+    "message": "画像＋動画"
   },
   "opt_metadata_title": {
     "message": "いいね、リポスト、閲覧数をYAMLフロントマターとして追加"
   },
   "opt_metadata": {
-    "message": "メタデータを含める"
+    "message": "メタデータを含める（YAML）"
   },
   "opt_inline_stats_title": {
     "message": "いいね、リポスト、返信、ブックマーク、表示回数を Markdown 本文に1行で表示します"

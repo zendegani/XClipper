@@ -99,11 +99,22 @@ describe('popup permission requests under Firefox rules', () => {
     expect(stored.batchMode).toBe('auto');
   });
 
-  it('asks for the video permission from the Media click and reloads the post once granted', async () => {
+  function select(id: string, value: string): void {
+    inClick = true;
+    try {
+      const el = document.getElementById(id) as HTMLSelectElement;
+      el.value = value;
+      el.dispatchEvent(new Event('change'));
+    } finally {
+      inClick = false;
+    }
+  }
+
+  it('asks for the video permission from the Media selection and reloads the post once granted', async () => {
     const { initSettingsForm } = await import('../src/popup/settings-form');
     initSettingsForm();
     await new Promise((r) => setTimeout(r));
-    click('save-local-media');
+    select('save-local', 'media');
     await vi.waitFor(() => expect(reloaded).toEqual([7]));
   });
 
@@ -112,7 +123,7 @@ describe('popup permission requests under Firefox rules', () => {
     const { initSettingsForm } = await import('../src/popup/settings-form');
     initSettingsForm();
     await new Promise((r) => setTimeout(r));
-    click('save-local-media');
+    select('save-local', 'media');
     await new Promise((r) => setTimeout(r, 10));
     expect(reloaded).toEqual([]);
   });

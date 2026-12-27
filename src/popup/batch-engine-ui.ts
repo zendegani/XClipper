@@ -38,6 +38,7 @@ import {
   batchEngineInfo,
   batchEngineInfoPanel,
   batchFormatSelect,
+  batchOutputSelect,
   batchOptionsSummary,
   engineManual,
   engineAuto,
@@ -45,7 +46,6 @@ import {
   batchRunSummary,
   floodHint,
   floodFix,
-  outCombined,
   chkZip,
   chkIncludeReposts,
   fetchDateRange,
@@ -56,7 +56,6 @@ import {
   fetchRecent,
   fetchResume,
   fetchDateRangeButton,
-  fetchModeCaption,
   fastRunSteps,
   fastStepTweetHelp,
   graphqlChecklistTitle,
@@ -156,9 +155,10 @@ export function updateBatchOptionsSummary(): void {
   }
   const fmt = batchFormatSelect?.value || 'md';
   parts.push(`.${fmt}`);
-  const outLabel = outCombined?.checked || fmt === 'csv'
+  const outVal = fmt === 'csv' ? 'combined' : (batchOutputSelect?.value || 'separate');
+  const outLabel = outVal === 'combined'
     ? t('batch_out_combined', 'One for all')
-    : document.getElementById('out-both') instanceof HTMLInputElement && (document.getElementById('out-both') as HTMLInputElement).checked
+    : outVal === 'both'
       ? t('batch_out_both', 'Both')
       : t('batch_out_separate', 'One per post');
   parts.push(outLabel);
@@ -213,7 +213,7 @@ function applyBatchView(): void {
 export function updateFloodHint(): void {
   const zipOn = chkZip.checked && !chkZip.disabled;
   const running = manualJobActive || graphqlRunActive;
-  const show = inBatchMode && !running && batchEngine !== 'manual' && !outCombined.checked && !zipOn;
+  const show = inBatchMode && !running && batchEngine !== 'manual' && batchOutputSelect.value !== 'combined' && !zipOn;
   floodHint?.classList.toggle('hidden', !show);
   floodFix.textContent = chkZip.disabled
     ? t('flood_fix_combined', 'Use One for all')
@@ -227,13 +227,6 @@ function setBatchEngine(engine: BatchEngine): void {
   engineAuto?.classList.toggle('active', engine === 'auto');
   engineSuper?.classList.toggle('active', engine === 'super');
   if (batchEngineCaption) batchEngineCaption.textContent = t(ENGINE_CAPTION[engine].key, ENGINE_CAPTION[engine].text);
-  // The feed rate-limit / re-run note applies to Auto Full/Auto Fast; Scroll acquires
-  // posts through the DOM rather than replaying the source feed.
-  batchEngineInfo?.classList.toggle('hidden', engine === 'manual');
-  if (engine === 'manual') {
-    batchEngineInfo?.setAttribute('aria-expanded', 'false');
-    batchEngineInfoPanel?.classList.add('hidden');
-  }
   chrome.storage.local.set({ [BATCH_ENGINE_KEY]: engine });
   applyBatchView();
   notifyChanged();
@@ -263,7 +256,6 @@ function setFetchMode(fetch: FetchMode): void {
   fetchRecent?.classList.toggle('active', fetch === 'recent');
   fetchResume?.classList.toggle('active', fetch === 'resume');
   fetchDateRangeButton?.classList.toggle('active', fetch === 'dateRange');
-  if (fetchModeCaption) fetchModeCaption.textContent = t(FETCH_MODE_CAPTION[fetch].key, FETCH_MODE_CAPTION[fetch].text);
   chrome.storage.local.set({ [FETCH_MODE_KEY]: fetch });
   applyBatchView(); // reveal/hide the date inputs for the new fetch
 }
@@ -492,9 +484,13 @@ export function initBatchEngineUi(): void {
   // The change event runs settings-form's own handler: persist, re-sync the
   // batch toggles, and re-evaluate (and so hide) this hint.
   floodFix.addEventListener('click', () => {
-    const fix = chkZip.disabled ? outCombined : chkZip;
-    fix.checked = true;
-    fix.dispatchEvent(new Event('change'));
+    if (chkZip.disabled) {
+      batchOutputSelect.value = 'combined';
+      batchOutputSelect.dispatchEvent(new Event('change'));
+    } else {
+      chkZip.checked = true;
+      chkZip.dispatchEvent(new Event('change'));
+    }
   });
 
   fetchRecent?.addEventListener('click', () => setFetchMode('recent'));

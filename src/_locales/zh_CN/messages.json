@@ -474,19 +474,19 @@
     "message": "本地保存媒体"
   },
   "opt_save_local_off": {
-    "message": "关闭"
+    "message": "关闭（链接到 X）"
   },
   "opt_save_local_images": {
     "message": "图片"
   },
   "opt_save_local_media": {
-    "message": "媒体"
+    "message": "图片 + 视频"
   },
   "opt_metadata_title": {
     "message": "将点赞、转帖、浏览量作为 YAML frontmatter 添加"
   },
   "opt_metadata": {
-    "message": "包含元数据"
+    "message": "包含元数据（YAML）"
   },
   "opt_inline_stats_title": {
     "message": "将点赞、转帖、回复、书签和浏览量作为一行渲染在 Markdown 正文中"

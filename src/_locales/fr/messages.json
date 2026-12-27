@@ -474,19 +474,19 @@
     "message": "Enregistrer les médias"
   },
   "opt_save_local_off": {
-    "message": "Désactivé"
+    "message": "Désactivé (lien vers X)"
   },
   "opt_save_local_images": {
     "message": "Images"
   },
   "opt_save_local_media": {
-    "message": "Médias"
+    "message": "Images + vidéo"
   },
   "opt_metadata_title": {
     "message": "Ajouter les j'aime, reposts, vues en tant que YAML frontmatter"
   },
   "opt_metadata": {
-    "message": "Inclure les métadonnées"
+    "message": "Inclure les métadonnées (YAML)"
   },
   "opt_inline_stats_title": {
     "message": "Afficher les likes, reposts, réponses, signets et vues sur une ligne dans le corps Markdown"

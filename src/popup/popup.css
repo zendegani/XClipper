@@ -1,5 +1,6 @@
 /* ─── Design Tokens ─────────────────────────────────────────── */
 :root {
+  color-scheme: light dark;
   --bg-primary: #ffffff;
   --bg-elevated: #f0f3f5;
   --bg-hover: #e4e8eb;
@@ -32,6 +33,7 @@
   --pdf-glow: rgba(220, 38, 38, 0.18);
   --radius: 12px;
   --radius-sm: 8px;
+  --radius-xs: 6px;
   /* Shared outer height of the stacked full-width rows: export mode tabs,
    * Export settings (closed), source tabs, engine + fetch-mode tracks, and
    * the Export button. */
@@ -771,6 +773,10 @@ body {
   margin-top: 4px;
 }
 
+.hint.hidden {
+  display: none;
+}
+
 /* ─── View Switching ────────────────────────────────────────── */
 .popup-main {
   display: flex;
@@ -878,13 +884,16 @@ body {
   .footer-review,
   .fm-picker-select-all,
   .field-inline-action,
-  .nav-link
+  .nav-link,
+  .p-select,
+  .fast-date-input
 ):focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
 }
 
 .toggle-input:focus-visible + .toggle-switch,
+.toggle-input:focus-visible + .switch-ui,
 .fm-field-input:focus-visible + .toggle-switch-mini {
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
@@ -1127,121 +1136,72 @@ body {
   margin-inline-end: 4px;
 }
 
-/* ─── Batch engine selector ──────────── */
-/* Scroll | Auto Full | Auto Fast replaces the historical engine toggles.
- * Both it and the fetch-mode row (.fast-seg) are gray tracks with a blue pill
- * for the selected option, like the Single / Batch export tabs. */
+/* ─── Batch engine & Scope segmented tracks (Prototype A) ──── */
+.seg-track,
 :is(.batch-mode, .fast-seg) {
-  display: flex;
-  height: var(--row-height);
-  gap: 4px;
-  padding: 3px;
+  display: grid;
+  gap: 2px;
+  padding: 2px;
   background: var(--bg-elevated);
-  border-radius: var(--radius);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.seg-track.cols-3,
+:is(.batch-mode, .fast-seg) {
+  grid-template-columns: repeat(3, 1fr);
 }
 
 .batch-mode.hidden {
   display: none;
 }
 
-.mode-seg-btn {
-  flex: 1;
+.seg-btn,
+:is(.mode-seg-btn, .fast-seg-btn) {
+  position: relative;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0 6px;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  white-space: nowrap;
-  font-family: var(--font);
-  font-size: 13px;
-  font-weight: 600;
-  padding: 0 6px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-secondary);
   cursor: pointer;
+  transition: background var(--transition), color var(--transition), box-shadow var(--transition);
 }
 
 :is(.mode-seg-btn, .fast-seg-btn):hover:not(.active) {
   color: var(--text-primary);
 }
 
-/* With three options, two unselected labels side by side read as one wide
- * button. A short divider centered in the 4px gap separates them; it hides
- * next to the selected pill, which needs no separator. (::after is taken by
- * the hover tooltip.) */
-:is(.mode-seg-btn, .fast-seg-btn) {
-  position: relative;
-}
-
-:is(.mode-seg-btn, .fast-seg-btn) + :is(.mode-seg-btn, .fast-seg-btn)::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: -2.5px;
-  top: 25%;
-  bottom: 25%;
-  width: 1px;
-  /* --border-subtle vanishes on the gray track; the secondary text color,
-   * faded, stays visible in both light and dark themes. */
-  background: var(--text-secondary);
-  opacity: 0.4;
-}
-
-:is(.mode-seg-btn, .fast-seg-btn).active::before,
-:is(.mode-seg-btn, .fast-seg-btn).active + :is(.mode-seg-btn, .fast-seg-btn)::before {
-  display: none;
-}
-
-/* Selected engine and fetch mode — the batch accent (same blue as the source
- * tabs and the Export button), Scroll included. The "uses your X session"
- * signal is carried by the red warning triangle beside the engine row, not by
- * a red segment. */
 :is(.mode-seg-btn, .fast-seg-btn).active {
   background: var(--pill-active-bg);
   color: var(--text-primary);
   box-shadow: var(--pill-active-shadow);
 }
 
-/* No box: each caption sits 4px under its own row, and the fetch-mode group
- * starts 10px further down, so proximity shows which explanation belongs to
- * which row. */
 .mode-field {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  margin-top: 8px;
 }
 
 .mode-field.hidden {
   display: none;
 }
 
-/* The caption explains scroll mode + quality (engine field) or the fetch mode
- * (Recent/Resume/Date range field). Hidden until a click on its segments, and
- * hidden again by the next click elsewhere (see batch-engine-ui). Fixed two-line
- * height so switching options while it shows never shifts the layout below. */
-.mode-field-caption.hidden {
-  display: none;
-}
-
-.mode-field-caption {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.38;
-  color: var(--text-secondary);
-}
-
-/* Anchors the warning triangle to the engine segments' vertical center. */
-.mode-engine-row {
-  position: relative;
-}
-
 /* Fetch mode (Auto Full/Auto Fast only), below the engine row and its caption. */
 .fast-paginate {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin-top: 6px;
+  gap: 6px;
+  margin-top: 4px;
 }
 
 .fast-paginate.hidden {
@@ -1251,10 +1211,10 @@ body {
 /* Info disclosure button inside the Batch options drawer (replaces the old
  * error-red warning triangle that floated in the right gutter). */
 .info-btn {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   border-radius: 999px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-subtle);
   background: var(--bg-primary);
   color: var(--text-secondary);
   font-size: 12px;
@@ -1418,8 +1378,22 @@ body {
   white-space: nowrap;
 }
 
-.btn-link:hover {
+.btn-link:hover:not(:disabled) {
   color: var(--text-primary);
+}
+
+.btn-link.danger:hover:not(:disabled) {
+  color: var(--error);
+}
+
+.btn-link:disabled {
+  color: color-mix(in srgb, var(--text-secondary) 55%, transparent);
+  text-decoration: none;
+  cursor: default;
+}
+
+.btn-link.hidden {
+  display: none;
 }
 
 .profile-pill-row {
@@ -1506,11 +1480,12 @@ body {
   background: var(--cta-hover);
 }
 
-/* Auto Full/Auto Fast date-range filter (shown only when Auto Full/Auto Fast is selected). */
+/* Auto Full/Auto Fast date-range filter (shown only when Date range is selected). */
 .fast-date-range {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: nowrap;
   font-size: 12px;
   color: var(--text-secondary);
 }
@@ -1519,24 +1494,28 @@ body {
   display: none;
 }
 
-.fast-date-label {
-  margin-right: 2px;
-}
-
 .fast-date-input {
-  font-family: var(--font);
-  font-size: 12px;
-  padding: 3px 6px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--bg-primary);
-  color: var(--text-primary);
   flex: 1;
   min-width: 0;
+  height: 28px;
+  font-family: var(--font);
+  font-size: 12px;
+  padding: 0 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+.fast-date-range .btn-inline {
+  height: 28px;
+  padding: 0 10px;
 }
 
 .fast-date-sep {
-  opacity: 0.6;
+  font-size: 12px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
 }
 
 /* Each segment carries its caption as a hover tooltip. End segments sit near
@@ -1555,18 +1534,6 @@ body {
 
 :is(.mode-seg-btn, .fast-seg-btn):is(:first-child, :last-child):is(:hover, :focus-visible)::after {
   transform: translateY(0);
-}
-
-.fast-seg-btn {
-  flex: 1;
-  font-family: var(--font);
-  font-size: 12px;
-  padding: 0 6px;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
 }
 
 /* Actionable readiness checklist card (shown only when idle & missing steps)
@@ -1722,7 +1689,7 @@ body {
   margin-top: 0;
 }
 
-/* ─── Options Toggles ───────────────────────────────────────── */
+/* ─── Options Toggles & Unified Summary Drawer ─────────────── */
 .options {
   display: flex;
   flex-direction: column;
@@ -1730,6 +1697,161 @@ body {
   background: var(--bg-elevated);
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-subtle);
+}
+
+/* Concept A Summary Drawer (#export-settings in #view-main):
+ * subtle tinted header (--bg-card) separated by a crisp hairline from a
+ * white (--bg-primary) body. Keep overflow: visible so tooltips aren't clipped;
+ * round the inner header/body corners instead. */
+.options.summary-drawer {
+  padding: 0;
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  border: 1px solid var(--border-subtle);
+}
+
+.summary-drawer > details.option-group {
+  gap: 0;
+}
+
+.summary-drawer .summary-trigger {
+  padding: 9px 12px;
+  border-radius: calc(var(--radius) - 1px);
+  transition: background var(--transition);
+}
+
+.summary-drawer details[open] > .summary-trigger {
+  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
+}
+
+.summary-drawer .summary-trigger:hover {
+  background: var(--bg-hover);
+}
+
+.drawer-body {
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--bg-primary);
+}
+
+.drawer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.drawer-section.hidden {
+  display: none;
+}
+
+.drawer-section:not(.hidden) + .drawer-section {
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.field-row.disabled .drawer-field-label {
+  color: var(--text-secondary);
+}
+
+.drawer-field-label {
+  color: var(--text-primary);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.p-select {
+  height: 30px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0 8px;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.p-select:disabled {
+  color: var(--text-secondary);
+  background: var(--bg-elevated);
+  cursor: not-allowed;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-primary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.toggle-row.disabled {
+  cursor: not-allowed;
+}
+
+.toggle-row.disabled .toggle-row-label {
+  color: var(--text-secondary);
+}
+
+.switch-ui {
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--toggle-off-bg);
+  position: relative;
+  flex-shrink: 0;
+  transition: background var(--transition);
+}
+
+.switch-ui::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--toggle-off-knob);
+  transition: transform var(--transition), background var(--transition);
+}
+
+.toggle-row input:checked + .switch-ui {
+  background: var(--cta-bg);
+}
+
+.toggle-row input:checked + .switch-ui::after {
+  background: #ffffff;
+  transform: translateX(14px);
+}
+
+.toggle-row input:disabled + .switch-ui {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.toggle-row input:disabled + .switch-ui::after {
+  top: 2px;
+  left: 2px;
+  opacity: 0.5;
 }
 
 .option-group {
@@ -1759,12 +1881,6 @@ details.option-group:not([open]) {
   list-style: none;
   padding: 0;
   user-select: none;
-}
-
-/* Closed, the Export settings box matches --row-height: the summary fills
- * what .options' 10px padding and 1px border leave. */
-#export-settings > .option-group-summary {
-  min-height: calc(var(--row-height) - 22px);
 }
 
 .option-group-summary::-webkit-details-marker {
@@ -2600,8 +2716,9 @@ details.option-group[open] .option-group-chevron {
   justify-content: space-between;
   gap: 8px;
   font-size: 12px;
-  color: var(--text-secondary, #71767b);
-  margin-top: 6px;
+  color: var(--text-secondary);
+  padding: 0 2px;
+  min-height: 24px;
 }
 
 .batch-dedup-row.hidden {
@@ -2610,7 +2727,8 @@ details.option-group[open] .option-group-chevron {
 
 .batch-ctl-group {
   display: inline-flex;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
   flex-shrink: 0;
 }
 
@@ -2751,139 +2869,15 @@ details.option-group[open] .option-group-chevron {
   display: none;
 }
 
-/* ─── Batch format + output (in the Export settings box) ────── */
+/* ─── Batch format + output (in the Output section of #export-settings) ─── */
 .batch-format-controls {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border-subtle);
+  gap: 6px;
 }
 
 /* Batch-only — hidden in Single mode (export-mode.ts toggles `.hidden`). Needs an
  * explicit override since `.batch-format-controls` sets its own display. */
 .batch-format-controls.hidden {
   display: none;
-}
-
-.batch-field {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  /* Long translations ("Desactivado | Imágenes | Multimedia") outgrow the row:
-   * let the control drop to its own line rather than be shrunk into the
-   * segmented group's `overflow: hidden`, which silently ate the last option. */
-  flex-wrap: wrap;
-}
-
-/* A basis, not `auto`: the wrap decision then compares this floor — not the
- * label's full single-line width — against what the control needs, so a label
- * that can simply wrap its own text (en, de, ja, zh) keeps the one-line row.
- * Short labels (Format, Files) keep the default basis and never force a wrap. */
-.batch-field > .toggle-text {
-  flex: 1 1 150px;
-}
-
-.batch-field > .segmented,
-.batch-field > .batch-select {
-  flex: none;
-  /* Keeps the control right-aligned on the line it wraps onto. */
-  margin-inline-start: auto;
-}
-
-.batch-field-label {
-  font-size: 13px;
-  color: var(--text-primary);
-}
-
-.batch-select {
-  font-family: var(--font);
-  font-size: 12px;
-  padding: 5px 8px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  cursor: pointer;
-}
-
-/* Segmented radio group: visible labels over visually-hidden radios. */
-.segmented {
-  position: relative;
-  display: inline-flex;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  overflow: hidden;
-}
-
-.seg-input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.seg-label {
-  padding: 5px 10px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  /* White segments (like the fetch-mode control) so the control reads as its own
-   * pill instead of showing the grey settings panel through the gaps. */
-  background: var(--bg-primary);
-  cursor: pointer;
-  user-select: none;
-  border-inline-start: 1px solid var(--border-subtle);
-  transition: background var(--transition), color var(--transition);
-}
-
-.seg-label:first-of-type {
-  border-inline-start: none;
-}
-
-.seg-label:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
-
-.seg-input:checked + .seg-label,
-.seg-input:checked + .seg-label:hover {
-  background: var(--pill-active-bg);
-  color: var(--text-primary);
-  box-shadow: inset 0 0 0 1px var(--border-strong);
-}
-
-.seg-input:disabled + .seg-label,
-.seg-input:disabled + .seg-label:hover {
-  opacity: 0.4;
-  cursor: not-allowed;
-  background: transparent;
-}
-
-/* ...but a disabled segment that is still the selection keeps its fill, or the
- * greyed-out group shows no selection at all and reads as if it were Off.
- * Needs the extra :checked to outrank the equal-specificity rule above. */
-.seg-input:checked:disabled + .seg-label,
-.seg-input:checked:disabled + .seg-label:hover {
-  background: var(--pill-active-bg);
-  color: var(--text-primary);
-  opacity: 0.45;
-}
-
-/* The save-locally row greys with the same rule as the toggle rows, but it's a
- * .batch-field wrapping a segmented control rather than a .toggle-label, so it
- * needs its own selector. Dim the label only — never the container, which
- * carries the data-tooltip whose ::after would inherit the opacity (issue #38).
- * The segments dim themselves via .seg-input:disabled above. */
-.save-local-field.disabled .toggle-text {
-  opacity: 0.4;
-}
-
-/* Keyboard focus on the (hidden) radio shows on its label. */
-.seg-input:focus-visible + .seg-label {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
 }

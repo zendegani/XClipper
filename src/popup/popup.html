@@ -315,9 +315,9 @@
 
       <div id="status" class="status hidden" role="status" aria-live="polite"></div>
 
-      <div class="options">
+      <div class="options summary-drawer">
         <details id="export-settings" class="option-group" open>
-          <summary class="option-group-summary">
+          <summary class="option-group-summary summary-trigger">
             <span class="option-group-title-wrap">
               <span id="export-settings-title" class="option-group-label" data-i18n="group_export">Export settings</span>
               <span id="batch-options-summary" class="options-summary-chips hidden"></span>
@@ -327,130 +327,96 @@
               <polyline points="6 9 12 15 18 9" />
             </svg>
           </summary>
-          <div id="batch-mode-field" class="mode-field hidden">
-            <div class="drawer-section-label">
-              <span data-i18n="batch_fetch_engine">Fetch engine</span>
-              <button type="button" id="batch-mode-info" class="info-btn hidden"
-                aria-expanded="false" aria-controls="batch-mode-info-panel"
-                aria-label="About Auto Full & Auto Fast" data-i18n-aria-label="batch_mode_info_label">i</button>
-            </div>
-            <div id="batch-mode" class="batch-mode" role="group" aria-label="Batch engine"
-              data-i18n-aria-label="batch_mode">
-              <button type="button" id="mode-manual" class="mode-seg-btn active" data-mode="manual" data-i18n="mode_manual">Scroll</button>
-              <button type="button" id="mode-auto" class="mode-seg-btn" data-mode="auto">
-                <span data-i18n="mode_auto">Auto Full</span>
-              </button>
-              <button type="button" id="mode-super" class="mode-seg-btn" data-mode="super">
-                <span data-i18n="mode_super">Auto Fast</span>
-              </button>
-            </div>
-            <p id="batch-mode-caption" class="mode-field-caption"></p>
-            <div id="batch-mode-info-panel" class="info-popover hidden" data-i18n="batch_mode_hint">Auto Full and Auto Fast fetch through your logged-in X session — no API key, no password, nothing leaves your browser. Large runs can hit X's soft rate limit; it stops politely and leaves the rest pending — wait ~15 minutes, then re-run to continue where it left off.</div>
-            <div id="fast-paginate" class="fast-paginate hidden">
+          <div class="drawer-body">
+            <div id="batch-mode-field" class="drawer-section mode-field hidden">
               <div class="drawer-section-label">
-                <span data-i18n="batch_scope">Scope</span>
+                <span data-i18n="batch_fetch_engine">Fetch engine</span>
+                <button type="button" id="batch-mode-info" class="info-btn"
+                  aria-expanded="false" aria-controls="batch-mode-info-panel"
+                  aria-label="About Auto Full & Auto Fast" data-i18n-aria-label="batch_mode_info_label">i</button>
               </div>
-              <div class="fast-seg" role="group" aria-label="Fetch mode" data-i18n-aria-label="fast_paginate">
-                <button type="button" id="fast-paginate-recent" class="fast-seg-btn active" data-mode="recent" data-i18n="fast_paginate_recent">Recent</button>
-                <button type="button" id="fast-paginate-resume" class="fast-seg-btn" data-mode="resume" data-i18n="fast_paginate_resume">Resume</button>
-                <button type="button" id="fast-paginate-daterange" class="fast-seg-btn" data-mode="dateRange" data-i18n="fast_date_range">Date range</button>
+              <div id="batch-mode" class="batch-mode seg-track cols-3" role="group" aria-label="Batch engine"
+                data-i18n-aria-label="batch_mode">
+                <button type="button" id="mode-manual" class="mode-seg-btn seg-btn active" data-mode="manual" data-i18n="mode_manual">Scroll</button>
+                <button type="button" id="mode-auto" class="mode-seg-btn seg-btn" data-mode="auto" data-i18n="mode_auto">Auto Full</button>
+                <button type="button" id="mode-super" class="mode-seg-btn seg-btn" data-mode="super" data-i18n="mode_super">Auto Fast</button>
               </div>
-              <p id="fast-paginate-caption" class="mode-field-caption"></p>
-              <div id="fast-date-range" class="fast-date-range hidden">
-                <input type="date" id="fast-date-from" class="fast-date-input" aria-label="From date" data-i18n-aria-label="fast_date_from" />
-                <span class="fast-date-sep">→</span>
-                <input type="date" id="fast-date-to" class="fast-date-input" aria-label="To date" data-i18n-aria-label="fast_date_to" />
-                <button id="fast-date-clear" class="batch-ctl" type="button" data-i18n="fast_date_clear">Clear</button>
-              </div>
-            </div>
-          </div>
-          <div id="batch-output-heading" class="drawer-section-label drawer-section-divider hidden">
-            <span data-i18n="batch_output_section">Output</span>
-          </div>
-          <div class="batch-field save-local-field" id="save-local-field"
-            data-tooltip="Off: link to media on X. Images: save images next to the markdown file. Media: save videos as .mp4 too — these are much larger."
-            data-i18n-tooltip="opt_save_local_title">
-            <span class="toggle-text">
-              <svg class="toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                <circle cx="8.5" cy="8.5" r="1.5" />
-                <polyline points="21 15 16 10 5 21" />
-              </svg>
-              <span data-i18n="opt_save_local">Save media locally</span>
-            </span>
-            <div class="segmented" role="radiogroup" aria-label="Save locally">
-              <input type="radio" name="save-local" id="save-local-off" value="off" class="seg-input" />
-              <label for="save-local-off" class="seg-label" data-i18n="opt_save_local_off">Off</label>
-              <input type="radio" name="save-local" id="save-local-images" value="images" class="seg-input" />
-              <label for="save-local-images" class="seg-label" data-i18n="opt_save_local_images">Images</label>
-              <input type="radio" name="save-local" id="save-local-media" value="media" class="seg-input" />
-              <label for="save-local-media" class="seg-label" data-i18n="opt_save_local_media">Media</label>
-            </div>
-          </div>
-          <label class="toggle-label" data-tooltip="Render likes, reposts, replies, bookmarks, and views as a row in the Markdown body" data-i18n-tooltip="opt_inline_stats_title">
-            <span class="toggle-text">
-              <svg class="toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-              </svg>
-              <span data-i18n="opt_inline_stats">Show engagement stats inline</span>
-            </span>
-            <input type="checkbox" id="chk-inline-stats" class="toggle-input" />
-            <span class="toggle-switch"></span>
-          </label>
-          <label class="toggle-label" data-tooltip="Add likes, reposts, views as YAML frontmatter" data-i18n-tooltip="opt_metadata_title">
-            <span class="toggle-text">
-              <svg class="toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-              </svg>
-              <span data-i18n="opt_metadata">Include metadata</span>
-            </span>
-            <input type="checkbox" id="chk-include-metadata" class="toggle-input" />
-            <span class="toggle-switch"></span>
-          </label>
-          <label class="toggle-label" id="zip-toggle"
-            data-tooltip="Pack the export into a single .zip. In Batch, one download instead of thousands; in Single, one archive instead of a Markdown file plus a media folder."
-            data-i18n-tooltip="opt_zip_title">
-            <span class="toggle-text">
-              <svg class="toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="21 8 21 21 3 21 3 8" />
-                <rect x="1" y="3" width="22" height="5" />
-                <line x1="10" y1="12" x2="14" y2="12" />
-              </svg>
-              <span data-i18n="opt_zip">Zip files (one download)</span>
-            </span>
-            <input type="checkbox" id="chk-zip" class="toggle-input" />
-            <span class="toggle-switch"></span>
-          </label>
-          <p id="batch-zip-lock-note" class="helper-line hidden"></p>
-          <div id="batch-format-controls" class="batch-format-controls hidden">
-            <label class="batch-field">
-              <span class="batch-field-label" data-i18n="batch_format">Format</span>
-              <select id="batch-format" class="batch-select">
-                <option value="md">Markdown (.md)</option>
-                <option value="txt">Text (.txt)</option>
-                <option value="html">HTML (.html)</option>
-                <option value="json">JSON (.json)</option>
-                <option value="csv">CSV (.csv)</option>
-              </select>
-            </label>
-            <div class="batch-field">
-              <span class="batch-field-label" data-i18n="batch_output">Files</span>
-              <div class="segmented" role="radiogroup" aria-label="Files"
-                data-tooltip="One per post: a file for each post. One for all: every post in a single file. Both: a file for each post plus the single file."
-                data-i18n-tooltip="batch_output_hint">
-                <input type="radio" name="batch-output" id="out-separate" value="separate" class="seg-input" />
-                <label for="out-separate" class="seg-label" data-i18n="batch_out_separate">One per post</label>
-                <input type="radio" name="batch-output" id="out-combined" value="combined" class="seg-input" />
-                <label for="out-combined" class="seg-label" data-i18n="batch_out_combined">One for all</label>
-                <input type="radio" name="batch-output" id="out-both" value="both" class="seg-input" />
-                <label for="out-both" class="seg-label" data-i18n="batch_out_both">Both</label>
+              <p id="batch-mode-caption" class="helper-line"></p>
+              <div id="batch-mode-info-panel" class="info-popover hidden" data-i18n="batch_mode_hint">Auto Full and Auto Fast fetch through your logged-in X session — no API key, no password, nothing leaves your browser. Large runs can hit X's soft rate limit; it stops politely and leaves the rest pending — wait ~15 minutes, then re-run to continue where it left off.</div>
+              <div id="fast-paginate" class="fast-paginate hidden">
+                <div class="drawer-section-label">
+                  <span data-i18n="batch_scope">Scope</span>
+                </div>
+                <div class="fast-seg seg-track cols-3" role="group" aria-label="Fetch mode" data-i18n-aria-label="fast_paginate">
+                  <button type="button" id="fast-paginate-recent" class="fast-seg-btn seg-btn active" data-mode="recent" data-i18n="fast_paginate_recent">Recent</button>
+                  <button type="button" id="fast-paginate-resume" class="fast-seg-btn seg-btn" data-mode="resume" data-i18n="fast_paginate_resume">Resume</button>
+                  <button type="button" id="fast-paginate-daterange" class="fast-seg-btn seg-btn" data-mode="dateRange" data-i18n="fast_date_range">Date range</button>
+                </div>
+                <div id="fast-date-range" class="fast-date-range hidden">
+                  <input type="date" id="fast-date-from" class="fast-date-input" aria-label="From date" data-i18n-aria-label="fast_date_from" />
+                  <span class="fast-date-sep">→</span>
+                  <input type="date" id="fast-date-to" class="fast-date-input" aria-label="To date" data-i18n-aria-label="fast_date_to" />
+                  <button id="fast-date-clear" class="btn-inline" type="button" data-i18n="fast_date_clear">Clear</button>
+                </div>
               </div>
             </div>
-            <p id="batch-csv-lock-note" class="helper-line hidden" data-i18n="batch_csv_lock_note">CSV always exports as One for all.</p>
+
+            <div class="drawer-section" id="export-output-section">
+              <div id="batch-output-heading" class="drawer-section-label hidden">
+                <span data-i18n="batch_output_section">Output</span>
+              </div>
+              <div id="batch-format-controls" class="batch-format-controls hidden">
+                <label class="field-row">
+                  <span class="drawer-field-label" data-i18n="batch_format">Format</span>
+                  <select id="batch-format" class="p-select" aria-label="Format" data-i18n-aria-label="batch_format">
+                    <option value="md">Markdown (.md)</option>
+                    <option value="txt">Text (.txt)</option>
+                    <option value="html">HTML (.html)</option>
+                    <option value="json">JSON (.json)</option>
+                    <option value="csv">CSV (.csv)</option>
+                  </select>
+                </label>
+                <label class="field-row"
+                  data-tooltip="One per post: a file for each post. One for all: every post in a single file. Both: a file for each post plus the single file."
+                  data-i18n-tooltip="batch_output_hint">
+                  <span class="drawer-field-label" data-i18n="batch_output">Files</span>
+                  <select id="batch-output" class="p-select" aria-label="Files" data-i18n-aria-label="batch_output">
+                    <option value="separate" data-i18n="batch_out_separate">One per post</option>
+                    <option value="combined" data-i18n="batch_out_combined">One for all</option>
+                    <option value="both" data-i18n="batch_out_both">Both</option>
+                  </select>
+                </label>
+                <p id="batch-csv-lock-note" class="helper-line hidden" data-i18n="batch_csv_lock_note">CSV always exports as One for all.</p>
+              </div>
+              <label class="field-row save-local-field" id="save-local-field"
+                data-tooltip="Off: keep media as links to X. Images: download images to a folder next to the Markdown file. Media: save videos as .mp4 too — these are far larger."
+                data-i18n-tooltip="opt_save_local_title">
+                <span class="drawer-field-label" data-i18n="opt_save_local">Save media locally</span>
+                <select id="save-local" class="p-select" aria-label="Save media locally" data-i18n-aria-label="opt_save_local">
+                  <option value="off" data-i18n="opt_save_local_off">Off (link to X)</option>
+                  <option value="images" data-i18n="opt_save_local_images">Images</option>
+                  <option value="media" data-i18n="opt_save_local_media">Images + video</option>
+                </select>
+              </label>
+              <label class="toggle-row" id="zip-toggle"
+                data-tooltip="Pack the export into a single .zip. In Batch, one download instead of thousands; in Single, one archive instead of a Markdown file plus a media folder."
+                data-i18n-tooltip="opt_zip_title">
+                <span class="toggle-row-label" data-i18n="opt_zip">Zip files (one download)</span>
+                <input type="checkbox" id="chk-zip" class="toggle-input" />
+                <span class="switch-ui"></span>
+              </label>
+              <p id="batch-zip-lock-note" class="helper-line hidden"></p>
+              <label class="toggle-row" data-tooltip="Render likes, reposts, replies, bookmarks, and views as a row in the Markdown body" data-i18n-tooltip="opt_inline_stats_title">
+                <span class="toggle-row-label" data-i18n="opt_inline_stats">Show engagement stats inline</span>
+                <input type="checkbox" id="chk-inline-stats" class="toggle-input" />
+                <span class="switch-ui"></span>
+              </label>
+              <label class="toggle-row" data-tooltip="Add likes, reposts, views as YAML frontmatter" data-i18n-tooltip="opt_metadata_title">
+                <span class="toggle-row-label" data-i18n="opt_metadata">Include metadata (YAML)</span>
+                <input type="checkbox" id="chk-include-metadata" class="toggle-input" />
+                <span class="switch-ui"></span>
+              </label>
+            </div>
           </div>
         </details>
       </div>
@@ -458,10 +424,10 @@
       <div id="batch-dedup-row" class="batch-dedup-row hidden">
         <span id="batch-dedup-text"></span>
         <span class="batch-ctl-group">
-          <button id="btn-batch-reset-queue" class="batch-ctl" type="button"
+          <button id="btn-batch-reset-queue" class="btn-link" type="button"
             data-tooltip="Empty the gathered posts and restart collecting from where you've scrolled to — so you can begin at a specific post instead of the top."
             data-i18n-tooltip="batch_reset_queue_hint" data-i18n="batch_reset_queue">Reset queue</button>
-          <button id="btn-batch-reset" class="batch-ctl" type="button"
+          <button id="btn-batch-reset" class="btn-link danger" type="button"
             data-tooltip="Forget which posts were already exported in past runs, so the next batch exports everything loaded again."
             data-i18n-tooltip="batch_reset_hint" data-i18n="batch_reset">Reset history</button>
         </span>
