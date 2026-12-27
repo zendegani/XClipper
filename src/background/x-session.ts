@@ -27,6 +27,14 @@ const SESSION_TEMPLATES_KEY = 'graphqlTemplates';
 let auth: XAuth | null = null;
 export const templates: Record<string, string> = {};
 let listening = false;
+let restoring: Promise<void> | null = null;
+
+async function persistTemplates(): Promise<void> {
+  // Merge saved templates from before a service-worker restart before writing,
+  // so an early webRequest event never overwrites previously captured ops.
+  await restoreSession();
+  await chrome.storage.session.set({ [SESSION_TEMPLATES_KEY]: { ...templates } });
+}
 
 function captureHeaders(
   details: chrome.webRequest.OnBeforeSendHeadersDetails
@@ -50,7 +58,7 @@ function captureHeaders(
   if (op && templates[op] !== details.url) {
     templates[op] = details.url;
     log('captured', op);
-    void chrome.storage.session.set({ [SESSION_TEMPLATES_KEY]: { ...templates } });
+    void persistTemplates();
   }
   return undefined; // observe-only; never block/modify
 }
@@ -59,10 +67,19 @@ function captureHeaders(
 // (after a service-worker restart). Awaited before a run so the precondition
 // check sees them, not just fired-and-forgotten at init.
 export async function restoreSession(): Promise<void> {
-  const r = await chrome.storage.session.get([SESSION_AUTH_KEY, SESSION_TEMPLATES_KEY]);
-  if (!auth && r[SESSION_AUTH_KEY]) auth = r[SESSION_AUTH_KEY] as XAuth;
-  const saved = r[SESSION_TEMPLATES_KEY] as Record<string, string> | undefined;
-  if (saved) for (const k of Object.keys(saved)) templates[k] ??= saved[k];
+  if (!restoring) {
+    restoring = chrome.storage.session
+      .get([SESSION_AUTH_KEY, SESSION_TEMPLATES_KEY])
+      .then((r) => {
+        if (!auth && r[SESSION_AUTH_KEY]) auth = r[SESSION_AUTH_KEY] as XAuth;
+        const saved = r[SESSION_TEMPLATES_KEY] as Record<string, string> | undefined;
+        if (saved) for (const k of Object.keys(saved)) templates[k] ??= saved[k];
+      })
+      .finally(() => {
+        restoring = null;
+      });
+  }
+  await restoring;
 }
 
 export function startCapturing(): void {

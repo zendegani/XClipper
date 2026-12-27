@@ -906,6 +906,9 @@ async function dumpTweetDetail(id: string): Promise<void> {
 
 export function initGraphqlBatch(): void {
   void restoreSession();
+  // Register synchronously at SW startup whenever optional webRequest is already
+  // granted so Chrome MV3 persists the wake-up listener across idle restarts.
+  startCapturing();
   // Re-arm capture across service-worker restarts if access was already granted.
   void hasAccess().then((ok) => {
     if (ok) startCapturing();

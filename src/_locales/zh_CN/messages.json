@@ -653,6 +653,9 @@
   "batch_step_reload": {
     "message": "重新加载"
   },
+  "batch_step_reloading": {
+    "message": "正在重新加载…"
+  },
   "batch_step_ready": {
     "message": "就绪"
   },

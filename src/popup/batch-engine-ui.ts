@@ -90,6 +90,8 @@ const ACCESS: chrome.permissions.Permissions = {
   origins: ['*://x.com/*', '*://api.x.com/*'],
 };
 const GRAPHQL_POLL_MS = 800;
+const RELOAD_TIMEOUT_MS = 10_000;
+const SESSION_TEMPLATES_KEY = 'graphqlTemplates';
 const batchControls = document.querySelector('.batch-controls');
 
 // Caption under the selector (and each segment's tooltip): scroll mode +
@@ -133,7 +135,17 @@ let fetchMode: FetchMode = 'recent';
 let scrollJobActive = false;
 let graphqlPreconditionsMissing = false;
 let lastReadinessSource: GraphqlBatchSource = 'bookmarks';
+let reloadingSource: GraphqlBatchSource | null = null;
+let reloadResetTimer: ReturnType<typeof setTimeout> | undefined;
 let pollTimer: ReturnType<typeof setInterval> | undefined;
+
+function clearReloadingState(): void {
+  reloadingSource = null;
+  if (reloadResetTimer !== undefined) {
+    clearTimeout(reloadResetTimer);
+    reloadResetTimer = undefined;
+  }
+}
 
 export function usesGraphqlEngine(): boolean {
   return batchEngine !== 'scroll';
@@ -278,6 +290,7 @@ function setChecklistBadge(el: HTMLElement | undefined, state: StepState, badgeT
 }
 
 export async function updateGraphqlSteps(source: GraphqlBatchSource): Promise<void> {
+  if (reloadingSource && reloadingSource !== source) clearReloadingState();
   lastReadinessSource = source;
   if (graphqlRunActive) return; // a run owns the steps (see render)
   const page = PAGE_STEP[source];
@@ -298,11 +311,14 @@ export async function updateGraphqlSteps(source: GraphqlBatchSource): Promise<vo
   } catch {
     return;
   }
+  // Ignore stale responses if the user switched tabs while this request was in flight.
+  if (source !== lastReadinessSource || graphqlRunActive) return;
   // A failed handler sends { success: false, error }, not a readiness answer.
   // Keep the steps as they are rather than tell the user to reload the page.
   if (typeof r?.feed !== 'boolean') return;
   const repostsMissing = wantReposts && r.reposts === false;
   const pageReady = r.feed && !repostsMissing;
+  if (pageReady && reloadingSource === source) clearReloadingState();
   const tweetReady = Boolean(r.tweetDetail);
   const missingCount = (pageReady ? 0 : 1) + (tweetReady ? 0 : 1);
   const wasMissing = graphqlPreconditionsMissing;
@@ -323,8 +339,13 @@ export async function updateGraphqlSteps(source: GraphqlBatchSource): Promise<vo
   setStep(graphqlStepPage, pageReady ? 'ready' : 'missing', pageReady ? '' : pageHint);
   setChecklistBadge(graphqlStepPage, pageReady ? 'ready' : 'missing', '1');
   if (btnFixStepPage) {
-    btnFixStepPage.textContent = pageReady ? t('batch_step_ready', 'Ready') : t('batch_step_reload', 'Reload');
-    btnFixStepPage.disabled = pageReady;
+    const isReloading = !pageReady && reloadingSource === source;
+    btnFixStepPage.textContent = pageReady
+      ? t('batch_step_ready', 'Ready')
+      : isReloading
+        ? t('batch_step_reloading', 'Reloading…')
+        : t('batch_step_reload', 'Reload');
+    btnFixStepPage.disabled = pageReady || isReloading;
   }
 
   setStep(graphqlStepTweet, tweetReady ? 'ready' : 'missing', tweetReady ? '' : t('batch_step_tweet_help', 'Open any single tweet on x.com once so threads and articles can be expanded.'));
@@ -404,6 +425,7 @@ export function initBatchEngineUi(): void {
   });
   btnUseScroll?.addEventListener('click', () => selectEngine('scroll'));
   btnFixStepPage?.addEventListener('click', async () => {
+    if (reloadingSource === lastReadinessSource) return;
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     const url = tab?.url || '';
     const onX = hostMatches(url, 'x.com', 'www.x.com');
@@ -417,14 +439,35 @@ export function initBatchEngineUi(): void {
     }
     const isTarget = pageSource?.source === lastReadinessSource;
     if (tab?.id && isTarget) {
-      await chrome.tabs.reload(tab.id);
-      setTimeout(() => void updateGraphqlSteps(lastReadinessSource), 1200);
+      const targetSource = lastReadinessSource;
+      reloadingSource = targetSource;
+      btnFixStepPage.textContent = t('batch_step_reloading', 'Reloading…');
+      btnFixStepPage.disabled = true;
+      if (reloadResetTimer !== undefined) clearTimeout(reloadResetTimer);
+      reloadResetTimer = setTimeout(() => {
+        if (reloadingSource !== targetSource) return;
+        clearReloadingState();
+        void updateGraphqlSteps(lastReadinessSource);
+      }, RELOAD_TIMEOUT_MS);
+      try {
+        await chrome.tabs.reload(tab.id);
+      } catch {
+        clearReloadingState();
+        void updateGraphqlSteps(lastReadinessSource);
+      }
     } else {
       const targetUrl = SOURCE_OPEN_URLS[lastReadinessSource];
       if (tab?.id && onX) await chrome.tabs.update(tab.id, { url: targetUrl });
       else await chrome.tabs.create({ url: targetUrl });
       window.close();
     }
+  });
+  // React immediately when x-session captures a GraphQL template instead of
+  // waiting for the next periodic poll tick.
+  chrome.storage.onChanged?.addListener((changes, areaName) => {
+    if (areaName !== 'session' || !(SESSION_TEMPLATES_KEY in changes)) return;
+    if (!usesGraphqlEngine() || !inBatchMode || graphqlRunActive) return;
+    void updateGraphqlSteps(lastReadinessSource);
   });
   btnFixStepTweet?.addEventListener('click', () => {
     const open = graphqlStepTweetHelp.classList.toggle('hidden') === false;
