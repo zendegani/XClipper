@@ -1,3 +1,5 @@
+import { normalizeStatusUrl, statusIdOf } from '../shared/x-routes';
+
 export const SELECTORS = {
   // Article-specific (long-form / Notes)
   articleTitle: '[data-testid="twitter-article-title"]',
@@ -144,10 +146,27 @@ export function extractTweetId(): string {
   return match?.[1] || 'unknown';
 }
 
+function isNestedArticle(article: Element): boolean {
+  return article.tagName === 'ARTICLE' && !!article.parentElement?.closest('article');
+}
+
+function toStatusUrl(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const full = raw.startsWith('/') && !raw.startsWith('//') ? `https://x.com${raw}` : raw;
+  return normalizeStatusUrl(full);
+}
+
+function wrapperStatusHref(article: Element, nested = isNestedArticle(article)): string {
+  const hrefHolder = nested
+    ? article.parentElement?.closest('[role="link"][data-href]')
+    : article.closest('[role="article"][data-href]') || article.closest('[data-xclipper-href]');
+  return hrefHolder?.getAttribute('data-href') || hrefHolder?.getAttribute('data-xclipper-href') || '';
+}
+
 // True when a status anchor inside `article` is not the post's own permalink
 // (hidden overlay link, inline URL pasted in tweet body, or reused-video
 // attribution pill inside a Video player container).
-export function isNonPermalinkStatusLink(article: Element, a: Element): boolean {
+function isNonPermalinkStatusLink(article: Element, a: Element): boolean {
   if (a.getAttribute('aria-hidden') === 'true') return true;
   const textWrap = a.closest(
     `${SELECTORS.tweetText}, ${SELECTORS.xwebTweetTextLang}, ${SELECTORS.xwebTweetTextChirp}, ${SELECTORS.xwebTweetTextId}`
@@ -158,26 +177,45 @@ export function isNonPermalinkStatusLink(article: Element, a: Element): boolean 
   return false;
 }
 
-// Stable ID for a tweet article, derived from its timestamp permalink.
-export function getTweetStatusId(article: Element): string {
-  const timeLinks = Array.from(article.querySelectorAll('a[href*="/status/"] time')).filter((t) =>
-    isOwnDescendant(article, t)
-  );
-  if (timeLinks[0]) {
-    const href = timeLinks[0].closest('a')?.getAttribute('href') || '';
-    const m = href.match(/\/status\/(\d+)/);
-    if (m) return m[1];
-  }
+// Canonical status permalink for a tweet <article>, combining x-web wrapper
+// attributes (`data-href`, `data-xclipper-href`), permalink-page URL-bar
+// verification, legacy `<time>` links, and x-web `-time` / bare / `/analytics`
+// anchors. Single source of truth for both `getStatusUrl` and `getTweetStatusId`.
+export function getStatusUrl(article: Element): string | null {
+  const nested = isNestedArticle(article);
+
   // x-web puts `data-href="/<handle>/status/<id>"` on the wrapper around
   // timeline/reply cells (`role="article"`) and quoted/embedded cards (`role="link"`).
-  const isNested = article.tagName === 'ARTICLE' && !!article.parentElement?.closest('article');
-  const hrefHolder = isNested
-    ? article.parentElement?.closest('[role="link"][data-href]')
-    : article.closest('[role="article"][data-href]') || article.closest('[data-xclipper-href]');
-  const wrapperHref =
-    hrefHolder?.getAttribute('data-href') || hrefHolder?.getAttribute('data-xclipper-href') || '';
-  const wrapperMatch = wrapperHref.match(/\/status\/(\d+)/);
-  if (wrapperMatch) return wrapperMatch[1];
+  // Detached rehydration clones preserve that value in `data-xclipper-href`.
+  const wrapperUrl = toStatusUrl(wrapperStatusHref(article, nested));
+  if (wrapperUrl) return wrapperUrl;
+
+  // On a /status/<id> permalink page, the URL bar is authoritative for the
+  // *outer* tweet. The article DOM may contain a quoted tweet whose own link
+  // appears earlier in DOM order than the main tweet's — if this article
+  // references the page's status id directly, trust the URL bar.
+  if (!nested && window.location.pathname.includes('/status/')) {
+    const pageUrl = normalizeStatusUrl(window.location.href);
+    const id = pageUrl ? statusIdOf(pageUrl) : null;
+    if (
+      pageUrl &&
+      id &&
+      Array.from(article.querySelectorAll(`a[href*="/status/${id}"]`)).some(
+        (a) =>
+          isOwnDescendant(article, a) &&
+          !isNonPermalinkStatusLink(article, a) &&
+          statusIdOf(a.getAttribute('href') || '') === id
+      )
+    ) {
+      return pageUrl;
+    }
+  }
+
+  const timeEl = Array.from(article.querySelectorAll('a[href*="/status/"] time')).find((t) =>
+    isOwnDescendant(article, t)
+  );
+  const timeUrl = toStatusUrl(timeEl?.closest('a')?.getAttribute('href'));
+  if (timeUrl) return timeUrl;
 
   // x-web focal/embedded posts carry a bare `/<handle>/status/<id>` timestamp
   // anchor (no `<time>` child). Prefer visible non-body bare status links over
@@ -186,33 +224,48 @@ export function getTweetStatusId(article: Element): string {
     isOwnDescendant(article, a)
   );
   const permalinkCandidates = ownStatusLinks.filter((a) => !isNonPermalinkStatusLink(article, a));
-  const pools = permalinkCandidates.length > 0 ? [permalinkCandidates, ownStatusLinks] : [ownStatusLinks];
+  const pools =
+    permalinkCandidates.length > 0 ? [permalinkCandidates, ownStatusLinks] : [ownStatusLinks];
 
   for (const pool of pools) {
-    const timeIdLink = pool.find((a) => a.id.endsWith('-time'));
-    if (timeIdLink) {
-      const m = (timeIdLink.getAttribute('href') || '').match(/\/status\/(\d+)(?:[?#]|$)/);
-      if (m) return m[1];
-    }
+    const timeIdLink = pool.find(
+      (a) => a.id.endsWith('-time') && /\/status\/\d+(?:[?#]|$)/.test(a.getAttribute('href') || '')
+    );
+    const timeIdUrl = toStatusUrl(timeIdLink?.getAttribute('href'));
+    if (timeIdUrl) return timeIdUrl;
+
     for (const a of pool) {
       const href = a.getAttribute('href') || '';
-      const m = href.match(/\/status\/(\d+)(?:[?#]|$)/);
-      if (m) return m[1];
+      if (/\/status\/\d+(?:[?#]|$)/.test(href)) {
+        const url = toStatusUrl(href);
+        if (url) return url;
+      }
     }
+
     const analyticsLink = pool.find((a) =>
       (a.getAttribute('href') || '').includes('/analytics')
     );
-    if (analyticsLink) {
-      const href = analyticsLink.getAttribute('href') || '';
-      const m = href.match(/\/status\/(\d+)/);
-      if (m) return m[1];
-    }
+    const analyticsUrl = toStatusUrl(analyticsLink?.getAttribute('href'));
+    if (analyticsUrl) return analyticsUrl;
+
     for (const a of pool) {
-      const href = a.getAttribute('href') || '';
-      const m = href.match(/\/status\/(\d+)/);
-      if (m) return m[1];
+      const url = toStatusUrl(a.getAttribute('href'));
+      if (url) return url;
     }
   }
+
+  return null;
+}
+
+// Stable ID for a tweet article, derived from its permalink resolver.
+export function getTweetStatusId(article: Element): string {
+  const url = getStatusUrl(article);
+  const id = url ? statusIdOf(url) : null;
+  if (id) return id;
+  // Embedded tweets inside articles can carry `/i/web/status/<id>` on their
+  // wrapper when no `/<handle>/status/<id>` anchor is present.
+  const wrapperId = statusIdOf(wrapperStatusHref(article));
+  if (wrapperId) return wrapperId;
   const textEl = findOwnTweetText(article);
   return textEl?.textContent?.trim().slice(0, 80) || Math.random().toString();
 }

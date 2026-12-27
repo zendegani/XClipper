@@ -7,11 +7,11 @@ import { postProcess } from '../src/shared/post-process';
 import {
   closestPostArticle,
   findActionBar,
+  getStatusUrl,
   getTweetStatusId,
   queryPostArticles,
   snowflakeToIso,
 } from '../src/content/dom';
-import { getStatusUrl } from '../src/content/status-url';
 import type { ArticleNode, ThreadNode, TweetNode } from '../src/ast/types';
 
 const VOLATILE_FIELDS = ['likes', 'reposts', 'replies', 'bookmarks', 'views', 'date'];
@@ -512,6 +512,53 @@ describe('x-web DOM extraction (synthetic)', () => {
     expect(res.data!.markdown).not.toContain('Show original');
     expect(res.data!.markdown).not.toContain('Rate this translation');
     expect(res.data!.markdown).not.toContain('Post your reply');
+  });
+
+  it('resolves permalinks via data-xclipper-href, -time ids, /analytics, and permalink URL bar', () => {
+    setPage(
+      `<main>
+        <article data-xclipper-href="/alice/status/2039735446628925907">
+          <div dir="auto" lang="en">Detached rehydrated clone</div>
+        </article>
+        <article>
+          <a href="/other/status/1111111111111111111/photo/1">Photo</a>
+          <a id="_r_5_-time" href="/bob/status/2039735449829203971">Apr 2</a>
+        </article>
+        <article>
+          <a href="/other/status/1111111111111111111/photo/1">Photo</a>
+          <a href="/carol/status/2039743346642403613/analytics">Views</a>
+        </article>
+        <article>
+          <div role="link">
+            <a href="/quoted/status/9999999999999999999"><time datetime="2026-04-01T00:00:00.000Z">Apr 1</time></a>
+          </div>
+          <a href="/dave/status/1/photo/1">Focal photo</a>
+        </article>
+        <article>
+          <a href="/eve/status/10"><time datetime="2026-04-02T00:00:00.000Z">Apr 2</time></a>
+        </article>
+      </main>`,
+      'https://x.com/dave/status/1'
+    );
+
+    const [cloned, withTimeId, withAnalytics, focalWithEarlierQuote, replyWithPrefixId] =
+      queryPostArticles();
+
+    expect(getStatusUrl(cloned)).toBe('https://x.com/alice/status/2039735446628925907');
+    expect(getTweetStatusId(cloned)).toBe('2039735446628925907');
+
+    expect(getStatusUrl(withTimeId)).toBe('https://x.com/bob/status/2039735449829203971');
+    expect(getTweetStatusId(withTimeId)).toBe('2039735449829203971');
+
+    expect(getStatusUrl(withAnalytics)).toBe('https://x.com/carol/status/2039743346642403613');
+    expect(getTweetStatusId(withAnalytics)).toBe('2039743346642403613');
+
+    // On /dave/status/1, the URL bar wins over an earlier quoted link in the focal article,
+    // without falsely matching a reply whose numeric id starts with "1" (/eve/status/10).
+    expect(getStatusUrl(focalWithEarlierQuote)).toBe('https://x.com/dave/status/1');
+    expect(getTweetStatusId(focalWithEarlierQuote)).toBe('1');
+    expect(getStatusUrl(replyWithPrefixId)).toBe('https://x.com/eve/status/10');
+    expect(getTweetStatusId(replyWithPrefixId)).toBe('10');
   });
 });
 
