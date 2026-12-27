@@ -40,6 +40,14 @@ _Avoid_: Output, Separate, Combined
 The single file that One for all and Both write, holding every post in the batch (`x-compilation-<date>.<ext>`).
 _Avoid_: Combined file, digest, merged file
 
+**Delivery**:
+Download, Copy, or Add to Obsidian: the last step of a single export, done by the popup or the page.
+_Avoid_: Action, target, finish
+
+**Preview**:
+A post X shows cut short behind "Show more". Single export fills in its full text; a Preview it can't fill ends with a link to the post.
+_Avoid_: Truncated post, stub
+
 **Acquisition path**:
 The way post content is obtained: DOM acquisition for Scroll and single exports, or GraphQL acquisition for Auto Full and Auto Fast.
 _Avoid_: Engine (when referring to the two acquisition paths)
