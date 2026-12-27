@@ -206,8 +206,8 @@ async function refreshGraphqlIdle(): Promise<void> {
         : t('btn_batch_select', 'Select tweets…'),
       false,
       activeTab === 'timeline'
-        ? t('btn_batch_fast_no_timeline', 'Timeline is only available in Scroll — switch to Scroll to export your home feed.')
-        : t('btn_batch_fast_no_selection', 'Selection is only available in Scroll — switch to Scroll to pick tweets by hand.')
+        ? t('btn_batch_graphql_no_timeline', 'Timeline is only available in Scroll — switch to Scroll to export your home feed.')
+        : t('btn_batch_graphql_no_selection', 'Selection is only available in Scroll — switch to Scroll to pick tweets by hand.')
     );
     return;
   }
@@ -230,16 +230,16 @@ async function refreshGraphqlIdle(): Promise<void> {
     label = `${t('btn_batch_profile', 'Export posts')}${handle ? ` @${handle}` : ''}`;
     hint = chkIncludeReposts.checked
       ? t(
-          'btn_batch_fast_profile_reposts_hint',
+          'btn_batch_graphql_profile_reposts_hint',
           "Fetch this profile's posts and Reposts tab through your X session. Open the Reposts tab once so that request is captured."
         )
-      : t('btn_batch_fast_profile_hint', "Fetch this profile's own posts through your X session — much faster. Reposts are skipped.");
+      : t('btn_batch_graphql_profile_hint', "Fetch this profile's own posts through your X session — much faster. Reposts are skipped.");
   } else if (activeTab === 'likes') {
     label = t('btn_batch_likes', 'Export likes');
-    hint = t('btn_batch_fast_likes_hint', 'Fetch your liked posts through your X session — much faster. Expands threads & articles.');
+    hint = t('btn_batch_graphql_likes_hint', 'Fetch your liked posts through your X session — much faster. Expands threads & articles.');
   } else {
     label = t('btn_batch', 'Export bookmarks');
-    hint = t('btn_batch_fast_hint', 'Fetch all your bookmarks through your X session — much faster. Expands threads & articles; stops politely if X rate-limits.');
+    hint = t('btn_batch_graphql_hint', 'Fetch all your bookmarks through your X session — much faster. Expands threads & articles; stops politely if X rate-limits.');
   }
   const missing = hasMissingGraphqlPreconditions();
   setButton(
@@ -399,8 +399,8 @@ async function renderOnSourceButton(urls: string[], handle: string | undefined):
 function applyEngineSourceGating(): void {
   const graphqlEngine = usesGraphqlEngine();
   for (const [src, tipKey, tipFallback, label] of [
-    ['selection', 'batch_tab_selection_fast', 'Switch to Scroll to pick tweets by hand', t('batch_tab_selection', 'Selection')],
-    ['timeline', 'batch_tab_timeline_fast', 'Switch to Scroll to export your home feed', t('batch_tab_timeline', 'Timeline')],
+    ['selection', 'batch_tab_selection_graphql', 'Switch to Scroll to pick tweets by hand', t('batch_tab_selection', 'Selection')],
+    ['timeline', 'batch_tab_timeline_graphql', 'Switch to Scroll to export your home feed', t('batch_tab_timeline', 'Timeline')],
   ] as const) {
     const tabBtn = TAB_BUTTONS[src];
     tabBtn.disabled = false;
@@ -664,7 +664,7 @@ export async function initBatchUi(): Promise<void> {
   btnBatchCancel.addEventListener('click', () => void (isGraphqlRunActive() ? cancelGraphqlRun() : control('cancel')));
   // Engine changed or GraphQL run finished: re-evaluate the button and
   // source tabs (Timeline/Selection require Scroll).
-  window.addEventListener('xclipper-fast-changed', () => {
+  window.addEventListener('xclipper-graphql-changed', () => {
     applyEngineSourceGating();
     void refreshIdleUi();
   });

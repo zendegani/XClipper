@@ -68,91 +68,91 @@
   "batch_mode_info_label": {
     "message": "Sobre Auto Completo y Auto Rápido"
   },
-  "mode_manual": {
+  "mode_scroll": {
     "message": "Desplazar"
   },
-  "mode_auto": {
+  "mode_auto_full": {
     "message": "Auto Completo"
   },
-  "mode_super": {
+  "mode_auto_fast": {
     "message": "Auto Rápido"
   },
-  "mode_caption_manual": {
+  "mode_caption_scroll": {
     "message": "Tú te desplazas y eliges qué cargar. Guarda hilos y artículos completos."
   },
-  "mode_caption_auto": {
+  "mode_caption_auto_full": {
     "message": "Sin desplazarte. Obtiene publicaciones con hilos y artículos completos."
   },
-  "mode_caption_super": {
+  "mode_caption_auto_fast": {
     "message": "Sin desplazarte. Omite la ampliación de hilos para exportar más y más rápido. Sigue ampliando artículos y respuestas a otros autores."
   },
-  "btn_batch_fast_hint": {
+  "btn_batch_graphql_hint": {
     "message": "Obtén todos tus marcadores mediante tu sesión de X, mucho más rápido. Expande hilos y artículos."
   },
-  "btn_batch_fast_profile_hint": {
+  "btn_batch_graphql_profile_hint": {
     "message": "Obtén las publicaciones propias de este perfil mediante tu sesión de X, mucho más rápido. Se omiten los reposts."
   },
-  "btn_batch_fast_likes_hint": {
+  "btn_batch_graphql_likes_hint": {
     "message": "Obtén tus publicaciones con like mediante tu sesión de X, mucho más rápido. Expande hilos y artículos."
   },
-  "btn_batch_fast_no_selection": {
+  "btn_batch_graphql_no_selection": {
     "message": "La selección solo está disponible en Desplazar; cambia a Desplazar para elegir tweets a mano."
   },
-  "btn_batch_fast_no_timeline": {
+  "btn_batch_graphql_no_timeline": {
     "message": "La cronología solo está disponible en Desplazar; cambia a Desplazar para exportar tu feed de inicio."
   },
-  "batch_tab_selection_fast": {
+  "batch_tab_selection_graphql": {
     "message": "Cambia a Desplazar para elegir tweets a mano"
   },
-  "batch_tab_timeline_fast": {
+  "batch_tab_timeline_graphql": {
     "message": "Cambia a Desplazar para exportar tu feed de inicio"
   },
-  "fast_date_range": {
+  "graphql_date_range": {
     "message": "Rango de fechas"
   },
-  "fast_date_from": {
+  "graphql_date_from": {
     "message": "Fecha inicial"
   },
-  "fast_date_to": {
+  "graphql_date_to": {
     "message": "Fecha final"
   },
-  "fast_date_clear": {
+  "graphql_date_clear": {
     "message": "Borrar"
   },
-  "fast_paginate": {
+  "graphql_paginate": {
     "message": "Modo de carga"
   },
-  "fast_paginate_recent": {
+  "graphql_paginate_recent": {
     "message": "Recientes"
   },
-  "fast_paginate_resume": {
+  "graphql_paginate_resume": {
     "message": "Reanudar"
   },
-  "fast_caption_recent": {
+  "graphql_caption_recent": {
     "message": "Escanea la parte superior del feed — publicaciones añadidas desde la última ejecución."
   },
-  "fast_caption_resume": {
+  "graphql_caption_resume": {
     "message": "Continúa la recopilación histórica desde donde se detuvo la última ejecución de «Reanudar»."
   },
-  "fast_caption_daterange": {
+  "graphql_caption_daterange": {
     "message": "Solo publicaciones tuiteadas en el rango inferior; escanea en profundidad sin mover la posición de «Reanudar»."
   },
-  "fast_step_page_bookmarks": {
+  "graphql_step_page_bookmarks": {
     "message": "Recargar marcadores"
   },
-  "fast_step_page_likes": {
+  "graphql_step_page_likes": {
     "message": "Recargar likes"
   },
-  "fast_step_page_profile": {
+  "graphql_step_page_profile": {
     "message": "Recargar perfil"
   },
-  "fast_step_page_profile_reposts": {
+  "graphql_step_page_profile_reposts": {
     "message": "Perfil y reposts"
   },
-  "fast_step_page_profile_and_reposts": {
+  "graphql_step_page_profile_and_reposts": {
     "message": "Recarga este perfil, abre su pestaña Reposts y recárgala también."
   },
-  "fast_step_tweet": {
+  "graphql_step_tweet": {
     "message": "Abrir un tweet"
   },
   "batch_exporting_queue": {

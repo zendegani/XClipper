@@ -1,6 +1,5 @@
-// Product labels: manual = Scroll, auto = Auto Full, super = Auto Fast.
-// Keep stored values and message contracts compatible. See GLOSSARY.md.
-export type BatchEngine = 'manual' | 'auto' | 'super';
+// Batch engines: Scroll, Auto Full, Auto Fast. See GLOSSARY.md.
+export type BatchEngine = 'scroll' | 'autoFull' | 'autoFast';
 export type BatchSource = 'bookmarks' | 'profile' | 'selection' | 'likes' | 'timeline';
 export type GraphqlBatchSource = 'bookmarks' | 'profile' | 'likes';
 export type FetchMode = 'recent' | 'resume' | 'dateRange';

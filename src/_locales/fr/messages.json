@@ -68,91 +68,91 @@
   "batch_mode_info_label": {
     "message": "Infos Auto complet/Auto rapide"
   },
-  "mode_manual": {
+  "mode_scroll": {
     "message": "Défiler"
   },
-  "mode_auto": {
+  "mode_auto_full": {
     "message": "Auto complet"
   },
-  "mode_super": {
+  "mode_auto_fast": {
     "message": "Auto rapide"
   },
-  "mode_caption_manual": {
+  "mode_caption_scroll": {
     "message": "Vous faites défiler la page et choisissez quoi charger. Enregistre les fils et articles complets."
   },
-  "mode_caption_auto": {
+  "mode_caption_auto_full": {
     "message": "Sans défilement. Récupère les posts avec les fils et articles complets."
   },
-  "mode_caption_super": {
+  "mode_caption_auto_fast": {
     "message": "Sans défilement. Ignore le développement des fils pour des exports plus volumineux et rapides. Développe toujours les articles et les réponses aux autres auteurs."
   },
-  "btn_batch_fast_hint": {
+  "btn_batch_graphql_hint": {
     "message": "Récupère tous vos signets via votre session X, beaucoup plus vite. Développe les fils et articles."
   },
-  "btn_batch_fast_profile_hint": {
+  "btn_batch_graphql_profile_hint": {
     "message": "Récupère les propres posts de ce profil via votre session X, beaucoup plus vite. Les reposts sont ignorés."
   },
-  "btn_batch_fast_likes_hint": {
+  "btn_batch_graphql_likes_hint": {
     "message": "Récupère vos posts likés via votre session X, beaucoup plus vite. Développe les fils et articles."
   },
-  "btn_batch_fast_no_selection": {
+  "btn_batch_graphql_no_selection": {
     "message": "La sélection est uniquement disponible en mode Défiler ; passez en mode Défiler pour choisir les tweets à la main."
   },
-  "btn_batch_fast_no_timeline": {
+  "btn_batch_graphql_no_timeline": {
     "message": "Le fil est uniquement disponible en mode Défiler ; passez en mode Défiler pour exporter votre fil d’accueil."
   },
-  "batch_tab_selection_fast": {
+  "batch_tab_selection_graphql": {
     "message": "Passez en mode Défiler pour choisir les tweets à la main"
   },
-  "batch_tab_timeline_fast": {
+  "batch_tab_timeline_graphql": {
     "message": "Passez en mode Défiler pour exporter votre fil d’accueil"
   },
-  "fast_date_range": {
+  "graphql_date_range": {
     "message": "Plage de dates"
   },
-  "fast_date_from": {
+  "graphql_date_from": {
     "message": "Date de début"
   },
-  "fast_date_to": {
+  "graphql_date_to": {
     "message": "Date de fin"
   },
-  "fast_date_clear": {
+  "graphql_date_clear": {
     "message": "Effacer"
   },
-  "fast_paginate": {
+  "graphql_paginate": {
     "message": "Collecte"
   },
-  "fast_paginate_recent": {
+  "graphql_paginate_recent": {
     "message": "Récent"
   },
-  "fast_paginate_resume": {
+  "graphql_paginate_resume": {
     "message": "Reprise"
   },
-  "fast_caption_recent": {
+  "graphql_caption_recent": {
     "message": "Parcourt le haut du fil — les nouveaux posts ajoutés depuis la dernière exécution."
   },
-  "fast_caption_resume": {
+  "graphql_caption_resume": {
     "message": "Poursuit la récupération en profondeur là où la dernière reprise s’est arrêtée."
   },
-  "fast_caption_daterange": {
+  "graphql_caption_daterange": {
     "message": "Uniquement les posts publiés dans la plage ci-dessous ; parcourt en profondeur sans déplacer le point de reprise."
   },
-  "fast_step_page_bookmarks": {
+  "graphql_step_page_bookmarks": {
     "message": "Recharger les signets"
   },
-  "fast_step_page_likes": {
+  "graphql_step_page_likes": {
     "message": "Recharger les likes"
   },
-  "fast_step_page_profile": {
+  "graphql_step_page_profile": {
     "message": "Recharger le profil"
   },
-  "fast_step_page_profile_reposts": {
+  "graphql_step_page_profile_reposts": {
     "message": "Profil et reposts"
   },
-  "fast_step_page_profile_and_reposts": {
+  "graphql_step_page_profile_and_reposts": {
     "message": "Rechargez ce profil, puis ouvrez son onglet Reposts et rechargez-le aussi."
   },
-  "fast_step_tweet": {
+  "graphql_step_tweet": {
     "message": "Ouvrir tweet"
   },
   "batch_exporting_queue": {

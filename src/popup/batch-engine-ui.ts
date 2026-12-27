@@ -18,6 +18,7 @@ import {
   FETCH_MODE_KEY,
   LEGACY_AUTO_FAST_FLAG_KEY,
   LEGACY_GRAPHQL_FLAG_KEY,
+  resolveStoredBatchEngine,
 } from '../shared/storage-keys';
 import type {
   BatchEngine,
@@ -54,9 +55,9 @@ import {
   batchFormatSelect,
   batchOutputSelect,
   batchOptionsSummary,
-  engineManual,
-  engineAuto,
-  engineSuper,
+  engineScroll,
+  engineAutoFull,
+  engineAutoFast,
   floodHint,
   floodFix,
   chkZip,
@@ -69,7 +70,7 @@ import {
   fetchRecent,
   fetchResume,
   fetchDateRangeButton,
-  fastStepTweetHelp,
+  graphqlStepTweetHelp,
   graphqlChecklistTitle,
   graphqlSteps,
   graphqlStepPage,
@@ -95,33 +96,33 @@ const batchControls = document.querySelector('.batch-controls');
 // Caption under the selector (and each segment's tooltip): scroll mode +
 // quality for each engine.
 const ENGINE_CAPTION: Record<BatchEngine, { key: string; text: string }> = {
-  manual: { key: 'mode_caption_manual', text: 'You scroll and choose what loads. Saves full threads and articles.' },
-  auto: { key: 'mode_caption_auto', text: 'No scrolling. Fetches posts with full threads and articles.' },
-  super: { key: 'mode_caption_super', text: 'No scrolling. Skips thread expansion for larger, faster exports. Articles and replies to others still expand.' },
+  scroll: { key: 'mode_caption_scroll', text: 'You scroll and choose what loads. Saves full threads and articles.' },
+  autoFull: { key: 'mode_caption_auto_full', text: 'No scrolling. Fetches posts with full threads and articles.' },
+  autoFast: { key: 'mode_caption_auto_fast', text: 'No scrolling. Skips thread expansion for larger, faster exports. Articles and replies to others still expand.' },
 };
 
 // Caption under the fetch-mode segment, explaining the picked option.
 const FETCH_MODE_CAPTION: Record<FetchMode, { key: string; text: string }> = {
-  recent: { key: 'fast_caption_recent', text: 'Scans the top of the feed — newly-added posts since your last run.' },
-  resume: { key: 'fast_caption_resume', text: 'Continues a deep backfill from where the last Resume run stopped.' },
-  dateRange: { key: 'fast_caption_daterange', text: "Only posts tweeted in the window below; scans deep without moving Resume's position." },
+  recent: { key: 'graphql_caption_recent', text: 'Scans the top of the feed — newly-added posts since your last run.' },
+  resume: { key: 'graphql_caption_resume', text: 'Continues a deep backfill from where the last Resume run stopped.' },
+  dateRange: { key: 'graphql_caption_daterange', text: "Only posts tweeted in the window below; scans deep without moving Resume's position." },
 };
 const t = (key: string, fallback: string): string => chrome.i18n.getMessage(key) || fallback;
 
 // Segment labels, reused for the one-line summary that replaces both selectors
 // while a run is active.
 const ENGINE_LABEL: Record<BatchEngine, { key: string; text: string }> = {
-  manual: { key: 'mode_manual', text: 'Scroll' },
-  auto: { key: 'mode_auto', text: 'Auto Full' },
-  super: { key: 'mode_super', text: 'Auto Fast' },
+  scroll: { key: 'mode_scroll', text: 'Scroll' },
+  autoFull: { key: 'mode_auto_full', text: 'Auto Full' },
+  autoFast: { key: 'mode_auto_fast', text: 'Auto Fast' },
 };
 const FETCH_MODE_LABEL: Record<FetchMode, { key: string; text: string }> = {
-  recent: { key: 'fast_paginate_recent', text: 'Recent' },
-  resume: { key: 'fast_paginate_resume', text: 'Resume' },
-  dateRange: { key: 'fast_date_range', text: 'Date range' },
+  recent: { key: 'graphql_paginate_recent', text: 'Recent' },
+  resume: { key: 'graphql_paginate_resume', text: 'Resume' },
+  dateRange: { key: 'graphql_date_range', text: 'Date range' },
 };
 
-let batchEngine: BatchEngine = 'manual';
+let batchEngine: BatchEngine = 'scroll';
 let graphqlRunActive = false;
 let inBatchMode = false;
 // 'recent' (top), 'resume' (continue from saved cursor), or 'dateRange' (deep
@@ -136,7 +137,7 @@ let lastReadinessSource: GraphqlBatchSource = 'bookmarks';
 let pollTimer: ReturnType<typeof setInterval> | undefined;
 
 export function usesGraphqlEngine(): boolean {
-  return batchEngine !== 'manual';
+  return batchEngine !== 'scroll';
 }
 export function isGraphqlRunActive(): boolean {
   return graphqlRunActive;
@@ -146,7 +147,7 @@ export function hasMissingGraphqlPreconditions(): boolean {
 }
 
 export function selectScrollEngine(): void {
-  selectEngine('manual');
+  selectEngine('scroll');
 }
 
 export function updateBatchOptionsSummary(): void {
@@ -169,15 +170,15 @@ export function updateBatchOptionsSummary(): void {
 }
 
 // batch-ui listens for engine changes and completed GraphQL runs to re-evaluate
-// the export button. Keep the event name compatible with existing listeners.
+// the export button.
 function notifyChanged(): void {
-  window.dispatchEvent(new Event('xclipper-fast-changed'));
+  window.dispatchEvent(new Event('xclipper-graphql-changed'));
 }
 
 // Reconciles the batch view with the engine, fetch mode, and run state.
 function applyBatchView(): void {
   const graphqlLayout = inBatchMode && (graphqlRunActive || (usesGraphqlEngine() && !scrollJobActive));
-  viewMain?.classList.toggle('fast-on', graphqlLayout);
+  viewMain?.classList.toggle('graphql-on', graphqlLayout);
   // Neither engine nor fetch mode can change mid-run (the sessions must never
   // overlap); hide the engine/scope fields in the drawer while running.
   const running = scrollJobActive || graphqlRunActive;
@@ -206,7 +207,7 @@ function applyBatchView(): void {
 export function updateFloodHint(): void {
   const zipOn = chkZip.checked && !chkZip.disabled;
   const running = scrollJobActive || graphqlRunActive;
-  const show = inBatchMode && !running && batchEngine !== 'manual' && batchOutputSelect.value !== 'combined' && !zipOn;
+  const show = inBatchMode && !running && batchEngine !== 'scroll' && batchOutputSelect.value !== 'combined' && !zipOn;
   floodHint?.classList.toggle('hidden', !show);
   floodFix.textContent = chkZip.disabled
     ? t('flood_fix_combined', 'Use One for all')
@@ -216,9 +217,9 @@ export function updateFloodHint(): void {
 // Apply + persist the chosen engine (no permission handling — see selectEngine).
 function setBatchEngine(engine: BatchEngine): void {
   batchEngine = engine;
-  engineManual?.classList.toggle('active', engine === 'manual');
-  engineAuto?.classList.toggle('active', engine === 'auto');
-  engineSuper?.classList.toggle('active', engine === 'super');
+  engineScroll?.classList.toggle('active', engine === 'scroll');
+  engineAutoFull?.classList.toggle('active', engine === 'autoFull');
+  engineAutoFast?.classList.toggle('active', engine === 'autoFast');
   if (batchEngineCaption) batchEngineCaption.textContent = t(ENGINE_CAPTION[engine].key, ENGINE_CAPTION[engine].text);
   chrome.storage.local.set({ [BATCH_ENGINE_KEY]: engine });
   applyBatchView();
@@ -233,14 +234,14 @@ function setBatchEngine(engine: BatchEngine): void {
 // the next open keeps it only if the permission was granted (see init).
 function selectEngine(engine: BatchEngine): void {
   if (scrollJobActive || graphqlRunActive) return;
-  if (engine === 'manual') {
-    setBatchEngine('manual');
+  if (engine === 'scroll') {
+    setBatchEngine('scroll');
     return;
   }
   chrome.storage.local.set({ [BATCH_ENGINE_KEY]: engine });
   chrome.permissions.request(ACCESS, (granted) => {
     void chrome.runtime.lastError; // swallow benign gesture/denial errors
-    setBatchEngine(granted ? engine : 'manual');
+    setBatchEngine(granted ? engine : 'scroll');
   });
 }
 
@@ -257,9 +258,9 @@ function setFetchMode(fetch: FetchMode): void {
 // and only that source's page fires it — reloading x.com/home never captures
 // Bookmarks. So the label names the page to reload.
 const PAGE_STEP: Record<GraphqlBatchSource, { key: string; text: string; hint: string }> = {
-  bookmarks: { key: 'fast_step_page_bookmarks', text: 'Reload bookmarks', hint: 'Open x.com/i/history and reload it so its feed request is captured' },
-  likes: { key: 'fast_step_page_likes', text: 'Reload likes', hint: 'Open x.com/i/history/likes and reload it so its feed request is captured' },
-  profile: { key: 'fast_step_page_profile', text: 'Reload profile', hint: 'Open the profile you are exporting and reload it so its feed request is captured' },
+  bookmarks: { key: 'graphql_step_page_bookmarks', text: 'Reload bookmarks', hint: 'Open x.com/i/history and reload it so its feed request is captured' },
+  likes: { key: 'graphql_step_page_likes', text: 'Reload likes', hint: 'Open x.com/i/history/likes and reload it so its feed request is captured' },
+  profile: { key: 'graphql_step_page_profile', text: 'Reload profile', hint: 'Open the profile you are exporting and reload it so its feed request is captured' },
 };
 
 // Step lights when idle: show the actionable checklist card ONLY when at least
@@ -273,7 +274,7 @@ const SOURCE_OPEN_URLS: Record<GraphqlBatchSource, string> = {
 };
 
 function setChecklistBadge(el: HTMLElement | undefined, state: StepState, badgeText: string): void {
-  const dot = el?.querySelector<HTMLElement>('.fast-step-dot');
+  const dot = el?.querySelector<HTMLElement>('.graphql-step-dot');
   if (dot) dot.textContent = state === 'ready' ? '✓' : badgeText;
 }
 
@@ -281,13 +282,13 @@ export async function updateGraphqlSteps(source: GraphqlBatchSource): Promise<vo
   lastReadinessSource = source;
   if (graphqlRunActive) return; // a run owns the steps (see render)
   const page = PAGE_STEP[source];
-  const pageLabel = graphqlStepPage?.querySelector('.fast-step-label');
+  const pageLabel = graphqlStepPage?.querySelector('.graphql-step-label');
   // Include reposts needs a second page. Name it on the light itself, so a red
   // light is not read as "reload the profile again" (#110).
   const wantReposts = source === 'profile' && chkIncludeReposts.checked;
   if (pageLabel) {
     pageLabel.textContent = wantReposts
-      ? t('fast_step_page_profile_reposts', 'Profile & reposts')
+      ? t('graphql_step_page_profile_reposts', 'Profile & reposts')
       : t(page.key, page.text);
   }
   let r: GraphqlBatchReadyResponse | undefined;
@@ -311,12 +312,12 @@ export async function updateGraphqlSteps(source: GraphqlBatchSource): Promise<vo
   let pageHint = page.hint;
   if (!r.feed && repostsMissing) {
     pageHint = t(
-      'fast_step_page_profile_and_reposts',
+      'graphql_step_page_profile_and_reposts',
       'Reload this profile, then open its Reposts tab and reload that page too',
     );
   } else if (repostsMissing) {
     pageHint = t(
-      'fast_step_page_reposts',
+      'graphql_step_page_reposts',
       "Open the profile's Reposts tab and reload it so its feed request is captured",
     );
   }
@@ -334,7 +335,7 @@ export async function updateGraphqlSteps(source: GraphqlBatchSource): Promise<vo
     btnFixStepTweet.disabled = tweetReady;
   }
   if (tweetReady) {
-    fastStepTweetHelp?.classList.add('hidden');
+    graphqlStepTweetHelp?.classList.add('hidden');
     btnFixStepTweet?.setAttribute('aria-expanded', 'false');
   }
 
@@ -370,33 +371,31 @@ export function syncBatchEngineVisibility(single: boolean): void {
 export function initBatchEngineUi(): void {
   if (!batchEngineSelector) return;
 
-  // Restore the saved engine, migrating the old two-flag GraphQL/Auto Fast state.
-  // Auto Full/Auto Fast only stick if the webRequest permission is still granted (the
-  // user could have revoked it in chrome://extensions).
+  // Restore the saved engine, migrating legacy stored values and the old
+  // two-flag GraphQL/Auto Fast state. Auto Full/Auto Fast only stick if the
+  // webRequest permission is still granted (the user could have revoked it in
+  // chrome://extensions).
   chrome.storage.local.get([BATCH_ENGINE_KEY, LEGACY_GRAPHQL_FLAG_KEY, LEGACY_AUTO_FAST_FLAG_KEY], (res) => {
-    let engine: BatchEngine = 'manual';
-    const saved = res[BATCH_ENGINE_KEY];
-    if (saved === 'manual' || saved === 'auto' || saved === 'super') engine = saved;
-    else if (res[LEGACY_GRAPHQL_FLAG_KEY] === true) engine = res[LEGACY_AUTO_FAST_FLAG_KEY] === true ? 'super' : 'auto';
-    if (engine === 'manual') {
-      setBatchEngine('manual');
+    const engine = resolveStoredBatchEngine(res);
+    if (engine === 'scroll') {
+      setBatchEngine('scroll');
       return;
     }
-    chrome.permissions.contains(ACCESS, (granted) => setBatchEngine(granted ? engine : 'manual'));
+    chrome.permissions.contains(ACCESS, (granted) => setBatchEngine(granted ? engine : 'scroll'));
   });
 
   // Engine segments. selectEngine handles Auto Full/Auto Fast consent.
-  engineManual?.addEventListener('click', () => selectEngine('manual'));
-  engineAuto?.addEventListener('click', () => selectEngine('auto'));
-  engineSuper?.addEventListener('click', () => selectEngine('super'));
+  engineScroll?.addEventListener('click', () => selectEngine('scroll'));
+  engineAutoFull?.addEventListener('click', () => selectEngine('autoFull'));
+  engineAutoFast?.addEventListener('click', () => selectEngine('autoFast'));
 
   // Persistent helper captions live beneath each track; keep tooltips matching.
   const tip = (b: HTMLElement | null, c: { key: string; text: string }): void => {
     if (b) b.dataset.tooltip = t(c.key, c.text);
   };
-  tip(engineManual, ENGINE_CAPTION.manual);
-  tip(engineAuto, ENGINE_CAPTION.auto);
-  tip(engineSuper, ENGINE_CAPTION.super);
+  tip(engineScroll, ENGINE_CAPTION.scroll);
+  tip(engineAutoFull, ENGINE_CAPTION.autoFull);
+  tip(engineAutoFast, ENGINE_CAPTION.autoFast);
   tip(fetchRecent, FETCH_MODE_CAPTION.recent);
   tip(fetchResume, FETCH_MODE_CAPTION.resume);
   tip(fetchDateRangeButton, FETCH_MODE_CAPTION.dateRange);
@@ -404,7 +403,7 @@ export function initBatchEngineUi(): void {
     const open = batchEngineInfoPanel.classList.toggle('hidden') === false;
     batchEngineInfo.setAttribute('aria-expanded', String(open));
   });
-  btnUseScroll?.addEventListener('click', () => selectEngine('manual'));
+  btnUseScroll?.addEventListener('click', () => selectEngine('scroll'));
   btnFixStepPage?.addEventListener('click', async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     const url = tab?.url || '';
@@ -429,7 +428,7 @@ export function initBatchEngineUi(): void {
     }
   });
   btnFixStepTweet?.addEventListener('click', () => {
-    const open = fastStepTweetHelp.classList.toggle('hidden') === false;
+    const open = graphqlStepTweetHelp.classList.toggle('hidden') === false;
     btnFixStepTweet.setAttribute('aria-expanded', String(open));
   });
   btnRateLimitResume?.addEventListener('click', () => {
@@ -500,7 +499,7 @@ export async function startGraphqlExport(
     ...(handle ? { handle } : {}),
     ...(fromDate ? { fromDate } : {}),
     ...(toDate ? { toDate } : {}),
-    expandThreads: batchEngine !== 'super',
+    expandThreads: batchEngine !== 'autoFast',
     paginate: fetchMode,
   })) as GraphqlBatchStartResponse | undefined;
   if (!resp?.success) {

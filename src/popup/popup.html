@@ -235,26 +235,26 @@
             <span data-i18n="opt_include_reposts">Include reposts (profiles)</span>
           </label>
         </div>
-        <div id="fast-steps" class="fast-steps checklist hidden" role="region" aria-label="Setup needed for Auto export">
+        <div id="graphql-steps" class="graphql-steps checklist hidden" role="region" aria-label="Setup needed for Auto export">
           <div class="checklist-head">
-            <span id="fast-checklist-title">2 quick steps to start</span>
+            <span id="graphql-checklist-title">2 quick steps to start</span>
             <button id="btn-use-scroll" class="btn-link" type="button" data-i18n="batch_use_scroll_instead">Use Scroll instead</button>
           </div>
-          <div class="fast-step" id="fast-step-page">
-            <span class="fast-step-label-wrap">
-              <span class="fast-step-dot" aria-hidden="true">1</span>
-              <span class="fast-step-label" data-i18n="fast_step_page_bookmarks">Reload bookmarks</span>
+          <div class="graphql-step" id="graphql-step-page">
+            <span class="graphql-step-label-wrap">
+              <span class="graphql-step-dot" aria-hidden="true">1</span>
+              <span class="graphql-step-label" data-i18n="graphql_step_page_bookmarks">Reload bookmarks</span>
             </span>
             <button id="btn-fix-step-page" class="btn-inline" type="button" data-i18n="batch_step_reload">Reload</button>
           </div>
-          <div class="fast-step" id="fast-step-tweet">
-            <span class="fast-step-label-wrap">
-              <span class="fast-step-dot" aria-hidden="true">2</span>
-              <span class="fast-step-label" data-i18n="fast_step_tweet">Open a tweet</span>
+          <div class="graphql-step" id="graphql-step-tweet">
+            <span class="graphql-step-label-wrap">
+              <span class="graphql-step-dot" aria-hidden="true">2</span>
+              <span class="graphql-step-label" data-i18n="graphql_step_tweet">Open a tweet</span>
             </span>
-            <button id="btn-fix-step-tweet" class="btn-inline" type="button" aria-expanded="false" aria-controls="fast-step-tweet-help" data-i18n="batch_step_how">How?</button>
+            <button id="btn-fix-step-tweet" class="btn-inline" type="button" aria-expanded="false" aria-controls="graphql-step-tweet-help" data-i18n="batch_step_how">How?</button>
           </div>
-          <p id="fast-step-tweet-help" class="helper-line hidden" data-i18n="batch_step_tweet_help">Open any single tweet on x.com once so threads and articles can be expanded.</p>
+          <p id="graphql-step-tweet-help" class="helper-line hidden" data-i18n="batch_step_tweet_help">Open any single tweet on x.com once so threads and articles can be expanded.</p>
         </div>
         <div id="batch-rate-limit" class="notice-card warning hidden" role="alert">
           <div class="notice-title" id="batch-rate-limit-title">Paused by X rate limit</div>
@@ -321,26 +321,26 @@
               </div>
               <div id="batch-mode" class="batch-mode seg-track cols-3" role="group" aria-label="Batch engine"
                 data-i18n-aria-label="batch_mode">
-                <button type="button" id="mode-manual" class="mode-seg-btn seg-btn active" data-mode="manual" data-i18n="mode_manual">Scroll</button>
-                <button type="button" id="mode-auto" class="mode-seg-btn seg-btn" data-mode="auto" data-i18n="mode_auto">Auto Full</button>
-                <button type="button" id="mode-super" class="mode-seg-btn seg-btn" data-mode="super" data-i18n="mode_super">Auto Fast</button>
+                <button type="button" id="mode-scroll" class="mode-seg-btn seg-btn active" data-mode="scroll" data-i18n="mode_scroll">Scroll</button>
+                <button type="button" id="mode-auto-full" class="mode-seg-btn seg-btn" data-mode="autoFull" data-i18n="mode_auto_full">Auto Full</button>
+                <button type="button" id="mode-auto-fast" class="mode-seg-btn seg-btn" data-mode="autoFast" data-i18n="mode_auto_fast">Auto Fast</button>
               </div>
               <p id="batch-mode-caption" class="helper-line"></p>
               <div id="batch-mode-info-panel" class="info-popover hidden" data-i18n="batch_mode_hint">Auto Full and Auto Fast fetch through your logged-in X session — no API key, no password, nothing leaves your browser. Large runs can hit X's soft rate limit; it stops politely and leaves the rest pending — wait ~15 minutes, then re-run to continue where it left off.</div>
-              <div id="fast-paginate" class="fast-paginate hidden">
+              <div id="graphql-paginate" class="graphql-paginate hidden">
                 <div class="drawer-section-label">
                   <span data-i18n="batch_scope">Scope</span>
                 </div>
-                <div class="fast-seg seg-track cols-3" role="group" aria-label="Fetch mode" data-i18n-aria-label="fast_paginate">
-                  <button type="button" id="fast-paginate-recent" class="fast-seg-btn seg-btn active" data-mode="recent" data-i18n="fast_paginate_recent">Recent</button>
-                  <button type="button" id="fast-paginate-resume" class="fast-seg-btn seg-btn" data-mode="resume" data-i18n="fast_paginate_resume">Resume</button>
-                  <button type="button" id="fast-paginate-daterange" class="fast-seg-btn seg-btn" data-mode="dateRange" data-i18n="fast_date_range">Date range</button>
+                <div class="graphql-seg seg-track cols-3" role="group" aria-label="Fetch mode" data-i18n-aria-label="graphql_paginate">
+                  <button type="button" id="graphql-paginate-recent" class="graphql-seg-btn seg-btn active" data-mode="recent" data-i18n="graphql_paginate_recent">Recent</button>
+                  <button type="button" id="graphql-paginate-resume" class="graphql-seg-btn seg-btn" data-mode="resume" data-i18n="graphql_paginate_resume">Resume</button>
+                  <button type="button" id="graphql-paginate-daterange" class="graphql-seg-btn seg-btn" data-mode="dateRange" data-i18n="graphql_date_range">Date range</button>
                 </div>
-                <div id="fast-date-range" class="fast-date-range hidden">
-                  <input type="date" id="fast-date-from" class="fast-date-input" aria-label="From date" data-i18n-aria-label="fast_date_from" />
-                  <span class="fast-date-sep">→</span>
-                  <input type="date" id="fast-date-to" class="fast-date-input" aria-label="To date" data-i18n-aria-label="fast_date_to" />
-                  <button id="fast-date-clear" class="btn-inline" type="button" data-i18n="fast_date_clear">Clear</button>
+                <div id="graphql-date-range" class="graphql-date-range hidden">
+                  <input type="date" id="graphql-date-from" class="graphql-date-input" aria-label="From date" data-i18n-aria-label="graphql_date_from" />
+                  <span class="graphql-date-sep">→</span>
+                  <input type="date" id="graphql-date-to" class="graphql-date-input" aria-label="To date" data-i18n-aria-label="graphql_date_to" />
+                  <button id="graphql-date-clear" class="btn-inline" type="button" data-i18n="graphql_date_clear">Clear</button>
                 </div>
               </div>
             </div>

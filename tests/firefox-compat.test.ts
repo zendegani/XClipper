@@ -50,7 +50,7 @@ describe('popup permission requests under Firefox rules', () => {
     chromeGlobal.storage = {
       ...original.storage,
       local: {
-        get: (_k: unknown, cb: (r: Record<string, unknown>) => void) => cb({}),
+        get: (_k: unknown, cb: (r: Record<string, unknown>) => void) => cb({ ...stored }),
         set: (items: Record<string, unknown>) => void Object.assign(stored, items),
       },
     };
@@ -78,25 +78,41 @@ describe('popup permission requests under Firefox rules', () => {
 
   it('selects Auto Full when the user allows the permission', async () => {
     await initEngineUi();
-    click('mode-auto');
-    await vi.waitFor(() => expect(isActive('mode-auto')).toBe(true));
-    expect(isActive('mode-manual')).toBe(false);
+    click('mode-auto-full');
+    await vi.waitFor(() => expect(isActive('mode-auto-full')).toBe(true));
+    expect(isActive('mode-scroll')).toBe(false);
+    expect(stored.batchMode).toBe('autoFull');
   });
 
   it('falls back to Scroll when the user declines', async () => {
     userAllows = false;
     await initEngineUi();
-    click('mode-super');
-    await vi.waitFor(() => expect(stored.batchMode).toBe('manual'));
-    expect(isActive('mode-manual')).toBe(true);
-    expect(isActive('mode-super')).toBe(false);
+    click('mode-auto-fast');
+    await vi.waitFor(() => expect(stored.batchMode).toBe('scroll'));
+    expect(isActive('mode-scroll')).toBe(true);
+    expect(isActive('mode-auto-fast')).toBe(false);
   });
 
   it('keeps the choice when the prompt closes the popup before it answers', async () => {
     popupClosesOnPrompt = true;
     await initEngineUi();
-    click('mode-auto');
-    expect(stored.batchMode).toBe('auto');
+    click('mode-auto-full');
+    expect(stored.batchMode).toBe('autoFull');
+  });
+
+  it.each([
+    ['legacy manual value', { batchMode: 'manual' }, true, 'scroll', 'mode-scroll'],
+    ['legacy auto value with permission', { batchMode: 'auto' }, true, 'autoFull', 'mode-auto-full'],
+    ['legacy super value with permission', { batchMode: 'super' }, true, 'autoFast', 'mode-auto-fast'],
+    ['legacy fastBatchMode flag with permission', { fastBatchMode: true }, true, 'autoFull', 'mode-auto-full'],
+    ['legacy fastBatchMode + fastSuperMode flags with permission', { fastBatchMode: true, fastSuperMode: true }, true, 'autoFast', 'mode-auto-fast'],
+    ['legacy super value when permission revoked', { batchMode: 'super' }, false, 'scroll', 'mode-scroll'],
+  ])('migrates %s on read', async (_label, initial, granted, expectedEngine, expectedDomId) => {
+    alreadyGranted = granted;
+    Object.assign(stored, initial);
+    await initEngineUi();
+    await vi.waitFor(() => expect(stored.batchMode).toBe(expectedEngine));
+    expect(isActive(expectedDomId)).toBe(true);
   });
 
   function select(id: string, value: string): void {
