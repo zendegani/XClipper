@@ -23,6 +23,7 @@ import {
   TAGS_PLACEHOLDERS,
   FILENAME_PLACEHOLDERS,
 } from '../shared/post-process';
+import { X_ACCESS_PERMISSION } from '../shared/x-access';
 import { hostMatches } from '../shared/media';
 import { attachPlaceholderAutocomplete } from './placeholder-autocomplete';
 import { updateFloodHint, updateBatchOptionsSummary } from './batch-engine-ui';
@@ -59,12 +60,6 @@ import {
 } from './dom';
 
 const t = (key: string, fallback: string): string => chrome.i18n.getMessage(key) || fallback;
-
-// Same grant the Auto Full/Auto Fast engines ask for — one capture serves both.
-const MEDIA_ACCESS: chrome.permissions.Permissions = {
-  permissions: ['webRequest'],
-  origins: ['*://x.com/*', '*://api.x.com/*'],
-};
 
 async function reloadActiveXTab(): Promise<void> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -497,10 +492,10 @@ export function initSettingsForm(): void {
   // async callback, so whether access already existed is checked up front instead.
   // Declining is fine: Media still saves images, video stays a link.
   let hadMediaAccess = false;
-  chrome.permissions.contains(MEDIA_ACCESS, (has) => (hadMediaAccess = has));
+  chrome.permissions.contains(X_ACCESS_PERMISSION, (has) => (hadMediaAccess = has));
   saveLocalSelect.addEventListener('change', () => {
     if (saveLocalSelect.value === 'media' && !hadMediaAccess) {
-      chrome.permissions.request(MEDIA_ACCESS, (granted) => {
+      chrome.permissions.request(X_ACCESS_PERMISSION, (granted) => {
         void chrome.runtime.lastError; // benign gesture/denial errors
         if (!granted) return;
         hadMediaAccess = true;

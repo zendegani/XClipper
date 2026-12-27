@@ -11,6 +11,7 @@
 
 import { hostMatches } from '../shared/media';
 import { pageSourceOfPath } from '../shared/x-routes';
+import { X_ACCESS_PERMISSION } from '../shared/x-access';
 import {
   BATCH_ENGINE_KEY,
   FETCH_DATE_FROM_KEY,
@@ -85,10 +86,6 @@ function setStep(el: HTMLElement | undefined, state: StepState, tooltip = ''): v
   else el.removeAttribute('data-tooltip');
 }
 
-const ACCESS: chrome.permissions.Permissions = {
-  permissions: ['webRequest'],
-  origins: ['*://x.com/*', '*://api.x.com/*'],
-};
 const GRAPHQL_POLL_MS = 800;
 const RELOAD_TIMEOUT_MS = 10_000;
 const SESSION_AUTH_KEY = 'graphqlAuth';
@@ -251,7 +248,7 @@ function selectEngine(engine: BatchEngine): void {
     return;
   }
   chrome.storage.local.set({ [BATCH_ENGINE_KEY]: engine });
-  chrome.permissions.request(ACCESS, (granted) => {
+  chrome.permissions.request(X_ACCESS_PERMISSION, (granted) => {
     void chrome.runtime.lastError; // swallow benign gesture/denial errors
     setBatchEngine(granted ? engine : 'scroll');
   });
@@ -402,7 +399,7 @@ export function initBatchEngineUi(): void {
       setBatchEngine('scroll');
       return;
     }
-    chrome.permissions.contains(ACCESS, (granted) => setBatchEngine(granted ? engine : 'scroll'));
+    chrome.permissions.contains(X_ACCESS_PERMISSION, (granted) => setBatchEngine(granted ? engine : 'scroll'));
   });
 
   // Engine segments. selectEngine handles Auto Full/Auto Fast consent.

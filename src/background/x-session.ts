@@ -7,10 +7,10 @@
 // orchestrates on top of it. `templates` is exported live — captureHeaders keeps
 // it current and the orchestrator reads it to know which requests it can replay.
 
+import { X_ACCESS_PERMISSION } from '../shared/x-access';
 import { hostMatches } from '../shared/media';
 
 const GRAPHQL_FILTERS = ['*://api.x.com/graphql/*', '*://x.com/i/api/graphql/*'];
-const GRAPHQL_ORIGINS = ['*://x.com/*', '*://api.x.com/*'];
 const CAPTURED_OPS = [
   'BookmarkTimeline',
   'Bookmarks',
@@ -209,15 +209,13 @@ export function startCapturing(): void {
 }
 
 export async function hasAccess(): Promise<boolean> {
-  return chrome.permissions.contains({ permissions: ['webRequest'], origins: GRAPHQL_ORIGINS });
+  return chrome.permissions.contains(X_ACCESS_PERMISSION);
 }
 
 // Request access through Chrome's optional-permission prompt. Resolves true
 // once granted; registers the capture listener on success.
 export async function requestGraphqlAccess(): Promise<boolean> {
-  const granted =
-    (await hasAccess()) ||
-    (await chrome.permissions.request({ permissions: ['webRequest'], origins: GRAPHQL_ORIGINS }));
+  const granted = (await hasAccess()) || (await chrome.permissions.request(X_ACCESS_PERMISSION));
   if (granted) startCapturing();
   return granted;
 }
