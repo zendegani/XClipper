@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [2.9.0] - 2026-12-27
+
+### Changed
+
+- **Batch export redesigned into a calm three-zone layout**: source tabs now show clear labels alongside their icons (`Bookmarks`, `Profile`, `Likes`, `Timeline`, `Selection`) above a single solid primary export button and one collapsible **Batch options** drawer underneath — matching the visual rhythm of Single export and removing stacked blue bars from the resting view. (#212)
+- **Batch options unified into one collapsible summary drawer**: **Fetch engine** (`Scroll`, `Auto Full`, `Auto Fast`), **Scope** (`Recent`, `Resume`, `Date range`), and **Output** (`Format`, `Files`, `Save media locally`, `Zip files`, `Show engagement stats inline`, `Include metadata (YAML)`) now live together in one drawer whose header summarizes your active setup at a glance (e.g. `Auto Full · Resume · .md · One per post · Zip`). `Files` and `Save media locally` now use compact dropdowns instead of cramped inline button groups, and the Auto session note is accessible from an inline `i` button beside **Fetch engine**. (#212)
+- **Running exports now display a single compact progress card**: while an export runs, the primary button is replaced by one card showing the source and active phase, a tabular progress counter, a smooth progress bar, and labeled `Pause` / `Stop` controls — replacing the separate step-lights bar and duplicate engine summary line. (#212)
+- **Setup steps, rate limits, and history reset are now actionable in place**: missing Auto Full / Auto Fast prerequisites appear only when needed as a checklist with `Reload`, `How?`, and `Use Scroll instead` actions; clicking a Scroll-only source (`Timeline` or `Selection`) in Auto mode offers a one-click `Switch to Scroll` banner; X soft rate limits show a recovery card with `Continue in Resume mode`; and **Reset history** asks for a quick inline confirmation before clearing exported records. (#212)
+- **Popup contrast and dark-mode controls improved**: updated light and dark color tokens for WCAG AA contrast, neutralized inactive segmented pills so only the primary export action carries the solid blue fill, and aligned native form controls (date pickers and dropdowns) with the active theme across all six supported languages. (#212)
+
 ## [2.8.13] - 2026-12-23
 
 ### Fixed
