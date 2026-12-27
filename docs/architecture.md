@@ -267,7 +267,8 @@ their prior names so existing users' history and workflows continue uninterrupte
 - `xclipper_batch_job`, `xclipper_batch_doc_*`, `xclipper-batch-watchdog`,
   `#xclipper=batch` and the single-export URL markers, output folder names, and
   manifest permissions remain unchanged. Session-only GraphQL capture now uses
-  `graphqlAuth` / `graphqlTemplates` (cleared on browser close).
+  `graphqlAuth` / `graphqlTemplates` (cleared on browser close), and GraphQL
+  batch manifests (`data.json`) use the `graphql-<timestamp>` `jobId` prefix.
 - The DevTools helpers are `xclipperScrollBatch` and `xclipperGraphqlBatch`;
   `xclipperStartBatch` and `xclipperFastBatch` remain for one release as
   deprecated aliases that log a warning. `XCLIPPER_AUTOEXTRACT` is a single-post

@@ -68,22 +68,22 @@
   "batch_mode_info_label": {
     "message": "About Auto Full & Auto Fast"
   },
-  "mode_scroll": {
+  "engine_scroll": {
     "message": "Scroll"
   },
-  "mode_auto_full": {
+  "engine_auto_full": {
     "message": "Auto Full"
   },
-  "mode_auto_fast": {
+  "engine_auto_fast": {
     "message": "Auto Fast"
   },
-  "mode_caption_scroll": {
+  "engine_caption_scroll": {
     "message": "You scroll and choose what loads. Saves full threads and articles."
   },
-  "mode_caption_auto_full": {
+  "engine_caption_auto_full": {
     "message": "No scrolling. Fetches posts with full threads and articles."
   },
-  "mode_caption_auto_fast": {
+  "engine_caption_auto_fast": {
     "message": "No scrolling. Skips thread expansion for larger, faster exports. Articles and replies to others still expand."
   },
   "btn_batch_graphql_hint": {
@@ -110,7 +110,7 @@
   "batch_tab_timeline_graphql": {
     "message": "Switch to Scroll to export your home feed"
   },
-  "graphql_date_range": {
+  "fetch_mode_date_range": {
     "message": "Date range"
   },
   "graphql_date_from": {
@@ -122,13 +122,13 @@
   "graphql_date_clear": {
     "message": "Clear"
   },
-  "graphql_paginate": {
+  "fetch_mode": {
     "message": "Fetch mode"
   },
-  "graphql_paginate_recent": {
+  "fetch_mode_recent": {
     "message": "Recent"
   },
-  "graphql_paginate_resume": {
+  "fetch_mode_resume": {
     "message": "Resume"
   },
   "graphql_caption_recent": {

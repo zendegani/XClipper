@@ -55,8 +55,8 @@ if (mode === 'keys') {
   // Short labels sit inside narrow popup controls; captions get a sentence.
   // The model needs to know which budget applies before it starts writing.
   const SHORT = new Set([
-    'batch_mode', 'batch_mode_info_label', 'mode_scroll', 'mode_auto_full', 'mode_auto_fast',
-    'graphql_paginate', 'graphql_paginate_recent', 'graphql_paginate_resume',
+    'batch_mode', 'batch_mode_info_label', 'engine_scroll', 'engine_auto_full', 'engine_auto_fast',
+    'fetch_mode', 'fetch_mode_recent', 'fetch_mode_resume', 'fetch_mode_date_range',
     'btn_batch_go_likes', 'opt_zip',
   ]);
   const sources = missing

@@ -321,20 +321,20 @@
               </div>
               <div id="batch-mode" class="batch-mode seg-track cols-3" role="group" aria-label="Batch engine"
                 data-i18n-aria-label="batch_mode">
-                <button type="button" id="mode-scroll" class="mode-seg-btn seg-btn active" data-mode="scroll" data-i18n="mode_scroll">Scroll</button>
-                <button type="button" id="mode-auto-full" class="mode-seg-btn seg-btn" data-mode="autoFull" data-i18n="mode_auto_full">Auto Full</button>
-                <button type="button" id="mode-auto-fast" class="mode-seg-btn seg-btn" data-mode="autoFast" data-i18n="mode_auto_fast">Auto Fast</button>
+                <button type="button" id="engine-scroll" class="mode-seg-btn seg-btn active" data-engine="scroll" data-i18n="engine_scroll">Scroll</button>
+                <button type="button" id="engine-auto-full" class="mode-seg-btn seg-btn" data-engine="autoFull" data-i18n="engine_auto_full">Auto Full</button>
+                <button type="button" id="engine-auto-fast" class="mode-seg-btn seg-btn" data-engine="autoFast" data-i18n="engine_auto_fast">Auto Fast</button>
               </div>
               <p id="batch-mode-caption" class="helper-line"></p>
               <div id="batch-mode-info-panel" class="info-popover hidden" data-i18n="batch_mode_hint">Auto Full and Auto Fast fetch through your logged-in X session — no API key, no password, nothing leaves your browser. Large runs can hit X's soft rate limit; it stops politely and leaves the rest pending — wait ~15 minutes, then re-run to continue where it left off.</div>
-              <div id="graphql-paginate" class="graphql-paginate hidden">
+              <div id="fetch-mode" class="fetch-mode hidden">
                 <div class="drawer-section-label">
                   <span data-i18n="batch_scope">Scope</span>
                 </div>
-                <div class="graphql-seg seg-track cols-3" role="group" aria-label="Fetch mode" data-i18n-aria-label="graphql_paginate">
-                  <button type="button" id="graphql-paginate-recent" class="graphql-seg-btn seg-btn active" data-mode="recent" data-i18n="graphql_paginate_recent">Recent</button>
-                  <button type="button" id="graphql-paginate-resume" class="graphql-seg-btn seg-btn" data-mode="resume" data-i18n="graphql_paginate_resume">Resume</button>
-                  <button type="button" id="graphql-paginate-daterange" class="graphql-seg-btn seg-btn" data-mode="dateRange" data-i18n="graphql_date_range">Date range</button>
+                <div class="graphql-seg seg-track cols-3" role="group" aria-label="Fetch mode" data-i18n-aria-label="fetch_mode">
+                  <button type="button" id="fetch-mode-recent" class="graphql-seg-btn seg-btn active" data-fetch-mode="recent" data-i18n="fetch_mode_recent">Recent</button>
+                  <button type="button" id="fetch-mode-resume" class="graphql-seg-btn seg-btn" data-fetch-mode="resume" data-i18n="fetch_mode_resume">Resume</button>
+                  <button type="button" id="fetch-mode-daterange" class="graphql-seg-btn seg-btn" data-fetch-mode="dateRange" data-i18n="fetch_mode_date_range">Date range</button>
                 </div>
                 <div id="graphql-date-range" class="graphql-date-range hidden">
                   <input type="date" id="graphql-date-from" class="graphql-date-input" aria-label="From date" data-i18n-aria-label="graphql_date_from" />

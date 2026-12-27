@@ -1196,14 +1196,14 @@ body {
 }
 
 /* Fetch mode (Auto Full/Auto Fast only), below the engine row and its caption. */
-.graphql-paginate {
+.fetch-mode {
   display: flex;
   flex-direction: column;
   gap: 6px;
   margin-top: 4px;
 }
 
-.graphql-paginate.hidden {
+.fetch-mode.hidden {
   display: none;
 }
 

@@ -10,18 +10,13 @@ import {
   RESUME_CURSOR_KEY,
 } from './storage-keys';
 
-export { DATE_CURSOR_KEY, INCOMPLETE_LEDGER_KEY, RESUME_CURSOR_KEY };
-
 // Status ids already exported. Batch runs skip these so re-running on a longer
 // scroll of the same bookmarks doesn't duplicate files.
 export const EXPORTED_LEDGER_KEY = 'xclipper_batch_exported';
 export const LEDGER_CAP = 5000;
 
-// Auto Full/Auto Fast only: ids written as partial (rate-limited) stubs — un-ledgered so
-// a re-run retries them, and expanded FIRST next run so a stable feed order
-// can't starve the same tail forever (issue #81).
-// It drains as items complete, so this only guards against a pathological run
-// of rate limits growing it unbounded.
+// The incomplete ledger drains as items complete, so this cap only guards
+// against a pathological run of rate limits growing it unbounded.
 export const INCOMPLETE_CAP = 2000;
 
 export function appendToLedger(ledger: string[], id: string): string[] {
