@@ -91,6 +91,7 @@ const ACCESS: chrome.permissions.Permissions = {
 };
 const GRAPHQL_POLL_MS = 800;
 const RELOAD_TIMEOUT_MS = 10_000;
+const SESSION_AUTH_KEY = 'graphqlAuth';
 const SESSION_TEMPLATES_KEY = 'graphqlTemplates';
 const batchControls = document.querySelector('.batch-controls');
 
@@ -462,10 +463,11 @@ export function initBatchEngineUi(): void {
       window.close();
     }
   });
-  // React immediately when x-session captures a GraphQL template instead of
-  // waiting for the next periodic poll tick.
+  // React immediately when x-session captures auth or a GraphQL template
+  // instead of waiting for the next periodic poll tick.
   chrome.storage.onChanged?.addListener((changes, areaName) => {
-    if (areaName !== 'session' || !(SESSION_TEMPLATES_KEY in changes)) return;
+    if (areaName !== 'session') return;
+    if (!(SESSION_TEMPLATES_KEY in changes) && !(SESSION_AUTH_KEY in changes)) return;
     if (!usesGraphqlEngine() || !inBatchMode || graphqlRunActive) return;
     void updateGraphqlSteps(lastReadinessSource);
   });

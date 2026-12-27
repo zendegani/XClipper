@@ -15,8 +15,10 @@ vi.mock('../src/background/x-session', () => ({
   classify: () => 'permanent',
   GraphqlError: class extends Error {},
   hasAccess: async () => true,
+  hasAuth: () => true,
   requestGraphqlAccess: async () => true,
   restoreSession: async () => {},
+  seedTemplatesFromSsrPage: async () => false,
   startCapturing: () => {},
 }));
 

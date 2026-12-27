@@ -1,8 +1,102 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const chromeGlobal = (globalThis as unknown as { chrome: Record<string, unknown> }).chrome;
+
+describe('x-session — SSR Relay template extraction & seeding', () => {
+  const originalFetch = globalThis.fetch;
+
+  beforeEach(() => {
+    vi.resetModules();
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it('extracts BookmarkTimeline from x-web SSR HTML and ignores non-captured ops', async () => {
+    const html = [
+      `$R[1]={kind:0,requestId:0,key:"sUuqkmiut_Gy0VhiipdyZw{\\"__relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider\\":true}",name:"viewerQuery"}`,
+      `$R[2]={kind:0,requestId:1,key:"C52j7bLybh-yjwKB0icWqQ{}",name:"sidebarPaymentsQuery"}`,
+      `$R[3]={kind:0,requestId:2,key:"8fb_Ypfw1vc2CjzqfpDvng{\\"__relay_internal__pv__composerv2enabledrelayprovider\\":false,\\"count\\":20,\\"cursor\\":null}",name:"BookmarkTimeline"}`,
+    ].join(',');
+
+    const mod = (await import('../src/background/x-session')) as Record<string, unknown>;
+    const extract = mod.extractSsrGraphqlTemplates as (src: string) => Record<string, string>;
+    expect(typeof extract).toBe('function');
+
+    const found = extract(html);
+    expect(Object.keys(found)).toEqual(['BookmarkTimeline']);
+    const u = new URL(found.BookmarkTimeline);
+    expect(u.origin + u.pathname).toBe('https://api.x.com/graphql/8fb_Ypfw1vc2CjzqfpDvng/BookmarkTimeline');
+    expect([...u.searchParams.keys()]).toEqual(['variables']);
+    expect(JSON.parse(u.searchParams.get('variables')!)).toEqual({
+      __relay_internal__pv__composerv2enabledrelayprovider: false,
+      count: 20,
+      cursor: null,
+    });
+  });
+
+  it('extracts TweetDetail and ArticleByTweetId from real captured x-web SSR HTML fixture', async () => {
+    const htmlPath = resolve(__dirname, 'fixtures/xweb/xweb-article-ssr-deronin.html');
+    if (!existsSync(htmlPath)) return;
+    const html = readFileSync(htmlPath, 'utf-8');
+
+    const mod = (await import('../src/background/x-session')) as Record<string, unknown>;
+    const extract = mod.extractSsrGraphqlTemplates as (src: string) => Record<string, string>;
+    expect(typeof extract).toBe('function');
+
+    const found = extract(html);
+    expect(found.TweetDetail).toContain('https://api.x.com/graphql/SOkWoi8eL9IQW0dw1Z0Pjg/TweetDetail?variables=');
+    expect(found.ArticleByTweetId).toContain('https://api.x.com/graphql/bmC5VmRgzWUQZWgha8AHyw/ArticleByTweetId?variables=');
+    expect(found.TweetResultByRestId).toBeUndefined();
+  });
+
+  it('seeds BookmarkTimeline from /i/history SSR when auth is present and webRequest never saw it', async () => {
+    const sessionStore: Record<string, unknown> = {
+      graphqlAuth: { authorization: 'Bearer tok', csrf: 'csrf1' },
+    };
+    chromeGlobal.webRequest = {
+      onBeforeSendHeaders: { addListener: vi.fn() },
+      OnBeforeSendHeadersOptions: { EXTRA_HEADERS: 'extraHeaders' },
+    };
+    chromeGlobal.permissions = {
+      contains: vi.fn(async () => true),
+      onAdded: { addListener: vi.fn() },
+    };
+    chromeGlobal.storage = {
+      ...(chromeGlobal.storage as Record<string, unknown>),
+      session: {
+        get: vi.fn(async () => ({ ...sessionStore })),
+        set: vi.fn(async (items: Record<string, unknown>) => {
+          Object.assign(sessionStore, items);
+        }),
+      },
+    };
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      text: async () =>
+        `$R[3]={kind:0,requestId:2,key:"8fb_Ypfw1vc2CjzqfpDvng{\\"count\\":20,\\"cursor\\":null}",name:"BookmarkTimeline"}`,
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const { graphqlBatchRoutes } = await import('../src/background/graphql-batch');
+    const ready = (await graphqlBatchRoutes.GRAPHQL_BATCH_READY.handle(
+      { action: 'GRAPHQL_BATCH_READY', source: 'bookmarks' } as never,
+      {} as chrome.runtime.MessageSender
+    )) as { feed: boolean; tweetDetail: boolean };
+
+    expect(ready.feed).toBe(true);
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://x.com/i/history',
+      expect.objectContaining({ credentials: 'include' })
+    );
+    expect(
+      (sessionStore.graphqlTemplates as Record<string, string>)?.BookmarkTimeline
+    ).toContain('https://api.x.com/graphql/8fb_Ypfw1vc2CjzqfpDvng/BookmarkTimeline?variables=');
+  });
+});
 
 describe('x-session capture — MV3 restart merge safety', () => {
   beforeEach(() => {
@@ -252,6 +346,24 @@ describe('batch-engine-ui — checklist Reload state and instant session updates
     // Earlier bookmarks response arrives late; must not overwrite likes's ready state.
     releaseBookmarks({ feed: false, tweetDetail: true });
     await pBookmarks;
+
+    expect(steps.classList.contains('hidden')).toBe(true);
+  });
+
+  it('re-checks readiness immediately when graphqlAuth is captured in session storage', async () => {
+    const ui = await import('../src/popup/batch-engine-ui');
+    ui.syncBatchEngineVisibility(false);
+    ui.initBatchEngineUi();
+    await ui.updateGraphqlSteps('bookmarks');
+
+    const steps = document.getElementById('graphql-steps') as HTMLElement;
+    expect(steps.classList.contains('hidden')).toBe(false);
+
+    readyState.bookmarks = { feed: true, tweetDetail: true };
+    for (const fn of storageListeners) {
+      fn({ graphqlAuth: { newValue: { authorization: 'Bearer tok', csrf: 'csrf1' } } }, 'session');
+    }
+    await vi.advanceTimersByTimeAsync(0);
 
     expect(steps.classList.contains('hidden')).toBe(true);
   });

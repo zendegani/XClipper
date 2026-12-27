@@ -72,8 +72,10 @@ import {
   classify,
   GraphqlError,
   hasAccess,
+  hasAuth,
   requestGraphqlAccess,
   restoreSession,
+  seedTemplatesFromSsrPage,
   startCapturing,
   templates,
 } from './x-session';
@@ -272,10 +274,10 @@ export interface GraphqlBatchResult {
 // `Likes` → `likesQuery`, `UserTweets` → `UserOriginalsTimeline`), and old
 // names keep working for clients still served them, so whichever was captured
 // is used (#107).
-const SOURCE_CONFIG: Record<GraphqlBatchSource, { ops: string[]; label: string }> = {
-  bookmarks: { ops: ['BookmarkTimeline', 'Bookmarks'], label: 'bookmarks' },
+const SOURCE_CONFIG: Record<GraphqlBatchSource, { ops: string[]; label: string; ssrUrl?: string }> = {
+  bookmarks: { ops: ['BookmarkTimeline', 'Bookmarks'], label: 'bookmarks', ssrUrl: 'https://x.com/i/history' },
   profile: { ops: ['UserOriginalsTimeline', 'UserTweets'], label: 'posts' },
-  likes: { ops: ['likesQuery', 'Likes'], label: 'likes' },
+  likes: { ops: ['likesQuery', 'Likes'], label: 'likes', ssrUrl: 'https://x.com/i/history/likes' },
 };
 
 // Not a source. Resume and Date range keep a second frontier for the profile
@@ -402,6 +404,9 @@ async function exportGraphqlBatch(opts: GraphqlBatchOptions = {}): Promise<Graph
     return null;
   }
   await restoreSession(); // reload captured auth/templates if the SW restarted
+  if (!feedTemplate(source) && cfg.ssrUrl && hasAuth()) {
+    await seedTemplatesFromSsrPage(cfg.ssrUrl);
+  }
   // Auto Full/Auto Fast replay captured requests: the source feed, and (to expand
   // threads/articles) TweetDetail. A profile with Include reposts also needs the
   // Reposts tab — X no longer mixes those into the Posts feed (#110). After an
@@ -948,8 +953,14 @@ function startGraphqlBatch(m: GraphqlBatchStartRequest): GraphqlBatchStartRespon
 
 async function graphqlBatchReady(msg: GraphqlBatchReadyRequest): Promise<GraphqlBatchReadyResponse> {
   await restoreSession(); // templates may live in session storage after a SW restart
-  if (await hasAccess()) startCapturing();
   const src = msg.source ?? 'bookmarks';
+  if (await hasAccess()) {
+    startCapturing();
+    const ssrUrl = SOURCE_CONFIG[src].ssrUrl;
+    if (!feedTemplate(src) && ssrUrl && hasAuth()) {
+      await seedTemplatesFromSsrPage(ssrUrl);
+    }
+  }
   return {
     feed: !!feedTemplate(src),
     tweetDetail: !!templates.TweetDetail,
