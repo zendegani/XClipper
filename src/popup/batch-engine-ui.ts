@@ -9,6 +9,8 @@
 // Decoupled from batch-ui via DOM events: this module never imports batch-ui
 // (batch-ui imports the small query helpers here), so there's no cycle.
 
+import { hostMatches } from '../shared/media';
+import { pageSourceOfPath } from '../shared/x-routes';
 import type {
   BatchEngine,
   FetchMode,
@@ -405,16 +407,22 @@ export function initBatchEngineUi(): void {
   btnFixStepPage?.addEventListener('click', async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     const url = tab?.url || '';
-    const isTarget =
-      (lastReadinessSource === 'bookmarks' && url.includes('/i/history') && !url.includes('/likes')) ||
-      (lastReadinessSource === 'likes' && url.includes('/i/history/likes')) ||
-      (lastReadinessSource === 'profile' && url.includes('x.com/'));
+    const onX = hostMatches(url, 'x.com', 'www.x.com');
+    let pageSource: ReturnType<typeof pageSourceOfPath> = null;
+    if (onX) {
+      try {
+        pageSource = pageSourceOfPath(new URL(url).pathname);
+      } catch {
+        pageSource = null;
+      }
+    }
+    const isTarget = pageSource?.source === lastReadinessSource;
     if (tab?.id && isTarget) {
       await chrome.tabs.reload(tab.id);
       setTimeout(() => void updateGraphqlSteps(lastReadinessSource), 1200);
     } else {
       const targetUrl = SOURCE_OPEN_URLS[lastReadinessSource];
-      if (tab?.id && url.includes('x.com')) await chrome.tabs.update(tab.id, { url: targetUrl });
+      if (tab?.id && onX) await chrome.tabs.update(tab.id, { url: targetUrl });
       else await chrome.tabs.create({ url: targetUrl });
       window.close();
     }
