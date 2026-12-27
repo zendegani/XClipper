@@ -17,6 +17,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Setup steps, rate limits, and history reset are now actionable in place**: missing Auto Full / Auto Fast prerequisites appear only when needed as a checklist with `Reload`, `How?`, and `Use Scroll instead` actions; clicking a Scroll-only source (`Timeline` or `Selection`) in Auto mode offers a one-click `Switch to Scroll` banner; X soft rate limits show a recovery card with `Continue in Resume mode`; and **Reset history** asks for a quick inline confirmation before clearing exported records. (#212)
 - **Popup contrast and dark-mode controls improved**: updated light and dark color tokens for WCAG AA contrast, neutralized inactive segmented pills so only the primary export action carries the solid blue fill, and aligned native form controls (date pickers and dropdowns) with the active theme across all six supported languages. (#212)
 
+### Fixed
+
+- **Auto Full and Auto Fast Bookmarks now become ready reliably without repeated reloads**: X's rebuilt web app server-side renders page 1 of `x.com/i/history` without firing a `BookmarkTimeline` network request on reload, causing the **Reload bookmarks** step to stay unready across repeated clicks. XClipper now reads the live `BookmarkTimeline` (and `likesQuery`) request template directly from the page's SSR HTML once your X session is active, shows `Reloading…` while a checklist reload is in flight, registers its capture listener synchronously across service-worker restarts, and updates the readiness checklist immediately as templates arrive. (#227)
+
 ## [2.8.13] - 2026-12-23
 
 ### Fixed
