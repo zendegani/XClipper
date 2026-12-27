@@ -33,9 +33,7 @@ Three planes, each independently testable:
 | **Rendering** | `ast/` | `Document` → string (MD / HTML) | the AST only |
 | **Orchestration** | `content/`, `popup/`, `background/` | user intent → message → file | Chrome APIs, settings |
 
-The seam that makes scaling possible: `Document` is **JSON-serializable** and
-already crosses the `chrome.runtime` message boundary inside `ExtractedContent`.
-ASTs can be produced in one context, collected, and rendered in another.
+The seam that makes scaling possible: `Document` (`src/ast/types.ts`) is **JSON-serializable by contract** (no `Element`, `Node`, `Function`, `Map`, or `Set`) and crosses the `chrome.runtime` message boundary inside `ExtractedContent`. Never place a live DOM reference on an AST node; ASTs can be produced in one context, collected, and rendered in another.
 
 ## Content AST — node relationships
 
@@ -103,7 +101,8 @@ flowchart TD
 
 `domToAst()` dispatches: article page → `articleDocument()`; otherwise it
 collects the same-author run of `<article>` elements (the thread) and maps each
-through `articleToTweetNode()`.
+through `articleToTweetNode()`. Unsupported DOM branches **throw** intentionally;
+coverage grows fixture-by-fixture rather than by silently degrading.
 
 ## Output pipelines
 
@@ -164,12 +163,16 @@ toast. A popup
 opened during that export gets `SINGLE_EXPORT_STATE` and shows the button as
 busy until the export ends.
 
-`background.ts` is the privileged hub: it owns the message route table (each
-action with its trusted senders, checked by `router.ts` before the handler
-runs), `chrome.downloads` (with path sanitization), the context menus, the PDF
-print tab, and the one-time `tweet2md → xclipper` settings migration. `shared/`
-holds logic both the popup and content script need (`post-process`, `settings`,
-`media`, `obsidian`).
+`background.ts` is the privileged hub: it owns `chrome.downloads`, the context
+menus, the PDF print tab, the batch orchestrators, and the one-time
+`tweet2md → xclipper` settings migration. All background messages go through
+`src/background/router.ts`, which checks each action's trusted senders before
+its handler runs — add new actions to `src/types/messages.ts`, register a row
+in the route table (never a separate `chrome.runtime.onMessage` listener), and
+update the trust list in `tests/message-routes.test.ts`. `DOWNLOAD_MD` sanitizes
+file paths via `src/background/security.ts`; do not bypass those checks.
+`src/shared/` holds logic shared across contexts (`post-process`, `settings`,
+`media`, `obsidian`, `export-formats`, `review-prompt`, `export-ledger`).
 
 ## Batch export: three engines, two acquisition paths
 
@@ -197,6 +200,13 @@ flowchart LR
   GQL --> Sink
   Sink --> Files["One per post / One for all / Both<br/>selected format, optional zip/media"]
 ```
+
+**Output rules live in one place for every engine** (`src/background/batch-sink.ts`):
+`planBatch` decides format, grouping, zip, and local media once per run;
+`renderItem` is the only place a batch post's Markdown is made; `itemFiles`
+lists its files; `writeFiles` downloads them. Worker tabs send only the AST.
+Do not re-decide any of this inside `manual-batch.ts` or `graphql-batch.ts`
+(drift between engines caused #136).
 
 ### Navigation map
 

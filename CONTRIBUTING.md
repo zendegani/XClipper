@@ -39,6 +39,8 @@ Load `dist/` as an unpacked extension in `chrome://extensions/` (Developer mode 
 
 `tests/extractor.test.ts` runs the extractor against captured HTML fixtures in `tests/fixtures/*.html` and compares the produced Markdown to `tests/fixtures/*.md`. Volatile YAML fields (`date`, `likes`, `reposts`, `replies`, `bookmarks`, `views`) are normalized to `<ignored>` before comparison; everything else is compared byte-for-byte.
 
+Tests **skip with a warning** when a local `.html` fixture is missing — a green run on a fresh clone does not mean the extractor was exercised against real HTML. AST-level tests (`ast-snapshot`, `*-ast.test.ts`) compare against committed `.ast.json` fixtures; pure GraphQL mappers are unit-tested while live tests using gitignored `tests/_local/` captures skip in CI.
+
 **If your change alters extractor output:**
 
 1. Run `npm test` to see which fixtures break and what the diff is.
