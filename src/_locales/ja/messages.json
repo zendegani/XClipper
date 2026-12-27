@@ -68,91 +68,91 @@
   "batch_mode_info_label": {
     "message": "自動（全文）と自動（高速）について"
   },
-  "mode_manual": {
+  "mode_scroll": {
     "message": "スクロール"
   },
-  "mode_auto": {
+  "mode_auto_full": {
     "message": "自動（全文）"
   },
-  "mode_super": {
+  "mode_auto_fast": {
     "message": "自動（高速）"
   },
-  "mode_caption_manual": {
+  "mode_caption_scroll": {
     "message": "自分でスクロールして読み込む投稿を選びます。スレッドと記事も全文保存します。"
   },
-  "mode_caption_auto": {
+  "mode_caption_auto_full": {
     "message": "スクロール不要。投稿とスレッド、記事を全文取得します。"
   },
-  "mode_caption_super": {
+  "mode_caption_auto_fast": {
     "message": "スクロール不要。スレッドの展開を省き、より多くの投稿を高速に保存します。記事と他の投稿者への返信は引き続き展開します。"
   },
-  "btn_batch_fast_hint": {
+  "btn_batch_graphql_hint": {
     "message": "Xセッション経由ですべてのブックマークを取得します。大幅に高速で、スレッドと記事を展開します。"
   },
-  "btn_batch_fast_profile_hint": {
+  "btn_batch_graphql_profile_hint": {
     "message": "Xセッション経由でこのプロフィール自身の投稿を取得します。大幅に高速です。リポストはスキップされます。"
   },
-  "btn_batch_fast_likes_hint": {
+  "btn_batch_graphql_likes_hint": {
     "message": "Xセッション経由でいいねした投稿を取得します。大幅に高速で、スレッドと記事を展開します。"
   },
-  "btn_batch_fast_no_selection": {
+  "btn_batch_graphql_no_selection": {
     "message": "選択はスクロールモードでのみ利用できます。ツイートを手動で選ぶにはスクロールに切り替えてください。"
   },
-  "btn_batch_fast_no_timeline": {
+  "btn_batch_graphql_no_timeline": {
     "message": "タイムラインはスクロールモードでのみ利用できます。ホームフィードをエクスポートするにはスクロールに切り替えてください。"
   },
-  "batch_tab_selection_fast": {
+  "batch_tab_selection_graphql": {
     "message": "手動でツイートを選ぶにはスクロールに切り替える"
   },
-  "batch_tab_timeline_fast": {
+  "batch_tab_timeline_graphql": {
     "message": "ホームフィードをエクスポートするにはスクロールに切り替える"
   },
-  "fast_date_range": {
+  "graphql_date_range": {
     "message": "日付範囲"
   },
-  "fast_date_from": {
+  "graphql_date_from": {
     "message": "開始日"
   },
-  "fast_date_to": {
+  "graphql_date_to": {
     "message": "終了日"
   },
-  "fast_date_clear": {
+  "graphql_date_clear": {
     "message": "クリア"
   },
-  "fast_paginate": {
+  "graphql_paginate": {
     "message": "取得モード"
   },
-  "fast_paginate_recent": {
+  "graphql_paginate_recent": {
     "message": "最新"
   },
-  "fast_paginate_resume": {
+  "graphql_paginate_resume": {
     "message": "再開"
   },
-  "fast_caption_recent": {
+  "graphql_caption_recent": {
     "message": "フィード上部をスキャンし、前回の実行後に追加された新しい投稿を取得します。"
   },
-  "fast_caption_resume": {
+  "graphql_caption_resume": {
     "message": "前回の「再開」が停止した位置から、過去分をさらにさかのぼって取得します。"
   },
-  "fast_caption_daterange": {
+  "graphql_caption_daterange": {
     "message": "下の期間内に投稿されたものだけを対象に、「再開」の位置を動かさず深くスキャンします。"
   },
-  "fast_step_page_bookmarks": {
+  "graphql_step_page_bookmarks": {
     "message": "ブックマーク再読込"
   },
-  "fast_step_page_likes": {
+  "graphql_step_page_likes": {
     "message": "いいね再読込"
   },
-  "fast_step_page_profile": {
+  "graphql_step_page_profile": {
     "message": "プロフィール再読込"
   },
-  "fast_step_page_profile_reposts": {
+  "graphql_step_page_profile_reposts": {
     "message": "プロフィールとリポスト"
   },
-  "fast_step_page_profile_and_reposts": {
+  "graphql_step_page_profile_and_reposts": {
     "message": "このプロフィールを再読み込みし、リポストタブを開いてそれも再読み込みしてください。"
   },
-  "fast_step_tweet": {
+  "graphql_step_tweet": {
     "message": "ツイートを開く"
   },
   "batch_exporting_queue": {

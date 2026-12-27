@@ -55,8 +55,8 @@ if (mode === 'keys') {
   // Short labels sit inside narrow popup controls; captions get a sentence.
   // The model needs to know which budget applies before it starts writing.
   const SHORT = new Set([
-    'batch_mode', 'batch_mode_info_label', 'mode_manual', 'mode_auto', 'mode_super',
-    'fast_paginate', 'fast_paginate_recent', 'fast_paginate_resume',
+    'batch_mode', 'batch_mode_info_label', 'mode_scroll', 'mode_auto_full', 'mode_auto_fast',
+    'graphql_paginate', 'graphql_paginate_recent', 'graphql_paginate_resume',
     'btn_batch_go_likes', 'opt_zip',
   ]);
   const sources = missing
@@ -79,7 +79,7 @@ LENGTH BUDGET
 KEEP IN ENGLISH / LATIN SCRIPT (do NOT translate)
 - Brand and product names: XClipper, Obsidian, Markdown, X, PDF
 - File extensions and formats: .zip, .md
-- The mode names Manual / Auto / Super are a parallel set shown side by side in one selector. Translate them only if ${locale} has natural, equally short equivalents that stay visibly parallel; otherwise keep the English.
+- The engine names Scroll / Auto Full / Auto Fast are a parallel set shown side by side in one selector. Translate them only if ${locale} has natural, equally short equivalents that stay visibly parallel; otherwise keep the English.
 
 REGISTER & TERMINOLOGY
 - Match the REFERENCE TRANSLATIONS below exactly for register (du vs Sie, tu vs vous, です/ます form, Simplified Chinese Latin/CJK spacing).

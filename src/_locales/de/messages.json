@@ -68,91 +68,91 @@
   "batch_mode_info_label": {
     "message": "Zu Auto Voll & Auto Schnell"
   },
-  "mode_manual": {
+  "mode_scroll": {
     "message": "Scrollen"
   },
-  "mode_auto": {
+  "mode_auto_full": {
     "message": "Auto Voll"
   },
-  "mode_super": {
+  "mode_auto_fast": {
     "message": "Auto Schnell"
   },
-  "mode_caption_manual": {
+  "mode_caption_scroll": {
     "message": "Du scrollst und bestimmst, was geladen wird. Speichert vollständige Threads und Artikel."
   },
-  "mode_caption_auto": {
+  "mode_caption_auto_full": {
     "message": "Ohne Scrollen. Ruft Posts mit vollständigen Threads und Artikeln ab."
   },
-  "mode_caption_super": {
+  "mode_caption_auto_fast": {
     "message": "Ohne Scrollen. Überspringt Thread-Erweiterungen für größere, schnellere Exporte. Artikel und Antworten an andere werden weiterhin erweitert."
   },
-  "btn_batch_fast_hint": {
+  "btn_batch_graphql_hint": {
     "message": "Ruft alle deine Lesezeichen über deine X-Sitzung ab - viel schneller. Erweitert Threads & Artikel."
   },
-  "btn_batch_fast_profile_hint": {
+  "btn_batch_graphql_profile_hint": {
     "message": "Ruft die eigenen Posts dieses Profils über deine X-Sitzung ab - viel schneller. Reposts werden übersprungen."
   },
-  "btn_batch_fast_likes_hint": {
+  "btn_batch_graphql_likes_hint": {
     "message": "Ruft deine gelikten Posts über deine X-Sitzung ab - viel schneller. Erweitert Threads & Artikel."
   },
-  "btn_batch_fast_no_selection": {
+  "btn_batch_graphql_no_selection": {
     "message": "Auswahl ist nur im Modus „Scrollen“ verfügbar - wechsle zu „Scrollen“, um Tweets von Hand auszuwählen."
   },
-  "btn_batch_fast_no_timeline": {
+  "btn_batch_graphql_no_timeline": {
     "message": "Timeline ist nur im Modus „Scrollen“ verfügbar - wechsle zu „Scrollen“, um deinen Home-Feed zu exportieren."
   },
-  "batch_tab_selection_fast": {
+  "batch_tab_selection_graphql": {
     "message": "Zu „Scrollen“ wechseln, um Tweets von Hand auszuwählen"
   },
-  "batch_tab_timeline_fast": {
+  "batch_tab_timeline_graphql": {
     "message": "Zu „Scrollen“ wechseln, um deinen Home-Feed zu exportieren"
   },
-  "fast_date_range": {
+  "graphql_date_range": {
     "message": "Datumsbereich"
   },
-  "fast_date_from": {
+  "graphql_date_from": {
     "message": "Startdatum"
   },
-  "fast_date_to": {
+  "graphql_date_to": {
     "message": "Enddatum"
   },
-  "fast_date_clear": {
+  "graphql_date_clear": {
     "message": "Leeren"
   },
-  "fast_paginate": {
+  "graphql_paginate": {
     "message": "Abrufmodus"
   },
-  "fast_paginate_recent": {
+  "graphql_paginate_recent": {
     "message": "Neu"
   },
-  "fast_paginate_resume": {
+  "graphql_paginate_resume": {
     "message": "Weiter"
   },
-  "fast_caption_recent": {
+  "graphql_caption_recent": {
     "message": "Durchsucht den Anfang des Feeds nach neuen Posts seit deinem letzten Lauf."
   },
-  "fast_caption_resume": {
+  "graphql_caption_resume": {
     "message": "Setzt den Abruf älterer Posts dort fort, wo der letzte „Weiter“-Lauf gestoppt hat."
   },
-  "fast_caption_daterange": {
+  "graphql_caption_daterange": {
     "message": "Nur Posts aus dem Zeitraum unten; durchsucht ältere Posts, ohne die Weiter-Position zu ändern."
   },
-  "fast_step_page_bookmarks": {
+  "graphql_step_page_bookmarks": {
     "message": "Lesezeichen neu laden"
   },
-  "fast_step_page_likes": {
+  "graphql_step_page_likes": {
     "message": "Likes neu laden"
   },
-  "fast_step_page_profile": {
+  "graphql_step_page_profile": {
     "message": "Profil neu laden"
   },
-  "fast_step_page_profile_reposts": {
+  "graphql_step_page_profile_reposts": {
     "message": "Profil & Reposts"
   },
-  "fast_step_page_profile_and_reposts": {
+  "graphql_step_page_profile_and_reposts": {
     "message": "Laden Sie dieses Profil neu. Öffnen Sie dann den Tab Reposts und laden Sie ihn neu."
   },
-  "fast_step_tweet": {
+  "graphql_step_tweet": {
     "message": "Tweet öffnen"
   },
   "batch_exporting_queue": {

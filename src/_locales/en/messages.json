@@ -68,97 +68,97 @@
   "batch_mode_info_label": {
     "message": "About Auto Full & Auto Fast"
   },
-  "mode_manual": {
+  "mode_scroll": {
     "message": "Scroll"
   },
-  "mode_auto": {
+  "mode_auto_full": {
     "message": "Auto Full"
   },
-  "mode_super": {
+  "mode_auto_fast": {
     "message": "Auto Fast"
   },
-  "mode_caption_manual": {
+  "mode_caption_scroll": {
     "message": "You scroll and choose what loads. Saves full threads and articles."
   },
-  "mode_caption_auto": {
+  "mode_caption_auto_full": {
     "message": "No scrolling. Fetches posts with full threads and articles."
   },
-  "mode_caption_super": {
+  "mode_caption_auto_fast": {
     "message": "No scrolling. Skips thread expansion for larger, faster exports. Articles and replies to others still expand."
   },
-  "btn_batch_fast_hint": {
+  "btn_batch_graphql_hint": {
     "message": "Fetch all your bookmarks through your X session — much faster. Expands threads & articles."
   },
-  "btn_batch_fast_profile_hint": {
+  "btn_batch_graphql_profile_hint": {
     "message": "Fetch this profile's own posts through your X session — much faster. Reposts are skipped."
   },
-  "btn_batch_fast_profile_reposts_hint": {
+  "btn_batch_graphql_profile_reposts_hint": {
     "message": "Fetch this profile's posts and Reposts tab through your X session. Open the Reposts tab once so that request is captured."
   },
-  "btn_batch_fast_likes_hint": {
+  "btn_batch_graphql_likes_hint": {
     "message": "Fetch your liked posts through your X session — much faster. Expands threads & articles."
   },
-  "btn_batch_fast_no_selection": {
+  "btn_batch_graphql_no_selection": {
     "message": "Selection is only available in Scroll — switch to Scroll to pick tweets by hand."
   },
-  "btn_batch_fast_no_timeline": {
+  "btn_batch_graphql_no_timeline": {
     "message": "Timeline is only available in Scroll — switch to Scroll to export your home feed."
   },
-  "batch_tab_selection_fast": {
+  "batch_tab_selection_graphql": {
     "message": "Switch to Scroll to pick tweets by hand"
   },
-  "batch_tab_timeline_fast": {
+  "batch_tab_timeline_graphql": {
     "message": "Switch to Scroll to export your home feed"
   },
-  "fast_date_range": {
+  "graphql_date_range": {
     "message": "Date range"
   },
-  "fast_date_from": {
+  "graphql_date_from": {
     "message": "From date"
   },
-  "fast_date_to": {
+  "graphql_date_to": {
     "message": "To date"
   },
-  "fast_date_clear": {
+  "graphql_date_clear": {
     "message": "Clear"
   },
-  "fast_paginate": {
+  "graphql_paginate": {
     "message": "Fetch mode"
   },
-  "fast_paginate_recent": {
+  "graphql_paginate_recent": {
     "message": "Recent"
   },
-  "fast_paginate_resume": {
+  "graphql_paginate_resume": {
     "message": "Resume"
   },
-  "fast_caption_recent": {
+  "graphql_caption_recent": {
     "message": "Scans the top of the feed — newly-added posts since your last run."
   },
-  "fast_caption_resume": {
+  "graphql_caption_resume": {
     "message": "Continues a deep backfill from where the last Resume run stopped."
   },
-  "fast_caption_daterange": {
+  "graphql_caption_daterange": {
     "message": "Only posts tweeted in the window below; scans deep without moving Resume's position."
   },
-  "fast_step_page_bookmarks": {
+  "graphql_step_page_bookmarks": {
     "message": "Reload bookmarks"
   },
-  "fast_step_page_likes": {
+  "graphql_step_page_likes": {
     "message": "Reload likes"
   },
-  "fast_step_page_profile": {
+  "graphql_step_page_profile": {
     "message": "Reload profile"
   },
-  "fast_step_page_profile_reposts": {
+  "graphql_step_page_profile_reposts": {
     "message": "Profile & reposts"
   },
-  "fast_step_page_profile_and_reposts": {
+  "graphql_step_page_profile_and_reposts": {
     "message": "Reload this profile, then open its Reposts tab and reload that page too"
   },
-  "fast_step_page_reposts": {
+  "graphql_step_page_reposts": {
     "message": "Open the profile's Reposts tab and reload it so its feed request is captured"
   },
-  "fast_step_tweet": {
+  "graphql_step_tweet": {
     "message": "Open a tweet"
   },
   "batch_exporting_queue": {

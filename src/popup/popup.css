@@ -864,7 +864,7 @@ body {
   .export-tab,
   .batch-tab,
   .mode-seg-btn,
-  .fast-seg-btn,
+  .graphql-seg-btn,
   .btn-action,
   .btn-fmt-trigger,
   .btn-fmt,
@@ -885,7 +885,7 @@ body {
   .field-inline-action,
   .nav-link,
   .p-select,
-  .fast-date-input
+  .graphql-date-input
 ):focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
@@ -1137,7 +1137,7 @@ body {
 
 /* ─── Batch engine & Scope segmented tracks (Prototype A) ──── */
 .seg-track,
-:is(.batch-mode, .fast-seg) {
+:is(.batch-mode, .graphql-seg) {
   display: grid;
   gap: 2px;
   padding: 2px;
@@ -1147,7 +1147,7 @@ body {
 }
 
 .seg-track.cols-3,
-:is(.batch-mode, .fast-seg) {
+:is(.batch-mode, .graphql-seg) {
   grid-template-columns: repeat(3, 1fr);
 }
 
@@ -1156,7 +1156,7 @@ body {
 }
 
 .seg-btn,
-:is(.mode-seg-btn, .fast-seg-btn) {
+:is(.mode-seg-btn, .graphql-seg-btn) {
   position: relative;
   height: 28px;
   border: 0;
@@ -1175,11 +1175,11 @@ body {
   transition: background var(--transition), color var(--transition), box-shadow var(--transition);
 }
 
-:is(.mode-seg-btn, .fast-seg-btn):hover:not(.active) {
+:is(.mode-seg-btn, .graphql-seg-btn):hover:not(.active) {
   color: var(--text-primary);
 }
 
-:is(.mode-seg-btn, .fast-seg-btn).active {
+:is(.mode-seg-btn, .graphql-seg-btn).active {
   background: var(--pill-active-bg);
   color: var(--text-primary);
   box-shadow: var(--pill-active-shadow);
@@ -1196,14 +1196,14 @@ body {
 }
 
 /* Fetch mode (Auto Full/Auto Fast only), below the engine row and its caption. */
-.fast-paginate {
+.graphql-paginate {
   display: flex;
   flex-direction: column;
   gap: 6px;
   margin-top: 4px;
 }
 
-.fast-paginate.hidden {
+.graphql-paginate.hidden {
   display: none;
 }
 
@@ -1470,7 +1470,7 @@ body {
 }
 
 /* Auto Full/Auto Fast date-range filter (shown only when Date range is selected). */
-.fast-date-range {
+.graphql-date-range {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1479,11 +1479,11 @@ body {
   color: var(--text-secondary);
 }
 
-.fast-date-range.hidden {
+.graphql-date-range.hidden {
   display: none;
 }
 
-.fast-date-input {
+.graphql-date-input {
   flex: 1;
   min-width: 0;
   height: 28px;
@@ -1496,12 +1496,12 @@ body {
   color: var(--text-primary);
 }
 
-.fast-date-range .btn-inline {
+.graphql-date-range .btn-inline {
   height: 28px;
   padding: 0 10px;
 }
 
-.fast-date-sep {
+.graphql-date-sep {
   font-size: 12px;
   color: var(--text-secondary);
   flex-shrink: 0;
@@ -1510,23 +1510,23 @@ body {
 /* Each segment carries its caption as a hover tooltip. End segments sit near
  * the popup edges: anchor their tooltips to that edge so they grow inward
  * instead of clipping off-screen. */
-:is(.mode-seg-btn, .fast-seg-btn):first-child::after {
+:is(.mode-seg-btn, .graphql-seg-btn):first-child::after {
   left: 0;
   transform: translateY(2px);
 }
 
-:is(.mode-seg-btn, .fast-seg-btn):last-child::after {
+:is(.mode-seg-btn, .graphql-seg-btn):last-child::after {
   left: auto;
   right: 0;
   transform: translateY(2px);
 }
 
-:is(.mode-seg-btn, .fast-seg-btn):is(:first-child, :last-child):is(:hover, :focus-visible)::after {
+:is(.mode-seg-btn, .graphql-seg-btn):is(:first-child, :last-child):is(:hover, :focus-visible)::after {
   transform: translateY(0);
 }
 
 /* Actionable readiness checklist card (shown only when idle & missing steps). */
-.fast-steps {
+.graphql-steps {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1538,7 +1538,7 @@ body {
   color: var(--text-primary);
 }
 
-.fast-steps.hidden {
+.graphql-steps.hidden {
   display: none;
 }
 
@@ -1556,25 +1556,25 @@ body {
   display: none;
 }
 
-.fast-step {
+.graphql-step {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
-.fast-step.hidden {
+.graphql-step.hidden {
   display: none;
 }
 
-.fast-step-label-wrap {
+.graphql-step-label-wrap {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   min-width: 0;
 }
 
-.fast-step-dot {
+.graphql-step-dot {
   width: 18px;
   height: 18px;
   border-radius: 999px;
@@ -1588,16 +1588,16 @@ body {
   flex-shrink: 0;
 }
 
-/* States set on the .fast-step container. */
-.fast-step[data-state="ready"] .fast-step-dot {
+/* States set on the .graphql-step container. */
+.graphql-step[data-state="ready"] .graphql-step-dot {
   background: var(--success-bg);
   color: var(--success);
 }
-.fast-step[data-state="missing"] .fast-step-dot {
+.graphql-step[data-state="missing"] .graphql-step-dot {
   background: var(--warning-bg);
   color: var(--warning);
 }
-.fast-step[data-state="missing"] .fast-step-label {
+.graphql-step[data-state="missing"] .graphql-step-label {
   color: var(--text-primary);
   font-weight: 500;
 }

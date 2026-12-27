@@ -68,91 +68,91 @@
   "batch_mode_info_label": {
     "message": "关于自动完整和自动快速模式"
   },
-  "mode_manual": {
+  "mode_scroll": {
     "message": "滚动"
   },
-  "mode_auto": {
+  "mode_auto_full": {
     "message": "自动完整"
   },
-  "mode_super": {
+  "mode_auto_fast": {
     "message": "自动快速"
   },
-  "mode_caption_manual": {
+  "mode_caption_scroll": {
     "message": "由你滚动并选择加载的内容。保存完整推文串和文章。"
   },
-  "mode_caption_auto": {
+  "mode_caption_auto_full": {
     "message": "无需滚动。自动获取帖子及完整推文串和文章。"
   },
-  "mode_caption_super": {
+  "mode_caption_auto_fast": {
     "message": "无需滚动。跳过推文串展开，以更快导出更多帖子。仍会展开文章和对其他作者的回复。"
   },
-  "btn_batch_fast_hint": {
+  "btn_batch_graphql_hint": {
     "message": "通过你的 X 会话获取所有书签，速度更快。会展开推文串和文章。"
   },
-  "btn_batch_fast_profile_hint": {
+  "btn_batch_graphql_profile_hint": {
     "message": "通过你的 X 会话获取此资料页自己的帖子，速度更快。会跳过转帖。"
   },
-  "btn_batch_fast_likes_hint": {
+  "btn_batch_graphql_likes_hint": {
     "message": "通过你的 X 会话获取你点赞的帖子，速度更快。会展开推文串和文章。"
   },
-  "btn_batch_fast_no_selection": {
+  "btn_batch_graphql_no_selection": {
     "message": "选择功能仅在滚动模式下可用；请切换到滚动模式来选择推文。"
   },
-  "btn_batch_fast_no_timeline": {
+  "btn_batch_graphql_no_timeline": {
     "message": "时间线仅在滚动模式下可用；请切换到滚动模式来导出主页信息流。"
   },
-  "batch_tab_selection_fast": {
+  "batch_tab_selection_graphql": {
     "message": "切换到滚动模式以选择推文"
   },
-  "batch_tab_timeline_fast": {
+  "batch_tab_timeline_graphql": {
     "message": "切换到滚动模式以导出主页信息流"
   },
-  "fast_date_range": {
+  "graphql_date_range": {
     "message": "日期范围"
   },
-  "fast_date_from": {
+  "graphql_date_from": {
     "message": "开始日期"
   },
-  "fast_date_to": {
+  "graphql_date_to": {
     "message": "结束日期"
   },
-  "fast_date_clear": {
+  "graphql_date_clear": {
     "message": "清除"
   },
-  "fast_paginate": {
+  "graphql_paginate": {
     "message": "获取模式"
   },
-  "fast_paginate_recent": {
+  "graphql_paginate_recent": {
     "message": "最近"
   },
-  "fast_paginate_resume": {
+  "graphql_paginate_resume": {
     "message": "继续"
   },
-  "fast_caption_recent": {
+  "graphql_caption_recent": {
     "message": "扫描信息流顶部 — 查找上次运行后新增的帖子。"
   },
-  "fast_caption_resume": {
+  "graphql_caption_resume": {
     "message": "从上次“继续”模式停止的位置接着深度回溯。"
   },
-  "fast_caption_daterange": {
+  "graphql_caption_daterange": {
     "message": "仅导出在下方时间范围内发布的帖子；深度扫描但不移动“继续”模式的位置。"
   },
-  "fast_step_page_bookmarks": {
+  "graphql_step_page_bookmarks": {
     "message": "刷新书签页"
   },
-  "fast_step_page_likes": {
+  "graphql_step_page_likes": {
     "message": "刷新点赞页"
   },
-  "fast_step_page_profile": {
+  "graphql_step_page_profile": {
     "message": "刷新个人资料页"
   },
-  "fast_step_page_profile_reposts": {
+  "graphql_step_page_profile_reposts": {
     "message": "资料页和转帖"
   },
-  "fast_step_page_profile_and_reposts": {
+  "graphql_step_page_profile_and_reposts": {
     "message": "刷新此资料页，然后打开其转帖页并刷新。"
   },
-  "fast_step_tweet": {
+  "graphql_step_tweet": {
     "message": "打开一条推文"
   },
   "batch_exporting_queue": {
