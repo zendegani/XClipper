@@ -530,18 +530,18 @@ describe('x-web DOM extraction (synthetic)', () => {
         </article>
         <article>
           <div role="link">
-            <a href="/quoted/status/9999999999999999999"><time datetime="2026-04-01T00:00:00.000Z">Apr 1</time></a>
+            <a href="/quoted/status/9999999999999999999" role="link"><time datetime="2026-04-01T00:00:00.000Z">Apr 1</time></a>
           </div>
-          <a href="/dave/status/1/photo/1">Focal photo</a>
+          <a href="/dave/status/1/photo/1" role="link">Focal photo</a>
         </article>
         <article>
-          <a href="/eve/status/10"><time datetime="2026-04-02T00:00:00.000Z">Apr 2</time></a>
+          <a href="/eve/status/10" role="link"><time datetime="2026-04-02T00:00:00.000Z">Apr 2</time></a>
         </article>
         <article>
           <div role="link">
-            <a href="/dave/status/1/photo/1">Legacy quote of focal</a>
+            <a href="/dave/status/1/photo/1" role="link">Legacy quote of focal</a>
           </div>
-          <a href="/frank/status/2"><time datetime="2026-04-02T00:00:00.000Z">Apr 2</time></a>
+          <a href="/frank/status/2" role="link"><time datetime="2026-04-02T00:00:00.000Z">Apr 2</time></a>
         </article>
         <article>
           <div role="link" data-href="/i/web/status/2071293386724982947">

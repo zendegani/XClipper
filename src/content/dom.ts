@@ -147,21 +147,10 @@ export function extractTweetId(): string {
   return match?.[1] || 'unknown';
 }
 
-function isNestedArticle(article: Element): boolean {
-  return article.tagName === 'ARTICLE' && !!article.parentElement?.closest('article');
-}
-
 function toStatusUrl(raw: string | null | undefined): string | null {
   if (!raw) return null;
   const full = raw.startsWith('/') && !raw.startsWith('//') ? `https://x.com${raw}` : raw;
   return normalizeStatusUrl(full);
-}
-
-function wrapperStatusHref(article: Element, nested = isNestedArticle(article)): string {
-  const hrefHolder = nested
-    ? article.parentElement?.closest('[role="link"][data-href]')
-    : article.closest('[role="article"][data-href]') || article.closest('[data-xclipper-href]');
-  return hrefHolder?.getAttribute('data-href') || hrefHolder?.getAttribute('data-xclipper-href') || '';
 }
 
 // True when a status anchor inside `article` is not the post's own permalink
@@ -181,12 +170,16 @@ function isNonPermalinkStatusLink(article: Element, a: Element): boolean {
 const BARE_STATUS_HREF_RE = /\/status\/\d+(?:[?#]|$)/;
 
 function resolveTweetPermalink(article: Element): { url: string | null; id: string | null } {
-  const nested = isNestedArticle(article);
+  const nested = article.tagName === 'ARTICLE' && !!article.parentElement?.closest('article');
 
   // x-web puts `data-href="/<handle>/status/<id>"` on the wrapper around
   // timeline/reply cells (`role="article"`) and quoted/embedded cards (`role="link"`).
   // Detached rehydration clones preserve that value in `data-xclipper-href`.
-  const wrapperHref = wrapperStatusHref(article, nested);
+  const hrefHolder = nested
+    ? article.parentElement?.closest('[role="link"][data-href]')
+    : article.closest('[role="article"][data-href]') || article.closest('[data-xclipper-href]');
+  const wrapperHref =
+    hrefHolder?.getAttribute('data-href') || hrefHolder?.getAttribute('data-xclipper-href') || '';
   const wrapperUrl = toStatusUrl(wrapperHref);
   if (wrapperUrl) return { url: wrapperUrl, id: statusIdOf(wrapperUrl) };
   // Embedded tweets inside articles can carry `/i/web/status/<id>` on their
@@ -205,8 +198,9 @@ function resolveTweetPermalink(article: Element): { url: string | null; id: stri
   // On a /status/<id> permalink page, the URL bar is authoritative for the
   // *outer* tweet. The article DOM may contain a quoted tweet whose own link
   // appears earlier in DOM order than the main tweet's — if this article
-  // references the page's status id directly (outside any nested `[role="link"]`
-  // quote/card), trust the URL bar.
+  // references the page's status id directly (outside any ancestor `[role="link"]`
+  // quote/card; check parentElement so legacy `<a role="link">` anchors aren't
+  // rejected as self-matches), trust the URL bar.
   if (!nested && window.location.pathname.includes('/status/')) {
     const pageUrl = normalizeStatusUrl(window.location.href);
     const id = pageUrl ? statusIdOf(pageUrl) : null;
@@ -215,7 +209,7 @@ function resolveTweetPermalink(article: Element): { url: string | null; id: stri
       id &&
       Array.from(article.querySelectorAll(`a[href*="/status/${id}"]`)).some((a) => {
         if (!isOwnDescendant(article, a) || isNonPermalinkStatusLink(article, a)) return false;
-        const linkWrap = a.closest('[role="link"]');
+        const linkWrap = a.parentElement?.closest('[role="link"]');
         if (linkWrap && article.contains(linkWrap) && linkWrap !== article) return false;
         return statusIdOf(a.getAttribute('href') || '') === id;
       })
