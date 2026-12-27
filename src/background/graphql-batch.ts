@@ -7,9 +7,9 @@
 // then writing through the SHARED batch sinks (batch-sink.ts) with the user's
 // batch settings. Scroll uses DOM acquisition; all three engines share output.
 //
-// This module is impure (webRequest, fetch, permissions). Its pure dependencies
-// (parse/paginate/map/sinks) are unit-tested; tests/graphql-batch.test.ts drives
-// the run loop with the session and sinks mocked. Verify it live:
+// This module orchestrates GraphQL batch acquisition on top of XGraphqlClient.
+// Its pure dependencies (parse/paginate/map/sinks) are unit-tested;
+// tests/graphql-batch.test.ts drives the run loop with a fake XGraphqlClient. Verify it live:
 //   1) chrome://extensions → XClipper → service worker (Inspect)
 //   2) await xclipperGraphqlBatch()   // grants permission, then EXPORTS bookmarks
 // If it says no request was captured, open https://x.com/i/history, scroll
@@ -41,7 +41,6 @@ import {
   tweetDetailNeedsArticleBody,
   tweetDetailToDocument,
 } from '../graphql/tweet-detail';
-import { getVariables, paginateTimeline, setVariablesParam } from '../graphql/timeline';
 import { loadSettings } from '../shared/settings';
 import { recordExport } from '../shared/review-prompt';
 import {
@@ -68,17 +67,12 @@ import {
   saveResumeCursors,
 } from '../shared/export-ledger';
 import {
-  authedFetchJson,
-  classify,
-  GraphqlError,
-  hasAccess,
-  hasAuth,
-  requestGraphqlAccess,
-  restoreSession,
-  seedTemplatesFromSsrPage,
-  startCapturing,
-  templates,
-} from './x-session';
+  GraphqlRateLimitError,
+  xGraphqlClient,
+  type FeedPage,
+  type GraphqlFeedSource,
+  type XGraphqlClient,
+} from './x-graphql-client';
 
 const log = (...args: unknown[]): void => console.log('[xclipper graphql-batch]', ...args);
 
@@ -98,65 +92,6 @@ const setProgress = (p: Partial<GraphqlBatchProgress>): void => {
   progress = { ...progress, ...p };
 };
 
-const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
-
-const MAX_RETRIES = 2;
-const RETRY_BASE_MS = 1200;
-
-// Per-item TweetDetail fetch — the bookmarks timeline carries only a tweet's
-// root, so an Article's full body and a self-thread's continuation tweets both
-// come from here (tweetDetailToDocument maps both). Single export also uses it
-// for the full text of posts X cut off (resolve-full-text.ts). Built from the captured
-// TweetDetail request so the query-id + `features` stay current; we only swap in
-// the target id (`focalTweetId` is X's well-known TweetDetail variable). Returns
-// null when no TweetDetail request has been observed yet. Retries transient /
-// rate-limit failures with backoff; throws the last error otherwise.
-// x-web splits full X Article bodies out of TweetDetail into `ArticleByTweetId`.
-// Prefer the live captured template; when none was observed yet on an api.x.com
-// session, fall back to the known query id (it only takes `{ restId }`).
-const DEFAULT_ARTICLE_QUERY_ID = 'bmC5VmRgzWUQZWgha8AHyw';
-
-async function fetchGraphqlWithRetry(url: string): Promise<unknown> {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      const json = await authedFetchJson(url);
-      const errs = (json as { errors?: { message?: string }[] }).errors;
-      if (Array.isArray(errs) && errs.length) throw new GraphqlError(errs.map((e) => e.message ?? 'error'));
-      return json;
-    } catch (err) {
-      if (classify(err) === 'permanent' || attempt >= MAX_RETRIES) throw err;
-      await sleep(RETRY_BASE_MS * 2 ** attempt + Math.random() * 400);
-    }
-  }
-}
-
-export async function fetchTweetDetailJson(id: string): Promise<unknown | null> {
-  const template = templates.TweetDetail;
-  if (!template) return null;
-  const vars = JSON.parse(getVariables(template)) as Record<string, unknown>;
-  vars.focalTweetId = id;
-  delete vars.cursor;
-  const url = setVariablesParam(template, JSON.stringify(vars));
-  return fetchGraphqlWithRetry(url);
-}
-
-export async function fetchArticleByTweetIdJson(id: string): Promise<unknown | null> {
-  const template = templates.ArticleByTweetId;
-  let url: string | null = null;
-  if (template) {
-    const vars = JSON.parse(getVariables(template)) as Record<string, unknown>;
-    vars.restId = id;
-    url = setVariablesParam(template, JSON.stringify(vars));
-  } else if (templates.TweetDetail?.includes('api.x.com/graphql/')) {
-    url = setVariablesParam(
-      `https://api.x.com/graphql/${DEFAULT_ARTICLE_QUERY_ID}/ArticleByTweetId`,
-      JSON.stringify({ restId: id })
-    );
-  }
-  if (!url) return null;
-  return fetchGraphqlWithRetry(url);
-}
-
 // A fetched item. `incomplete` means the Document is missing content X's rate
 // limit kept us from fetching (today: an article's body or embedded posts),
 // so the caller must NOT ledger it — it's quarantined and a later run completes
@@ -166,18 +101,22 @@ interface TweetDetailFetch {
   incomplete: boolean;
 }
 
-async function fetchTweetDetailDoc(id: string, sourceUrl?: string): Promise<TweetDetailFetch | null> {
-  const json = await fetchTweetDetailJson(id);
+async function fetchTweetDetailDoc(
+  client: XGraphqlClient,
+  id: string,
+  sourceUrl?: string
+): Promise<TweetDetailFetch | null> {
+  const json = await client.fetchTweetDetail(id);
   if (json === null) return null;
 
   let articleOverride: unknown;
   let articleRateLimited = false;
   if (tweetDetailNeedsArticleBody(json, id)) {
     try {
-      const articleJson = await fetchArticleByTweetIdJson(id);
+      const articleJson = await client.fetchArticle(id);
       articleOverride = extractArticlePayload(articleJson) ?? undefined;
     } catch (err) {
-      if (classify(err) === 'rate-limit') {
+      if (err instanceof GraphqlRateLimitError) {
         log(`rate-limited fetching ArticleByTweetId ${id} — article left for a re-run`);
         articleRateLimited = true;
       } else {
@@ -186,7 +125,7 @@ async function fetchTweetDetailDoc(id: string, sourceUrl?: string): Promise<Twee
     }
   }
 
-  const { embeds, rateLimited } = await fetchEmbeddedTweets(json, id, articleOverride);
+  const { embeds, rateLimited } = await fetchEmbeddedTweets(client, json, id, articleOverride);
   return {
     doc: tweetDetailToDocument(json, id, sourceUrl, embeds, articleOverride),
     incomplete: articleRateLimited || rateLimited,
@@ -207,6 +146,7 @@ const MAX_ARTICLE_EMBEDS = 8;
 // the link IS the final answer, while a rate limit is temporary and must leave
 // the article un-ledgered for a re-run.
 async function fetchEmbeddedTweets(
+  client: XGraphqlClient,
   json: unknown,
   articleId: string,
   articleOverride?: unknown
@@ -217,10 +157,10 @@ async function fetchEmbeddedTweets(
   let rateLimited = false;
   for (const id of ids) {
     try {
-      const embedJson = await fetchTweetDetailJson(id);
+      const embedJson = await client.fetchTweetDetail(id);
       if (embedJson) embeds.set(id, tweetDetailFocalTweetNode(embedJson, id));
     } catch (err) {
-      if (classify(err) === 'rate-limit') {
+      if (err instanceof GraphqlRateLimitError) {
         // Stop asking for the rest — they'd fail too, and each try digs the
         // session deeper into X's limit.
         log(`rate-limited fetching embedded post ${id} — article left for a re-run`);
@@ -269,24 +209,16 @@ export interface GraphqlBatchResult {
   folder: string;
 }
 
-// Which captured GraphQL operations back each source, + a label for progress.
-// Listed newest-first: X renames these (e.g. `Bookmarks` → `BookmarkTimeline`,
-// `Likes` → `likesQuery`, `UserTweets` → `UserOriginalsTimeline`), and old
-// names keep working for clients still served them, so whichever was captured
-// is used (#107).
-const SOURCE_CONFIG: Record<GraphqlBatchSource, { ops: string[]; label: string; ssrUrl?: string }> = {
-  bookmarks: { ops: ['BookmarkTimeline', 'Bookmarks'], label: 'bookmarks', ssrUrl: 'https://x.com/i/history' },
-  profile: { ops: ['UserOriginalsTimeline', 'UserTweets'], label: 'posts' },
-  likes: { ops: ['likesQuery', 'Likes'], label: 'likes', ssrUrl: 'https://x.com/i/history/likes' },
+// Human-readable source labels for progress and setup hints.
+const SOURCE_LABEL: Record<GraphqlBatchSource, string> = {
+  bookmarks: 'bookmarks',
+  profile: 'posts',
+  likes: 'likes',
 };
 
 // Not a source. Resume and Date range keep a second frontier for the profile
 // Reposts tab, so a later run does not re-read reposts already passed (#110).
 const PROFILE_REPOSTS_CURSOR = 'profileReposts';
-
-// The captured request for a source's feed, or undefined if none was seen yet.
-const feedTemplate = (source: GraphqlBatchSource): string | undefined =>
-  SOURCE_CONFIG[source].ops.map((op) => templates[op]).find(Boolean);
 
 export interface GraphqlBatchOptions {
   source?: GraphqlBatchSource;
@@ -326,19 +258,6 @@ const AUTO_FULL_MAX_ITEMS = 150;
 // and replies to other authors still need TweetDetail and can hit its rate limit.
 const AUTO_FAST_MAX_ITEMS = 3000;
 
-// Feed pages a run will walk. Recent scans the top, so a small window is enough.
-// The deep modes need a much larger ceiling: Resume pages PAST everything already
-// exported to reach fresh items; Date range pages down to an old tweet-date
-// window. Resume only pays that cost once (its saved frontier starts the next run
-// deep); Date range pays it each run (it never saves a cursor).
-const RECENT_MAX_PAGES = 25;
-const RESUME_MAX_PAGES = 150;
-
-// Politeness gap between feed pages during a deep crawl — a deep run makes many
-// back-to-back feed requests, and X soft-blocks bursts, so space them out.
-// Recent's short window doesn't need it.
-const RESUME_PAGE_DELAY_MS = 250;
-
 // Subfolder for items whose thread/article expansion was cut short by X's rate
 // limit — they're written as root-only stubs, aren't ledgered, and a re-run
 // completes them. Quarantining them here (and out of the combined/manifest)
@@ -356,10 +275,13 @@ const KEEPALIVE_MS = 20_000;
 // Short enough that a cut-off run loses at most a few seconds of work.
 const PROGRESS_SAVE_MS = 2_000;
 
-export async function runGraphqlBatchExport(opts: GraphqlBatchOptions = {}): Promise<GraphqlBatchResult | null> {
+export async function runGraphqlBatchExport(
+  opts: GraphqlBatchOptions = {},
+  client: XGraphqlClient = xGraphqlClient
+): Promise<GraphqlBatchResult | null> {
   const keepAlive = setInterval(() => void chrome.runtime.getPlatformInfo(), KEEPALIVE_MS);
   try {
-    return await exportGraphqlBatch(opts);
+    return await exportGraphqlBatch(opts, client);
   } finally {
     clearInterval(keepAlive);
   }
@@ -372,13 +294,16 @@ export async function runGraphqlBatchExport(opts: GraphqlBatchOptions = {}): Pro
 // Honors the dedup ledger and the hard item cap. Console:
 //   await xclipperGraphqlBatch()                       // Auto Full
 //   await xclipperGraphqlBatch({ expandThreads: false }) // Auto Fast (articles/replies still expand)
-async function exportGraphqlBatch(opts: GraphqlBatchOptions = {}): Promise<GraphqlBatchResult | null> {
+async function exportGraphqlBatch(
+  opts: GraphqlBatchOptions = {},
+  client: XGraphqlClient = xGraphqlClient
+): Promise<GraphqlBatchResult | null> {
   const expandThreads = opts.expandThreads ?? true;
   const maxItems = opts.maxItems ?? (expandThreads ? AUTO_FULL_MAX_ITEMS : AUTO_FAST_MAX_ITEMS);
   const source = opts.source ?? 'bookmarks';
   const handleRaw = opts.handle?.replace(/^@/, ''); // original case, for display
   const handle = handleRaw?.toLowerCase(); // for the repost filter
-  const cfg = SOURCE_CONFIG[source];
+  const label = SOURCE_LABEL[source];
   // Date bounds on the tweet date (inclusive). `to` extends to end-of-day.
   const fromMs = opts.fromDate ? Date.parse(opts.fromDate) : -Infinity;
   const toMs = opts.toDate ? Date.parse(opts.toDate) + 86399999 : Infinity;
@@ -386,7 +311,7 @@ async function exportGraphqlBatch(opts: GraphqlBatchOptions = {}): Promise<Graph
   cancelRequested = false;
   setProgress({
     status: 'running',
-    phase: `Fetching ${cfg.label}…`,
+    phase: `Fetching ${label}…`,
     source,
     ...(handleRaw ? { handle: handleRaw } : {}),
     done: 0,
@@ -398,14 +323,10 @@ async function exportGraphqlBatch(opts: GraphqlBatchOptions = {}): Promise<Graph
     needTweetDetail: false,
     error: undefined,
   });
-  if (!(await requestGraphqlAccess())) {
+  if (!(await client.requestAccess())) {
     log('permission denied — Auto Full/Auto Fast need the optional webRequest access');
     setProgress({ status: 'error', error: 'Permission denied — select Auto Full or Auto Fast first.' });
     return null;
-  }
-  await restoreSession(); // reload captured auth/templates if the SW restarted
-  if (!feedTemplate(source) && cfg.ssrUrl && hasAuth()) {
-    await seedTemplatesFromSsrPage(cfg.ssrUrl);
   }
   // Auto Full/Auto Fast replay captured requests: the source feed, and (to expand
   // threads/articles) TweetDetail. A profile with Include reposts also needs the
@@ -416,13 +337,13 @@ async function exportGraphqlBatch(opts: GraphqlBatchOptions = {}): Promise<Graph
   // Profile: drop reposts unless the user opted to include them (matches Scroll).
   const includeProfileReposts = source === 'profile' && settings.includeReposts;
   const skipReposts = source === 'profile' && !settings.includeReposts;
-  const template = feedTemplate(source);
-  const needFeed = !template;
-  const needReposts = includeProfileReposts && !templates.UserRepostsTimeline;
-  const needTweetDetail = expandThreads && !templates.TweetDetail;
+  const ready = await client.readiness(source);
+  const needFeed = !ready.feed;
+  const needReposts = includeProfileReposts && !ready.reposts;
+  const needTweetDetail = expandThreads && !ready.tweetDetail;
   if (needFeed || needReposts || needTweetDetail) {
     const steps = [
-      needFeed ? `reload your ${cfg.label} page` : '',
+      needFeed ? `reload your ${label} page` : '',
       needReposts ? (handleRaw ? `open x.com/${handleRaw}/reposts` : "open this profile's Reposts tab") : '',
       needTweetDetail ? 'open any one tweet' : '',
     ].filter(Boolean);
@@ -556,23 +477,19 @@ async function exportGraphqlBatch(opts: GraphqlBatchOptions = {}): Promise<Graph
   // window — like Recent's start, but it must reach deep, so it shares Resume's
   // page budget and pacing without ever touching the resume cursor (#83).
   const fetchMode = opts.paginate ?? 'recent';
-  const deepCrawl = fetchMode === 'resume' || fetchMode === 'dateRange';
   const resumeCursors = await loadResumeCursors();
   const dateCursors = fetchMode === 'dateRange' ? await loadDateCursors() : {};
   // Date range keys its window so a changed range restarts from the top.
   const dateWindow = { from: opts.fromDate ?? '', to: opts.toDate ?? '' };
-  // Frontier to persist for the next Resume run — advances only past pages we
-  // fully consume; starts wherever this run started. Only Resume saves it.
-  const feedStart = (templateUrl: string, cursorKey: string): { url: string; frontier: string | null } => {
-    const vars = JSON.parse(getVariables(templateUrl)) as Record<string, unknown>;
-    delete vars.cursor;
-    if (fetchMode === 'resume' && resumeCursors[cursorKey]) vars.cursor = resumeCursors[cursorKey];
-    else if (fetchMode === 'dateRange') {
+  // Starting cursor for this feed — Resume and Date range each own their own
+  // saved frontier, which only advances past pages fully consumed below.
+  const startCursor = (cursorKey: string): string | null => {
+    if (fetchMode === 'resume') return resumeCursors[cursorKey] ?? null;
+    if (fetchMode === 'dateRange') {
       const d = dateCursors[cursorKey];
-      if (d && d.from === dateWindow.from && d.to === dateWindow.to) vars.cursor = d.cursor;
+      if (d && d.from === dateWindow.from && d.to === dateWindow.to) return d.cursor;
     }
-    const frontier = (vars.cursor as string | undefined) ?? null;
-    return { url: setVariablesParam(templateUrl, JSON.stringify(vars)), frontier };
+    return null;
   };
 
   // 1) Collect: paginate the source feed, mapping each root tweet, skipping
@@ -596,24 +513,22 @@ async function exportGraphqlBatch(opts: GraphqlBatchOptions = {}): Promise<Graph
     written?: boolean;
   }
   const selected: Item[] = [];
-  // Resume and Date range crawl deep (past everything already exported, or down
-  // to an old tweet-date window) so they get a large page ceiling; Recent only
-  // scans the top.
-  const maxPages = deepCrawl ? RESUME_MAX_PAGES : RECENT_MAX_PAGES;
 
   // Two feeds, merged newest-activity first, so a small cap still includes a
   // recent repost instead of filling up on Posts alone (#110). Each feed keeps
   // its own frontier. A page cut short by maxItems is re-fetched next run.
-  type TimelineYield = { tweetResults: unknown[]; cursor: string | null };
   interface OpenFeed {
-    iter: AsyncIterator<TimelineYield>;
-    page: IteratorResult<TimelineYield>;
+    iter: AsyncIterator<FeedPage>;
+    page: IteratorResult<FeedPage>;
     index: number;
     frontier: string | null;
   }
-  const openFeed = async (url: string, frontier: string | null): Promise<OpenFeed> => {
-    const iter = paginateTimeline(url, authedFetchJson, { maxPages })[Symbol.asyncIterator]();
-    let page: IteratorResult<TimelineYield>;
+  const openFeedCursor = async (
+    feedSource: GraphqlFeedSource,
+    cursor: string | null
+  ): Promise<OpenFeed> => {
+    const iter = client.openFeed(feedSource, fetchMode, cursor)[Symbol.asyncIterator]();
+    let page: IteratorResult<FeedPage>;
     try {
       page = await iter.next();
     } catch (err) {
@@ -621,7 +536,7 @@ async function exportGraphqlBatch(opts: GraphqlBatchOptions = {}): Promise<Graph
       log('fetch stopped early:', err);
       page = { done: true, value: undefined };
     }
-    return { iter, page, index: 0, frontier };
+    return { iter, page, index: 0, frontier: cursor };
   };
   const head = (feed: OpenFeed): unknown | undefined =>
     feed.page.done ? undefined : feed.page.value.tweetResults[feed.index];
@@ -630,10 +545,6 @@ async function exportGraphqlBatch(opts: GraphqlBatchOptions = {}): Promise<Graph
     feed.index++;
     if (feed.index < feed.page.value.tweetResults.length) return;
     feed.frontier = feed.page.value.cursor;
-    const more = !!feed.page.value.cursor;
-    // Space out a deep crawl so many back-to-back feed pages don't trip X's
-    // rate limit. Recent's short window skips the delay.
-    if (deepCrawl && more) await sleep(RESUME_PAGE_DELAY_MS);
     try {
       feed.page = await feed.iter.next();
     } catch (err) {
@@ -702,13 +613,11 @@ async function exportGraphqlBatch(opts: GraphqlBatchOptions = {}): Promise<Graph
     }
   };
 
-  const postsStart = feedStart(template, source);
-  const postsFeed = await openFeed(postsStart.url, postsStart.frontier);
-  let repostsFeed: OpenFeed | null = null;
-  if (includeProfileReposts && templates.UserRepostsTimeline) {
-    const repostsStart = feedStart(templates.UserRepostsTimeline, PROFILE_REPOSTS_CURSOR);
-    repostsFeed = await openFeed(repostsStart.url, repostsStart.frontier);
-  }
+  const postsFeed = await openFeedCursor(source, startCursor(source));
+  const repostsFeed =
+    includeProfileReposts && ready.reposts
+      ? await openFeedCursor('profileReposts', startCursor(PROFILE_REPOSTS_CURSOR))
+      : null;
   while (!cancelRequested && selected.length < maxItems) {
     const post = head(postsFeed);
     const repost = repostsFeed ? head(repostsFeed) : undefined;
@@ -733,20 +642,24 @@ async function exportGraphqlBatch(opts: GraphqlBatchOptions = {}): Promise<Graph
   let rateLimited = false;
   const retryItems: Item[] = [];
   const gaveUp = new Set<string>(); // permanently-failed ids to drop from the incomplete set
-  if (prevIncomplete.size > 0 && templates.TweetDetail) {
+  const toExpand = selected.filter((s) => s.needsExpand);
+  const hasTweetDetail =
+    ready.tweetDetail ||
+    ((prevIncomplete.size > 0 || toExpand.length > 0) && (await client.readiness(source)).tweetDetail);
+  if (prevIncomplete.size > 0 && hasTweetDetail) {
     const ids = [...prevIncomplete];
     setProgress({ phase: 'Expanding earlier items…', total: ids.length, done: 0 });
     let done = 0;
     await mapLimit(ids, TWEET_DETAIL_CONCURRENCY, async (id) => {
       if (rateLimited || cancelRequested) return; // budget spent / cancelled — leave pending
       try {
-        const full = await fetchTweetDetailDoc(id); // sourceUrl derived from the response
+        const full = await fetchTweetDetailDoc(client, id); // sourceUrl derived from the response
         if (full) {
           retryItems.push({ doc: full.doc, needsExpand: false, ledger: !full.incomplete, feedId: id });
           if (full.incomplete) rateLimited = true;
         }
       } catch (err) {
-        if (classify(err) === 'rate-limit') rateLimited = true;
+        if (err instanceof GraphqlRateLimitError) rateLimited = true;
         else gaveUp.add(id); // deleted/protected — nothing left to complete
       }
       setProgress({ done: ++done });
@@ -759,8 +672,7 @@ async function exportGraphqlBatch(opts: GraphqlBatchOptions = {}): Promise<Graph
   //    via TweetDetail). On the first rate-limit signal we STOP (rather than
   //    hammer X and degrade the user's session); stopped/rate-limited items are
   //    NOT ledgered, so a re-run retries them.
-  const toExpand = selected.filter((s) => s.needsExpand);
-  if (toExpand.length > 0 && !templates.TweetDetail) {
+  if (toExpand.length > 0 && !hasTweetDetail) {
     // Abort before writing — otherwise we'd dump a folder of root-only stubs
     // that aren't ledgered and you'd re-export them all next run anyway.
     log('no TweetDetail request captured — open any one tweet, then re-run (nothing written)');
@@ -788,7 +700,7 @@ async function exportGraphqlBatch(opts: GraphqlBatchOptions = {}): Promise<Graph
     await mapLimit(ordered, TWEET_DETAIL_CONCURRENCY, async (s) => {
       if (rateLimited || cancelRequested) return; // budget spent / cancelled — leave pending
       try {
-        const full = await fetchTweetDetailDoc(s.doc.metadata.tweetId, s.doc.metadata.sourceUrl);
+        const full = await fetchTweetDetailDoc(client, s.doc.metadata.tweetId, s.doc.metadata.sourceUrl);
         if (full) {
           // TweetDetail is the original post. Keep who reposted it.
           const repost = s.doc.metadata.repost;
@@ -801,7 +713,7 @@ async function exportGraphqlBatch(opts: GraphqlBatchOptions = {}): Promise<Graph
         if (full?.incomplete) rateLimited = true;
         expanded++;
       } catch (err) {
-        if (classify(err) === 'rate-limit') {
+        if (err instanceof GraphqlRateLimitError) {
           rateLimited = true; // stop opening new fetches; this item stays pending
         } else {
           s.ledger = true; // deleted/protected — the root tweet is the final answer
@@ -896,44 +808,25 @@ async function exportGraphqlBatch(opts: GraphqlBatchOptions = {}): Promise<Graph
 // Debug/fixture capture: download the raw TweetDetail JSON for one status id,
 // reusing the already-granted Auto Full/Auto Fast auth (no Network-tab fiddling). Console:
 //   await xclipperDumpTweetDetail('2046902326657749114')
-async function dumpTweetDetail(id: string): Promise<void> {
-  if (!(await requestGraphqlAccess())) return void log('permission denied');
-  const template = templates.TweetDetail;
-  if (!template) return void log('no TweetDetail request seen yet — open any tweet once, then retry');
-  const vars = JSON.parse(getVariables(template)) as Record<string, unknown>;
-  vars.focalTweetId = id;
-  delete vars.cursor;
-  const json = await authedFetchJson(setVariablesParam(template, JSON.stringify(vars)));
+async function dumpTweetDetail(id: string, client: XGraphqlClient = xGraphqlClient): Promise<void> {
+  if (!(await client.requestAccess())) return void log('permission denied');
+  const json = await client.fetchTweetDetail(id);
+  if (!json) return void log('no TweetDetail request seen yet — open any tweet once, then retry');
   const url = `data:application/json;base64,${btoa(unescape(encodeURIComponent(JSON.stringify(json))))}`;
   await startFileDownload({ url, filename: `xclipper-debug/tweetdetail-${id}.json` });
   log('dumped TweetDetail', id, '→ Downloads/xclipper-debug/');
 }
 
-export function initGraphqlBatch(): void {
-  void restoreSession();
-  // Register synchronously at SW startup whenever optional webRequest is already
-  // granted so Chrome MV3 persists the wake-up listener across idle restarts.
-  startCapturing();
-  // Re-arm capture across service-worker restarts if access was already granted.
-  void hasAccess().then((ok) => {
-    if (ok) startCapturing();
-  });
-  chrome.permissions.onAdded.addListener(() => {
-    // Re-check full access on ANY permission/origin grant: upgrading an
-    // existing install adds `*://api.x.com/*` while `webRequest` was already
-    // granted, so `p.permissions` does not mention `webRequest`.
-    void hasAccess().then((ok) => {
-      if (ok) startCapturing();
-    });
-  });
+export function initGraphqlBatch(client: XGraphqlClient & { init?: () => void } = xGraphqlClient): void {
+  client.init?.();
   const globals = globalThis as Record<string, unknown>;
-  globals.xclipperGraphqlBatch = runGraphqlBatchExport;
+  globals.xclipperGraphqlBatch = (opts?: GraphqlBatchOptions) => runGraphqlBatchExport(opts, client);
   // Deprecated alias kept for one release.
   globals.xclipperFastBatch = (opts?: GraphqlBatchOptions) => {
     console.warn('[xclipper graphql-batch] xclipperFastBatch is deprecated; use xclipperGraphqlBatch instead.');
-    return runGraphqlBatchExport(opts);
+    return runGraphqlBatchExport(opts, client);
   };
-  globals.xclipperDumpTweetDetail = dumpTweetDetail;
+  globals.xclipperDumpTweetDetail = (id: string) => dumpTweetDetail(id, client);
 }
 
 function startGraphqlBatch(m: GraphqlBatchStartRequest): GraphqlBatchStartResponse {
@@ -952,20 +845,7 @@ function startGraphqlBatch(m: GraphqlBatchStartRequest): GraphqlBatchStartRespon
 }
 
 async function graphqlBatchReady(msg: GraphqlBatchReadyRequest): Promise<GraphqlBatchReadyResponse> {
-  await restoreSession(); // templates may live in session storage after a SW restart
-  const src = msg.source ?? 'bookmarks';
-  if (await hasAccess()) {
-    startCapturing();
-    const ssrUrl = SOURCE_CONFIG[src].ssrUrl;
-    if (!feedTemplate(src) && ssrUrl && hasAuth()) {
-      await seedTemplatesFromSsrPage(ssrUrl);
-    }
-  }
-  return {
-    feed: !!feedTemplate(src),
-    tweetDetail: !!templates.TweetDetail,
-    ...(src === 'profile' ? { reposts: !!templates.UserRepostsTimeline } : {}),
-  };
+  return xGraphqlClient.readiness(msg.source ?? 'bookmarks');
 }
 
 // Popup → background controls. Only extension pages may drive these, same as

@@ -1,26 +1,17 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { DEFAULT_SETTINGS } from '../src/shared/settings';
 import { EXPORTED_LEDGER_KEY } from '../src/shared/export-ledger';
+import {
+  GraphqlRateLimitError,
+  type FeedPage,
+  type GraphqlFeedSource,
+  type GraphqlReadiness,
+  type XGraphqlClient,
+} from '../src/background/x-graphql-client';
+import { RESUME_CURSOR_KEY } from '../src/shared/storage-keys';
 
-// The run loop with X's session, settings, and the download sink mocked out:
-// enough to drive a bookmarks run end to end and hold one download open the
-// way a multi-minute video does in Chrome.
-
-vi.mock('../src/background/x-session', () => ({
-  templates: {
-    Bookmarks: 'https://x.com/i/api/graphql/q/Bookmarks?variables=%7B%7D',
-    TweetDetail: 'https://x.com/i/api/graphql/q/TweetDetail?variables=%7B%7D',
-  },
-  authedFetchJson: vi.fn(),
-  classify: () => 'permanent',
-  GraphqlError: class extends Error {},
-  hasAccess: async () => true,
-  hasAuth: () => true,
-  requestGraphqlAccess: async () => true,
-  restoreSession: async () => {},
-  seedTemplatesFromSsrPage: async () => false,
-  startCapturing: () => {},
-}));
+// The run loop with a fake XGraphqlClient (no vi.mock on the client, no shared
+// templates mutations) and mocked download sinks.
 
 vi.mock('../src/shared/settings', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/shared/settings')>();
@@ -37,11 +28,11 @@ vi.mock('../src/background/batch-sink', async (importOriginal) => {
     writeJsonManifest: vi.fn(async () => {}),
     writeCombined: vi.fn(async () => {}),
     downloadZipArchive: vi.fn(async () => {}),
+    startFileDownload: vi.fn(async () => ({ downloadId: 1 })),
   };
 });
 
-const { authedFetchJson, templates } = await import('../src/background/x-session');
-const { writeFiles } = await import('../src/background/batch-sink');
+const { startFileDownload, writeFiles } = await import('../src/background/batch-sink');
 const { loadSettings } = await import('../src/shared/settings');
 const { graphqlBatchRoutes, initGraphqlBatch, runGraphqlBatchExport } = await import('../src/background/graphql-batch');
 
@@ -53,15 +44,57 @@ function tweet(id: string) {
   };
 }
 
-function bookmarksPage(ids: string[]) {
-  const entries = ids.map((id) => ({
-    entryId: `tweet-${id}`,
-    content: {
-      entryType: 'TimelineTimelineItem',
-      itemContent: { itemType: 'TimelineTweet', tweet_results: { result: tweet(id) } },
+interface FakeClientSpec {
+  access?: boolean;
+  readiness?: Partial<GraphqlReadiness>;
+  feeds?: Partial<Record<GraphqlFeedSource, FeedPage[]>>;
+  tweetDetails?: Record<string, unknown | (() => Promise<unknown | null>)>;
+  articles?: Record<string, unknown | (() => Promise<unknown | null>)>;
+}
+
+function makeFakeClient(spec: FakeClientSpec = {}): XGraphqlClient & {
+  openedFeeds: { source: GraphqlFeedSource; fetchMode: string; cursor: string | null | undefined }[];
+  fetchedTweetDetails: string[];
+  fetchedArticles: string[];
+} {
+  const openedFeeds: { source: GraphqlFeedSource; fetchMode: string; cursor: string | null | undefined }[] = [];
+  const fetchedTweetDetails: string[] = [];
+  const fetchedArticles: string[] = [];
+  const feeds = spec.feeds ?? { bookmarks: [{ tweetResults: [tweet('1'), tweet('2'), tweet('3')], cursor: null }] };
+
+  return {
+    openedFeeds,
+    fetchedTweetDetails,
+    fetchedArticles,
+    requestAccess: async () => spec.access ?? true,
+    readiness: async (source) => ({
+      feed: spec.readiness?.feed ?? Boolean(feeds[source]),
+      tweetDetail: spec.readiness?.tweetDetail ?? true,
+      ...(source === 'profile'
+        ? { reposts: spec.readiness?.reposts ?? Boolean(feeds.profileReposts) }
+        : {}),
+    }),
+    fetchTweetDetail: async (id) => {
+      fetchedTweetDetails.push(id);
+      const entry = spec.tweetDetails?.[id];
+      if (typeof entry === 'function') return (entry as () => Promise<unknown | null>)();
+      if (entry !== undefined) return entry;
+      throw new Error('not found');
     },
-  }));
-  return { data: { bookmark_timeline_v2: { timeline: { instructions: [{ type: 'TimelineAddEntries', entries }] } } } };
+    fetchArticle: async (id) => {
+      fetchedArticles.push(id);
+      const entry = spec.articles?.[id];
+      if (typeof entry === 'function') return (entry as () => Promise<unknown | null>)();
+      return entry ?? null;
+    },
+    openFeed: (source, fetchMode, cursor) => {
+      openedFeeds.push({ source, fetchMode, cursor });
+      const pages = feeds[source] ?? [];
+      return (async function* () {
+        for (const page of pages) yield page;
+      })();
+    },
+  };
 }
 
 let store: Record<string, unknown>;
@@ -91,26 +124,21 @@ beforeEach(() => {
     get: async (key: string) => (key in store ? { [key]: store[key] } : {}),
     set: async (items: Record<string, unknown>) => void Object.assign(store, items),
   };
-  vi.mocked(authedFetchJson).mockImplementation(async (url: string) => {
-    if (url.includes('/Bookmarks')) return bookmarksPage(['1', '2', '3']);
-    throw new Error('not found'); // TweetDetail: the root tweet stays the final answer
-  });
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
 });
 
 afterEach(() => {
   vi.useRealTimers();
   vi.mocked(writeFiles).mockReset();
+  vi.mocked(startFileDownload).mockClear();
   vi.mocked(loadSettings).mockReset();
   vi.mocked(loadSettings).mockImplementation(async () => ({ ...DEFAULT_SETTINGS }));
-  delete templates.UserOriginalsTimeline;
-  delete templates.UserRepostsTimeline;
 });
 
 describe('runGraphqlBatchExport — long downloads', () => {
   it('keeps calling an extension API while a download runs, and stops when the run ends', async () => {
     const write = hangWrite(1);
-    const run = runGraphqlBatchExport();
+    const run = runGraphqlBatchExport({}, makeFakeClient());
     await write.started;
 
     await vi.advanceTimersByTimeAsync(65_000);
@@ -124,22 +152,6 @@ describe('runGraphqlBatchExport — long downloads', () => {
   });
 });
 
-function profilePage(results: unknown[]) {
-  const entries = results.map((result) => {
-    const id = (result as { rest_id?: string }).rest_id ?? '0';
-    return {
-      entryId: `tweet-${id}`,
-      content: {
-        entryType: 'TimelineTimelineItem',
-        itemContent: { itemType: 'TimelineTweet', tweet_results: { result } },
-      },
-    };
-  });
-  return {
-    data: { user: { result: { timeline: { timeline: { instructions: [{ type: 'TimelineAddEntries', entries }] } } } } },
-  };
-}
-
 function profileTweet(id: string, handle: string, text: string, createdAt: string) {
   return {
     rest_id: id,
@@ -149,8 +161,6 @@ function profileTweet(id: string, handle: string, text: string, createdAt: strin
 }
 
 describe('runGraphqlBatchExport — profile reposts', () => {
-  const postsUrl = 'https://x.com/i/api/graphql/q/UserOriginalsTimeline?variables=%7B%7D';
-  const repostsUrl = 'https://x.com/i/api/graphql/q/UserRepostsTimeline?variables=%7B%7D';
   const own = profileTweet('own1', 'elonmusk', 'my post', 'Wed Oct 10 20:19:24 +0000 2018');
   const original = profileTweet('orig1', 'alex', 'the original words', 'Wed Jan 01 00:00:00 +0000 2010');
   const repost = {
@@ -165,25 +175,29 @@ describe('runGraphqlBatchExport — profile reposts', () => {
   };
 
   beforeEach(() => {
-    templates.UserOriginalsTimeline = postsUrl;
-    templates.UserRepostsTimeline = repostsUrl;
-    vi.mocked(authedFetchJson).mockClear();
     vi.mocked(writeFiles).mockResolvedValue(undefined);
-    vi.mocked(authedFetchJson).mockImplementation(async (url: string) => {
-      if (url.includes('UserOriginalsTimeline')) return profilePage([own]);
-      if (url.includes('UserRepostsTimeline')) return profilePage([repost]);
-      throw new Error('not found');
-    });
   });
 
-  async function exportProfile(includeReposts: boolean, maxItems = 20) {
-    vi.mocked(loadSettings).mockResolvedValue({ ...DEFAULT_SETTINGS, includeReposts });
-    return runGraphqlBatchExport({
-      source: 'profile',
-      handle: 'elonmusk',
-      expandThreads: false,
-      maxItems,
+  function makeProfileClient(withReposts = true) {
+    return makeFakeClient({
+      feeds: {
+        profile: [{ tweetResults: [own], cursor: null }],
+        ...(withReposts ? { profileReposts: [{ tweetResults: [repost], cursor: null }] } : {}),
+      },
     });
+  }
+
+  async function exportProfile(includeReposts: boolean, maxItems = 20, client = makeProfileClient()) {
+    vi.mocked(loadSettings).mockResolvedValue({ ...DEFAULT_SETTINGS, includeReposts });
+    return runGraphqlBatchExport(
+      {
+        source: 'profile',
+        handle: 'elonmusk',
+        expandThreads: false,
+        maxItems,
+      },
+      client
+    );
   }
 
   function written(): string {
@@ -196,7 +210,8 @@ describe('runGraphqlBatchExport — profile reposts', () => {
   }
 
   it('saves the original post when Include reposts is on, and prefers the newer repost', async () => {
-    const result = await exportProfile(true, 1);
+    const client = makeProfileClient();
+    const result = await exportProfile(true, 1, client);
     expect(result?.exported).toBe(1);
     expect(written()).toContain('the original words');
     expect(written()).toContain('Reposted by Elon (@elonmusk) on 2020-11-10.');
@@ -206,9 +221,9 @@ describe('runGraphqlBatchExport — profile reposts', () => {
     expect(written()).not.toContain('RT @');
     expect(written()).not.toContain('my post');
     expect(store[EXPORTED_LEDGER_KEY]).toEqual(['wrap1']);
-    expect(vi.mocked(authedFetchJson).mock.calls.some(([url]) => String(url).includes('UserRepostsTimeline'))).toBe(true);
+    expect(client.openedFeeds.some((f) => f.source === 'profileReposts')).toBe(true);
 
-    const again = await exportProfile(true, 1);
+    const again = await exportProfile(true, 1, makeProfileClient());
     expect(again?.skipped).toBe(1);
     expect(again?.exported).toBe(1);
     expect(store[EXPORTED_LEDGER_KEY]).toEqual(['wrap1', 'own1']);
@@ -224,24 +239,25 @@ describe('runGraphqlBatchExport — profile reposts', () => {
   });
 
   it('does not read the Reposts tab when Include reposts is off', async () => {
-    const result = await exportProfile(false, 20);
+    const client = makeProfileClient();
+    const result = await exportProfile(false, 20, client);
     expect(result?.exported).toBe(1);
     expect(written()).toContain('my post');
     expect(written()).not.toContain('the original words');
     expect(written()).not.toContain('Reposted by');
-    expect(vi.mocked(authedFetchJson).mock.calls.some(([url]) => String(url).includes('UserRepostsTimeline'))).toBe(false);
+    expect(client.openedFeeds.some((f) => f.source === 'profileReposts')).toBe(false);
   });
 
   it('stops and names the Reposts tab when that request was not captured', async () => {
-    delete templates.UserRepostsTimeline;
-    const result = await exportProfile(true, 20);
+    const client = makeProfileClient(false);
+    const result = await exportProfile(true, 20, client);
     expect(result).toBeNull();
     const status = (await graphqlBatchRoutes.GRAPHQL_BATCH_STATUS!.handle(
       { action: 'GRAPHQL_BATCH_STATUS' },
-      {} as chrome.runtime.MessageSender,
+      {} as chrome.runtime.MessageSender
     )) as { progress: { error?: string } };
     expect(status.progress.error).toContain('x.com/elonmusk/reposts');
-    expect(vi.mocked(authedFetchJson)).not.toHaveBeenCalled();
+    expect(client.openedFeeds).toEqual([]);
   });
 });
 
@@ -254,7 +270,7 @@ describe('runGraphqlBatchExport — a run cut off mid-write', () => {
     ['Auto Fast (streamed while the feed is read)', false],
   ])('%s saves the posts already on disk', async (_name, expandThreads) => {
     const write = hangWrite(3);
-    void runGraphqlBatchExport({ expandThreads });
+    void runGraphqlBatchExport({ expandThreads }, makeFakeClient());
     await write.started;
 
     await vi.advanceTimersByTimeAsync(10_000);
@@ -263,19 +279,7 @@ describe('runGraphqlBatchExport — a run cut off mid-write', () => {
 });
 
 describe('runGraphqlBatchExport — x-web BookmarkTimeline + ArticleByTweetId', () => {
-  afterEach(() => {
-    delete templates.BookmarkTimeline;
-    delete templates.ArticleByTweetId;
-    templates.Bookmarks = 'https://x.com/i/api/graphql/q/Bookmarks?variables=%7B%7D';
-    templates.TweetDetail = 'https://x.com/i/api/graphql/q/TweetDetail?variables=%7B%7D';
-  });
-
-  it('uses BookmarkTimeline and fetches full X Article body via ArticleByTweetId', async () => {
-    delete templates.Bookmarks;
-    templates.BookmarkTimeline = 'https://api.x.com/graphql/bmQ/BookmarkTimeline?variables=%7B%7D';
-    templates.TweetDetail = 'https://api.x.com/graphql/tdQ/TweetDetail?variables=%7B%7D';
-    templates.ArticleByTweetId = 'https://api.x.com/graphql/artQ/ArticleByTweetId?variables=%7B%7D';
-
+  it('fetches full X Article body via client.fetchArticle', async () => {
     const writtenFiles: string[] = [];
     vi.mocked(writeFiles).mockImplementation(async (_folder, files) => {
       for (const f of files) writtenFiles.push(f.content ?? '');
@@ -292,33 +296,10 @@ describe('runGraphqlBatchExport — x-web BookmarkTimeline + ArticleByTweetId', 
       },
     };
 
-    vi.mocked(authedFetchJson).mockImplementation(async (url: string) => {
-      if (url.includes('/BookmarkTimeline')) {
-        return {
-          data: {
-            bookmark_timeline: {
-              timeline: {
-                instructions: [
-                  {
-                    __typename: 'TimelineAddEntries',
-                    entries: [
-                      {
-                        entry_id: 'tweet-777',
-                        content: {
-                          __typename: 'TimelineTimelineItem',
-                          content: { tweet_results: { result: stubTweet } },
-                        },
-                      },
-                    ],
-                  },
-                ],
-              },
-            },
-          },
-        };
-      }
-      if (url.includes('/TweetDetail')) {
-        return {
+    const client = makeFakeClient({
+      feeds: { bookmarks: [{ tweetResults: [stubTweet], cursor: null }] },
+      tweetDetails: {
+        '777': {
           data: {
             threaded_conversation_with_injections_v2: {
               instructions: [
@@ -337,10 +318,10 @@ describe('runGraphqlBatchExport — x-web BookmarkTimeline + ArticleByTweetId', 
               ],
             },
           },
-        };
-      }
-      if (url.includes('/ArticleByTweetId')) {
-        return {
+        },
+      },
+      articles: {
+        '777': {
           data: {
             tweet_result_by_rest_id: {
               rest_id: '777',
@@ -367,27 +348,70 @@ describe('runGraphqlBatchExport — x-web BookmarkTimeline + ArticleByTweetId', 
               },
             },
           },
-        };
-      }
-      throw new Error(`unexpected url: ${url}`);
+        },
+      },
     });
 
-    const res = await runGraphqlBatchExport({ source: 'bookmarks', expandThreads: true });
+    const res = await runGraphqlBatchExport({ source: 'bookmarks', expandThreads: true }, client);
     expect(res?.exported).toBe(1);
     expect(writtenFiles.join('\n')).toContain('Full article paragraph from ArticleByTweetId');
     expect(writtenFiles.join('\n')).not.toContain('Read the full article on X');
-    expect(
-      vi.mocked(authedFetchJson).mock.calls.some(([u]) => String(u).includes('/ArticleByTweetId'))
-    ).toBe(true);
+    expect(client.fetchedArticles).toEqual(['777']);
+  });
+});
+
+describe('runGraphqlBatchExport — rate-limit handling & resume cursors', () => {
+  beforeEach(() => {
+    vi.mocked(writeFiles).mockResolvedValue(undefined);
+  });
+
+  it('quarantines incomplete items and stops expanding on GraphqlRateLimitError', async () => {
+    const client = makeFakeClient({
+      tweetDetails: {
+        '1': () => Promise.reject(new GraphqlRateLimitError('429')),
+        '2': () => Promise.reject(new GraphqlRateLimitError('429')),
+        '3': () => Promise.reject(new GraphqlRateLimitError('429')),
+      },
+    });
+
+    const res = await runGraphqlBatchExport({ source: 'bookmarks', expandThreads: true }, client);
+    expect(res?.exported).toBe(0);
+    expect(store[EXPORTED_LEDGER_KEY]).toEqual([]);
+    const status = (await graphqlBatchRoutes.GRAPHQL_BATCH_STATUS!.handle(
+      { action: 'GRAPHQL_BATCH_STATUS' },
+      {} as chrome.runtime.MessageSender
+    )) as { progress: { rateLimited?: boolean } };
+    expect(status.progress.rateLimited).toBe(true);
+  });
+
+  it('advances the Resume cursor only past fully consumed pages', async () => {
+    const client = makeFakeClient({
+      feeds: {
+        bookmarks: [
+          { tweetResults: [tweet('1'), tweet('2')], cursor: 'cur-page-2' },
+          { tweetResults: [tweet('3'), tweet('4')], cursor: 'cur-page-3' },
+        ],
+      },
+    });
+
+    // maxItems: 3 consumes all of page 1 (2 items) and only half of page 2 (1 of 2 items),
+    // so the saved resume frontier must stop at cur-page-2, not cur-page-3.
+    const res = await runGraphqlBatchExport(
+      { source: 'bookmarks', expandThreads: false, paginate: 'resume', maxItems: 3 },
+      client
+    );
+    expect(res?.exported).toBe(3);
+    expect(store[RESUME_CURSOR_KEY]).toEqual({ bookmarks: 'cur-page-2' });
   });
 });
 
 describe('initGraphqlBatch — DevTools helpers', () => {
-  it('registers xclipperGraphqlBatch and deprecates xclipperFastBatch with a warning', async () => {
-    const chromeGlobal = (globalThis as unknown as { chrome: Record<string, Record<string, unknown>> }).chrome;
-    chromeGlobal.permissions = { onAdded: { addListener: () => {} } };
+  it('registers xclipperGraphqlBatch, deprecated xclipperFastBatch, and xclipperDumpTweetDetail', async () => {
     vi.mocked(writeFiles).mockResolvedValue(undefined);
-    initGraphqlBatch();
+    const client = makeFakeClient({
+      tweetDetails: { '999': { data: { focal: '999' } } },
+    });
+    initGraphqlBatch(client);
 
     const g = globalThis as Record<string, unknown>;
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -402,5 +426,11 @@ describe('initGraphqlBatch — DevTools helpers', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('xclipperFastBatch'));
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('xclipperGraphqlBatch'));
     warn.mockRestore();
+
+    await (g.xclipperDumpTweetDetail as (id: string) => Promise<void>)('999');
+    expect(client.fetchedTweetDetails).toContain('999');
+    expect(startFileDownload).toHaveBeenCalledWith(
+      expect.objectContaining({ filename: 'xclipper-debug/tweetdetail-999.json' })
+    );
   });
 });

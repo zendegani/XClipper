@@ -216,7 +216,7 @@ describe('file downloads', () => {
   });
 });
 
-describe('X session capture', () => {
+describe('X GraphQL client capture', () => {
   let addListener: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
@@ -226,8 +226,8 @@ describe('X session capture', () => {
 
   it('omits extraHeaders where the browser has no such option (Firefox)', async () => {
     chromeGlobal.webRequest = { onBeforeSendHeaders: { addListener } };
-    const { startCapturing } = await import('../src/background/x-session');
-    startCapturing();
+    const { createXGraphqlClient } = await import('../src/background/x-graphql-client');
+    createXGraphqlClient().init();
     expect(addListener.mock.calls[0][2]).toEqual(['requestHeaders']);
   });
 
@@ -236,8 +236,8 @@ describe('X session capture', () => {
       onBeforeSendHeaders: { addListener },
       OnBeforeSendHeadersOptions: { EXTRA_HEADERS: 'extraHeaders' },
     };
-    const { startCapturing } = await import('../src/background/x-session');
-    startCapturing();
+    const { createXGraphqlClient } = await import('../src/background/x-graphql-client');
+    createXGraphqlClient().init();
     expect(addListener.mock.calls[0][2]).toEqual(['requestHeaders', 'extraHeaders']);
   });
 });

@@ -22,8 +22,7 @@ import type {
   ResolveFullTextResponse,
 } from '../types/messages';
 import { collectFullTextFromResults, extractTweetResults } from '../graphql/tweet-detail';
-import { fetchTweetDetailJson } from './graphql-batch';
-import { hasAccess, restoreSession } from './x-session';
+import { xGraphqlClient, type XGraphqlClient } from './x-graphql-client';
 
 const log = (...args: unknown[]): void => console.log('[xclipper full-text]', ...args);
 
@@ -31,13 +30,16 @@ const log = (...args: unknown[]): void => console.log('[xclipper full-text]', ..
 // answers, with room for it to load before its content script starts.
 const PAGE_TIMEOUT_MS = 12000;
 
-export async function resolveFullText(msg: ResolveFullTextRequest): Promise<ResolveFullTextResponse> {
+export async function resolveFullText(
+  msg: ResolveFullTextRequest,
+  client: Pick<XGraphqlClient, 'fetchTweetDetail'> = xGraphqlClient
+): Promise<ResolveFullTextResponse> {
   // Both go into an x.com URL below.
   const posts = msg.posts.filter((p) => /^\d+$/.test(p.tweetId) && /^\w+$/.test(p.handle));
   const texts = new Map<string, InlineNode[]>();
   if (posts.length === 0) return { texts: [] };
 
-  await fromTweetDetail(msg.tweetId, posts, texts);
+  await fromTweetDetail(msg.tweetId, posts, texts, client);
   await fromPostPages(posts.filter((p) => !texts.has(p.tweetId)), texts);
   return { texts: [...texts] };
 }
@@ -45,19 +47,17 @@ export async function resolveFullText(msg: ResolveFullTextRequest): Promise<Reso
 async function fromTweetDetail(
   tweetId: string,
   posts: FullTextPost[],
-  texts: Map<string, InlineNode[]>
+  texts: Map<string, InlineNode[]>,
+  client: Pick<XGraphqlClient, 'fetchTweetDetail'>
 ): Promise<void> {
-  await restoreSession();
-  if (!(await hasAccess())) return;
-
   const wanted = new Set(posts.map((p) => p.tweetId));
   const seen = new Set<string>();
   try {
     for (const id of [tweetId, ...wanted]) {
       if (texts.size === wanted.size) return;
       if (texts.has(id) || seen.has(id)) continue;
-      const json = await fetchTweetDetailJson(id);
-      if (!json) return; // no TweetDetail request observed yet
+      const json = await client.fetchTweetDetail(id);
+      if (!json) return; // no access or TweetDetail request observed yet
       collectFullTextFromResults(extractTweetResults(json), posts, texts, seen);
     }
   } catch (err) {

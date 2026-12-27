@@ -332,7 +332,7 @@ listen({
   // Single export asks for the full text of the posts X cut off at "Show
   // more". The content script asks, and the content script on each post's own
   // page answers. Answers are matched by post id, not by sender tab.
-  RESOLVE_FULL_TEXT: { trust: ['x-content'], handle: resolveFullText },
+  RESOLVE_FULL_TEXT: { trust: ['x-content'], handle: (msg) => resolveFullText(msg) },
   FULL_TEXT_RESULT: { trust: ['x-content'], handle: receiveFullText },
   // The HTML goes into an extension page, so only our content script may send it.
   PDF_PRINT_REQUEST: { trust: ['x-content'], handle: printPdf },

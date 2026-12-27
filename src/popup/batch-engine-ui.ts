@@ -460,7 +460,7 @@ export function initBatchEngineUi(): void {
       window.close();
     }
   });
-  // React immediately when x-session captures auth or a GraphQL template
+  // React immediately when x-graphql-client captures auth or a GraphQL template
   // instead of waiting for the next periodic poll tick.
   chrome.storage.onChanged?.addListener((changes, areaName) => {
     if (areaName !== 'session') return;
