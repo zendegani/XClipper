@@ -76,3 +76,10 @@ export function statusIdOf(url: string): string | null {
   const m = url.match(/\/status\/(\d+)/);
   return m ? m[1] : null;
 }
+
+// Strip any path beyond /status/<id> (e.g. /history, /photo/1) and drop any
+// query/hash, so callers always get the canonical permalink.
+export function normalizeStatusUrl(url: string): string | null {
+  const m = url.match(/^(https?:\/\/(?:www\.)?x\.com\/[^/]+\/status\/\d+)/);
+  return m ? m[1] : null;
+}

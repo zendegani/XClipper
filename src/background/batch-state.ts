@@ -4,7 +4,7 @@
 
 import type { BatchPlan } from './batch-sink';
 import type { BatchSource } from '../types/messages';
-import { statusIdOf } from '../shared/x-routes';
+import { normalizeStatusUrl, statusIdOf } from '../shared/x-routes';
 
 export interface BatchFailure {
   url: string;
@@ -55,13 +55,6 @@ export interface ScrollBatchJob {
 
 // Scroll queue cap (ADR 0002 #7).
 export const SCROLL_BATCH_MAX_ITEMS = 200;
-
-// Strip any path beyond /status/<id> (e.g. /history, /photo/1) and drop any
-// query/hash, so the worker tab always loads the canonical permalink.
-export function normalizeStatusUrl(url: string): string | null {
-  const m = url.match(/^(https?:\/\/(?:www\.)?x\.com\/[^/]+\/status\/\d+)/);
-  return m ? m[1] : null;
-}
 
 export function createJob(rawUrls: string[], now: Date, plan: BatchPlan): ScrollBatchJob {
   const failures: BatchFailure[] = [];

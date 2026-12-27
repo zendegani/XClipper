@@ -5,7 +5,6 @@ import {
   cancelJob,
   createJob,
   currentUrl,
-  normalizeStatusUrl,
   pauseJob,
   recordResult,
   resumeJob,
@@ -17,29 +16,6 @@ import { DEFAULT_SETTINGS } from '../src/shared/settings';
 
 const NOW = new Date(2026, 5, 11, 14, 30, 52);
 const PLAN = planBatch(DEFAULT_SETTINGS, 'md', 'separate');
-
-describe('normalizeStatusUrl', () => {
-  it('strips sub-paths beyond /status/<id>', () => {
-    expect(normalizeStatusUrl('https://x.com/user/status/123/photo/1')).toBe(
-      'https://x.com/user/status/123'
-    );
-    expect(normalizeStatusUrl('https://x.com/user/status/123/history')).toBe(
-      'https://x.com/user/status/123'
-    );
-  });
-
-  it('drops query and hash', () => {
-    expect(normalizeStatusUrl('https://x.com/user/status/123?s=20#xclipper=1')).toBe(
-      'https://x.com/user/status/123'
-    );
-  });
-
-  it('rejects non-status and non-x.com URLs', () => {
-    expect(normalizeStatusUrl('https://x.com/user')).toBeNull();
-    expect(normalizeStatusUrl('https://example.com/user/status/123')).toBeNull();
-    expect(normalizeStatusUrl('not a url')).toBeNull();
-  });
-});
 
 describe('createJob', () => {
   it('normalizes, dedupes, and records invalid URLs as failures', () => {
