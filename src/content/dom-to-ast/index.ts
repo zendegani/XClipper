@@ -1,13 +1,15 @@
 import type { Document, TweetNode, ThreadNode } from '../../ast/types';
 import {
+  FOCAL_NOT_FOUND,
   extractAuthorFromArticle,
+  extractEngagementMetadata,
   extractTweetId,
   getTweetStatusId,
   isArticlePage,
+  isPromotedArticle,
   queryPostArticles,
   threadRun,
 } from '../dom';
-import { FOCAL_NOT_FOUND, extractEngagementMetadata, isPromotedArticle } from '../tweet';
 import { stripHandlePrefix, extractDateFromArticle } from './shared';
 export { isAutoTranslatedNode } from './shared';
 import { articleToTweetNode } from './tweet-node';

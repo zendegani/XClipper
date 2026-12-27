@@ -15,8 +15,7 @@ import type {
   TableNode,
   TableRowNode,
 } from '../../ast/types';
-import { SELECTORS, extractAuthor, extractDate, extractTweetId } from '../dom';
-import { extractEngagementMetadata } from '../tweet';
+import { SELECTORS, extractAuthor, extractDate, extractEngagementMetadata, extractTweetId } from '../dom';
 import { hostMatches } from '../../shared/media';
 import { VIDEO_THUMB_RE, canonicalVideoThumbUrl } from './media';
 import { stripHandlePrefix } from './shared';

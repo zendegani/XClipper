@@ -1,10 +1,10 @@
 import type { TweetNode } from '../../ast/types';
 import {
   extractAuthorFromArticle,
+  extractEngagementMetadata,
   findOwnTweetText,
   getTweetStatusId,
 } from '../dom';
-import { extractEngagementMetadata } from '../tweet';
 import {
   stripHandlePrefix,
   extractDateFromArticle,
