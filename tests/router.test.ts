@@ -19,11 +19,11 @@ const otherSite = {
 // Real action names, so the table type-checks. The handlers are stand-ins.
 const routes: Routes = {
   FAST_BATCH_CANCEL: { trust: ['extension-page'], handle: () => ({ ok: true }) },
-  BATCH_ITEM_RESULT: { trust: ['x-content'], handle: async () => ({ ok: 'later' }) },
+  SCROLL_BATCH_ITEM_RESULT: { trust: ['x-content'], handle: async () => ({ ok: 'later' }) },
   XCLIPPER_CTX_URL: { trust: ['extension-page', 'x-content'], handle: () => undefined },
 };
 const SYNC = { action: 'FAST_BATCH_CANCEL' };
-const ASYNC = { action: 'BATCH_ITEM_RESULT' };
+const ASYNC = { action: 'SCROLL_BATCH_ITEM_RESULT' };
 const SILENT = { action: 'XCLIPPER_CTX_URL' };
 
 function send(msg: unknown, sender: chrome.runtime.MessageSender, table = routes) {
@@ -48,7 +48,7 @@ describe('dispatch()', () => {
   it('sends an error response when an async handler rejects', async () => {
     const logError = vi.spyOn(console, 'error').mockImplementation(() => {});
     const table: Routes = {
-      BATCH_ITEM_RESULT: {
+      SCROLL_BATCH_ITEM_RESULT: {
         trust: ['x-content'],
         handle: async () => {
           throw new Error('storage failed');
@@ -62,7 +62,7 @@ describe('dispatch()', () => {
     );
     expect(logError).toHaveBeenCalledWith(
       '[xclipper bg]',
-      'BATCH_ITEM_RESULT failed:',
+      'SCROLL_BATCH_ITEM_RESULT failed:',
       expect.any(Error)
     );
     logError.mockRestore();

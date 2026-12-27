@@ -5,7 +5,7 @@
 // post's AST into its files (pure, so the rules are testable without chrome),
 // and the write* functions are the only side effects: the per-item files, the
 // per-job data.json, and the one combined file. They take a `folder`, not a
-// ManualBatchJob, so Scroll (manual-batch.ts) and Auto Full/Auto Fast (graphql-batch.ts)
+// ScrollBatchJob, so Scroll (scroll-batch.ts) and Auto Full/Auto Fast (graphql-batch.ts)
 // share them unchanged.
 
 import type { Document } from '../ast/types';
@@ -45,7 +45,7 @@ export interface BuiltFile {
   ext: string;
 }
 
-// The job-level fields the data.json manifest records (decoupled from ManualBatchJob).
+// The job-level fields the data.json manifest records (decoupled from ScrollBatchJob).
 export interface JobMeta {
   jobId: string;
   status: string;

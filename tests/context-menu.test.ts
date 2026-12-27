@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 // Imports background.ts for its context menu only; the batch engines are not
 // started.
 
-vi.mock('../src/background/manual-batch', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../src/background/manual-batch')>();
-  return { ...actual, initManualBatch: () => {} };
+vi.mock('../src/background/scroll-batch', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/background/scroll-batch')>();
+  return { ...actual, initScrollBatch: () => {} };
 });
 vi.mock('../src/background/graphql-batch', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/background/graphql-batch')>();

@@ -1,5 +1,5 @@
 // Source tabs and batch dispatch. The background owns acquisition; this module
-// polls Scroll jobs via BATCH_STATUS. batch-engine-ui owns engine selection and
+// polls Scroll jobs via SCROLL_BATCH_STATUS. batch-engine-ui owns engine selection and
 // GraphQL progress for Auto Full/Auto Fast. Both paths survive closing the popup.
 //
 // Layout: a Bookmarks | Profile | Likes | Timeline | Selection tab strip over one
@@ -13,8 +13,8 @@
 
 import type {
   BatchSource,
-  ManualBatchStartResponse,
-  ManualBatchStatusResponse,
+  ScrollBatchStartResponse,
+  ScrollBatchStatusResponse,
   HarvestResponse,
 } from '../types/messages';
 import { hostMatches } from '../shared/media';
@@ -59,13 +59,13 @@ import {
   hasMissingGraphqlPreconditions,
   startGraphqlExport,
   cancelGraphqlRun,
-  setManualJobActive,
-  selectManualEngine,
+  setScrollJobActive,
+  selectScrollEngine,
   resumeGraphqlRunIfActive,
   updateGraphqlSteps,
 } from './batch-engine-ui';
 
-type JobSnapshot = NonNullable<ManualBatchStatusResponse['job']>;
+type JobSnapshot = NonNullable<ScrollBatchStatusResponse['job']>;
 
 // Hidden as a unit when idle so the bar doesn't keep a leading gap.
 const batchControls = document.querySelector('.batch-controls');
@@ -126,8 +126,8 @@ let pageUrl: string | undefined;
 async function fetchJob(): Promise<JobSnapshot | undefined> {
   try {
     const resp = (await chrome.runtime.sendMessage({
-      action: 'BATCH_STATUS',
-    })) as ManualBatchStatusResponse | undefined;
+      action: 'SCROLL_BATCH_STATUS',
+    })) as ScrollBatchStatusResponse | undefined;
     return resp?.job;
   } catch {
     return undefined;
@@ -192,7 +192,7 @@ async function refreshIdleUi(): Promise<void> {
     await refreshGraphqlIdle();
     return;
   }
-  await refreshManualIdle();
+  await refreshScrollIdle();
 }
 
 // Auto Full/Auto Fast support Bookmarks, Profile, and Likes. Selection and Timeline
@@ -252,7 +252,7 @@ async function refreshGraphqlIdle(): Promise<void> {
 
 // Scroll (worker-tab) idle state: harvest the current page, then either gate
 // with a "where to go" hint or render the export/append button.
-async function refreshManualIdle(): Promise<void> {
+async function refreshScrollIdle(): Promise<void> {
   const { source, handle, urls, unreachable } = await harvest();
 
   // After an extension reload the page still runs the old/no content script
@@ -462,7 +462,7 @@ function jobWho(job: JobSnapshot): string {
   return '';
 }
 
-function showManualProgressMessage(text: string, isError = false): void {
+function showScrollProgressMessage(text: string, isError = false): void {
   batchProgress.classList.remove('hidden');
   batchProgress.classList.toggle('is-error', isError);
   batchProgress.setAttribute('role', isError ? 'alert' : 'status');
@@ -484,7 +484,7 @@ function render(job: JobSnapshot): void {
 
   const active = job.status === 'running' || job.status === 'paused';
   jobIsActive = active;
-  setManualJobActive(active); // lock the engine selector while Scroll runs
+  setScrollJobActive(active); // lock the engine selector while Scroll runs
   if (active && !appendable) btnBatch.classList.add('hidden');
   else if (!active) btnBatch.classList.remove('hidden');
 
@@ -511,7 +511,7 @@ function render(job: JobSnapshot): void {
     btnBatchCancel.classList.remove('hidden');
   } else {
     const label = job.status === 'done' ? t('batch_done', 'Done') : t('batch_stopped', 'Stopped');
-    showManualProgressMessage(`${prefix}${label} — ${job.completed.toLocaleString()} ${t('batch_exported', 'exported')}${failedSuffix}`);
+    showScrollProgressMessage(`${prefix}${label} — ${job.completed.toLocaleString()} ${t('batch_exported', 'exported')}${failedSuffix}`);
   }
 }
 
@@ -555,14 +555,14 @@ function startCountPolling(): void {
 // final report stays visible until the user switches tabs.
 async function backToIdle(): Promise<void> {
   jobIsActive = false;
-  setManualJobActive(false); // Scroll job ended — unlock the engine selector
+  setScrollJobActive(false); // Scroll job ended — unlock the engine selector
   await refreshIdleUi();
   startCountPolling();
 }
 
 async function control(controlAction: 'pause' | 'resume' | 'cancel'): Promise<void> {
   try {
-    await chrome.runtime.sendMessage({ action: 'BATCH_CONTROL', control: controlAction });
+    await chrome.runtime.sendMessage({ action: 'SCROLL_BATCH_CONTROL', control: controlAction });
   } catch {
     // background unreachable — next poll will reflect reality
   }
@@ -584,7 +584,7 @@ async function startExport(): Promise<void> {
     chrome.tabs.sendMessage(pageTabId, { action: 'XCLIPPER_SELECTION', enable: true }, () => {
       if (chrome.runtime.lastError) {
         // Injector gone (page not reloaded after the extension update).
-        showManualProgressMessage(t('error_reload', 'Reload the page and try again.'), true);
+        showScrollProgressMessage(t('error_reload', 'Reload the page and try again.'), true);
         return;
       }
       window.close(); // hand the page over to selection mode
@@ -597,21 +597,21 @@ async function startExport(): Promise<void> {
   // Page wasn't reloaded after the extension update → injector unreachable.
   // Show the same hint Single export gives, instead of a misleading failure.
   if (unreachable && pageIsX) {
-    showManualProgressMessage(t('error_reload', 'Reload the page and try again.'), true);
+    showScrollProgressMessage(t('error_reload', 'Reload the page and try again.'), true);
     btnBatch.disabled = false;
     return;
   }
   const settings = await loadSettings();
   const resp = (await chrome.runtime.sendMessage({
-    action: 'BATCH_START',
+    action: 'SCROLL_BATCH_START',
     urls,
     origin: activeTab,
     format: settings.batchFormat,
     output: settings.batchOutput,
     ...(activeTab === 'profile' && handle ? { handle } : {}),
-  })) as ManualBatchStartResponse | undefined;
+  })) as ScrollBatchStartResponse | undefined;
   if (!resp?.success) {
-    showManualProgressMessage(resp?.error || t('batch_start_failed', 'Could not start the batch.'), true);
+    showScrollProgressMessage(resp?.error || t('batch_start_failed', 'Could not start the batch.'), true);
     await backToIdle();
     return;
   }
@@ -626,7 +626,7 @@ async function startExport(): Promise<void> {
 async function appendExport(): Promise<void> {
   btnBatch.disabled = true;
   const { urls } = await harvest();
-  await chrome.runtime.sendMessage({ action: 'BATCH_APPEND', urls });
+  await chrome.runtime.sendMessage({ action: 'SCROLL_BATCH_APPEND', urls });
   const job = await fetchJob();
   if (job) render(job); // refresh lastJob.queuedIds before recomputing the count
   await refreshIdleUi();
@@ -695,7 +695,7 @@ export async function initBatchUi(): Promise<void> {
   btnSwitchScrollSource.addEventListener('click', () => {
     const src = pendingScrollSource;
     hideScrollHint();
-    selectManualEngine();
+    selectScrollEngine();
     if (src) setActiveTab(src);
   });
   const tabOrder: BatchSource[] = ['bookmarks', 'profile', 'likes', 'timeline', 'selection'];

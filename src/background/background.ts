@@ -10,7 +10,7 @@ import type {
 } from '../types/messages';
 import { isAllowedImageUrl, sanitizeFilePath } from './security';
 import { listen } from './router';
-import { manualBatchRoutes, initManualBatch } from './manual-batch';
+import { scrollBatchRoutes, initScrollBatch } from './scroll-batch';
 import { graphqlBatchRoutes, initGraphqlBatch } from './graphql-batch';
 import { normalizeStatusUrl } from './batch-state';
 import { buildSingleZipEntries, zipFilenameFor } from './single-zip';
@@ -103,7 +103,7 @@ chrome.runtime.onStartup.addListener(registerContextMenus);
 
 // Scroll DOM acquisition (ADR 0002) — registers its tab and alarm listeners.
 // Its message routes join the table at the end of this file.
-initManualBatch();
+initScrollBatch();
 
 // Auto Full/Auto Fast (ADR 0003) — opt-in GraphQL acquisition; arms auth capture only
 // when the user has granted the optional webRequest permission. The popup and
@@ -315,7 +315,7 @@ async function downloadMd(message: DownloadRequest): Promise<DownloadResponse> {
 // ─── Message routes ─────────────────────────────────────────────────
 
 listen({
-  ...manualBatchRoutes,
+  ...scrollBatchRoutes,
   ...graphqlBatchRoutes,
   XCLIPPER_CTX_URL: { trust: ['x-content'], handle: rememberContextUrl },
   // Single export asks for a post's MP4 URLs before it saves media locally.
