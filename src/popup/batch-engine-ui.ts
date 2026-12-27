@@ -11,7 +11,11 @@
 
 import { hostMatches } from '../shared/media';
 import { pageSourceOfPath } from '../shared/x-routes';
-import { X_ACCESS_PERMISSION } from '../shared/x-access';
+import {
+  SESSION_AUTH_KEY,
+  SESSION_TEMPLATES_KEY,
+  X_ACCESS_PERMISSION,
+} from '../shared/x-access';
 import {
   BATCH_ENGINE_KEY,
   FETCH_DATE_FROM_KEY,
@@ -88,8 +92,6 @@ function setStep(el: HTMLElement | undefined, state: StepState, tooltip = ''): v
 
 const GRAPHQL_POLL_MS = 800;
 const RELOAD_TIMEOUT_MS = 10_000;
-const SESSION_AUTH_KEY = 'graphqlAuth';
-const SESSION_TEMPLATES_KEY = 'graphqlTemplates';
 const batchControls = document.querySelector('.batch-controls');
 
 // Caption under the selector (and each segment's tooltip): scroll mode +

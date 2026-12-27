@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { DEFAULT_SETTINGS } from '../src/shared/settings';
 import { EXPORTED_LEDGER_KEY } from '../src/shared/export-ledger';
+import type { GraphqlBatchReadyResponse } from '../src/types/messages';
 import {
   GraphqlRateLimitError,
   type FeedPage,
   type GraphqlFeedSource,
-  type GraphqlReadiness,
   type XGraphqlClient,
 } from '../src/background/x-graphql-client';
 import { RESUME_CURSOR_KEY } from '../src/shared/storage-keys';
@@ -34,7 +34,9 @@ vi.mock('../src/background/batch-sink', async (importOriginal) => {
 
 const { startFileDownload, writeFiles } = await import('../src/background/batch-sink');
 const { loadSettings } = await import('../src/shared/settings');
-const { graphqlBatchRoutes, initGraphqlBatch, runGraphqlBatchExport } = await import('../src/background/graphql-batch');
+const { createGraphqlBatchRoutes, graphqlBatchRoutes, initGraphqlBatch, runGraphqlBatchExport } = await import(
+  '../src/background/graphql-batch'
+);
 
 function tweet(id: string) {
   return {
@@ -46,7 +48,7 @@ function tweet(id: string) {
 
 interface FakeClientSpec {
   access?: boolean;
-  readiness?: Partial<GraphqlReadiness>;
+  readiness?: Partial<GraphqlBatchReadyResponse>;
   feeds?: Partial<Record<GraphqlFeedSource, FeedPage[]>>;
   tweetDetails?: Record<string, unknown | (() => Promise<unknown | null>)>;
   articles?: Record<string, unknown | (() => Promise<unknown | null>)>;
@@ -432,5 +434,36 @@ describe('initGraphqlBatch — DevTools helpers', () => {
     expect(startFileDownload).toHaveBeenCalledWith(
       expect.objectContaining({ filename: 'xclipper-debug/tweetdetail-999.json' })
     );
+  });
+});
+
+describe('createGraphqlBatchRoutes — injected client', () => {
+  it('routes GRAPHQL_BATCH_READY and GRAPHQL_BATCH_START through the injected client', async () => {
+    vi.mocked(writeFiles).mockResolvedValue(undefined);
+    const client = makeFakeClient({
+      readiness: { feed: true, tweetDetail: false, reposts: true },
+    });
+    const routes = createGraphqlBatchRoutes(client);
+
+    const ready = await routes.GRAPHQL_BATCH_READY!.handle(
+      { action: 'GRAPHQL_BATCH_READY', source: 'profile' },
+      {} as chrome.runtime.MessageSender
+    );
+    expect(ready).toEqual({ feed: true, tweetDetail: false, reposts: true });
+
+    const started = routes.GRAPHQL_BATCH_START!.handle(
+      { action: 'GRAPHQL_BATCH_START', source: 'bookmarks', expandThreads: false },
+      {} as chrome.runtime.MessageSender
+    );
+    expect(started).toEqual({ success: true });
+    await vi.waitFor(() => {
+      const status = routes.GRAPHQL_BATCH_STATUS!.handle(
+        { action: 'GRAPHQL_BATCH_STATUS' },
+        {} as chrome.runtime.MessageSender
+      ) as { progress: { status: string; exported: number } };
+      expect(status.progress.status).toBe('done');
+      expect(status.progress.exported).toBe(3);
+    });
+    expect(client.openedFeeds).toEqual([{ source: 'bookmarks', fetchMode: 'recent', cursor: null }]);
   });
 });

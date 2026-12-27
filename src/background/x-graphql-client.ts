@@ -10,18 +10,16 @@
 // table, variable patching, GraphQL error-envelope detection, and retry/backoff.
 // Callers depend only on `XGraphqlClient` (and tests pass a fake).
 
-import type { FetchMode, GraphqlBatchSource } from '../types/messages';
+import type { FetchMode, GraphqlBatchReadyResponse, GraphqlBatchSource } from '../types/messages';
 import { getVariables, paginateTimeline, setVariablesParam } from '../graphql/timeline';
 import { hostMatches } from '../shared/media';
-import { X_ACCESS_PERMISSION } from '../shared/x-access';
+import {
+  SESSION_AUTH_KEY,
+  SESSION_TEMPLATES_KEY,
+  X_ACCESS_PERMISSION,
+} from '../shared/x-access';
 
 export type GraphqlFeedSource = GraphqlBatchSource | 'profileReposts';
-
-export interface GraphqlReadiness {
-  feed: boolean;
-  tweetDetail: boolean;
-  reposts?: boolean;
-}
 
 export interface FeedPage {
   tweetResults: unknown[];
@@ -47,7 +45,7 @@ export class GraphqlRateLimitError extends Error {
 
 export interface XGraphqlClient {
   requestAccess(): Promise<boolean>;
-  readiness(source: GraphqlBatchSource): Promise<GraphqlReadiness>;
+  readiness(source: GraphqlBatchSource): Promise<GraphqlBatchReadyResponse>;
   fetchTweetDetail(id: string, opts?: FetchTweetDetailOptions): Promise<unknown | null>;
   fetchArticle(id: string): Promise<unknown | null>;
   openFeed(
@@ -57,7 +55,7 @@ export interface XGraphqlClient {
   ): AsyncIterable<FeedPage>;
 }
 
-export interface LiveXGraphqlClient extends XGraphqlClient {
+interface LiveXGraphqlClient extends XGraphqlClient {
   // Arm session restore, synchronous MV3 webRequest capture, and permission
   // change listeners. Call synchronously at service-worker startup so Chrome
   // persists the wake-up listener across idle restarts.
@@ -95,9 +93,6 @@ const SSR_SEED_COOLDOWN_MS = 15_000;
 // session, fall back to the known query id (it only takes `{ restId }`).
 const DEFAULT_ARTICLE_QUERY_ID = 'bmC5VmRgzWUQZWgha8AHyw';
 
-const SESSION_AUTH_KEY = 'graphqlAuth';
-const SESSION_TEMPLATES_KEY = 'graphqlTemplates';
-
 const MAX_RETRIES = 2;
 const RETRY_BASE_MS = 1200;
 
@@ -109,7 +104,7 @@ const RECENT_MAX_PAGES = 25;
 const RESUME_MAX_PAGES = 150;
 const RESUME_PAGE_DELAY_MS = 250;
 
-const log = (...args: unknown[]): void => console.log('[xclipper graphql-batch]', ...args);
+const log = (...args: unknown[]): void => console.log('[xclipper graphql-client]', ...args);
 const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 interface XAuth {
@@ -394,7 +389,7 @@ export function createXGraphqlClient(): LiveXGraphqlClient {
     return granted;
   }
 
-  async function readiness(source: GraphqlBatchSource): Promise<GraphqlReadiness> {
+  async function readiness(source: GraphqlBatchSource): Promise<GraphqlBatchReadyResponse> {
     await restoreSession();
     if (await hasAccess()) {
       startCapture();

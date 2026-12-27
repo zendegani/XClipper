@@ -829,39 +829,47 @@ export function initGraphqlBatch(client: XGraphqlClient & { init?: () => void } 
   globals.xclipperDumpTweetDetail = (id: string) => dumpTweetDetail(id, client);
 }
 
-function startGraphqlBatch(m: GraphqlBatchStartRequest): GraphqlBatchStartResponse {
-  if (progress.status === 'running') {
-    return { success: false, error: 'An Auto Full/Auto Fast run is already in progress.' };
-  }
-  void runGraphqlBatchExport({
-    ...(m.source ? { source: m.source } : {}),
-    ...(m.handle ? { handle: m.handle } : {}),
-    ...(m.fromDate ? { fromDate: m.fromDate } : {}),
-    ...(m.toDate ? { toDate: m.toDate } : {}),
-    ...(m.expandThreads === undefined ? {} : { expandThreads: m.expandThreads }),
-    ...(m.paginate ? { paginate: m.paginate } : {}),
-  });
-  return { success: true };
-}
-
-async function graphqlBatchReady(msg: GraphqlBatchReadyRequest): Promise<GraphqlBatchReadyResponse> {
-  return xGraphqlClient.readiness(msg.source ?? 'bookmarks');
+export function createGraphqlBatchRoutes(client: XGraphqlClient = xGraphqlClient): Routes {
+  return {
+    GRAPHQL_BATCH_START: {
+      trust: ['extension-page'],
+      handle: (m: GraphqlBatchStartRequest): GraphqlBatchStartResponse => {
+        if (progress.status === 'running') {
+          return { success: false, error: 'An Auto Full/Auto Fast run is already in progress.' };
+        }
+        void runGraphqlBatchExport(
+          {
+            ...(m.source ? { source: m.source } : {}),
+            ...(m.handle ? { handle: m.handle } : {}),
+            ...(m.fromDate ? { fromDate: m.fromDate } : {}),
+            ...(m.toDate ? { toDate: m.toDate } : {}),
+            ...(m.expandThreads === undefined ? {} : { expandThreads: m.expandThreads }),
+            ...(m.paginate ? { paginate: m.paginate } : {}),
+          },
+          client
+        );
+        return { success: true };
+      },
+    },
+    GRAPHQL_BATCH_STATUS: {
+      trust: ['extension-page'],
+      handle: (): GraphqlBatchStatusResponse => ({ progress }),
+    },
+    GRAPHQL_BATCH_CANCEL: {
+      trust: ['extension-page'],
+      handle: () => {
+        cancelRequested = true;
+        return {};
+      },
+    },
+    GRAPHQL_BATCH_READY: {
+      trust: ['extension-page'],
+      handle: (msg: GraphqlBatchReadyRequest): Promise<GraphqlBatchReadyResponse> =>
+        client.readiness(msg.source ?? 'bookmarks'),
+    },
+  };
 }
 
 // Popup → background controls. Only extension pages may drive these, same as
 // the Scroll batch messages.
-export const graphqlBatchRoutes: Routes = {
-  GRAPHQL_BATCH_START: { trust: ['extension-page'], handle: startGraphqlBatch },
-  GRAPHQL_BATCH_STATUS: {
-    trust: ['extension-page'],
-    handle: (): GraphqlBatchStatusResponse => ({ progress }),
-  },
-  GRAPHQL_BATCH_CANCEL: {
-    trust: ['extension-page'],
-    handle: () => {
-      cancelRequested = true;
-      return {};
-    },
-  },
-  GRAPHQL_BATCH_READY: { trust: ['extension-page'], handle: graphqlBatchReady },
-};
+export const graphqlBatchRoutes: Routes = createGraphqlBatchRoutes();
