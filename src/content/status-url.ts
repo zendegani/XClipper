@@ -4,11 +4,7 @@
 // importing the other.
 
 import { isNonPermalinkStatusLink, isOwnDescendant } from './dom';
-
-export function normalizeStatusUrl(url: string): string | null {
-  const m = url.match(/^(https?:\/\/(?:www\.)?x\.com\/[^/]+\/status\/\d+)/);
-  return m ? m[1] : null;
-}
+import { normalizeStatusUrl } from '../shared/x-routes';
 
 export function getStatusUrl(article: Element): string | null {
   const isOwn = (el: Element): boolean => isOwnDescendant(article, el);

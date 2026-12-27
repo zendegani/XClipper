@@ -12,7 +12,7 @@ import { isAllowedImageUrl, sanitizeFilePath } from './security';
 import { listen } from './router';
 import { scrollBatchRoutes, initScrollBatch } from './scroll-batch';
 import { graphqlBatchRoutes, initGraphqlBatch } from './graphql-batch';
-import { normalizeStatusUrl } from './batch-state';
+import { normalizeStatusUrl } from '../shared/x-routes';
 import { buildSingleZipEntries, zipFilenameFor } from './single-zip';
 import { buildZip, zipDataUrl } from './zip';
 import { startFileDownload } from './batch-sink';
