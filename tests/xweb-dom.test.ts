@@ -521,7 +521,7 @@ describe('x-web DOM extraction (synthetic)', () => {
           <div dir="auto" lang="en">Detached rehydrated clone</div>
         </article>
         <article>
-          <a href="/other/status/1111111111111111111/photo/1">Photo</a>
+          <a href="/other/status/1111111111111111111">Earlier bare link</a>
           <a id="_r_5_-time" href="/bob/status/2039735449829203971">Apr 2</a>
         </article>
         <article>
@@ -537,12 +537,34 @@ describe('x-web DOM extraction (synthetic)', () => {
         <article>
           <a href="/eve/status/10"><time datetime="2026-04-02T00:00:00.000Z">Apr 2</time></a>
         </article>
+        <article>
+          <div role="link">
+            <a href="/dave/status/1/photo/1">Legacy quote of focal</a>
+          </div>
+          <a href="/frank/status/2"><time datetime="2026-04-02T00:00:00.000Z">Apr 2</time></a>
+        </article>
+        <article>
+          <div role="link" data-href="/i/web/status/2071293386724982947">
+            <article>
+              <div dir="auto" lang="en">See <a href="/other/status/1111111111111111111">other</a></div>
+            </article>
+          </div>
+          <a href="/grace/status/3">Apr 2</a>
+        </article>
       </main>`,
       'https://x.com/dave/status/1'
     );
 
-    const [cloned, withTimeId, withAnalytics, focalWithEarlierQuote, replyWithPrefixId] =
-      queryPostArticles();
+    const [
+      cloned,
+      withTimeId,
+      withAnalytics,
+      focalWithEarlierQuote,
+      replyWithPrefixId,
+      legacyReplyQuotingFocal,
+      outerWithEmbeddedIWeb,
+    ] = queryPostArticles();
+    const embeddedIWeb = outerWithEmbeddedIWeb.querySelector('article')!;
 
     expect(getStatusUrl(cloned)).toBe('https://x.com/alice/status/2039735446628925907');
     expect(getTweetStatusId(cloned)).toBe('2039735446628925907');
@@ -554,11 +576,18 @@ describe('x-web DOM extraction (synthetic)', () => {
     expect(getTweetStatusId(withAnalytics)).toBe('2039743346642403613');
 
     // On /dave/status/1, the URL bar wins over an earlier quoted link in the focal article,
-    // without falsely matching a reply whose numeric id starts with "1" (/eve/status/10).
+    // without falsely matching a reply whose numeric id starts with "1" (/eve/status/10)
+    // or a legacy reply quoting the focal post inside a [role="link"] card.
     expect(getStatusUrl(focalWithEarlierQuote)).toBe('https://x.com/dave/status/1');
     expect(getTweetStatusId(focalWithEarlierQuote)).toBe('1');
     expect(getStatusUrl(replyWithPrefixId)).toBe('https://x.com/eve/status/10');
     expect(getTweetStatusId(replyWithPrefixId)).toBe('10');
+    expect(getStatusUrl(legacyReplyQuotingFocal)).toBe('https://x.com/frank/status/2');
+    expect(getTweetStatusId(legacyReplyQuotingFocal)).toBe('2');
+
+    // A nested /i/web/status/<id> wrapper preserves its id and refuses unrelated links.
+    expect(getStatusUrl(embeddedIWeb)).toBeNull();
+    expect(getTweetStatusId(embeddedIWeb)).toBe('2071293386724982947');
   });
 });
 
