@@ -255,10 +255,6 @@
             <button id="btn-fix-step-tweet" class="btn-inline" type="button" aria-expanded="false" aria-controls="fast-step-tweet-help" data-i18n="batch_step_how">How?</button>
           </div>
           <p id="fast-step-tweet-help" class="helper-line hidden" data-i18n="batch_step_tweet_help">Open any single tweet on x.com once so threads and articles can be expanded.</p>
-          <div class="fast-run-steps hidden" id="fast-run-steps" role="status" aria-live="polite">
-            <span class="fast-step" id="fast-step-fetch"><span class="fast-step-dot" aria-hidden="true"></span><span class="fast-step-label" data-i18n="fast_step_fetch">Fetching</span></span>
-            <span class="fast-step" id="fast-step-expand"><span class="fast-step-dot" aria-hidden="true"></span><span class="fast-step-label" data-i18n="fast_step_expand">Expanding</span></span>
-          </div>
         </div>
         <div id="batch-rate-limit" class="notice-card warning hidden" role="alert">
           <div class="notice-title" id="batch-rate-limit-title">Paused by X rate limit</div>
@@ -268,7 +264,6 @@
             <button id="btn-rate-limit-dismiss" class="btn-link" type="button" data-i18n="batch_rate_limit_dismiss">Dismiss</button>
           </div>
         </div>
-        <p id="batch-run-summary" class="batch-run-summary hidden"></p>
         <div id="flood-hint" class="flood-hint hidden">
           <span data-i18n="flood_hint">May start thousands of downloads. Save as one:</span>
           <button id="flood-fix" class="flood-fix" type="button"></button>
@@ -284,32 +279,21 @@
           </svg>
           <span class="btn-label" id="btn-batch-label" data-i18n="btn_batch">Export bookmarks</span>
         </button>
-        <div id="batch-progress" class="batch-progress hidden">
-          <div class="batch-progress-row">
-            <span class="batch-controls">
-              <button id="btn-batch-pause" class="batch-ctl batch-ctl-icon" type="button"
-                aria-label="Pause" data-i18n-aria-label="batch_pause">
-                <svg class="batch-ico batch-ico-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <rect x="6" y="5" width="4" height="14" rx="1" />
-                  <rect x="14" y="5" width="4" height="14" rx="1" />
-                </svg>
-                <svg class="batch-ico batch-ico-play hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M7 4.5v15l13-7.5z" />
-                </svg>
-              </button>
-              <button id="btn-batch-cancel" class="batch-ctl batch-ctl-icon" type="button"
-                aria-label="Stop" data-i18n-aria-label="batch_stop">
-                <svg class="batch-ico" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <rect x="6" y="6" width="12" height="12" rx="1.5" />
-                </svg>
-              </button>
-            </span>
-            <div class="batch-bar">
-              <div id="batch-bar-fill" class="batch-bar-fill"></div>
-            </div>
+        <div id="batch-progress" class="batch-progress progress-card hidden" role="status" aria-live="polite">
+          <div class="progress-top">
+            <span id="batch-progress-text" class="progress-label"></span>
+            <span id="batch-progress-count" class="progress-count hidden"></span>
           </div>
-          <span id="batch-progress-text" class="batch-progress-text" role="status" aria-live="polite"></span>
-          <span id="batch-progress-note" class="helper-line hidden" data-i18n="batch_stopping_keeps">Stopping keeps saved files.</span>
+          <div id="batch-bar" class="batch-bar progress-track">
+            <div id="batch-bar-fill" class="batch-bar-fill progress-fill"></div>
+          </div>
+          <div id="batch-progress-actions" class="progress-actions">
+            <span id="batch-progress-note" class="progress-note" data-i18n="batch_stopping_keeps">Stopping keeps saved files.</span>
+            <span class="batch-controls progress-btns">
+              <button id="btn-batch-pause" class="btn-inline" type="button" data-i18n="batch_pause">Pause</button>
+              <button id="btn-batch-cancel" class="btn-inline danger" type="button" data-i18n="batch_stop">Stop</button>
+            </span>
+          </div>
         </div>
       </div>
 

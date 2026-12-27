@@ -22,10 +22,14 @@ import { loadSettings } from '../shared/settings';
 import { pageSourceOfPath, statusIdOf, type XPage } from '../shared/x-routes';
 import { loadExported, resetHistory } from '../shared/export-ledger';
 import {
+  batchBar,
   batchBarFill,
   batchDedupRow,
   batchDedupText,
   batchProgress,
+  batchProgressActions,
+  batchProgressCount,
+  batchProgressNote,
   batchProgressText,
   batchRepostsRow,
   batchResetConfirm,
@@ -63,9 +67,6 @@ import {
 
 type JobSnapshot = NonNullable<ManualBatchStatusResponse['job']>;
 
-// The pause button swaps between a pause and a play (resume) glyph.
-const icoPause = btnBatchPause.querySelector('.batch-ico-pause');
-const icoPlay = btnBatchPause.querySelector('.batch-ico-play');
 // Hidden as a unit when idle so the bar doesn't keep a leading gap.
 const batchControls = document.querySelector('.batch-controls');
 
@@ -152,11 +153,16 @@ async function harvest(): Promise<HarvestResult> {
 
 function setButton(label: string, enabled: boolean, tooltip: string): void {
   btnBatchLabel.textContent = label;
-  if (jobIsActive && !appendable) {
+  // Prototype A replaces the CTA button with the progress card while running.
+  // Only show the button during a Scroll run when there are newly scrolled posts
+  // ready to append ("Add to queue (N new)").
+  if (isGraphqlRunActive() || (jobIsActive && (!appendable || !enabled))) {
+    btnBatch.classList.add('hidden');
     btnBatch.disabled = true;
     btnBatch.setAttribute('data-tooltip', t('batch_running', 'A batch job is already running.'));
     return;
   }
+  btnBatch.classList.remove('hidden');
   btnBatch.disabled = !enabled;
   btnBatch.setAttribute('data-tooltip', tooltip);
 }
@@ -456,46 +462,56 @@ function jobWho(job: JobSnapshot): string {
   return '';
 }
 
+function showManualProgressMessage(text: string, isError = false): void {
+  batchProgress.classList.remove('hidden');
+  batchProgress.classList.toggle('is-error', isError);
+  batchProgress.setAttribute('role', isError ? 'alert' : 'status');
+  batchProgressText.textContent = text;
+  batchProgressCount.classList.add('hidden');
+  batchBar.classList.add('hidden');
+  batchBar.classList.remove('indeterminate');
+  batchProgressActions.classList.add('hidden');
+}
+
 function render(job: JobSnapshot): void {
   lastJob = job;
   // Always show the running job's progress — it belongs to the job, not to a
   // tab/page, so navigating elsewhere (e.g. another profile) must not hide it.
-  batchProgress.classList.remove('hidden');
+  batchProgress.classList.remove('hidden', 'is-error');
+  batchProgress.setAttribute('role', 'status');
   const processed = job.completed + job.failed;
   const ratio = job.total > 0 ? Math.min(1, processed / job.total) : 0;
-  batchBarFill.style.transform = `scaleX(${ratio.toFixed(4)})`;
 
   const active = job.status === 'running' || job.status === 'paused';
   jobIsActive = active;
   setManualJobActive(active); // lock the engine selector while Scroll runs
-  // The start button's enabled state + tooltip are owned entirely by
-  // setButton (via refreshIdleUi) — render must not touch them, or the two
-  // pollers fight and the button flickers between disabled and append-enabled.
-  // The button stays visible so its label keeps counting as the user scrolls;
-  // the controls + bar sit below it.
-  batchControls?.classList.toggle('hidden', !active);
-  btnBatchPause.classList.toggle('hidden', !active);
-  btnBatchCancel.classList.toggle('hidden', !active);
-  const paused = job.status === 'paused';
-  icoPlay?.classList.toggle('hidden', !paused);
-  icoPause?.classList.toggle('hidden', paused);
-  btnBatchPause.setAttribute(
-    'aria-label',
-    paused ? t('batch_resume', 'Resume') : t('batch_pause', 'Pause')
-  );
+  if (active && !appendable) btnBatch.classList.add('hidden');
+  else if (!active) btnBatch.classList.remove('hidden');
 
+  const paused = job.status === 'paused';
   const who = jobWho(job);
   const prefix = who ? `${who} · ` : '';
   const failedSuffix =
     job.failed > 0 ? ` · ${job.failed} ${t('batch_failed', 'failed')}` : '';
-  if (job.status === 'running') {
-    batchProgressText.textContent = `${prefix}${processed}/${job.total}${failedSuffix}`;
-  } else if (job.status === 'paused') {
-    const reason = job.pauseReason ? ` · ${job.pauseReason}` : '';
-    batchProgressText.textContent = `${prefix}${t('batch_paused', 'Paused')} — ${processed}/${job.total}${failedSuffix}${reason}`;
+
+  if (active) {
+    const reason = paused && job.pauseReason ? ` · ${job.pauseReason}` : '';
+    batchProgressText.textContent = paused
+      ? `${prefix}${t('batch_paused', 'Paused')}${reason}`
+      : `${prefix}${t('batch_exporting_queue', 'Exporting queue…')}`;
+    batchProgressCount.textContent = `${processed.toLocaleString()} / ${job.total.toLocaleString()}${failedSuffix}`;
+    batchProgressCount.classList.remove('hidden');
+    batchBar.classList.remove('hidden', 'indeterminate');
+    batchBarFill.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    batchProgressActions.classList.remove('hidden');
+    batchProgressNote.textContent = t('batch_scroll_to_add', 'You can scroll to add more.');
+    batchControls?.classList.remove('hidden');
+    btnBatchPause.classList.remove('hidden');
+    btnBatchPause.textContent = paused ? t('batch_resume', 'Resume') : t('batch_pause', 'Pause');
+    btnBatchCancel.classList.remove('hidden');
   } else {
     const label = job.status === 'done' ? t('batch_done', 'Done') : t('batch_stopped', 'Stopped');
-    batchProgressText.textContent = `${prefix}${label} — ${job.completed} ${t('batch_exported', 'exported')}${failedSuffix}`;
+    showManualProgressMessage(`${prefix}${label} — ${job.completed.toLocaleString()} ${t('batch_exported', 'exported')}${failedSuffix}`);
   }
 }
 
@@ -568,8 +584,7 @@ async function startExport(): Promise<void> {
     chrome.tabs.sendMessage(pageTabId, { action: 'XCLIPPER_SELECTION', enable: true }, () => {
       if (chrome.runtime.lastError) {
         // Injector gone (page not reloaded after the extension update).
-        batchProgress.classList.remove('hidden');
-        batchProgressText.textContent = t('error_reload', 'Reload the page and try again.');
+        showManualProgressMessage(t('error_reload', 'Reload the page and try again.'), true);
         return;
       }
       window.close(); // hand the page over to selection mode
@@ -582,8 +597,7 @@ async function startExport(): Promise<void> {
   // Page wasn't reloaded after the extension update → injector unreachable.
   // Show the same hint Single export gives, instead of a misleading failure.
   if (unreachable && pageIsX) {
-    batchProgress.classList.remove('hidden');
-    batchProgressText.textContent = t('error_reload', 'Reload the page and try again.');
+    showManualProgressMessage(t('error_reload', 'Reload the page and try again.'), true);
     btnBatch.disabled = false;
     return;
   }
@@ -597,8 +611,7 @@ async function startExport(): Promise<void> {
     ...(activeTab === 'profile' && handle ? { handle } : {}),
   })) as ManualBatchStartResponse | undefined;
   if (!resp?.success) {
-    batchProgress.classList.remove('hidden');
-    batchProgressText.textContent = resp?.error || t('batch_start_failed', 'Could not start the batch.');
+    showManualProgressMessage(resp?.error || t('batch_start_failed', 'Could not start the batch.'), true);
     await backToIdle();
     return;
   }

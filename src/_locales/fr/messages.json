@@ -155,11 +155,11 @@
   "fast_step_tweet": {
     "message": "Ouvrir tweet"
   },
-  "fast_step_fetch": {
-    "message": "Collecte"
+  "batch_exporting_queue": {
+    "message": "Exportation de la file…"
   },
-  "fast_step_expand": {
-    "message": "Dépliage"
+  "batch_scroll_to_add": {
+    "message": "Faites défiler pour en ajouter."
   },
   "batch_pause": {
     "message": "Pause"

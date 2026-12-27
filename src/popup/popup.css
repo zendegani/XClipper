@@ -868,7 +868,6 @@ body {
   .btn-action,
   .btn-fmt-trigger,
   .btn-fmt,
-  .batch-ctl,
   .btn-settings-icon,
   .option-group-summary,
   .info-btn,
@@ -1363,6 +1362,10 @@ body {
   background: var(--error-bg);
 }
 
+.btn-inline.hidden {
+  display: none;
+}
+
 .btn-link {
   border: 0;
   background: transparent;
@@ -1426,20 +1429,6 @@ body {
   height: 14px;
   accent-color: var(--cta-bg);
   cursor: pointer;
-}
-
-/* Replaces the engine + fetch-mode selectors while a run is active. Centered
- * and in the accent color so it reads as those buttons, collapsed. */
-.batch-run-summary {
-  padding: 0 2px;
-  font-size: 12px;
-  font-weight: 700;
-  text-align: center;
-  color: var(--batch);
-}
-
-.batch-run-summary.hidden {
-  display: none;
 }
 
 /* Flood warning: Auto Full/Auto Fast with un-zipped per-item output would drop
@@ -1536,8 +1525,7 @@ body {
   transform: translateY(0);
 }
 
-/* Actionable readiness checklist card (shown only when idle & missing steps)
- * and compact Fetch/Expand row during active GraphQL runs. */
+/* Actionable readiness checklist card (shown only when idle & missing steps). */
 .fast-steps {
   display: flex;
   flex-direction: column;
@@ -1554,10 +1542,6 @@ body {
   display: none;
 }
 
-.fast-steps.running {
-  padding: 6px 10px;
-}
-
 .checklist-head {
   display: flex;
   align-items: center;
@@ -1569,18 +1553,6 @@ body {
 }
 
 .checklist-head.hidden {
-  display: none;
-}
-
-.fast-run-steps {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-
-.fast-run-steps.hidden {
   display: none;
 }
 
@@ -1616,36 +1588,18 @@ body {
   flex-shrink: 0;
 }
 
-.fast-run-steps .fast-step-dot {
-  width: 9px;
-  height: 9px;
-}
-
 /* States set on the .fast-step container. */
-.fast-step[data-state="ready"] .fast-step-dot,
-.fast-step[data-state="done"] .fast-step-dot {
+.fast-step[data-state="ready"] .fast-step-dot {
   background: var(--success-bg);
   color: var(--success);
-}
-.fast-run-steps .fast-step[data-state="done"] .fast-step-dot {
-  background: var(--success);
 }
 .fast-step[data-state="missing"] .fast-step-dot {
   background: var(--warning-bg);
   color: var(--warning);
 }
-.fast-step[data-state="active"] .fast-step-dot {
-  background: var(--cta-bg);
-  animation: fast-step-pulse 1s ease-in-out infinite;
-}
 .fast-step[data-state="missing"] .fast-step-label {
   color: var(--text-primary);
   font-weight: 500;
-}
-
-@keyframes fast-step-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
 }
 
 .confirm-bar {
@@ -1663,30 +1617,6 @@ body {
 
 .confirm-bar.hidden {
   display: none;
-}
-
-/* Auto Full/Auto Fast have no honest determinate total — collection is open-ended and
- * Auto Fast streams its writes in parallel — so the fill bar can only fake a
- * fraction. Hide it during any GraphQL run; the live count text, step lights, and
- * Stop button carry the real feedback. Scroll batch (no .fast-on) keeps its
- * bar, where the total is known and writes are sequential. */
-#view-main.fast-on .batch-bar {
-  display: none;
-}
-
-#view-main.fast-on #batch-progress:not(.hidden) {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-#view-main.fast-on #batch-progress:not(.hidden) .batch-progress-row {
-  align-items: center;
-  gap: 8px;
-}
-
-#view-main.fast-on #batch-progress-text {
-  margin-top: 0;
 }
 
 /* ─── Options Toggles & Unified Summary Drawer ─────────────── */
@@ -2604,10 +2534,6 @@ details.option-group[open] .option-group-chevron {
   font-weight: 600;
 }
 
-/* Reset queue / history sit on the status row; keep their labels one line. */
-.batch-dedup-row .batch-ctl {
-  white-space: nowrap;
-}
 .btn-batch:hover:not(:disabled) {
   background: var(--cta-hover);
   color: var(--cta-fg);
@@ -2618,49 +2544,112 @@ details.option-group[open] .option-group-chevron {
   box-shadow: none;
 }
 
+/* Progress Card (Prototype A — compositor scaleX, zero layout transitions) */
+.progress-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+}
+
+.progress-card.is-error {
+  background: var(--error-bg);
+  border-color: rgba(200, 30, 43, 0.25);
+}
+
+.progress-card.is-error .progress-label {
+  color: var(--error);
+  font-weight: 500;
+}
+
 .batch-progress.hidden {
   display: none;
 }
 
+.progress-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.progress-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.progress-count {
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-count.hidden {
+  display: none;
+}
+
 .batch-bar {
-  height: 8px;
-  flex: 1;
-  border-radius: 9999px;
-  background: var(--accent-tint);
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--bg-hover);
   overflow: hidden;
+}
+
+.batch-bar.hidden {
+  display: none;
 }
 
 .batch-bar-fill {
   height: 100%;
   width: 100%;
-  border-radius: 9999px;
+  border-radius: 999px;
   background: var(--cta-bg);
   transform-origin: left center;
   transform: scaleX(0);
-  transition: transform 300ms ease;
+  transition: transform 250ms ease;
 }
 
-/* Player-style control row: pause/resume + stop in front, the bar fills the
- * rest, and the status text sits on its own line below. */
-.batch-progress-row {
+/* Open-ended Fetching phase (total unknown): honest indeterminate sweep instead
+ * of faking a percentage. Uses compositor transform only. */
+.batch-bar.indeterminate .batch-bar-fill {
+  transition: none;
+  animation: progress-sweep 1.4s ease-in-out infinite;
+}
+
+@keyframes progress-sweep {
+  0% {
+    transform: translateX(-100%) scaleX(0.35);
+  }
+  50% {
+    transform: translateX(40%) scaleX(0.45);
+  }
+  100% {
+    transform: translateX(100%) scaleX(0.35);
+  }
+}
+
+.progress-actions {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
 }
 
-.batch-progress-row.hidden {
+.progress-actions.hidden {
   display: none;
 }
 
-.batch-progress-text {
-  display: block;
-  margin-top: 6px;
-  font-size: 12px;
-  line-height: 1.35;
-  color: var(--text-secondary, #71767b);
-  /* Wrap long status/hint messages instead of truncating them. */
-  white-space: normal;
-  overflow-wrap: anywhere;
+.progress-note {
+  min-width: 0;
 }
 
 .batch-controls {
@@ -2673,40 +2662,7 @@ details.option-group[open] .option-group-chevron {
   display: none;
 }
 
-.batch-ctl {
-  font-size: 12px;
-  padding: 2px 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--batch);
-  background: transparent;
-  color: var(--batch);
-  cursor: pointer;
-}
-.batch-ctl:hover {
-  background: var(--batch-glow);
-}
-
-/* Pause / stop as compact square icon buttons sitting in front of the bar. */
-.batch-ctl-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  padding: 0;
-}
-
-.batch-ico {
-  width: 14px;
-  height: 14px;
-}
-
-.batch-ico.hidden {
-  display: none;
-}
-
-.btn-batch.hidden,
-.batch-ctl.hidden {
+.btn-batch.hidden {
   display: none;
 }
 
@@ -2730,23 +2686,6 @@ details.option-group[open] .option-group-chevron {
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
-}
-
-/* Reset buttons stay put and just grey out when not applicable, so the row
- * doesn't change size/layout as a collection grows or a run finishes.
- * Grey via color/border, NOT opacity — opacity on the button cascades into its
- * [data-tooltip]::after and renders the hint half-transparent (issue #38). The
- * tooltip sets its own color, so a color/border change leaves it fully legible. */
-.batch-ctl:disabled {
-  color: var(--text-secondary);
-  border-color: var(--border-subtle);
-  cursor: default;
-}
-.batch-ctl.hidden {
-  display: none;
-}
-.batch-ctl:disabled:hover {
-  background: transparent;
 }
 
 /* Dim only the disabled button's children — NOT the button itself. A
