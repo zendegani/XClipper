@@ -3,7 +3,7 @@
 // session; Scroll routes to DOM acquisition in a worker window. Picking
 // Auto Full/Auto Fast grants consent (the optional webRequest permission, requestable only
 // from a click gesture); the Bookmarks/Profile/Likes Export button then routes
-// to startGraphqlExport. Progress is polled from the background (FAST_BATCH_STATUS)
+// to startGraphqlExport. Progress is polled from the background (GRAPHQL_BATCH_STATUS)
 // and rendered into the shared batch status line.
 //
 // Decoupled from batch-ui via DOM events: this module never imports batch-ui
@@ -292,7 +292,7 @@ export async function updateGraphqlSteps(source: GraphqlBatchSource): Promise<vo
   }
   let r: GraphqlBatchReadyResponse | undefined;
   try {
-    r = (await chrome.runtime.sendMessage({ action: 'FAST_BATCH_READY', source })) as
+    r = (await chrome.runtime.sendMessage({ action: 'GRAPHQL_BATCH_READY', source })) as
       | GraphqlBatchReadyResponse
       | undefined;
   } catch {
@@ -495,7 +495,7 @@ export async function startGraphqlExport(
   // Auto Full expands threads + articles (correctness over raw speed); Auto Fast trades
   // thread expansion for a much larger per-run item budget (#85).
   const resp = (await chrome.runtime.sendMessage({
-    action: 'FAST_BATCH_START',
+    action: 'GRAPHQL_BATCH_START',
     source,
     ...(handle ? { handle } : {}),
     ...(fromDate ? { fromDate } : {}),
@@ -516,7 +516,7 @@ export async function startGraphqlExport(
 
 export async function cancelGraphqlRun(): Promise<void> {
   try {
-    await chrome.runtime.sendMessage({ action: 'FAST_BATCH_CANCEL' });
+    await chrome.runtime.sendMessage({ action: 'GRAPHQL_BATCH_CANCEL' });
   } catch {
     // background unreachable — the next poll reflects reality
   }
@@ -550,7 +550,7 @@ async function poll(): Promise<void> {
   let progress: GraphqlBatchProgress | undefined;
   try {
     const resp = (await chrome.runtime.sendMessage({
-      action: 'FAST_BATCH_STATUS',
+      action: 'GRAPHQL_BATCH_STATUS',
     })) as GraphqlBatchStatusResponse | undefined;
     progress = resp?.progress;
   } catch {
@@ -637,7 +637,7 @@ export async function resumeGraphqlRunIfActive(): Promise<boolean> {
   let p: GraphqlBatchProgress | undefined;
   try {
     const resp = (await chrome.runtime.sendMessage({
-      action: 'FAST_BATCH_STATUS',
+      action: 'GRAPHQL_BATCH_STATUS',
     })) as GraphqlBatchStatusResponse | undefined;
     p = resp?.progress;
   } catch {

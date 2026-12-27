@@ -11,7 +11,7 @@
 // (parse/paginate/map/sinks) are unit-tested; tests/graphql-batch.test.ts drives
 // the run loop with the session and sinks mocked. Verify it live:
 //   1) chrome://extensions → XClipper → service worker (Inspect)
-//   2) await xclipperFastBatch()      // grants permission, then EXPORTS bookmarks
+//   2) await xclipperGraphqlBatch()   // grants permission, then EXPORTS bookmarks
 // If it says no request was captured, open https://x.com/i/history, scroll
 // once, and re-run.
 
@@ -78,7 +78,7 @@ import {
   templates,
 } from './x-session';
 
-const log = (...args: unknown[]): void => console.log('[xclipper fast-batch]', ...args);
+const log = (...args: unknown[]): void => console.log('[xclipper graphql-batch]', ...args);
 
 // Polled progress for the popup (Auto Full/Auto Fast have no per-item worker tab, so they
 // can't reuse the Scroll batch job model). Cancel is cooperative — the run
@@ -318,11 +318,11 @@ const TWEET_DETAIL_CONCURRENCY = 3;
 // stubs, and since the next run completes that backlog FIRST, the leftover
 // compounds upward each run. Sizing the run to the budget means a run expands
 // everything it collects — no growing backlog.
-const AUTO_MAX_ITEMS = 150;
+const AUTO_FULL_MAX_ITEMS = 150;
 
 // Auto Fast (#85) skips self-thread expansion, raising the collection cap. Articles
 // and replies to other authors still need TweetDetail and can hit its rate limit.
-const SUPER_MAX_ITEMS = 3000;
+const AUTO_FAST_MAX_ITEMS = 3000;
 
 // Feed pages a run will walk. Recent scans the top, so a small window is enough.
 // The deep modes need a much larger ceiling: Resume pages PAST everything already
@@ -368,11 +368,11 @@ export async function runGraphqlBatchExport(opts: GraphqlBatchOptions = {}): Pro
 // per-item TweetDetail, then postProcess + write through the SHARED sinks
 // (per-item files / combined / data.json) using the user's batch settings.
 // Honors the dedup ledger and the hard item cap. Console:
-//   await xclipperFastBatch()                       // Auto Full
-//   await xclipperFastBatch({ expandThreads: false }) // Auto Fast (articles/replies still expand)
+//   await xclipperGraphqlBatch()                       // Auto Full
+//   await xclipperGraphqlBatch({ expandThreads: false }) // Auto Fast (articles/replies still expand)
 async function exportGraphqlBatch(opts: GraphqlBatchOptions = {}): Promise<GraphqlBatchResult | null> {
   const expandThreads = opts.expandThreads ?? true;
-  const maxItems = opts.maxItems ?? (expandThreads ? AUTO_MAX_ITEMS : SUPER_MAX_ITEMS);
+  const maxItems = opts.maxItems ?? (expandThreads ? AUTO_FULL_MAX_ITEMS : AUTO_FAST_MAX_ITEMS);
   const source = opts.source ?? 'bookmarks';
   const handleRaw = opts.handle?.replace(/^@/, ''); // original case, for display
   const handle = handleRaw?.toLowerCase(); // for the repost filter
@@ -543,7 +543,7 @@ async function exportGraphqlBatch(opts: GraphqlBatchOptions = {}): Promise<Graph
   // to separate-files output (the thousands-of-loose-files case this targets):
   // articles still need TweetDetail (expanded below), and the combined/both
   // digest is order-sensitive, so those keep the end-of-run write.
-  const superStream = !expandThreads && output === 'separate';
+  const streamReadyItems = !expandThreads && output === 'separate';
   const streamedWrites: Promise<void>[] = [];
 
   // Recent starts from the top. Resume continues from this source's saved
@@ -691,7 +691,7 @@ async function exportGraphqlBatch(opts: GraphqlBatchOptions = {}): Promise<Graph
     selected.push(item);
     // Stream complete (non-article) roots to disk as they arrive, so their
     // downloads overlap the rest of the crawl instead of piling up at the end.
-    if (superStream && !item.needsExpand) {
+    if (streamReadyItems && !item.needsExpand) {
       streamedWrites.push(writeOne(item));
       item.written = true;
     }
@@ -840,7 +840,7 @@ async function exportGraphqlBatch(opts: GraphqlBatchOptions = {}): Promise<Graph
   if (items.length > 0) {
     await writeJsonManifest(
       folder,
-      { jobId: `fast-${now.getTime()}`, status: 'done', completed: items.length, failures: [] },
+      { jobId: `graphql-${now.getTime()}`, status: 'done', completed: items.length, failures: [] },
       items
     );
     if (output === 'both' || output === 'combined') {
@@ -918,9 +918,14 @@ export function initGraphqlBatch(): void {
       if (ok) startCapturing();
     });
   });
-  // Keep the original DevTools trigger names for compatibility.
-  (globalThis as Record<string, unknown>).xclipperFastBatch = runGraphqlBatchExport;
-  (globalThis as Record<string, unknown>).xclipperDumpTweetDetail = dumpTweetDetail;
+  const globals = globalThis as Record<string, unknown>;
+  globals.xclipperGraphqlBatch = runGraphqlBatchExport;
+  // Deprecated alias kept for one release.
+  globals.xclipperFastBatch = (opts?: GraphqlBatchOptions) => {
+    console.warn('[xclipper graphql-batch] xclipperFastBatch is deprecated; use xclipperGraphqlBatch instead.');
+    return runGraphqlBatchExport(opts);
+  };
+  globals.xclipperDumpTweetDetail = dumpTweetDetail;
 }
 
 function startGraphqlBatch(m: GraphqlBatchStartRequest): GraphqlBatchStartResponse {
@@ -952,17 +957,17 @@ async function graphqlBatchReady(msg: GraphqlBatchReadyRequest): Promise<Graphql
 // Popup → background controls. Only extension pages may drive these, same as
 // the Scroll batch messages.
 export const graphqlBatchRoutes: Routes = {
-  FAST_BATCH_START: { trust: ['extension-page'], handle: startGraphqlBatch },
-  FAST_BATCH_STATUS: {
+  GRAPHQL_BATCH_START: { trust: ['extension-page'], handle: startGraphqlBatch },
+  GRAPHQL_BATCH_STATUS: {
     trust: ['extension-page'],
     handle: (): GraphqlBatchStatusResponse => ({ progress }),
   },
-  FAST_BATCH_CANCEL: {
+  GRAPHQL_BATCH_CANCEL: {
     trust: ['extension-page'],
     handle: () => {
       cancelRequested = true;
       return {};
     },
   },
-  FAST_BATCH_READY: { trust: ['extension-page'], handle: graphqlBatchReady },
+  GRAPHQL_BATCH_READY: { trust: ['extension-page'], handle: graphqlBatchReady },
 };

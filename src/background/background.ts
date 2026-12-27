@@ -107,7 +107,7 @@ initScrollBatch();
 
 // Auto Full/Auto Fast (ADR 0003) — opt-in GraphQL acquisition; arms auth capture only
 // when the user has granted the optional webRequest permission. The popup and
-// retained xclipperFastBatch() DevTools helper share this acquisition path.
+// xclipperGraphqlBatch() DevTools helper share this acquisition path.
 initGraphqlBatch();
 
 // One-time migration: project renamed tweet2md → XClipper in v2.0.0. Existing

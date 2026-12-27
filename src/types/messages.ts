@@ -324,9 +324,9 @@ export interface ContextUrlRequest {
 
 // ─── GraphQL acquisition: Auto Full and Auto Fast (ADR 0003) ──────────────────
 // Progress is polled because the popup can close mid-run. These engines have
-// no per-item worker tab. FAST_BATCH_* action strings are kept for compatibility.
+// no per-item worker tab.
 export interface GraphqlBatchStartRequest {
-  action: 'FAST_BATCH_START';
+  action: 'GRAPHQL_BATCH_START';
   // Timeline and Selection use Scroll.
   source?: GraphqlBatchSource;
   // Profile owner's handle — used to skip reposts (export only their own posts).
@@ -350,14 +350,14 @@ export interface GraphqlBatchStartResponse {
   error?: string;
 }
 export interface GraphqlBatchCancelRequest {
-  action: 'FAST_BATCH_CANCEL';
+  action: 'GRAPHQL_BATCH_CANCEL';
 }
 export interface GraphqlBatchStatusRequest {
-  action: 'FAST_BATCH_STATUS';
+  action: 'GRAPHQL_BATCH_STATUS';
 }
 // Readiness for the step lights: are the needed request templates captured?
 export interface GraphqlBatchReadyRequest {
-  action: 'FAST_BATCH_READY';
+  action: 'GRAPHQL_BATCH_READY';
   source?: GraphqlBatchSource;
 }
 export interface GraphqlBatchReadyResponse {

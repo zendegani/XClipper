@@ -18,11 +18,11 @@ const otherSite = {
 
 // Real action names, so the table type-checks. The handlers are stand-ins.
 const routes: Routes = {
-  FAST_BATCH_CANCEL: { trust: ['extension-page'], handle: () => ({ ok: true }) },
+  GRAPHQL_BATCH_CANCEL: { trust: ['extension-page'], handle: () => ({ ok: true }) },
   SCROLL_BATCH_ITEM_RESULT: { trust: ['x-content'], handle: async () => ({ ok: 'later' }) },
   XCLIPPER_CTX_URL: { trust: ['extension-page', 'x-content'], handle: () => undefined },
 };
-const SYNC = { action: 'FAST_BATCH_CANCEL' };
+const SYNC = { action: 'GRAPHQL_BATCH_CANCEL' };
 const ASYNC = { action: 'SCROLL_BATCH_ITEM_RESULT' };
 const SILENT = { action: 'XCLIPPER_CTX_URL' };
 
@@ -76,7 +76,7 @@ describe('dispatch()', () => {
 
   it('ignores a sender that the trust rule does not list', () => {
     const handle = vi.fn();
-    const table: Routes = { FAST_BATCH_CANCEL: { trust: ['extension-page'], handle } };
+    const table: Routes = { GRAPHQL_BATCH_CANCEL: { trust: ['extension-page'], handle } };
     const { keepOpen, respond } = send(SYNC, xContent, table);
     expect(keepOpen).toBe(false);
     expect(handle).not.toHaveBeenCalled();
@@ -90,7 +90,7 @@ describe('dispatch()', () => {
   });
 
   it('ignores unknown actions and malformed messages', () => {
-    for (const msg of [{ action: 'NOPE' }, { action: 'toString' }, null, 'FAST_BATCH_CANCEL', {}]) {
+    for (const msg of [{ action: 'NOPE' }, { action: 'toString' }, null, 'GRAPHQL_BATCH_CANCEL', {}]) {
       const { keepOpen, respond } = send(msg, popup);
       expect(keepOpen, JSON.stringify(msg)).toBe(false);
       expect(respond).not.toHaveBeenCalled();
