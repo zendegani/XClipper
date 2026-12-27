@@ -193,9 +193,9 @@ through Chrome's own prompt when selected.
 
 ```mermaid
 flowchart LR
-  Scroll["Scroll: loaded or selected status URLs"] -->|BATCH_START| DOM["manual-batch.ts<br/>worker window → DOM → Document"]
-  AutoFull["Auto Full: expandThreads true"] -->|FAST_BATCH_START| GQL["graphql-batch.ts<br/>feed + TweetDetail → Document"]
-  AutoFast["Auto Fast: expandThreads false"] -->|FAST_BATCH_START| GQL
+  Scroll["Scroll: loaded or selected status URLs"] -->|SCROLL_BATCH_START| DOM["scroll-batch.ts<br/>worker window → DOM → Document"]
+  AutoFull["Auto Full: expandThreads true"] -->|GRAPHQL_BATCH_START| GQL["graphql-batch.ts<br/>feed + TweetDetail → Document"]
+  AutoFast["Auto Fast: expandThreads false"] -->|GRAPHQL_BATCH_START| GQL
   DOM --> Sink["batch-sink.ts<br/>plan → render → write"]
   GQL --> Sink
   Sink --> Files["One per post / One for all / Both<br/>selected format, optional zip/media"]
@@ -205,7 +205,7 @@ flowchart LR
 `planBatch` decides format, grouping, zip, and local media once per run;
 `renderItem` is the only place a batch post's Markdown is made; `itemFiles`
 lists its files; `writeFiles` downloads them. Worker tabs send only the AST.
-Do not re-decide any of this inside `manual-batch.ts` or `graphql-batch.ts`
+Do not re-decide any of this inside `scroll-batch.ts` or `graphql-batch.ts`
 (drift between engines caused #136).
 
 ### Navigation map
@@ -213,22 +213,22 @@ Do not re-decide any of this inside `manual-batch.ts` or `graphql-batch.ts`
 | Responsibility | Current code | Contracts / verification |
 |---|---|---|
 | Single / Batch export mode | `src/popup/export-mode.ts` | `lastExportMode`; switching does not select an engine |
-| Engine selection, permission prompt, fetch mode, GraphQL progress | `src/popup/batch-engine-ui.ts` | `BatchEngine`, `FetchMode`; Auto Full sends `expandThreads: true`, Auto Fast sends `false` |
-| Source tabs, engine dispatch, Scroll progress | `src/popup/batch-ui.ts` | Scroll sends `BATCH_START`; Auto Full/Auto Fast send `FAST_BATCH_START` via `startGraphqlExport` |
-| Scroll acquisition and persisted job | `src/background/manual-batch.ts`, `batch-state.ts`, `src/content/content.ts` | `ManualBatch*` types, `BATCH_*` actions; `tests/manual-batch.test.ts`, `tests/batch-state.test.ts` |
-| GraphQL acquisition for Auto Full/Auto Fast | `src/background/graphql-batch.ts`, `x-session.ts`, `src/graphql/` | `GraphqlBatch*` types, `FAST_BATCH_*` actions; `tests/graphql-batch.test.ts`, GraphQL mapper tests |
-| Shared output and export history | `src/background/batch-sink.ts`, `src/shared/export-ledger.ts` | Every engine uses `planBatch`, `renderItem`, `itemFiles`, and the shared writers; sink/ledger tests |
+| Engine selection, permission prompt, fetch mode, GraphQL progress | `src/popup/batch-engine-ui.ts` | `BatchEngine` (`scroll` \| `autoFull` \| `autoFast`), `FetchMode`; Auto Full sends `expandThreads: true`, Auto Fast sends `false` |
+| Source tabs, engine dispatch, Scroll progress | `src/popup/batch-ui.ts` | Scroll sends `SCROLL_BATCH_START`; Auto Full/Auto Fast send `GRAPHQL_BATCH_START` via `startGraphqlExport` |
+| Scroll acquisition and persisted job | `src/background/scroll-batch.ts`, `batch-state.ts`, `src/content/content.ts` | `ScrollBatch*` types, `SCROLL_BATCH_*` actions; `tests/scroll-batch.test.ts`, `tests/batch-state.test.ts` |
+| GraphQL acquisition for Auto Full/Auto Fast | `src/background/graphql-batch.ts`, `x-session.ts`, `src/graphql/` | `GraphqlBatch*` types, `GRAPHQL_BATCH_*` actions; `tests/graphql-batch.test.ts`, GraphQL mapper tests |
+| Shared output and export history | `src/background/batch-sink.ts`, `src/shared/export-ledger.ts`, `src/shared/storage-keys.ts` | Every engine uses `planBatch`, `renderItem`, `itemFiles`, and the shared writers; sink/ledger tests |
 | Message routing and trust | `src/types/messages.ts`, `src/background/background.ts`, `router.ts` | `tests/message-routes.test.ts` checks the action/trust table |
 
 ### Scroll acquisition
 
 The injector accumulates status permalinks as virtualized cells scroll through
 the page (`XCLIPPER_HARVEST`); Selection supplies checked permalinks. The
-background owns a sequential `ManualBatchJob`, persisted to
+background owns a sequential `ScrollBatchJob`, persisted to
 `chrome.storage.session`, and navigates one reused, unfocused worker window to
 each permalink with `#xclipper=batch`. A visible window lets X render thread
 continuations and lazy media. The content script extracts the DOM and reports a
-`Document` via `BATCH_ITEM_RESULT`; the background renders and writes it.
+`Document` via `SCROLL_BATCH_ITEM_RESULT`; the background renders and writes it.
 
 The queue, watchdog, pause/resume, and restart policy belong to Scroll. See
 [`ADR 0002`](./adr/0002-batch-export-architecture.md) for their rationale.
@@ -252,27 +252,29 @@ decisions and amendments.
 
 ### Compatibility names and historical terms
 
-The Scroll engine retains the internal `ManualBatch*` types and `manual-batch.ts`
-module name; Auto Full and Auto Fast share GraphQL acquisition. Existing
-runtime identifiers keep their spelling so saved choices, jobs, and callers
-continue to work:
+Code identifiers now follow the glossary engine names (`ScrollBatch*` /
+`SCROLL_BATCH_*` for Scroll, `GraphqlBatch*` / `GRAPHQL_BATCH_*` for the shared
+GraphQL acquisition path, and `BatchEngine = 'scroll' | 'autoFull' | 'autoFast'`).
+Only persisted keys, runtime markers, and a one-release DevTools alias keep
+their prior names so existing users' history and workflows continue uninterrupted:
 
-- `BATCH_*` actions select/control Scroll; `FAST_BATCH_*` select/control GraphQL.
-  `expandThreads` and `paginate` remain the GraphQL request fields.
-- `BatchEngine` and `batchMode` retain `manual` → Scroll, `auto` → Auto Full,
-  and `super` → Auto Fast. Legacy `fastBatchMode` / `fastSuperMode` booleans
-  still migrate on read. `fastPaginateMode`, `fastDateFrom`, and `fastDateTo`
-  retain the fetch choice and date window. `lastExportMode` stores Single/Batch.
+- Persisted `chrome.storage.local` keys isolated in `src/shared/storage-keys.ts`:
+  `batchMode` (read-time migration converts legacy `'manual' | 'auto' | 'super'`
+  values and the older `fastBatchMode` / `fastSuperMode` booleans to
+  `'scroll' | 'autoFull' | 'autoFast'`), `fastPaginateMode`, `fastDateFrom`,
+  `fastDateTo`, `xclipper_fast_incomplete`, `xclipper_fast_resume`, and
+  `xclipper_fast_date`. `lastExportMode` and `xclipper_batch_exported` are unchanged.
 - `xclipper_batch_job`, `xclipper_batch_doc_*`, `xclipper-batch-watchdog`,
-  `#xclipper=batch`, and the other single-export URL markers remain unchanged.
-  Captured session data keeps `fastBatchAuth` / `fastBatchTemplates`; export
-  ledgers, cursor keys, output folder names, and manifest permissions are unchanged.
-- The DevTools helpers `xclipperStartBatch` / `xclipperFastBatch`, the popup
-  event `xclipper-fast-changed`, and existing DOM/CSS hooks and locale keys retain
-  their names. `XCLIPPER_AUTOEXTRACT` is a single-post trigger, not the Auto Full engine.
+  `#xclipper=batch` and the single-export URL markers, output folder names, and
+  manifest permissions remain unchanged. Session-only GraphQL capture now uses
+  `graphqlAuth` / `graphqlTemplates` (cleared on browser close).
+- The DevTools helpers are `xclipperScrollBatch` and `xclipperGraphqlBatch`;
+  `xclipperStartBatch` and `xclipperFastBatch` remain for one release as
+  deprecated aliases that log a warning. `XCLIPPER_AUTOEXTRACT` is a single-post
+  trigger, not the Auto Full engine.
 
 ADRs, release notes, and historical artifacts retain the language of their time:
 **Manual** / **Standard** mean today's Scroll, **Auto** means Auto Full, and
 **Super** / **Super Fast** mean Auto Fast. **Fast Batch** names the shared GraphQL
-path. ADR 0003's engine-selector amendment records the earlier transition;
-current names and navigation belong here.
+path. ADR 0003's amendments record the engine-selector transition and the #214
+code rename; current names and navigation belong here.

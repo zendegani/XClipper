@@ -1,7 +1,7 @@
 # ADR 0003 — Fast Batch: acquire tweets via X's internal GraphQL (opt-in)
 
-- Status: **Accepted — implemented for Bookmarks, Profile, and Likes (threads + Article bodies via per-item TweetDetail). Extended 2026-07-11 with Recent/Resume/Date-range fetch modes + per-mode continuation cursors (see "Pagination modes & cursors"). Amended 2026-08-31: the Standard/Fast toggle + Super Fast toggle became one `Manual | Auto | Super` engine selector, and the bespoke consent dialog became Chrome's own optional-permission prompt (see "Engine selector supersedes the toggles").**
-- Date: 2026-06-13 (implemented 2026-06-14; pagination modes 2026-07-11; engine selector 2026-08-31)
+- Status: **Accepted — implemented for Bookmarks, Profile, and Likes (threads + Article bodies via per-item TweetDetail). Extended 2026-07-11 with Recent/Resume/Date-range fetch modes + per-mode continuation cursors (see "Pagination modes & cursors"). Amended 2026-08-31: the Standard/Fast toggle + Super Fast toggle became one `Manual | Auto | Super` engine selector, and the bespoke consent dialog became Chrome's own optional-permission prompt (see "Engine selector supersedes the toggles"). Amended 2026-12-27: legacy code identifiers renamed to match the glossary engines Scroll / Auto Full / Auto Fast (see "Codebase rename to Scroll, Auto Full, Auto Fast").**
+- Date: 2026-06-13 (implemented 2026-06-14; pagination modes 2026-07-11; engine selector 2026-08-31; codebase rename 2026-12-27)
 - Deciders: @zendegani
 - Relates to: ADR 0001 (Content AST), ADR 0002 (Batch export)
 - Supersedes: — (adds an alternate acquisition path; does **not** replace ADR 0002)
@@ -187,6 +187,20 @@ Retroactively, this means #1's "toggle", #2's consent dialog, #6's "pause/resume
 reuse, and #15's "opt-in popup toggle" name the *shape* of a decision that has
 since changed; the underlying choices they record — two paths kept, informed
 consent, orchestration reuse, and depth-for-volume — all still hold.
+
+## Codebase rename to Scroll, Auto Full, Auto Fast (2026-12-27, issue #214)
+
+Once the product UI and `GLOSSARY.md` settled on **Scroll**, **Auto Full**, and
+**Auto Fast**, keeping `Manual`/`Auto`/`Super` and `FastBatch` in source code
+forced every reader to translate between product terms and internal symbols. A
+mechanical rename aligned the code with the glossary while keeping persisted
+user data intact:
+
+| # | Decision | Rationale |
+|---|---|---|
+| 20 | **Align code identifiers with glossary engines and acquisition paths.** `ManualBatch*` / `manual-batch.ts` / `BATCH_*` became `ScrollBatch*` / `scroll-batch.ts` / `SCROLL_BATCH_*`; `FAST_BATCH_*` and `fast*` code/CSS/locale names became `GRAPHQL_BATCH_*` and `graphql*`; `BatchEngine` values became `'scroll' \| 'autoFull' \| 'autoFast'` with read-time migration from `'manual' \| 'auto' \| 'super'` (and the earlier `fastBatchMode`/`fastSuperMode` flags). | Matches the two acquisition paths (`scroll-batch` vs `graphql-batch`) and three user-facing engines directly, removing mental translation before follow-up refactors. |
+| 21 | **Keep persisted storage keys unchanged behind `src/shared/storage-keys.ts`.** `fastPaginateMode`, `fastDateFrom`, `fastDateTo`, `xclipper_fast_resume`, `xclipper_fast_date`, `xclipper_fast_incomplete`, `batchMode`, and the legacy flag names stay on disk as-is, isolated in one module behind neutral constants. Session-only keys (`fastBatchAuth` / `fastBatchTemplates`) moved to `graphqlAuth` / `graphqlTemplates` without migration because session storage clears on browser close. | Avoids risky on-disk history migrations while keeping legacy strings out of feature modules. |
+| 22 | **Rename DevTools helpers with a one-release deprecation bridge.** `xclipperScrollBatch` and `xclipperGraphqlBatch` replace `xclipperStartBatch` and `xclipperFastBatch`; the old globals stay for one release as aliases that log a deprecation warning. URL markers (`#xclipper=…`), `xclipper_batch_job`, `xclipper_batch_doc_*`, `xclipper-batch-watchdog`, and output folder names are unchanged. | Prevents silent breakage for anyone scripting from the service-worker console during the transition. |
 
 ## References
 
