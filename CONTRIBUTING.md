@@ -95,7 +95,7 @@ Not suitable for frontmatter:
 ## Code style
 
 - TypeScript, ES modules. Match the surrounding file for formatting (semicolons, quotes, indentation).
-- Prefer adding to an existing module over creating a new one, unless the new module has a clearly separable responsibility. The current split under `src/content/` (`dom`, `tweet`, `article`, `dom-to-ast/`, `wait`) and the renderers under `src/ast/` are the size we aim for.
+- Prefer adding to an existing module over creating a new one, unless the new module has a clearly separable responsibility. The current split under `src/content/` (`dom`, `tweet`, `dom-to-ast/`, `wait`) and the renderers under `src/ast/` are the size we aim for.
 - Comments explain *why*, not *what*. If well-named code is self-explanatory, leave it uncommented.
 - Avoid abstractions for single-use code. Inline a one-call-site helper.
 

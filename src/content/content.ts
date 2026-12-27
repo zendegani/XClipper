@@ -17,6 +17,7 @@ import type {
 } from '../types/messages';
 import { SINGLE_EXPORT_PORT } from '../types/messages';
 import { postProcess, markdownOptions, buildFilename } from '../shared/post-process';
+import { docToExtracted } from '../shared/extracted-content';
 import { renderMarkdown } from '../ast/render-markdown';
 import { truncatedTweets } from '../ast/full-text';
 import { resolveLocalVideo, type LocalVideoResult } from '../shared/local-video';
@@ -36,9 +37,8 @@ import {
   isAutoTranslatedTextEl,
   queryPostArticles,
 } from './dom';
-import { isAutoTranslatedNode } from './dom-to-ast';
+import { domToAst, isAutoTranslatedNode } from './dom-to-ast';
 import { resolveFullTextFromSsr } from './ssr-full-text';
-import { extractArticle } from './article';
 import { extractTweetAsync } from './tweet';
 import { waitForArticle } from './wait';
 import { exportPdf } from './pdf-export';
@@ -64,7 +64,7 @@ export async function extract(options?: {
 
     const isArticle = isArticlePage();
     const data = isArticle
-      ? extractArticle()
+      ? docToExtracted(domToAst())
       : await extractTweetAsync({ singleTweet: options?.singleTweet });
     if (options?.fullText !== false) await fillTruncatedText(data);
 
