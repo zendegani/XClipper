@@ -4,8 +4,7 @@
 // virtualization; checks are re-painted by decorateSelection() (called from the
 // injector's mutation observer) as cells re-mount.
 
-import { getStatusUrl } from './status-url';
-import { queryPostArticles } from './dom';
+import { getStatusUrl, queryPostArticles } from './dom';
 
 const SELECT_MARK_ATTR = 'data-xclipper-select';
 const SELECTED_ATTR = 'data-xclipper-selected';

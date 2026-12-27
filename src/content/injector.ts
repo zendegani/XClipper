@@ -2,10 +2,9 @@
 // action bar. Clicking opens the tweet's permalink in a new tab with the
 // `#xclipper=1` marker, which the main content script's bootstrap handles.
 
-import { getStatusUrl } from './status-url';
 import { decorateSelection, enterSelection, exitSelection } from './selection';
 import { normalizeStatusUrl, pageSourceOfPath, type XPage } from '../shared/x-routes';
-import { closestPostArticle, findActionBar, queryPostArticles } from './dom';
+import { closestPostArticle, findActionBar, getStatusUrl, queryPostArticles } from './dom';
 
 const BUTTON_ATTR = 'data-xclipper-injected';
 let decorated = new WeakSet<Element>();
