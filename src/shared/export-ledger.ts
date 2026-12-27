@@ -4,6 +4,14 @@
 // once, with the two Auto Full/Auto Fast cursors: every key Reset history clears. No
 // chrome.* at import time, so the popup can import it.
 
+import {
+  DATE_CURSOR_KEY,
+  INCOMPLETE_LEDGER_KEY,
+  RESUME_CURSOR_KEY,
+} from './storage-keys';
+
+export { DATE_CURSOR_KEY, INCOMPLETE_LEDGER_KEY, RESUME_CURSOR_KEY };
+
 // Status ids already exported. Batch runs skip these so re-running on a longer
 // scroll of the same bookmarks doesn't duplicate files.
 export const EXPORTED_LEDGER_KEY = 'xclipper_batch_exported';
@@ -12,21 +20,9 @@ export const LEDGER_CAP = 5000;
 // Auto Full/Auto Fast only: ids written as partial (rate-limited) stubs — un-ledgered so
 // a re-run retries them, and expanded FIRST next run so a stable feed order
 // can't starve the same tail forever (issue #81).
-export const INCOMPLETE_LEDGER_KEY = 'xclipper_fast_incomplete';
 // It drains as items complete, so this only guards against a pathological run
 // of rate limits growing it unbounded.
 export const INCOMPLETE_CAP = 2000;
-
-// Auto Full/Auto Fast only: per-source cursor for Resume pagination — where the last
-// Resume run left off, so the next continues instead of re-scanning the feed
-// from the top (issue #83). Shape { [source]: cursor }. Cleared by Reset history.
-export const RESUME_CURSOR_KEY = 'xclipper_fast_resume';
-
-// Auto Full/Auto Fast only: Date-range mode's OWN continuation cursor, kept separate from
-// RESUME_CURSOR_KEY so a date-range crawl never disturbs a Resume backfill's
-// position (issue #83). Scoped to the window it was scanning ({cursor,from,to});
-// a different window starts over. Shape { [source]: {cursor,from,to} }.
-export const DATE_CURSOR_KEY = 'xclipper_fast_date';
 
 export function appendToLedger(ledger: string[], id: string): string[] {
   if (ledger.includes(id)) return ledger;

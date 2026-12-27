@@ -11,6 +11,14 @@
 
 import { hostMatches } from '../shared/media';
 import { pageSourceOfPath } from '../shared/x-routes';
+import {
+  BATCH_ENGINE_KEY,
+  FETCH_DATE_FROM_KEY,
+  FETCH_DATE_TO_KEY,
+  FETCH_MODE_KEY,
+  LEGACY_AUTO_FAST_FLAG_KEY,
+  LEGACY_GRAPHQL_FLAG_KEY,
+} from '../shared/storage-keys';
 import type {
   BatchEngine,
   FetchMode,
@@ -81,13 +89,6 @@ const ACCESS: chrome.permissions.Permissions = {
   permissions: ['webRequest'],
   origins: ['*://x.com/*', '*://api.x.com/*'],
 };
-// Keep storage names stable, including the old two-flag engine migration.
-const BATCH_ENGINE_KEY = 'batchMode';
-const LEGACY_FAST_MODE_KEY = 'fastBatchMode'; // legacy — read once to migrate
-const LEGACY_SUPER_MODE_KEY = 'fastSuperMode'; // legacy — read once to migrate
-const FROM_DATE_KEY = 'fastDateFrom';
-const TO_DATE_KEY = 'fastDateTo';
-const FETCH_MODE_KEY = 'fastPaginateMode';
 const GRAPHQL_POLL_MS = 800;
 const batchControls = document.querySelector('.batch-controls');
 
@@ -372,11 +373,11 @@ export function initBatchEngineUi(): void {
   // Restore the saved engine, migrating the old two-flag GraphQL/Auto Fast state.
   // Auto Full/Auto Fast only stick if the webRequest permission is still granted (the
   // user could have revoked it in chrome://extensions).
-  chrome.storage.local.get([BATCH_ENGINE_KEY, LEGACY_FAST_MODE_KEY, LEGACY_SUPER_MODE_KEY], (res) => {
+  chrome.storage.local.get([BATCH_ENGINE_KEY, LEGACY_GRAPHQL_FLAG_KEY, LEGACY_AUTO_FAST_FLAG_KEY], (res) => {
     let engine: BatchEngine = 'manual';
     const saved = res[BATCH_ENGINE_KEY];
     if (saved === 'manual' || saved === 'auto' || saved === 'super') engine = saved;
-    else if (res[LEGACY_FAST_MODE_KEY] === true) engine = res[LEGACY_SUPER_MODE_KEY] === true ? 'super' : 'auto';
+    else if (res[LEGACY_GRAPHQL_FLAG_KEY] === true) engine = res[LEGACY_AUTO_FAST_FLAG_KEY] === true ? 'super' : 'auto';
     if (engine === 'manual') {
       setBatchEngine('manual');
       return;
@@ -441,20 +442,20 @@ export function initBatchEngineUi(): void {
   });
 
   // Date-range filter: restore, persist on change, and clear.
-  chrome.storage.local.get([FROM_DATE_KEY, TO_DATE_KEY], (res) => {
-    if (fetchDateFrom && typeof res[FROM_DATE_KEY] === 'string') fetchDateFrom.value = res[FROM_DATE_KEY];
-    if (fetchDateTo && typeof res[TO_DATE_KEY] === 'string') fetchDateTo.value = res[TO_DATE_KEY];
+  chrome.storage.local.get([FETCH_DATE_FROM_KEY, FETCH_DATE_TO_KEY], (res) => {
+    if (fetchDateFrom && typeof res[FETCH_DATE_FROM_KEY] === 'string') fetchDateFrom.value = res[FETCH_DATE_FROM_KEY];
+    if (fetchDateTo && typeof res[FETCH_DATE_TO_KEY] === 'string') fetchDateTo.value = res[FETCH_DATE_TO_KEY];
   });
   fetchDateFrom?.addEventListener('change', () =>
-    chrome.storage.local.set({ [FROM_DATE_KEY]: fetchDateFrom.value })
+    chrome.storage.local.set({ [FETCH_DATE_FROM_KEY]: fetchDateFrom.value })
   );
   fetchDateTo?.addEventListener('change', () =>
-    chrome.storage.local.set({ [TO_DATE_KEY]: fetchDateTo.value })
+    chrome.storage.local.set({ [FETCH_DATE_TO_KEY]: fetchDateTo.value })
   );
   fetchDateClear?.addEventListener('click', () => {
     if (fetchDateFrom) fetchDateFrom.value = '';
     if (fetchDateTo) fetchDateTo.value = '';
-    chrome.storage.local.set({ [FROM_DATE_KEY]: '', [TO_DATE_KEY]: '' });
+    chrome.storage.local.set({ [FETCH_DATE_FROM_KEY]: '', [FETCH_DATE_TO_KEY]: '' });
   });
 
   // Recent | Resume | Date range fetch mode: restore, then toggle on click.
