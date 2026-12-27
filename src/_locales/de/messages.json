@@ -68,22 +68,22 @@
   "batch_mode_info_label": {
     "message": "Zu Auto Voll & Auto Schnell"
   },
-  "mode_scroll": {
+  "engine_scroll": {
     "message": "Scrollen"
   },
-  "mode_auto_full": {
+  "engine_auto_full": {
     "message": "Auto Voll"
   },
-  "mode_auto_fast": {
+  "engine_auto_fast": {
     "message": "Auto Schnell"
   },
-  "mode_caption_scroll": {
+  "engine_caption_scroll": {
     "message": "Du scrollst und bestimmst, was geladen wird. Speichert vollständige Threads und Artikel."
   },
-  "mode_caption_auto_full": {
+  "engine_caption_auto_full": {
     "message": "Ohne Scrollen. Ruft Posts mit vollständigen Threads und Artikeln ab."
   },
-  "mode_caption_auto_fast": {
+  "engine_caption_auto_fast": {
     "message": "Ohne Scrollen. Überspringt Thread-Erweiterungen für größere, schnellere Exporte. Artikel und Antworten an andere werden weiterhin erweitert."
   },
   "btn_batch_graphql_hint": {
@@ -107,7 +107,7 @@
   "batch_tab_timeline_graphql": {
     "message": "Zu „Scrollen“ wechseln, um deinen Home-Feed zu exportieren"
   },
-  "graphql_date_range": {
+  "fetch_mode_date_range": {
     "message": "Datumsbereich"
   },
   "graphql_date_from": {
@@ -119,13 +119,13 @@
   "graphql_date_clear": {
     "message": "Leeren"
   },
-  "graphql_paginate": {
+  "fetch_mode": {
     "message": "Abrufmodus"
   },
-  "graphql_paginate_recent": {
+  "fetch_mode_recent": {
     "message": "Neu"
   },
-  "graphql_paginate_resume": {
+  "fetch_mode_resume": {
     "message": "Weiter"
   },
   "graphql_caption_recent": {

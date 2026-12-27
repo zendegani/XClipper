@@ -1,11 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
-  DATE_CURSOR_KEY,
   EXPORTED_LEDGER_KEY,
   INCOMPLETE_CAP,
-  INCOMPLETE_LEDGER_KEY,
   LEDGER_CAP,
-  RESUME_CURSOR_KEY,
   appendToLedger,
   loadDateCursors,
   loadExported,
@@ -17,6 +14,11 @@ import {
   saveLedgers,
   saveResumeCursors,
 } from '../src/shared/export-ledger';
+import {
+  DATE_CURSOR_KEY,
+  INCOMPLETE_LEDGER_KEY,
+  RESUME_CURSOR_KEY,
+} from '../src/shared/storage-keys';
 
 let store: Record<string, unknown>;
 

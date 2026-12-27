@@ -4,7 +4,7 @@
 // at about 280 characters, so single export asks here for the rest. Two ways,
 // tried in order:
 //
-//   1. When Media or Auto already granted webRequest, TweetDetail carries the
+//   1. When Media or Auto Full/Auto Fast already granted webRequest, TweetDetail carries the
 //      full text (`note_tweet`) of the whole conversation — one call for the
 //      requested post, plus one per post it didn't carry (an article's embeds).
 //   2. Otherwise, or for whatever that left, open each post's own page in an

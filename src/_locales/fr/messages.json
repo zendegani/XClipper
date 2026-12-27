@@ -68,22 +68,22 @@
   "batch_mode_info_label": {
     "message": "Infos Auto complet/Auto rapide"
   },
-  "mode_scroll": {
+  "engine_scroll": {
     "message": "Défiler"
   },
-  "mode_auto_full": {
+  "engine_auto_full": {
     "message": "Auto complet"
   },
-  "mode_auto_fast": {
+  "engine_auto_fast": {
     "message": "Auto rapide"
   },
-  "mode_caption_scroll": {
+  "engine_caption_scroll": {
     "message": "Vous faites défiler la page et choisissez quoi charger. Enregistre les fils et articles complets."
   },
-  "mode_caption_auto_full": {
+  "engine_caption_auto_full": {
     "message": "Sans défilement. Récupère les posts avec les fils et articles complets."
   },
-  "mode_caption_auto_fast": {
+  "engine_caption_auto_fast": {
     "message": "Sans défilement. Ignore le développement des fils pour des exports plus volumineux et rapides. Développe toujours les articles et les réponses aux autres auteurs."
   },
   "btn_batch_graphql_hint": {
@@ -107,7 +107,7 @@
   "batch_tab_timeline_graphql": {
     "message": "Passez en mode Défiler pour exporter votre fil d’accueil"
   },
-  "graphql_date_range": {
+  "fetch_mode_date_range": {
     "message": "Plage de dates"
   },
   "graphql_date_from": {
@@ -119,13 +119,13 @@
   "graphql_date_clear": {
     "message": "Effacer"
   },
-  "graphql_paginate": {
+  "fetch_mode": {
     "message": "Collecte"
   },
-  "graphql_paginate_recent": {
+  "fetch_mode_recent": {
     "message": "Récent"
   },
-  "graphql_paginate_resume": {
+  "fetch_mode_resume": {
     "message": "Reprise"
   },
   "graphql_caption_recent": {

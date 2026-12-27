@@ -68,22 +68,22 @@
   "batch_mode_info_label": {
     "message": "Sobre Auto Completo y Auto Rápido"
   },
-  "mode_scroll": {
+  "engine_scroll": {
     "message": "Desplazar"
   },
-  "mode_auto_full": {
+  "engine_auto_full": {
     "message": "Auto Completo"
   },
-  "mode_auto_fast": {
+  "engine_auto_fast": {
     "message": "Auto Rápido"
   },
-  "mode_caption_scroll": {
+  "engine_caption_scroll": {
     "message": "Tú te desplazas y eliges qué cargar. Guarda hilos y artículos completos."
   },
-  "mode_caption_auto_full": {
+  "engine_caption_auto_full": {
     "message": "Sin desplazarte. Obtiene publicaciones con hilos y artículos completos."
   },
-  "mode_caption_auto_fast": {
+  "engine_caption_auto_fast": {
     "message": "Sin desplazarte. Omite la ampliación de hilos para exportar más y más rápido. Sigue ampliando artículos y respuestas a otros autores."
   },
   "btn_batch_graphql_hint": {
@@ -107,7 +107,7 @@
   "batch_tab_timeline_graphql": {
     "message": "Cambia a Desplazar para exportar tu feed de inicio"
   },
-  "graphql_date_range": {
+  "fetch_mode_date_range": {
     "message": "Rango de fechas"
   },
   "graphql_date_from": {
@@ -119,13 +119,13 @@
   "graphql_date_clear": {
     "message": "Borrar"
   },
-  "graphql_paginate": {
+  "fetch_mode": {
     "message": "Modo de carga"
   },
-  "graphql_paginate_recent": {
+  "fetch_mode_recent": {
     "message": "Recientes"
   },
-  "graphql_paginate_resume": {
+  "fetch_mode_resume": {
     "message": "Reanudar"
   },
   "graphql_caption_recent": {

@@ -236,34 +236,40 @@ async function setExportSettingsOpen(page, open) {
 // inside #export-settings, and #graphql-steps stays hidden when ready (shown by
 // captureGraphqlSteps() when prerequisites are missing).
 async function setBatchEngine(page, engine = 'autoFull') {
-  await page.evaluate((m) => {
-    const on = m !== 'scroll';
+  await page.evaluate((selectedEngine) => {
+    const on = selectedEngine !== 'scroll';
     const t = (key, fallback) => chrome.i18n.getMessage(key) || fallback;
-    const CAPTIONS = {
-      scroll: ['mode_caption_scroll', 'You scroll and choose what loads. Saves full threads and articles.'],
-      autoFull: ['mode_caption_auto_full', 'No scrolling. Fetches posts with full threads and articles.'],
-      autoFast: ['mode_caption_auto_fast', 'No scrolling. Skips thread expansion for larger, faster exports. Articles and replies to others still expand.'],
+    const ENGINES = {
+      scroll: {
+        id: 'engine-scroll',
+        label: ['engine_scroll', 'Scroll'],
+        caption: ['engine_caption_scroll', 'You scroll and choose what loads. Saves full threads and articles.'],
+      },
+      autoFull: {
+        id: 'engine-auto-full',
+        label: ['engine_auto_full', 'Auto Full'],
+        caption: ['engine_caption_auto_full', 'No scrolling. Fetches posts with full threads and articles.'],
+      },
+      autoFast: {
+        id: 'engine-auto-fast',
+        label: ['engine_auto_fast', 'Auto Fast'],
+        caption: ['engine_caption_auto_fast', 'No scrolling. Skips thread expansion for larger, faster exports. Articles and replies to others still expand.'],
+      },
     };
-    const LABELS = {
-      scroll: ['mode_scroll', 'Scroll'],
-      autoFull: ['mode_auto_full', 'Auto Full'],
-      autoFast: ['mode_auto_fast', 'Auto Fast'],
-    };
-    const BUTTON_IDS = { scroll: 'mode-scroll', autoFull: 'mode-auto-full', autoFast: 'mode-auto-fast' };
-    for (const [id, domId] of Object.entries(BUTTON_IDS)) {
-      document.getElementById(domId)?.classList.toggle('active', id === m);
+    for (const [key, entry] of Object.entries(ENGINES)) {
+      document.getElementById(entry.id)?.classList.toggle('active', key === selectedEngine);
     }
+    const active = ENGINES[selectedEngine];
     const cap = document.getElementById('batch-mode-caption');
-    if (cap) cap.textContent = t(CAPTIONS[m][0], CAPTIONS[m][1]);
-    document.getElementById('view-main')?.classList.toggle('graphql-on', on);
-    document.getElementById('graphql-paginate')?.classList.toggle('hidden', !on);
+    if (cap) cap.textContent = t(active.caption[0], active.caption[1]);
+    document.getElementById('fetch-mode')?.classList.toggle('hidden', !on);
     document.getElementById('graphql-date-range')?.classList.add('hidden');
     // Calm ready state hides #graphql-steps; captureGraphqlSteps() reveals it for missing states.
     document.getElementById('graphql-steps')?.classList.add('hidden');
     const summary = document.getElementById('batch-options-summary');
     if (summary) {
-      const label = t(LABELS[m][0], LABELS[m][1]);
-      summary.textContent = on ? `${label} · ${t('graphql_paginate_recent', 'Recent')} · .md · ${t('batch_out_separate', 'One per post')}` : `${label} · .md · ${t('batch_out_separate', 'One per post')}`;
+      const label = t(active.label[0], active.label[1]);
+      summary.textContent = on ? `${label} · ${t('fetch_mode_recent', 'Recent')} · .md · ${t('batch_out_separate', 'One per post')}` : `${label} · .md · ${t('batch_out_separate', 'One per post')}`;
     }
   }, engine);
   await new Promise((r) => setTimeout(r, 50));

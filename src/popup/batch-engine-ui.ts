@@ -75,7 +75,6 @@ import {
   graphqlSteps,
   graphqlStepPage,
   graphqlStepTweet,
-  viewMain,
 } from './dom';
 
 type StepState = 'ready' | 'missing' | 'active' | 'done' | 'pending';
@@ -96,9 +95,9 @@ const batchControls = document.querySelector('.batch-controls');
 // Caption under the selector (and each segment's tooltip): scroll mode +
 // quality for each engine.
 const ENGINE_CAPTION: Record<BatchEngine, { key: string; text: string }> = {
-  scroll: { key: 'mode_caption_scroll', text: 'You scroll and choose what loads. Saves full threads and articles.' },
-  autoFull: { key: 'mode_caption_auto_full', text: 'No scrolling. Fetches posts with full threads and articles.' },
-  autoFast: { key: 'mode_caption_auto_fast', text: 'No scrolling. Skips thread expansion for larger, faster exports. Articles and replies to others still expand.' },
+  scroll: { key: 'engine_caption_scroll', text: 'You scroll and choose what loads. Saves full threads and articles.' },
+  autoFull: { key: 'engine_caption_auto_full', text: 'No scrolling. Fetches posts with full threads and articles.' },
+  autoFast: { key: 'engine_caption_auto_fast', text: 'No scrolling. Skips thread expansion for larger, faster exports. Articles and replies to others still expand.' },
 };
 
 // Caption under the fetch-mode segment, explaining the picked option.
@@ -112,14 +111,14 @@ const t = (key: string, fallback: string): string => chrome.i18n.getMessage(key)
 // Segment labels, reused for the one-line summary that replaces both selectors
 // while a run is active.
 const ENGINE_LABEL: Record<BatchEngine, { key: string; text: string }> = {
-  scroll: { key: 'mode_scroll', text: 'Scroll' },
-  autoFull: { key: 'mode_auto_full', text: 'Auto Full' },
-  autoFast: { key: 'mode_auto_fast', text: 'Auto Fast' },
+  scroll: { key: 'engine_scroll', text: 'Scroll' },
+  autoFull: { key: 'engine_auto_full', text: 'Auto Full' },
+  autoFast: { key: 'engine_auto_fast', text: 'Auto Fast' },
 };
 const FETCH_MODE_LABEL: Record<FetchMode, { key: string; text: string }> = {
-  recent: { key: 'graphql_paginate_recent', text: 'Recent' },
-  resume: { key: 'graphql_paginate_resume', text: 'Resume' },
-  dateRange: { key: 'graphql_date_range', text: 'Date range' },
+  recent: { key: 'fetch_mode_recent', text: 'Recent' },
+  resume: { key: 'fetch_mode_resume', text: 'Resume' },
+  dateRange: { key: 'fetch_mode_date_range', text: 'Date range' },
 };
 
 let batchEngine: BatchEngine = 'scroll';
@@ -169,18 +168,16 @@ export function updateBatchOptionsSummary(): void {
   batchOptionsSummary.textContent = parts.join(' · ');
 }
 
-export const GRAPHQL_CHANGED_EVENT = 'xclipper-graphql-changed';
+export const BATCH_ENGINE_CHANGED_EVENT = 'xclipper-batch-engine-changed';
 
 // batch-ui listens for engine changes and completed GraphQL runs to re-evaluate
 // the export button.
 function notifyChanged(): void {
-  window.dispatchEvent(new Event(GRAPHQL_CHANGED_EVENT));
+  window.dispatchEvent(new Event(BATCH_ENGINE_CHANGED_EVENT));
 }
 
 // Reconciles the batch view with the engine, fetch mode, and run state.
 function applyBatchView(): void {
-  const graphqlLayout = inBatchMode && (graphqlRunActive || (usesGraphqlEngine() && !scrollJobActive));
-  viewMain?.classList.toggle('graphql-on', graphqlLayout);
   // Neither engine nor fetch mode can change mid-run (the sessions must never
   // overlap); hide the engine/scope fields in the drawer while running.
   const running = scrollJobActive || graphqlRunActive;
