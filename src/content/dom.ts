@@ -178,37 +178,49 @@ function isNonPermalinkStatusLink(article: Element, a: Element): boolean {
   return false;
 }
 
-// Canonical status permalink for a tweet <article>, combining x-web wrapper
-// attributes (`data-href`, `data-xclipper-href`), permalink-page URL-bar
-// verification, legacy `<time>` links, and x-web `-time` / bare / `/analytics`
-// anchors. Single source of truth for both `getStatusUrl` and `getTweetStatusId`.
-export function getStatusUrl(article: Element): string | null {
+const BARE_STATUS_HREF_RE = /\/status\/\d+(?:[?#]|$)/;
+
+function resolveTweetPermalink(article: Element): { url: string | null; id: string | null } {
   const nested = isNestedArticle(article);
 
   // x-web puts `data-href="/<handle>/status/<id>"` on the wrapper around
   // timeline/reply cells (`role="article"`) and quoted/embedded cards (`role="link"`).
   // Detached rehydration clones preserve that value in `data-xclipper-href`.
-  const wrapperUrl = toStatusUrl(wrapperStatusHref(article, nested));
-  if (wrapperUrl) return wrapperUrl;
+  const wrapperHref = wrapperStatusHref(article, nested);
+  const wrapperUrl = toStatusUrl(wrapperHref);
+  if (wrapperUrl) return { url: wrapperUrl, id: statusIdOf(wrapperUrl) };
+  // Embedded tweets inside articles can carry `/i/web/status/<id>` on their
+  // wrapper: recover the canonical `/<handle>/status/<id>` URL only from an
+  // anchor with the same id, without letting unrelated links override the id.
+  const wrapperId = statusIdOf(wrapperHref);
+  if (wrapperId) {
+    const matchingUrl =
+      Array.from(article.querySelectorAll(`a[href*="/status/${wrapperId}"]`))
+        .filter((a) => isOwnDescendant(article, a) && !isNonPermalinkStatusLink(article, a))
+        .map((a) => toStatusUrl(a.getAttribute('href')))
+        .find((u): u is string => !!u && statusIdOf(u) === wrapperId) ?? null;
+    return { url: matchingUrl, id: wrapperId };
+  }
 
   // On a /status/<id> permalink page, the URL bar is authoritative for the
   // *outer* tweet. The article DOM may contain a quoted tweet whose own link
   // appears earlier in DOM order than the main tweet's — if this article
-  // references the page's status id directly, trust the URL bar.
+  // references the page's status id directly (outside any nested `[role="link"]`
+  // quote/card), trust the URL bar.
   if (!nested && window.location.pathname.includes('/status/')) {
     const pageUrl = normalizeStatusUrl(window.location.href);
     const id = pageUrl ? statusIdOf(pageUrl) : null;
     if (
       pageUrl &&
       id &&
-      Array.from(article.querySelectorAll(`a[href*="/status/${id}"]`)).some(
-        (a) =>
-          isOwnDescendant(article, a) &&
-          !isNonPermalinkStatusLink(article, a) &&
-          statusIdOf(a.getAttribute('href') || '') === id
-      )
+      Array.from(article.querySelectorAll(`a[href*="/status/${id}"]`)).some((a) => {
+        if (!isOwnDescendant(article, a) || isNonPermalinkStatusLink(article, a)) return false;
+        const linkWrap = a.closest('[role="link"]');
+        if (linkWrap && article.contains(linkWrap) && linkWrap !== article) return false;
+        return statusIdOf(a.getAttribute('href') || '') === id;
+      })
     ) {
-      return pageUrl;
+      return { url: pageUrl, id };
     }
   }
 
@@ -216,7 +228,7 @@ export function getStatusUrl(article: Element): string | null {
     isOwnDescendant(article, t)
   );
   const timeUrl = toStatusUrl(timeEl?.closest('a')?.getAttribute('href'));
-  if (timeUrl) return timeUrl;
+  if (timeUrl) return { url: timeUrl, id: statusIdOf(timeUrl) };
 
   // x-web focal/embedded posts carry a bare `/<handle>/status/<id>` timestamp
   // anchor (no `<time>` child). Prefer visible non-body bare status links over
@@ -228,45 +240,35 @@ export function getStatusUrl(article: Element): string | null {
   const pools =
     permalinkCandidates.length > 0 ? [permalinkCandidates, ownStatusLinks] : [ownStatusLinks];
 
+  const tiers: ((a: Element, href: string) => boolean)[] = [
+    (a, href) => a.id.endsWith('-time') && BARE_STATUS_HREF_RE.test(href),
+    (_a, href) => BARE_STATUS_HREF_RE.test(href),
+    (_a, href) => href.includes('/analytics'),
+    () => true,
+  ];
   for (const pool of pools) {
-    const timeIdLink = pool.find(
-      (a) => a.id.endsWith('-time') && /\/status\/\d+(?:[?#]|$)/.test(a.getAttribute('href') || '')
-    );
-    const timeIdUrl = toStatusUrl(timeIdLink?.getAttribute('href'));
-    if (timeIdUrl) return timeIdUrl;
-
-    for (const a of pool) {
-      const href = a.getAttribute('href') || '';
-      if (/\/status\/\d+(?:[?#]|$)/.test(href)) {
+    for (const matches of tiers) {
+      for (const a of pool) {
+        const href = a.getAttribute('href') || '';
+        if (!matches(a, href)) continue;
         const url = toStatusUrl(href);
-        if (url) return url;
+        if (url) return { url, id: statusIdOf(url) };
       }
-    }
-
-    const analyticsLink = pool.find((a) =>
-      (a.getAttribute('href') || '').includes('/analytics')
-    );
-    const analyticsUrl = toStatusUrl(analyticsLink?.getAttribute('href'));
-    if (analyticsUrl) return analyticsUrl;
-
-    for (const a of pool) {
-      const url = toStatusUrl(a.getAttribute('href'));
-      if (url) return url;
     }
   }
 
-  return null;
+  return { url: null, id: null };
 }
 
-// Stable ID for a tweet article, derived from its permalink resolver.
+// Single source of truth for a tweet article's canonical permalink URL (shared
+// with `getTweetStatusId`).
+export function getStatusUrl(article: Element): string | null {
+  return resolveTweetPermalink(article).url;
+}
+
 export function getTweetStatusId(article: Element): string {
-  const url = getStatusUrl(article);
-  const id = url ? statusIdOf(url) : null;
+  const id = resolveTweetPermalink(article).id;
   if (id) return id;
-  // Embedded tweets inside articles can carry `/i/web/status/<id>` on their
-  // wrapper when no `/<handle>/status/<id>` anchor is present.
-  const wrapperId = statusIdOf(wrapperStatusHref(article));
-  if (wrapperId) return wrapperId;
   const textEl = findOwnTweetText(article);
   return textEl?.textContent?.trim().slice(0, 80) || Math.random().toString();
 }
@@ -464,10 +466,8 @@ function isTimestampLabel(value: string): boolean {
 
 export const FOCAL_NOT_FOUND = "Couldn't find this post on the page. Reload the page and try again.";
 
-/**
- * Extract engagement metadata from a tweet's role="group" aria-label.
- * Example: "3 replies, 5 reposts, 152 likes, 175 bookmarks, 45025 views"
- */
+// Extract engagement metadata from a tweet's role="group" aria-label
+// (e.g. "3 replies, 5 reposts, 152 likes, 175 bookmarks, 45025 views").
 export function extractEngagementMetadata(
   scope: Element | Document = document
 ): TweetMetadata | undefined {
