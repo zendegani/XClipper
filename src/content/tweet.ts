@@ -1,110 +1,18 @@
-import type { ExtractedContent, TweetMetadata } from '../types/messages';
+import type { ExtractedContent } from '../types/messages';
 import { domToAst } from './dom-to-ast';
 import { docToExtracted } from '../shared/extracted-content';
 import {
+  FOCAL_NOT_FOUND,
   delay,
   extractAuthorFromArticle,
   extractTweetId,
-  findActionBar,
   findOwnTweetText,
   getTweetStatusId,
   isOwnDescendant,
+  isPromotedArticle,
   queryPostArticles,
   threadRun,
 } from './dom';
-
-/**
- * Extract engagement metadata from a tweet's role="group" aria-label.
- * Example: "3 replies, 5 reposts, 152 likes, 175 bookmarks, 45025 views"
- */
-export function extractEngagementMetadata(
-  scope: Element | Document = document
-): TweetMetadata | undefined {
-  const group = findActionBar(scope);
-  if (!group) return undefined;
-
-  const label = group.getAttribute('aria-label') || '';
-  if (!label) return undefined;
-
-  const meta: TweetMetadata = {};
-
-  const replies = extractCount(label, 'repl');
-  if (replies !== undefined) meta.replies = replies;
-
-  const reposts = extractCount(label, 'repost');
-  if (reposts !== undefined) meta.reposts = reposts;
-
-  const likes = extractCount(label, 'like');
-  if (likes !== undefined) meta.likes = likes;
-
-  const bookmarks = extractCount(label, 'bookmark');
-  if (bookmarks !== undefined) meta.bookmarks = bookmarks;
-
-  const views = extractCount(label, 'view');
-  if (views !== undefined) meta.views = views;
-
-  return Object.keys(meta).length > 0 ? meta : undefined;
-}
-
-// Parses counts from X's aria-labels, handling K/M/B suffixes ("1.5K likes").
-function extractCount(label: string, metricPrefix: string): number | undefined {
-  const match = label.match(new RegExp(`([\\d,.]+\\s*[kmb]?)\\s*${metricPrefix}`, 'i'));
-  if (!match) return undefined;
-
-  const normalized = match[1].replace(/,/g, '').replace(/\s+/g, '').toLowerCase();
-  const countMatch = normalized.match(/^(\d+(?:\.\d+)?)([kmb])?$/);
-  if (!countMatch) return undefined;
-
-  const value = Number(countMatch[1]);
-  const suffix = countMatch[2];
-  const multiplier = suffix === 'b' ? 1_000_000_000 : suffix === 'm' ? 1_000_000 : suffix === 'k' ? 1_000 : 1;
-  return Math.round(value * multiplier);
-}
-
-// Detect promoted ("Ad" / "Promoted") tweets so thread collection can skip
-// them without treating them as the reply boundary. The label lives inside
-// the article's User-Name header area (sibling to name/handle/timestamp).
-const PROMOTED_LABELS = new Set(
-  [
-    'promoted',
-    'ad',
-    'promoted tweet',
-    '広告',
-    'プロモーション',
-    'プロモツイート',
-    'werbung',
-    'anuncio',
-    'patrocinado',
-    'promu',
-    '广告',
-    'إعلان',
-    'تبلیغ',
-  ].map((l) => l.toLowerCase())
-);
-
-export function isPromotedArticle(article: Element): boolean {
-  if (article.querySelector('[data-testid="promotedIndicator"]')) return true;
-  // x-web marks promoted disclosures with `[id$="-promoted"]` on the cell.
-  const promotedEl =
-    article.querySelector('[id$="-promoted"]') ||
-    article.closest('[role="article"]')?.querySelector('[id$="-promoted"]');
-  if (promotedEl) {
-    const text = (promotedEl.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
-    if (PROMOTED_LABELS.has(text)) return true;
-  }
-  const userNames = article.querySelectorAll('[data-testid="User-Name"]');
-  for (const un of userNames) {
-    // Only consider the outer article's header, not a quoted tweet's.
-    if (un.closest('[role="link"]')) continue;
-    const spans = un.querySelectorAll('span, div');
-    for (const el of spans) {
-      const text = (el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
-      if (PROMOTED_LABELS.has(text)) return true;
-    }
-  }
-  return false;
-}
-
 
 /**
  * Scroll-aware thread extraction.
@@ -169,8 +77,6 @@ async function waitForGrowth(
   }
   return false;
 }
-
-export const FOCAL_NOT_FOUND = "Couldn't find this post on the page. Reload the page and try again.";
 
 // Upward walk caps. A mid-thread permalink shows only a few posts above the
 // requested one; X loads the rest after the scroll to the top — measured at
