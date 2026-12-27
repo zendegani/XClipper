@@ -216,7 +216,7 @@ Do not re-decide any of this inside `scroll-batch.ts` or `graphql-batch.ts`
 | Engine selection, permission prompt, fetch mode, GraphQL progress | `src/popup/batch-engine-ui.ts` | `BatchEngine` (`scroll` \| `autoFull` \| `autoFast`), `FetchMode`; Auto Full sends `expandThreads: true`, Auto Fast sends `false` |
 | Source tabs, engine dispatch, Scroll progress | `src/popup/batch-ui.ts` | Scroll sends `SCROLL_BATCH_START`; Auto Full/Auto Fast send `GRAPHQL_BATCH_START` via `startGraphqlExport` |
 | Scroll acquisition and persisted job | `src/background/scroll-batch.ts`, `batch-state.ts`, `src/content/content.ts` | `ScrollBatch*` types, `SCROLL_BATCH_*` actions; `tests/scroll-batch.test.ts`, `tests/batch-state.test.ts` |
-| GraphQL acquisition for Auto Full/Auto Fast | `src/background/graphql-batch.ts`, `x-session.ts`, `src/graphql/` | `GraphqlBatch*` types, `GRAPHQL_BATCH_*` actions; `tests/graphql-batch.test.ts`, GraphQL mapper tests |
+| GraphQL acquisition for Auto Full/Auto Fast | `src/background/graphql-batch.ts`, `x-graphql-client.ts`, `src/graphql/` | `GraphqlBatch*` types, `GRAPHQL_BATCH_*` actions; `tests/graphql-batch.test.ts`, `tests/x-graphql-client.test.ts`, GraphQL mapper tests |
 | Shared output and export history | `src/background/batch-sink.ts`, `src/shared/export-ledger.ts`, `src/shared/storage-keys.ts` | Every engine uses `planBatch`, `renderItem`, `itemFiles`, and the shared writers; sink/ledger tests |
 | Message routing and trust | `src/types/messages.ts`, `src/background/background.ts`, `router.ts` | `tests/message-routes.test.ts` checks the action/trust table |
 
@@ -235,9 +235,11 @@ The queue, watchdog, pause/resume, and restart policy belong to Scroll. See
 
 ### GraphQL acquisition
 
-`x-session.ts` captures the user's existing X auth headers and request templates
-with the optional permission and restores them from session storage after a
-service-worker restart. `graphql-batch.ts` paginates the selected source,
+`x-graphql-client.ts` captures the user's existing X auth headers and request
+templates with the optional permission, restores them from session storage after
+a service-worker restart, and exposes `readiness`, `fetchTweetDetail`,
+`fetchArticle`, and `openFeed` with private variable patching, GraphQL error
+detection, and retry/backoff. `graphql-batch.ts` paginates the selected source,
 maps feed JSON into the same `Document` AST, then uses TweetDetail for expansion.
 Auto Full expands self-threads; Auto Fast skips them to allow a larger collection cap.
 Both still fetch articles and replies to other authors, and both stop when X
