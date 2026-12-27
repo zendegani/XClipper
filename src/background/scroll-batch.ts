@@ -4,19 +4,19 @@
 // chrome.storage.session after every step so an MV3 service-worker restart
 // resumes the batch instead of orphaning it (ADR 0002 #4).
 //
-// The popup and Selection start jobs through BATCH_START. The original
-// service-worker DevTools trigger is also retained for compatibility:
-//   xclipperStartBatch(['https://x.com/user/status/123…', …])
-// or send { action: 'BATCH_START', urls } from any extension page. Cancel
-// with { action: 'BATCH_CONTROL', control: 'cancel' }.
+// The popup and Selection start jobs through SCROLL_BATCH_START. The
+// service-worker DevTools trigger is:
+//   xclipperScrollBatch(['https://x.com/user/status/123…', …])
+// or send { action: 'SCROLL_BATCH_START', urls } from any extension page. Cancel
+// with { action: 'SCROLL_BATCH_CONTROL', control: 'cancel' }.
 
 import type {
-  ManualBatchAppendRequest,
-  ManualBatchControlRequest,
-  ManualBatchItemResultMessage,
-  ManualBatchStartRequest,
-  ManualBatchStartResponse,
-  ManualBatchStatusResponse,
+  ScrollBatchAppendRequest,
+  ScrollBatchControlRequest,
+  ScrollBatchItemResultMessage,
+  ScrollBatchStartRequest,
+  ScrollBatchStartResponse,
+  ScrollBatchStatusResponse,
 } from '../types/messages';
 import { loadSettings, type BatchFormat, type BatchOutput } from '../shared/settings';
 import { recordExport } from '../shared/review-prompt';
@@ -34,7 +34,7 @@ import { resolveLocalVideo } from '../shared/local-video';
 import { resolveVideoUrls } from './resolve-video';
 import type { Routes } from './router';
 import {
-  type ManualBatchJob,
+  type ScrollBatchJob,
   appendUrls,
   cancelJob,
   createJob,
@@ -74,20 +74,20 @@ const FAILURE_PAUSE_THRESHOLD = 5;
 
 const log = (...args: unknown[]): void => console.log('[xclipper batch]', ...args);
 
-async function loadJob(): Promise<ManualBatchJob | null> {
+async function loadJob(): Promise<ScrollBatchJob | null> {
   const result = await chrome.storage.session.get(JOB_KEY);
-  return (result[JOB_KEY] as ManualBatchJob | undefined) ?? null;
+  return (result[JOB_KEY] as ScrollBatchJob | undefined) ?? null;
 }
 
-async function saveJob(job: ManualBatchJob): Promise<void> {
+async function saveJob(job: ScrollBatchJob): Promise<void> {
   await chrome.storage.session.set({ [JOB_KEY]: job });
 }
 
 const JOB_ORIGINS = ['bookmarks', 'profile', 'selection', 'likes', 'timeline'] as const;
 
-function coerceOrigin(raw: unknown): ManualBatchJob['origin'] {
+function coerceOrigin(raw: unknown): ScrollBatchJob['origin'] {
   return JOB_ORIGINS.includes(raw as (typeof JOB_ORIGINS)[number])
-    ? (raw as ManualBatchJob['origin'])
+    ? (raw as ScrollBatchJob['origin'])
     : undefined;
 }
 
@@ -105,13 +105,13 @@ function coerceOutput(raw: unknown): BatchOutput {
 // Output rules + all sink writers live in batch-sink.ts, shared with GraphQL
 // Batch — only acquisition differs between the two batch paths.
 
-export async function startManualBatch(
+export async function startScrollBatch(
   rawUrls: unknown,
-  origin?: ManualBatchJob['origin'],
+  origin?: ScrollBatchJob['origin'],
   handle?: string,
   format: BatchFormat = 'md',
   output: BatchOutput = 'separate'
-): Promise<ManualBatchStartResponse> {
+): Promise<ScrollBatchStartResponse> {
   const existing = await loadJob();
   if (existing && (existing.status === 'running' || existing.status === 'paused')) {
     return { success: false, error: 'A batch job is already running' };
@@ -160,7 +160,7 @@ export async function startManualBatch(
 // Add newly-scrolled items to the live job's queue. The popup only offers
 // this on the running job's own source, so a long batch can keep absorbing
 // items the user loads instead of finishing short or being restarted.
-export async function appendManualBatch(rawUrls: unknown): Promise<ManualBatchStartResponse> {
+export async function appendScrollBatch(rawUrls: unknown): Promise<ScrollBatchStartResponse> {
   const job = await loadJob();
   if (!job || (job.status !== 'running' && job.status !== 'paused')) {
     return { success: false, error: 'No batch job is running' };
@@ -190,7 +190,7 @@ export async function appendManualBatch(rawUrls: unknown): Promise<ManualBatchSt
 // An unfocused-but-visible window keeps rendering without stealing focus.
 // (A fully occluded window is treated as hidden again; items then fail by
 // timeout and are recorded, not lost silently.)
-async function dispatchCurrent(job: ManualBatchJob): Promise<void> {
+async function dispatchCurrent(job: ScrollBatchJob): Promise<void> {
   const url = currentUrl(job);
   if (!url) {
     await finalize(job);
@@ -235,7 +235,7 @@ async function dispatchCurrent(job: ManualBatchJob): Promise<void> {
 }
 
 async function handleItemResult(
-  msg: ManualBatchItemResultMessage,
+  msg: ScrollBatchItemResultMessage,
   sender: chrome.runtime.MessageSender
 ): Promise<void> {
   const job = await loadJob();
@@ -325,7 +325,7 @@ async function handleItemResult(
 // Persist, then either finish or move on after the politeness throttle. The
 // watchdog alarm re-runs tick() if the service worker dies during the
 // setTimeout, so the delay survives a worker restart (just stretched).
-async function continueAfter(job: ManualBatchJob): Promise<void> {
+async function continueAfter(job: ScrollBatchJob): Promise<void> {
   if (job.status !== 'running') {
     await finalize(job);
     return;
@@ -377,7 +377,7 @@ async function tick(): Promise<void> {
   }
 }
 
-async function takeStoredItems(job: ManualBatchJob): Promise<StoredItem[]> {
+async function takeStoredItems(job: ScrollBatchJob): Promise<StoredItem[]> {
   const keys = job.urls.map((_, i) => DOC_KEY_PREFIX + i);
   const stored = await chrome.storage.session.get(keys);
   await chrome.storage.session.remove(keys);
@@ -387,8 +387,8 @@ async function takeStoredItems(job: ManualBatchJob): Promise<StoredItem[]> {
 }
 
 // The finished/cancelled job stays in storage for inspection until the next
-// startManualBatch overwrites it.
-async function finalize(job: ManualBatchJob): Promise<void> {
+// startScrollBatch overwrites it.
+async function finalize(job: ScrollBatchJob): Promise<void> {
   await saveJob(job);
   await chrome.alarms.clear(WATCHDOG_ALARM);
   try {
@@ -435,7 +435,7 @@ async function finalize(job: ManualBatchJob): Promise<void> {
   }
 }
 
-async function controlManualBatch(msg: ManualBatchControlRequest): Promise<{ success: true }> {
+async function controlScrollBatch(msg: ScrollBatchControlRequest): Promise<{ success: true }> {
   const job = await loadJob();
   if (msg.control === 'cancel') {
     if (job && (job.status === 'running' || job.status === 'paused')) {
@@ -457,7 +457,7 @@ async function controlManualBatch(msg: ManualBatchControlRequest): Promise<{ suc
   return { success: true };
 }
 
-async function manualBatchStatus(): Promise<ManualBatchStatusResponse> {
+async function scrollBatchStatus(): Promise<ScrollBatchStatusResponse> {
   const job = await loadJob();
   return job
     ? {
@@ -479,13 +479,13 @@ async function manualBatchStatus(): Promise<ManualBatchStatusResponse> {
     : {};
 }
 
-// BATCH_START and BATCH_APPEND also accept our injector content script on
-// x.com: selection mode starts batches from the page (Phase C).
-export const manualBatchRoutes: Routes = {
-  BATCH_START: {
+// SCROLL_BATCH_START and SCROLL_BATCH_APPEND also accept our injector content
+// script on x.com: selection mode starts batches from the page (Phase C).
+export const scrollBatchRoutes: Routes = {
+  SCROLL_BATCH_START: {
     trust: ['extension-page', 'x-content'],
-    handle: (msg: ManualBatchStartRequest) =>
-      startManualBatch(
+    handle: (msg: ScrollBatchStartRequest) =>
+      startScrollBatch(
         msg.urls,
         coerceOrigin(msg.origin),
         typeof msg.handle === 'string' ? msg.handle : undefined,
@@ -493,22 +493,22 @@ export const manualBatchRoutes: Routes = {
         coerceOutput(msg.output)
       ),
   },
-  BATCH_APPEND: {
+  SCROLL_BATCH_APPEND: {
     trust: ['extension-page', 'x-content'],
-    handle: (msg: ManualBatchAppendRequest) => appendManualBatch(msg.urls),
+    handle: (msg: ScrollBatchAppendRequest) => appendScrollBatch(msg.urls),
   },
-  BATCH_CONTROL: { trust: ['extension-page'], handle: controlManualBatch },
-  BATCH_STATUS: { trust: ['extension-page'], handle: manualBatchStatus },
-  BATCH_ITEM_RESULT: {
+  SCROLL_BATCH_CONTROL: { trust: ['extension-page'], handle: controlScrollBatch },
+  SCROLL_BATCH_STATUS: { trust: ['extension-page'], handle: scrollBatchStatus },
+  SCROLL_BATCH_ITEM_RESULT: {
     trust: ['x-content'],
-    handle: (msg: ManualBatchItemResultMessage, sender) => {
+    handle: (msg: ScrollBatchItemResultMessage, sender) => {
       void handleItemResult(msg, sender);
       return { ok: true };
     },
   },
 };
 
-export function initManualBatch(): void {
+export function initScrollBatch(): void {
   chrome.tabs.onRemoved.addListener((tabId) => {
     void (async () => {
       const job = await loadJob();
@@ -532,10 +532,16 @@ export function initManualBatch(): void {
   // Service worker restarted mid-job → pick up from the persisted state.
   void tick();
 
-  // Keep the original DevTools trigger name for compatibility.
-  (globalThis as Record<string, unknown>).xclipperStartBatch = (urls: string[]) =>
-    startManualBatch(urls).then((r) => {
-      log('startManualBatch:', JSON.stringify(r));
+  const runDevtoolsScrollBatch = (urls: string[]) =>
+    startScrollBatch(urls).then((r) => {
+      log('startScrollBatch:', JSON.stringify(r));
       return r;
     });
+  const globals = globalThis as Record<string, unknown>;
+  globals.xclipperScrollBatch = runDevtoolsScrollBatch;
+  // Deprecated alias kept for one release.
+  globals.xclipperStartBatch = (urls: string[]) => {
+    console.warn('[xclipper batch] xclipperStartBatch is deprecated; use xclipperScrollBatch instead.');
+    return runDevtoolsScrollBatch(urls);
+  };
 }

@@ -1,5 +1,5 @@
 // Pure state for a Scroll job (ADR 0002). All chrome.* side effects live in
-// manual-batch.ts; keeping the transitions pure makes them
+// scroll-batch.ts; keeping the transitions pure makes them
 // unit-testable without extension API mocks.
 
 import type { BatchPlan } from './batch-sink';
@@ -11,7 +11,7 @@ export interface BatchFailure {
   error: string;
 }
 
-export interface ManualBatchJob {
+export interface ScrollBatchJob {
   id: string;
   status: 'running' | 'paused' | 'done' | 'cancelled';
   // Surface that launched the job; the popup scopes progress display to it.
@@ -32,7 +32,7 @@ export interface ManualBatchJob {
   workerTabId?: number;
   workerWindowId?: number;
   // True once the current item's URL has been loaded in the worker tab and
-  // we're waiting on the content script's BATCH_ITEM_RESULT.
+  // we're waiting on the content script's SCROLL_BATCH_ITEM_RESULT.
   awaitingResult: boolean;
   // Epoch ms — the current item is failed as timed out past this.
   deadline?: number;
@@ -54,7 +54,7 @@ export interface ManualBatchJob {
 }
 
 // Scroll queue cap (ADR 0002 #7).
-export const MANUAL_BATCH_MAX_ITEMS = 200;
+export const SCROLL_BATCH_MAX_ITEMS = 200;
 
 // Strip any path beyond /status/<id> (e.g. /history, /photo/1) and drop any
 // query/hash, so the worker tab always loads the canonical permalink.
@@ -63,7 +63,7 @@ export function normalizeStatusUrl(url: string): string | null {
   return m ? m[1] : null;
 }
 
-export function createJob(rawUrls: string[], now: Date, plan: BatchPlan): ManualBatchJob {
+export function createJob(rawUrls: string[], now: Date, plan: BatchPlan): ScrollBatchJob {
   const failures: BatchFailure[] = [];
   const seen = new Set<string>();
   const urls: string[] = [];
@@ -80,7 +80,7 @@ export function createJob(rawUrls: string[], now: Date, plan: BatchPlan): Manual
   return {
     id: `batch-${now.getTime()}`,
     status: 'running',
-    urls: urls.slice(0, MANUAL_BATCH_MAX_ITEMS),
+    urls: urls.slice(0, SCROLL_BATCH_MAX_ITEMS),
     nextIndex: 0,
     folder: batchFolderName(now),
     plan,
@@ -103,7 +103,7 @@ export function batchFolderName(now: Date): string {
   );
 }
 
-export function currentUrl(job: ManualBatchJob): string | undefined {
+export function currentUrl(job: ScrollBatchJob): string | undefined {
   return job.status === 'running' ? job.urls[job.nextIndex] : undefined;
 }
 
@@ -115,13 +115,13 @@ export type ItemOutcome =
 // filename the caller should write. The job flips to 'done' after the last
 // item.
 export function recordResult(
-  job: ManualBatchJob,
+  job: ScrollBatchJob,
   outcome: ItemOutcome
-): { job: ManualBatchJob; filename?: string } {
+): { job: ScrollBatchJob; filename?: string } {
   const url = currentUrl(job);
   if (url === undefined) return { job };
 
-  const next: ManualBatchJob = {
+  const next: ScrollBatchJob = {
     ...job,
     awaitingResult: false,
     deadline: undefined,
@@ -148,17 +148,17 @@ export function recordResult(
 // already queued/processed in this job or already exported by a past job, and
 // respects the hard cap. Returns the new job and the number actually added.
 export function appendUrls(
-  job: ManualBatchJob,
+  job: ScrollBatchJob,
   rawUrls: string[],
   exportedIds: Set<string>
-): { job: ManualBatchJob; added: number } {
+): { job: ScrollBatchJob; added: number } {
   if (job.status !== 'running' && job.status !== 'paused') return { job, added: 0 };
   const seen = new Set<string>();
   for (const u of job.urls) {
     const id = statusIdOf(u);
     if (id) seen.add(id);
   }
-  const room = MANUAL_BATCH_MAX_ITEMS - job.urls.length;
+  const room = SCROLL_BATCH_MAX_ITEMS - job.urls.length;
   if (room <= 0) return { job, added: 0 };
   const additions: string[] = [];
   for (const raw of rawUrls) {
@@ -174,7 +174,7 @@ export function appendUrls(
   return { job: { ...job, urls: [...job.urls, ...additions] }, added: additions.length };
 }
 
-export function cancelJob(job: ManualBatchJob): ManualBatchJob {
+export function cancelJob(job: ScrollBatchJob): ScrollBatchJob {
   return {
     ...job,
     status: 'cancelled',
@@ -186,7 +186,7 @@ export function cancelJob(job: ManualBatchJob): ManualBatchJob {
 
 // Pausing abandons the in-flight item (a late result is dropped by the
 // orchestrator's status guard); resuming re-dispatches it from scratch.
-export function pauseJob(job: ManualBatchJob): ManualBatchJob {
+export function pauseJob(job: ScrollBatchJob): ScrollBatchJob {
   if (job.status !== 'running') return job;
   return {
     ...job,
@@ -197,7 +197,7 @@ export function pauseJob(job: ManualBatchJob): ManualBatchJob {
   };
 }
 
-export function resumeJob(job: ManualBatchJob): ManualBatchJob {
+export function resumeJob(job: ScrollBatchJob): ScrollBatchJob {
   if (job.status !== 'paused') return job;
   // Clear the auto-pause reason and the failure run so resuming starts clean —
   // otherwise a single post-resume failure could re-trip the threshold pause.

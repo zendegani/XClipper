@@ -1,5 +1,5 @@
 import type {
-  ManualBatchItemResultMessage,
+  ScrollBatchItemResultMessage,
   DownloadRequest,
   DownloadResponse,
   ExtractedContent,
@@ -542,7 +542,7 @@ function detectBatchInterstitial(scope = '#react-root, main'): string | null {
 }
 
 async function runBatchExtract(): Promise<void> {
-  let msg: ManualBatchItemResultMessage;
+  let msg: ScrollBatchItemResultMessage;
   try {
     const tWait0 = performance.now();
     const article = await waitForArticle();
@@ -551,7 +551,7 @@ async function runBatchExtract(): Promise<void> {
       const interstitial = detectBatchInterstitial();
       if (interstitial) {
         msg = {
-          action: 'BATCH_ITEM_RESULT',
+          action: 'SCROLL_BATCH_ITEM_RESULT',
           url: window.location.href,
           success: false,
           interstitial,
@@ -573,7 +573,7 @@ async function runBatchExtract(): Promise<void> {
       throw new Error(response.error || 'Extraction failed');
     }
     msg = {
-      action: 'BATCH_ITEM_RESULT',
+      action: 'SCROLL_BATCH_ITEM_RESULT',
       url: window.location.href,
       success: true,
       doc: response.data.body,
@@ -581,7 +581,7 @@ async function runBatchExtract(): Promise<void> {
     };
   } catch (err) {
     msg = {
-      action: 'BATCH_ITEM_RESULT',
+      action: 'SCROLL_BATCH_ITEM_RESULT',
       url: window.location.href,
       success: false,
       error: err instanceof Error ? err.message : String(err),

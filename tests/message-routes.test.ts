@@ -11,9 +11,9 @@ vi.mock('../src/background/router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/background/router')>();
   return { ...actual, listen: (table: Routes) => void (routes = table) };
 });
-vi.mock('../src/background/manual-batch', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../src/background/manual-batch')>();
-  return { ...actual, initManualBatch: () => {} };
+vi.mock('../src/background/scroll-batch', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/background/scroll-batch')>();
+  return { ...actual, initScrollBatch: () => {} };
 });
 vi.mock('../src/background/graphql-batch', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/background/graphql-batch')>();
@@ -45,11 +45,11 @@ describe('background message routes', () => {
       FULL_TEXT_RESULT: ['x-content'],
       PDF_PRINT_REQUEST: ['x-content'],
       DOWNLOAD_MD: ['x-content', 'extension-page'],
-      BATCH_START: ['extension-page', 'x-content'],
-      BATCH_APPEND: ['extension-page', 'x-content'],
-      BATCH_CONTROL: ['extension-page'],
-      BATCH_STATUS: ['extension-page'],
-      BATCH_ITEM_RESULT: ['x-content'],
+      SCROLL_BATCH_START: ['extension-page', 'x-content'],
+      SCROLL_BATCH_APPEND: ['extension-page', 'x-content'],
+      SCROLL_BATCH_CONTROL: ['extension-page'],
+      SCROLL_BATCH_STATUS: ['extension-page'],
+      SCROLL_BATCH_ITEM_RESULT: ['x-content'],
       FAST_BATCH_START: ['extension-page'],
       FAST_BATCH_STATUS: ['extension-page'],
       FAST_BATCH_CANCEL: ['extension-page'],

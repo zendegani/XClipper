@@ -130,7 +130,7 @@ let fetchMode: FetchMode = 'recent';
 // True while a Scroll (worker-tab) batch job is running/paused — reported by
 // batch-ui. We lock the selector whenever EITHER session is active so the two
 // can't overlap and the selector can never disagree with the running session.
-let manualJobActive = false;
+let scrollJobActive = false;
 let graphqlPreconditionsMissing = false;
 let lastReadinessSource: GraphqlBatchSource = 'bookmarks';
 let pollTimer: ReturnType<typeof setInterval> | undefined;
@@ -145,7 +145,7 @@ export function hasMissingGraphqlPreconditions(): boolean {
   return usesGraphqlEngine() && graphqlPreconditionsMissing;
 }
 
-export function selectManualEngine(): void {
+export function selectScrollEngine(): void {
   selectEngine('manual');
 }
 
@@ -176,11 +176,11 @@ function notifyChanged(): void {
 
 // Reconciles the batch view with the engine, fetch mode, and run state.
 function applyBatchView(): void {
-  const graphqlLayout = inBatchMode && (graphqlRunActive || (usesGraphqlEngine() && !manualJobActive));
+  const graphqlLayout = inBatchMode && (graphqlRunActive || (usesGraphqlEngine() && !scrollJobActive));
   viewMain?.classList.toggle('fast-on', graphqlLayout);
   // Neither engine nor fetch mode can change mid-run (the sessions must never
   // overlap); hide the engine/scope fields in the drawer while running.
-  const running = manualJobActive || graphqlRunActive;
+  const running = scrollJobActive || graphqlRunActive;
   batchEngineField?.classList.toggle('hidden', !inBatchMode || running);
   // In Prototype A, an active GraphQL run replaces the CTA with the progress card
   // and never shows the setup checklist.
@@ -205,7 +205,7 @@ function applyBatchView(): void {
 // place: Zip when available, otherwise Combined (local media blocks Zip).
 export function updateFloodHint(): void {
   const zipOn = chkZip.checked && !chkZip.disabled;
-  const running = manualJobActive || graphqlRunActive;
+  const running = scrollJobActive || graphqlRunActive;
   const show = inBatchMode && !running && batchEngine !== 'manual' && batchOutputSelect.value !== 'combined' && !zipOn;
   floodHint?.classList.toggle('hidden', !show);
   floodFix.textContent = chkZip.disabled
@@ -232,7 +232,7 @@ function setBatchEngine(engine: BatchEngine): void {
 // first because Firefox's prompt can close the popup before the callback runs;
 // the next open keeps it only if the permission was granted (see init).
 function selectEngine(engine: BatchEngine): void {
-  if (manualJobActive || graphqlRunActive) return;
+  if (scrollJobActive || graphqlRunActive) return;
   if (engine === 'manual') {
     setBatchEngine('manual');
     return;
@@ -355,8 +355,8 @@ export async function updateGraphqlSteps(source: GraphqlBatchSource): Promise<vo
 }
 
 // Called by batch-ui as the Scroll job starts/stops.
-export function setManualJobActive(active: boolean): void {
-  manualJobActive = active;
+export function setScrollJobActive(active: boolean): void {
+  scrollJobActive = active;
   applyBatchView();
 }
 

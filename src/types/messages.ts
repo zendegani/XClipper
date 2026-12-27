@@ -198,9 +198,9 @@ export interface AutoExtractRequest {
 }
 
 // Scroll engine: start a DOM worker-window job over the given status permalinks
-// (ADR 0002). BATCH_* action strings are retained for compatibility.
-export interface ManualBatchStartRequest {
-  action: 'BATCH_START';
+// (ADR 0002).
+export interface ScrollBatchStartRequest {
+  action: 'SCROLL_BATCH_START';
   urls: string[];
   // Which surface launched the job — the popup scopes progress display to
   // the matching tab.
@@ -215,12 +215,12 @@ export interface ManualBatchStartRequest {
 
 // Extension page → background: add newly-loaded permalinks to the running
 // job's queue (the user scrolled in more posts on the same source).
-export interface ManualBatchAppendRequest {
-  action: 'BATCH_APPEND';
+export interface ScrollBatchAppendRequest {
+  action: 'SCROLL_BATCH_APPEND';
   urls: string[];
 }
 
-export interface ManualBatchStartResponse {
+export interface ScrollBatchStartResponse {
   success: boolean;
   // Items queued after normalization + dedupe + cap.
   total?: number;
@@ -228,19 +228,19 @@ export interface ManualBatchStartResponse {
 }
 
 // Extension page → background: control a running Scroll job.
-export interface ManualBatchControlRequest {
-  action: 'BATCH_CONTROL';
+export interface ScrollBatchControlRequest {
+  action: 'SCROLL_BATCH_CONTROL';
   control: 'cancel' | 'pause' | 'resume';
 }
 
 // Extension page → background: snapshot of the current Scroll job, polled by
 // the popup progress UI (the popup may close and reopen mid-job, so progress
 // must be queryable rather than pushed).
-export interface ManualBatchStatusRequest {
-  action: 'BATCH_STATUS';
+export interface ScrollBatchStatusRequest {
+  action: 'SCROLL_BATCH_STATUS';
 }
 
-export interface ManualBatchStatusResponse {
+export interface ScrollBatchStatusResponse {
   job?: {
     id: string;
     status: 'running' | 'paused' | 'done' | 'cancelled';
@@ -296,8 +296,8 @@ export interface SelectionRequest {
 // Content (worker tab) → background: finished result for the batch item the
 // worker tab currently shows. `url` is the page the result came from, so the
 // orchestrator can drop late or duplicate reports from a previous navigation.
-export interface ManualBatchItemResultMessage {
-  action: 'BATCH_ITEM_RESULT';
+export interface ScrollBatchItemResultMessage {
+  action: 'SCROLL_BATCH_ITEM_RESULT';
   url: string;
   success: boolean;
   // The item's AST. The background renders every file from it (batch-sink.ts
@@ -398,14 +398,14 @@ export type MessageRequest =
   | PdfPrintRequest
   | AutoExtractRequest
   | ContextUrlRequest
-  | ManualBatchStartRequest
-  | ManualBatchAppendRequest
-  | ManualBatchControlRequest
-  | ManualBatchStatusRequest
+  | ScrollBatchStartRequest
+  | ScrollBatchAppendRequest
+  | ScrollBatchControlRequest
+  | ScrollBatchStatusRequest
   | HarvestRequest
   | HarvestResetRequest
   | SelectionRequest
-  | ManualBatchItemResultMessage
+  | ScrollBatchItemResultMessage
   | GraphqlBatchStartRequest
   | GraphqlBatchCancelRequest
   | GraphqlBatchStatusRequest
