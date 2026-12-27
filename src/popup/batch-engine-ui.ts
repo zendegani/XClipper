@@ -169,10 +169,12 @@ export function updateBatchOptionsSummary(): void {
   batchOptionsSummary.textContent = parts.join(' · ');
 }
 
+export const GRAPHQL_CHANGED_EVENT = 'xclipper-graphql-changed';
+
 // batch-ui listens for engine changes and completed GraphQL runs to re-evaluate
 // the export button.
 function notifyChanged(): void {
-  window.dispatchEvent(new Event('xclipper-graphql-changed'));
+  window.dispatchEvent(new Event(GRAPHQL_CHANGED_EVENT));
 }
 
 // Reconciles the batch view with the engine, fetch mode, and run state.

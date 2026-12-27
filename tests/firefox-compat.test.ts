@@ -107,6 +107,7 @@ describe('popup permission requests under Firefox rules', () => {
     ['legacy fastBatchMode flag with permission', { fastBatchMode: true }, true, 'autoFull', 'mode-auto-full'],
     ['legacy fastBatchMode + fastSuperMode flags with permission', { fastBatchMode: true, fastSuperMode: true }, true, 'autoFast', 'mode-auto-fast'],
     ['legacy super value when permission revoked', { batchMode: 'super' }, false, 'scroll', 'mode-scroll'],
+    ['prototype key in batchMode falls back safely', { batchMode: 'toString' }, true, 'scroll', 'mode-scroll'],
   ])('migrates %s on read', async (_label, initial, granted, expectedEngine, expectedDomId) => {
     alreadyGranted = granted;
     Object.assign(stored, initial);

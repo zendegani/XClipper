@@ -28,7 +28,7 @@ const LEGACY_ENGINE_VALUES: Record<string, BatchEngine> = {
 export function resolveStoredBatchEngine(res: Record<string, unknown>): BatchEngine {
   const saved = res[BATCH_ENGINE_KEY];
   if (saved === 'scroll' || saved === 'autoFull' || saved === 'autoFast') return saved;
-  if (typeof saved === 'string' && saved in LEGACY_ENGINE_VALUES) {
+  if (typeof saved === 'string' && Object.hasOwn(LEGACY_ENGINE_VALUES, saved)) {
     return LEGACY_ENGINE_VALUES[saved];
   }
   if (res[LEGACY_GRAPHQL_FLAG_KEY] === true) {
