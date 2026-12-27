@@ -126,8 +126,8 @@ describe('resolveFullText from TweetDetail (auto-translated #206)', () => {
       ...(chromeMock.storage as object),
       session: {
         get: async () => ({
-          fastBatchAuth: { authorization: 'Bearer tok', csrf: 'csrf' },
-          fastBatchTemplates: {
+          graphqlAuth: { authorization: 'Bearer tok', csrf: 'csrf' },
+          graphqlTemplates: {
             TweetDetail:
               'https://api.x.com/graphql/abc/TweetDetail?variables=%7B%22focalTweetId%22%3A%229%22%7D',
           },
@@ -207,8 +207,8 @@ describe('resolveFullText from TweetDetail (auto-translated #206)', () => {
       ...(chromeMock.storage as object),
       session: {
         get: async () => ({
-          fastBatchAuth: { authorization: 'Bearer tok', csrf: 'csrf' },
-          fastBatchTemplates: {
+          graphqlAuth: { authorization: 'Bearer tok', csrf: 'csrf' },
+          graphqlTemplates: {
             TweetDetail:
               'https://api.x.com/graphql/abc/TweetDetail?variables=%7B%22focalTweetId%22%3A%229%22%7D',
           },

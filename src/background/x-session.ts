@@ -9,7 +9,7 @@
 
 const GRAPHQL_FILTERS = ['*://api.x.com/graphql/*', '*://x.com/i/api/graphql/*'];
 const GRAPHQL_ORIGINS = ['*://x.com/*', '*://api.x.com/*'];
-const log = (...args: unknown[]): void => console.log('[xclipper fast-batch]', ...args);
+const log = (...args: unknown[]): void => console.log('[xclipper graphql-batch]', ...args);
 
 interface XAuth {
   authorization: string;
@@ -22,8 +22,8 @@ interface XAuth {
 // survive the MV3 service worker being torn down between runs (otherwise a
 // re-run minutes later would wrongly ask the user to re-capture). Session
 // storage is in-memory + cleared on browser close, appropriate for the auth.
-const SESSION_AUTH_KEY = 'fastBatchAuth';
-const SESSION_TEMPLATES_KEY = 'fastBatchTemplates';
+const SESSION_AUTH_KEY = 'graphqlAuth';
+const SESSION_TEMPLATES_KEY = 'graphqlTemplates';
 let auth: XAuth | null = null;
 export const templates: Record<string, string> = {};
 let listening = false;

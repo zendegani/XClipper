@@ -41,7 +41,7 @@ vi.mock('../src/background/batch-sink', async (importOriginal) => {
 const { authedFetchJson, templates } = await import('../src/background/x-session');
 const { writeFiles } = await import('../src/background/batch-sink');
 const { loadSettings } = await import('../src/shared/settings');
-const { graphqlBatchRoutes, runGraphqlBatchExport } = await import('../src/background/graphql-batch');
+const { graphqlBatchRoutes, initGraphqlBatch, runGraphqlBatchExport } = await import('../src/background/graphql-batch');
 
 function tweet(id: string) {
   return {
@@ -234,8 +234,8 @@ describe('runGraphqlBatchExport — profile reposts', () => {
     delete templates.UserRepostsTimeline;
     const result = await exportProfile(true, 20);
     expect(result).toBeNull();
-    const status = (await graphqlBatchRoutes.FAST_BATCH_STATUS!.handle(
-      { action: 'FAST_BATCH_STATUS' },
+    const status = (await graphqlBatchRoutes.GRAPHQL_BATCH_STATUS!.handle(
+      { action: 'GRAPHQL_BATCH_STATUS' },
       {} as chrome.runtime.MessageSender,
     )) as { progress: { error?: string } };
     expect(status.progress.error).toContain('x.com/elonmusk/reposts');
@@ -377,5 +377,28 @@ describe('runGraphqlBatchExport — x-web BookmarkTimeline + ArticleByTweetId', 
     expect(
       vi.mocked(authedFetchJson).mock.calls.some(([u]) => String(u).includes('/ArticleByTweetId'))
     ).toBe(true);
+  });
+});
+
+describe('initGraphqlBatch — DevTools helpers', () => {
+  it('registers xclipperGraphqlBatch and deprecates xclipperFastBatch with a warning', async () => {
+    const chromeGlobal = (globalThis as unknown as { chrome: Record<string, Record<string, unknown>> }).chrome;
+    chromeGlobal.permissions = { onAdded: { addListener: () => {} } };
+    vi.mocked(writeFiles).mockResolvedValue(undefined);
+    initGraphqlBatch();
+
+    const g = globalThis as Record<string, unknown>;
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const first = await (g.xclipperGraphqlBatch as () => Promise<{ exported: number } | null>)();
+    expect(first?.exported).toBe(3);
+    expect(warn).not.toHaveBeenCalled();
+
+    store = {};
+    const second = await (g.xclipperFastBatch as () => Promise<{ exported: number } | null>)();
+    expect(second?.exported).toBe(3);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('xclipperFastBatch'));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('xclipperGraphqlBatch'));
+    warn.mockRestore();
   });
 });

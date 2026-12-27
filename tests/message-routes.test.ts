@@ -50,10 +50,10 @@ describe('background message routes', () => {
       SCROLL_BATCH_CONTROL: ['extension-page'],
       SCROLL_BATCH_STATUS: ['extension-page'],
       SCROLL_BATCH_ITEM_RESULT: ['x-content'],
-      FAST_BATCH_START: ['extension-page'],
-      FAST_BATCH_STATUS: ['extension-page'],
-      FAST_BATCH_CANCEL: ['extension-page'],
-      FAST_BATCH_READY: ['extension-page'],
+      GRAPHQL_BATCH_START: ['extension-page'],
+      GRAPHQL_BATCH_STATUS: ['extension-page'],
+      GRAPHQL_BATCH_CANCEL: ['extension-page'],
+      GRAPHQL_BATCH_READY: ['extension-page'],
     });
   });
 
