@@ -155,11 +155,11 @@
   "fast_step_tweet": {
     "message": "Tweet öffnen"
   },
-  "fast_step_fetch": {
-    "message": "Abrufen"
+  "batch_exporting_queue": {
+    "message": "Warteschlange wird exportiert…"
   },
-  "fast_step_expand": {
-    "message": "Erweitern"
+  "batch_scroll_to_add": {
+    "message": "Scrolle, um weitere hinzuzufügen."
   },
   "batch_pause": {
     "message": "Pause"

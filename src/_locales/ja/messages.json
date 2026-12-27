@@ -155,11 +155,11 @@
   "fast_step_tweet": {
     "message": "ツイートを開く"
   },
-  "fast_step_fetch": {
-    "message": "取得中"
+  "batch_exporting_queue": {
+    "message": "キューをエクスポート中…"
   },
-  "fast_step_expand": {
-    "message": "展開中"
+  "batch_scroll_to_add": {
+    "message": "スクロールしてさらに追加できます。"
   },
   "batch_pause": {
     "message": "一時停止"

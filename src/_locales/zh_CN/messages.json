@@ -155,11 +155,11 @@
   "fast_step_tweet": {
     "message": "打开一条推文"
   },
-  "fast_step_fetch": {
-    "message": "正在获取"
+  "batch_exporting_queue": {
+    "message": "正在导出队列…"
   },
-  "fast_step_expand": {
-    "message": "正在展开"
+  "batch_scroll_to_add": {
+    "message": "可以继续滚动以添加更多。"
   },
   "batch_pause": {
     "message": "暂停"

@@ -254,7 +254,6 @@ async function setFastBatchArmed(page, mode = 'auto') {
     document.getElementById('fast-date-range')?.classList.add('hidden');
     // Calm ready state hides #fast-steps; captureFastSteps() reveals it for missing states.
     document.getElementById('fast-steps')?.classList.add('hidden');
-    document.getElementById('fast-run-steps')?.classList.add('hidden');
     const summary = document.getElementById('batch-options-summary');
     if (summary) {
       const label = m === 'auto' ? t('mode_auto', 'Auto Full') : m === 'super' ? t('mode_super', 'Auto Fast') : t('mode_manual', 'Scroll');
@@ -273,7 +272,6 @@ async function captureFastSteps(page, locale, source) {
     steps?.querySelector('.checklist-head')?.classList.remove('hidden');
     document.getElementById('fast-step-page')?.classList.remove('hidden');
     document.getElementById('fast-step-tweet')?.classList.remove('hidden');
-    document.getElementById('fast-run-steps')?.classList.add('hidden');
     const pageEl = document.getElementById('fast-step-page');
     const tweetEl = document.getElementById('fast-step-tweet');
     const label = pageEl?.querySelector('.fast-step-label');

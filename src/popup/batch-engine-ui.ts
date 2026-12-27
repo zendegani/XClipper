@@ -19,7 +19,11 @@ import type {
   GraphqlBatchStatusResponse,
 } from '../types/messages';
 import {
+  batchBar,
+  batchBarFill,
   batchProgress,
+  batchProgressActions,
+  batchProgressCount,
   batchProgressText,
   batchProgressNote,
   batchRateLimit,
@@ -43,7 +47,6 @@ import {
   engineManual,
   engineAuto,
   engineSuper,
-  batchRunSummary,
   floodHint,
   floodFix,
   chkZip,
@@ -56,14 +59,11 @@ import {
   fetchRecent,
   fetchResume,
   fetchDateRangeButton,
-  fastRunSteps,
   fastStepTweetHelp,
   graphqlChecklistTitle,
   graphqlSteps,
   graphqlStepPage,
   graphqlStepTweet,
-  graphqlStepFetch,
-  graphqlStepExpand,
   viewMain,
 } from './dom';
 
@@ -88,7 +88,6 @@ const TO_DATE_KEY = 'fastDateTo';
 const FETCH_MODE_KEY = 'fastPaginateMode';
 const GRAPHQL_POLL_MS = 800;
 const batchControls = document.querySelector('.batch-controls');
-const batchProgressRow = document.querySelector('.batch-progress-row');
 
 // Caption under the selector (and each segment's tooltip): scroll mode +
 // quality for each engine.
@@ -173,31 +172,22 @@ function notifyChanged(): void {
 }
 
 // Reconciles the batch view with the engine, fetch mode, and run state.
-// The retained `fast-on` CSS hook follows the active acquisition path:
-// Auto Full/Auto Fast use counts and Stop; Scroll uses a progress bar and pause/resume.
 function applyBatchView(): void {
   const graphqlLayout = inBatchMode && (graphqlRunActive || (usesGraphqlEngine() && !manualJobActive));
   viewMain?.classList.toggle('fast-on', graphqlLayout);
   // Neither engine nor fetch mode can change mid-run (the sessions must never
-  // overlap), so while either session runs both selectors fold into one line.
+  // overlap); hide the engine/scope fields in the drawer while running.
   const running = manualJobActive || graphqlRunActive;
   batchEngineField?.classList.toggle('hidden', !inBatchMode || running);
-  batchRunSummary.classList.toggle('hidden', !inBatchMode || !running);
-  batchRunSummary.textContent = [
-    t(ENGINE_LABEL[batchEngine].key, ENGINE_LABEL[batchEngine].text),
-    ...(usesGraphqlEngine() ? [t(FETCH_MODE_LABEL[fetchMode].key, FETCH_MODE_LABEL[fetchMode].text)] : []),
-  ].join(' · ');
-  // The fetch-mode segment + step lights are Auto Full/Auto Fast-only — show when armed.
-  // The date inputs belong to Date-range fetch mode only.
+  // In Prototype A, an active GraphQL run replaces the CTA with the progress card
+  // and never shows the setup checklist.
+  if (graphqlRunActive) btnBatch.classList.add('hidden');
   const showExtras = usesGraphqlEngine() && inBatchMode;
   fetchModeSelector?.classList.toggle('hidden', !showExtras || running);
   fetchDateRange?.classList.toggle('hidden', !(showExtras && fetchMode === 'dateRange'));
-  if (!showExtras) {
+  if (!showExtras || graphqlRunActive) {
     graphqlSteps?.classList.add('hidden');
-    graphqlPreconditionsMissing = false;
-  } else if (graphqlRunActive) {
-    graphqlSteps?.classList.remove('hidden');
-    graphqlSteps?.classList.add('running');
+    if (!showExtras) graphqlPreconditionsMissing = false;
   }
   updateBatchOptionsSummary();
   updateFloodHint();
@@ -353,29 +343,12 @@ export async function updateGraphqlSteps(source: GraphqlBatchSource): Promise<vo
   }
 
   // Show checklist only when missing; keep calm ready state otherwise.
-  graphqlSteps?.classList.remove('running');
   checklistHead?.classList.remove('hidden');
   graphqlStepPage?.classList.remove('hidden');
   graphqlStepTweet?.classList.remove('hidden');
-  fastRunSteps?.classList.add('hidden');
   graphqlSteps?.classList.toggle('hidden', missingCount === 0);
 
-  setStep(graphqlStepFetch, 'pending');
-  setStep(graphqlStepExpand, 'pending');
   if (wasMissing !== graphqlPreconditionsMissing) notifyChanged();
-}
-
-function stepsFromProgress(p: GraphqlBatchProgress): void {
-  graphqlSteps?.classList.remove('hidden');
-  graphqlSteps?.classList.add('running');
-  checklistHead?.classList.add('hidden');
-  graphqlStepPage?.classList.add('hidden');
-  graphqlStepTweet?.classList.add('hidden');
-  fastStepTweetHelp?.classList.add('hidden');
-  fastRunSteps?.classList.remove('hidden');
-  const phase = p.phase || '';
-  setStep(graphqlStepFetch, phase.startsWith('Fetching') ? 'active' : 'done');
-  setStep(graphqlStepExpand, phase.startsWith('Expanding') ? 'active' : phase.startsWith('Writing') ? 'done' : 'pending');
 }
 
 // Called by batch-ui as the Scroll job starts/stops.
@@ -522,7 +495,9 @@ export async function startGraphqlExport(
     paginate: fetchMode,
   })) as GraphqlBatchStartResponse | undefined;
   if (!resp?.success) {
-    showProgress(resp?.error || t('batch_auto_start_failed', 'Could not start Auto Full/Auto Fast export.'));
+    btnBatch.disabled = false;
+    btnBatch.classList.remove('hidden');
+    showProgressError(resp?.error || t('batch_auto_start_failed', 'Could not start Auto Full/Auto Fast export.'));
     return;
   }
   graphqlRunActive = true;
@@ -538,9 +513,15 @@ export async function cancelGraphqlRun(): Promise<void> {
   }
 }
 
-function showProgress(text: string): void {
+function showProgressError(text: string): void {
   batchProgress.classList.remove('hidden');
+  batchProgress.classList.add('is-error');
+  batchProgress.setAttribute('role', 'alert');
   batchProgressText.textContent = text;
+  batchProgressCount.classList.add('hidden');
+  batchBar.classList.add('hidden');
+  batchBar.classList.remove('indeterminate');
+  batchProgressActions.classList.add('hidden');
 }
 
 function stopPolling(): void {
@@ -585,7 +566,6 @@ function graphqlRunSourceLabel(p: GraphqlBatchProgress): string {
 }
 
 function render(p: GraphqlBatchProgress): void {
-  batchProgress.classList.remove('hidden');
   const running = p.status === 'running';
   const showRateLimit = !running && Boolean(p.rateLimited);
   batchRateLimit?.classList.toggle('hidden', !showRateLimit);
@@ -594,39 +574,50 @@ function render(p: GraphqlBatchProgress): void {
       chrome.i18n.getMessage('batch_rate_limit_title', [String(p.exported)]) ||
       `Paused by X rate limit — ${p.exported} exported`;
   }
-  // On an error (e.g. preconditions not met) show only the message — no bar,
-  // which would otherwise look like a finished run.
-  batchProgressRow?.classList.toggle('hidden', p.status === 'error');
-  batchControls?.classList.toggle('hidden', !running);
-  btnBatchCancel.classList.toggle('hidden', !running);
-  btnBatchPause.classList.add('hidden'); // Auto Full/Auto Fast have no pause
-  batchProgressNote?.classList.toggle('hidden', !running);
-  batchProgressText.setAttribute('role', p.status === 'error' ? 'alert' : 'status');
 
-  // No determinate bar for Auto Full/Auto Fast (hidden via #view-main.fast-on .batch-bar):
-  // collection is open-ended and Auto Fast streams writes in parallel, so a
-  // fraction would be fake. The count text + step lights carry progress instead.
-  if (running) stepsFromProgress(p);
+  btnBatch.classList.toggle('hidden', running);
+  graphqlSteps?.classList.add('hidden');
+  batchProgress.classList.toggle('is-error', p.status === 'error');
+  batchProgress.setAttribute('role', p.status === 'error' ? 'alert' : 'status');
 
   const who = graphqlRunSourceLabel(p);
   const prefix = who ? `${who} · ` : '';
   const skippedWord = t('batch_skipped', 'skipped');
   const exportedWord = t('batch_exported', 'exported');
+
   if (running) {
-    // While collecting (total unknown) a deep Resume crawl pages past already-
-    // exported items with done stuck at 0 — show the skipped count so it reads
-    // as working, not stuck.
-    const tail = p.total > 0 ? ` ${p.done}/${p.total}` : ` ${p.done}${p.skipped ? ` · ${p.skipped} ${skippedWord}` : ''}`;
-    batchProgressText.textContent = `${prefix}${p.phase}${tail}`;
+    batchProgress.classList.remove('hidden');
+    batchProgressText.textContent = `${prefix}${p.phase}`;
+    batchProgressCount.textContent = p.total > 0
+      ? `${p.done.toLocaleString()} / ${p.total.toLocaleString()}`
+      : `${p.done.toLocaleString()}${p.skipped ? ` · ${p.skipped.toLocaleString()} ${skippedWord}` : ''}`;
+    batchProgressCount.classList.remove('hidden');
+    batchBar.classList.remove('hidden');
+    if (p.total > 0) {
+      batchBar.classList.remove('indeterminate');
+      batchBarFill.style.transform = `scaleX(${Math.min(1, p.done / p.total).toFixed(4)})`;
+    } else {
+      batchBar.classList.add('indeterminate');
+      batchBarFill.style.transform = '';
+    }
+    batchProgressActions.classList.remove('hidden');
+    batchProgressNote.textContent = t('batch_stopping_keeps', 'Stopping keeps saved files.');
+    batchControls?.classList.remove('hidden');
+    btnBatchPause.classList.add('hidden'); // Auto Full/Auto Fast have no pause
+    btnBatchCancel.classList.remove('hidden');
+  } else if (showRateLimit) {
+    batchProgress.classList.add('hidden');
   } else if (p.status === 'done' || p.status === 'cancelled') {
+    batchProgress.classList.remove('hidden');
     const label = p.status === 'cancelled' ? t('batch_cancelled', 'Cancelled') : t('batch_done', 'Done');
-    const skipped = p.skipped ? ` · ${p.skipped} ${skippedWord}` : '';
-    batchProgressText.textContent = showRateLimit
-      ? ''
-      : `${prefix}${label} — ${p.exported} ${exportedWord}${skipped}`;
-    if (showRateLimit) batchProgress.classList.add('hidden');
+    const skipped = p.skipped ? ` · ${p.skipped.toLocaleString()} ${skippedWord}` : '';
+    batchProgressText.textContent = `${prefix}${label} — ${p.exported.toLocaleString()} ${exportedWord}${skipped}`;
+    batchProgressCount.classList.add('hidden');
+    batchBar.classList.add('hidden');
+    batchBar.classList.remove('indeterminate');
+    batchProgressActions.classList.add('hidden');
   } else if (p.status === 'error') {
-    batchProgressText.textContent = p.error || t('batch_auto_failed', 'Auto Full/Auto Fast export failed');
+    showProgressError(p.error || t('batch_auto_failed', 'Auto Full/Auto Fast export failed'));
   }
 }
 
