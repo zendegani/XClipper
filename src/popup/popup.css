@@ -1346,6 +1346,15 @@ body {
   background: var(--bg-hover);
 }
 
+.btn-inline:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.btn-inline:disabled:hover {
+  background: var(--bg-primary);
+}
+
 .btn-inline.cta-sm {
   background: var(--cta-bg);
   border-color: var(--cta-bg);

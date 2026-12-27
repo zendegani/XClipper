@@ -653,6 +653,9 @@
   "batch_step_reload": {
     "message": "Recharger"
   },
+  "batch_step_reloading": {
+    "message": "Rechargement…"
+  },
   "batch_step_ready": {
     "message": "Prêt"
   },

@@ -653,6 +653,9 @@
   "batch_step_reload": {
     "message": "再読み込み"
   },
+  "batch_step_reloading": {
+    "message": "再読み込み中…"
+  },
   "batch_step_ready": {
     "message": "準備完了"
   },

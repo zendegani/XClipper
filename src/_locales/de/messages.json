@@ -653,6 +653,9 @@
   "batch_step_reload": {
     "message": "Neu laden"
   },
+  "batch_step_reloading": {
+    "message": "Wird neu geladen…"
+  },
   "batch_step_ready": {
     "message": "Bereit"
   },
