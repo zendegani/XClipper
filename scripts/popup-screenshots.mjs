@@ -249,7 +249,6 @@ async function setFastBatchArmed(page, mode = 'auto') {
     }
     const cap = document.getElementById('batch-mode-caption');
     if (cap) cap.textContent = t(CAPTIONS[m][0], CAPTIONS[m][1]);
-    document.getElementById('batch-mode-info')?.classList.toggle('hidden', !on);
     document.getElementById('view-main')?.classList.toggle('fast-on', on);
     document.getElementById('fast-paginate')?.classList.toggle('hidden', !on);
     document.getElementById('fast-date-range')?.classList.add('hidden');

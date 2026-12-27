@@ -31,17 +31,13 @@ import {
   fmtTriggerValue,
   batchFormatControls,
   batchFormatSelect,
+  batchOutputSelect,
   batchZipLockNote,
   batchCsvLockNote,
-  outSeparate,
-  outBoth,
-  outCombined,
   chkZip,
   zipToggle,
   saveLocalField,
-  saveLocalOff,
-  saveLocalImages,
-  saveLocalMedia,
+  saveLocalSelect,
   chkMetadata,
   chkCloseTab,
   chkInlineCopies,
@@ -143,29 +139,27 @@ export function persistAll(): void {
   saveSettings(readSettingsForm());
 }
 
-// ─── Batch format + output (a <select> and a radio "segmented" group) ──
+// ─── Batch format + output (<select> controls in the Output section) ──
 
 function readBatchOutput(): BatchOutput {
-  if (outBoth.checked) return 'both';
-  if (outCombined.checked) return 'combined';
+  const val = batchOutputSelect.value;
+  if (val === 'both' || val === 'combined') return val;
   return 'separate';
 }
 
 function setBatchOutput(value: BatchOutput): void {
-  outSeparate.checked = value === 'separate';
-  outBoth.checked = value === 'both';
-  outCombined.checked = value === 'combined';
+  batchOutputSelect.value = value;
 }
 
-// The Off | Images | Media control is presentation over two stored booleans,
-// not a setting of its own — see Settings.saveVideos for why the pair can't
-// collapse into one key. Media implies Images: the poster is an image, and one
-// control beats two.
+// The Off / Images / Images + video control is presentation over two stored
+// booleans, not a setting of its own — see Settings.saveVideos for why the
+// pair can't collapse into one key. Media implies Images: the poster is an
+// image, and one control beats two.
 type SaveLocal = 'off' | 'images' | 'media';
 
 function readSaveLocal(): SaveLocal {
-  if (saveLocalMedia.checked) return 'media';
-  if (saveLocalImages.checked) return 'images';
+  const val = saveLocalSelect.value;
+  if (val === 'media' || val === 'images') return val;
   return 'off';
 }
 
@@ -177,18 +171,15 @@ export function saveLocalMediaEnabled(): boolean {
 }
 
 function setSaveLocal(value: SaveLocal): void {
-  saveLocalOff.checked = value === 'off';
-  saveLocalImages.checked = value === 'images';
-  saveLocalMedia.checked = value === 'media';
+  saveLocalSelect.value = value;
 }
 
 // CSV is metadata-only, so a per-item CSV makes no sense — force one combined
-// file and lock the other two options while CSV is selected.
+// file and lock the Files dropdown while CSV is selected.
 function syncOutputForFormat(): void {
   const csv = batchFormatSelect.value === 'csv';
   if (csv) setBatchOutput('combined');
-  outSeparate.disabled = csv;
-  outBoth.disabled = csv;
+  batchOutputSelect.disabled = csv;
 }
 
 // In Batch mode, grey out the toggles a format doesn't use, so it's clear they
@@ -201,14 +192,12 @@ function syncBatchToggles(): void {
   const gate = (chk: HTMLInputElement, applies: boolean): void => {
     const disabled = inBatchMode && !applies;
     chk.disabled = disabled;
-    chk.closest('.toggle-label')?.classList.toggle('disabled', disabled);
+    chk.closest('.toggle-row, .toggle-label')?.classList.toggle('disabled', disabled);
   };
   gate(chkInlineStats, fmt === 'md' || fmt === 'html');
   gate(chkMetadata, fmt === 'md' || fmt === 'csv');
-  // Same greying rule for the save-locally group, but it's a radio set in a
-  // .batch-field rather than a .toggle-label, so gate() doesn't fit it.
   const saveLocalDisabled = inBatchMode && fmt !== 'md';
-  for (const r of [saveLocalOff, saveLocalImages, saveLocalMedia]) r.disabled = saveLocalDisabled;
+  saveLocalSelect.disabled = saveLocalDisabled;
   saveLocalField.classList.toggle('disabled', saveLocalDisabled);
   // Zip means different things per mode, so it gates differently. In Batch it
   // packs the per-item files: meaningless with Combined-only output, and still
@@ -216,9 +205,9 @@ function syncBatchToggles(): void {
   // videos will not fit through the base64 data: URL the archive is delivered
   // as. In Single the archive is one post, so that ceiling doesn't apply and
   // pairing Zip with local media is the whole point — keep it enabled.
-  const zipBlocked = inBatchMode && (outCombined.checked || (readSaveLocal() !== 'off' && fmt === 'md'));
+  const zipBlocked = inBatchMode && (readBatchOutput() === 'combined' || (readSaveLocal() !== 'off' && fmt === 'md'));
   chkZip.disabled = zipBlocked;
-  chkZip.closest('.toggle-label')?.classList.toggle('disabled', zipBlocked);
+  chkZip.closest('.toggle-row, .toggle-label')?.classList.toggle('disabled', zipBlocked);
   zipToggle.dataset.tooltip = inBatchMode
     ? t('opt_zip_title_batch', 'Pack all per-post files into a single .zip — one download instead of thousands. Not available while local media saving is on, or with One for all.')
     : t('opt_zip_title_single', 'Pack the export into a single .zip — one archive instead of a Markdown file plus a sibling media folder.');
@@ -502,34 +491,29 @@ export function initSettingsForm(): void {
   });
 
   // ─── Plain change/blur persistence for the remaining controls ───
-  // Local images and the output radios gate the zip toggle (and the flood
-  // hint), so they re-sync the batch controls, not just persist.
-  [saveLocalOff, saveLocalImages, saveLocalMedia].forEach((r) =>
-    r.addEventListener('change', () => {
-      syncBatchControls();
-      persistAll();
-    })
-  );
   // Saving the video file needs X's own GraphQL payload — the DOM only carries
   // the poster. Ask for the same optional permission the Auto Full/Auto Fast engines
-  // use, synchronously in the click: Firefox rejects request() from any async
-  // callback, so whether access already existed is checked up front instead.
+  // use, synchronously in the change handler: Firefox rejects request() from any
+  // async callback, so whether access already existed is checked up front instead.
   // Declining is fine: Media still saves images, video stays a link.
   let hadMediaAccess = false;
   chrome.permissions.contains(MEDIA_ACCESS, (has) => (hadMediaAccess = has));
-  saveLocalMedia.addEventListener('click', () => {
-    if (hadMediaAccess) return;
-    chrome.permissions.request(MEDIA_ACCESS, (granted) => {
-      void chrome.runtime.lastError; // benign gesture/denial errors
-      if (!granted) return;
-      hadMediaAccess = true;
-      // The capture listener only arms once the permission lands, and the
-      // page fetched its TweetDetail long before that — so without a reload
-      // there is no request template to replay and the first export after
-      // granting would quietly fall back to the thumbnail. Reload the post
-      // so the very next export has what it needs.
-      void reloadActiveXTab();
-    });
+  saveLocalSelect.addEventListener('change', () => {
+    if (saveLocalSelect.value === 'media' && !hadMediaAccess) {
+      chrome.permissions.request(MEDIA_ACCESS, (granted) => {
+        void chrome.runtime.lastError; // benign gesture/denial errors
+        if (!granted) return;
+        hadMediaAccess = true;
+        // The capture listener only arms once the permission lands, and the
+        // page fetched its TweetDetail long before that — so without a reload
+        // there is no request template to replay and the first export after
+        // granting would quietly fall back to the thumbnail. Reload the post
+        // so the very next export has what it needs.
+        void reloadActiveXTab();
+      });
+    }
+    syncBatchControls();
+    persistAll();
   });
   chkZip.addEventListener('change', () => {
     updateBatchOptionsSummary();
@@ -540,12 +524,10 @@ export function initSettingsForm(): void {
     syncBatchControls();
     persistAll();
   });
-  [outSeparate, outBoth, outCombined].forEach((r) =>
-    r.addEventListener('change', () => {
-      syncBatchControls();
-      persistAll();
-    })
-  );
+  batchOutputSelect.addEventListener('change', () => {
+    syncBatchControls();
+    persistAll();
+  });
   chkMetadata.addEventListener('change', () => {
     // Mirror of the Obsidian-friendly → metadata rule: if metadata goes off,
     // Obsidian-friendly has nothing to reshape, so flip it off too.

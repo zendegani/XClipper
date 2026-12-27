@@ -474,19 +474,19 @@
     "message": "Medien lokal speichern"
   },
   "opt_save_local_off": {
-    "message": "Aus"
+    "message": "Aus (Link zu X)"
   },
   "opt_save_local_images": {
     "message": "Bilder"
   },
   "opt_save_local_media": {
-    "message": "Medien"
+    "message": "Bilder + Video"
   },
   "opt_metadata_title": {
     "message": "Likes, Reposts, Aufrufe als YAML-Frontmatter hinzufügen"
   },
   "opt_metadata": {
-    "message": "Metadaten einschließen"
+    "message": "Metadaten einschließen (YAML)"
   },
   "opt_inline_stats_title": {
     "message": "Likes, Reposts, Antworten, Lesezeichen und Aufrufe als Zeile im Markdown-Text einfügen"

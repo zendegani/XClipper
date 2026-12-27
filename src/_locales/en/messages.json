@@ -483,19 +483,19 @@
     "message": "Save media locally"
   },
   "opt_save_local_off": {
-    "message": "Off"
+    "message": "Off (link to X)"
   },
   "opt_save_local_images": {
     "message": "Images"
   },
   "opt_save_local_media": {
-    "message": "Media"
+    "message": "Images + video"
   },
   "opt_metadata_title": {
     "message": "Add likes, reposts, views as YAML frontmatter"
   },
   "opt_metadata": {
-    "message": "Include metadata"
+    "message": "Include metadata (YAML)"
   },
   "opt_inline_stats_title": {
     "message": "Render likes, reposts, replies, bookmarks, and views as a row in the Markdown body"
