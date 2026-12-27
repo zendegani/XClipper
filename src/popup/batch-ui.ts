@@ -54,6 +54,7 @@ import {
 } from './dom';
 import { setExportMode } from './export-mode';
 import {
+  GRAPHQL_CHANGED_EVENT,
   usesGraphqlEngine,
   isGraphqlRunActive,
   hasMissingGraphqlPreconditions,
@@ -664,7 +665,7 @@ export async function initBatchUi(): Promise<void> {
   btnBatchCancel.addEventListener('click', () => void (isGraphqlRunActive() ? cancelGraphqlRun() : control('cancel')));
   // Engine changed or GraphQL run finished: re-evaluate the button and
   // source tabs (Timeline/Selection require Scroll).
-  window.addEventListener('xclipper-graphql-changed', () => {
+  window.addEventListener(GRAPHQL_CHANGED_EVENT, () => {
     applyEngineSourceGating();
     void refreshIdleUi();
   });

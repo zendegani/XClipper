@@ -171,10 +171,10 @@ async function screenshotPopup(chromePath, locale) {
     await captureShot(page, join(SHOTS, `batch-settings-${locale}.png`), locale, 'batch-settings');
     await setExportSettingsOpen(page, false);
 
-    await setGraphqlBatchArmed(page, 'autoFull');
+    await setBatchEngine(page, 'autoFull');
     await captureShot(page, join(SHOTS, `batch-graphql-${locale}.png`), locale, 'batch-graphql');
     for (const source of ['bookmarks', 'likes', 'profile']) await captureGraphqlSteps(page, locale, source);
-    await setGraphqlBatchArmed(page, 'scroll');
+    await setBatchEngine(page, 'scroll');
 
     await openSettings(page);
     await setOpenSections(page, ['downloads', 'inline']);
@@ -235,7 +235,7 @@ async function setExportSettingsOpen(page, open) {
 // setBatchEngine() + applyBatchView() leave in Concept A: engine controls live
 // inside #export-settings, and #graphql-steps stays hidden when ready (shown by
 // captureGraphqlSteps() when prerequisites are missing).
-async function setGraphqlBatchArmed(page, mode = 'autoFull') {
+async function setBatchEngine(page, engine = 'autoFull') {
   await page.evaluate((m) => {
     const on = m !== 'scroll';
     const t = (key, fallback) => chrome.i18n.getMessage(key) || fallback;
@@ -243,6 +243,11 @@ async function setGraphqlBatchArmed(page, mode = 'autoFull') {
       scroll: ['mode_caption_scroll', 'You scroll and choose what loads. Saves full threads and articles.'],
       autoFull: ['mode_caption_auto_full', 'No scrolling. Fetches posts with full threads and articles.'],
       autoFast: ['mode_caption_auto_fast', 'No scrolling. Skips thread expansion for larger, faster exports. Articles and replies to others still expand.'],
+    };
+    const LABELS = {
+      scroll: ['mode_scroll', 'Scroll'],
+      autoFull: ['mode_auto_full', 'Auto Full'],
+      autoFast: ['mode_auto_fast', 'Auto Fast'],
     };
     const BUTTON_IDS = { scroll: 'mode-scroll', autoFull: 'mode-auto-full', autoFast: 'mode-auto-fast' };
     for (const [id, domId] of Object.entries(BUTTON_IDS)) {
@@ -257,10 +262,10 @@ async function setGraphqlBatchArmed(page, mode = 'autoFull') {
     document.getElementById('graphql-steps')?.classList.add('hidden');
     const summary = document.getElementById('batch-options-summary');
     if (summary) {
-      const label = m === 'autoFull' ? t('mode_auto_full', 'Auto Full') : m === 'autoFast' ? t('mode_auto_fast', 'Auto Fast') : t('mode_scroll', 'Scroll');
+      const label = t(LABELS[m][0], LABELS[m][1]);
       summary.textContent = on ? `${label} · ${t('graphql_paginate_recent', 'Recent')} · .md · ${t('batch_out_separate', 'One per post')}` : `${label} · .md · ${t('batch_out_separate', 'One per post')}`;
     }
-  }, mode);
+  }, engine);
   await new Promise((r) => setTimeout(r, 50));
 }
 
