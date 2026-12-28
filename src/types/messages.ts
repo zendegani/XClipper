@@ -1,3 +1,6 @@
+import type { FullTextPost } from '../shared/full-text-resolver';
+export type { FullTextPost };
+
 // Batch engines: Scroll, Auto Full, Auto Fast. See GLOSSARY.md.
 export type BatchEngine = 'scroll' | 'autoFull' | 'autoFast';
 export type BatchSource = 'bookmarks' | 'profile' | 'selection' | 'likes' | 'timeline';
@@ -127,9 +130,6 @@ export interface ResolveVideoUrlsResponse {
 // only as a preview (issue #184). `tweetId` is the requested post. Answered
 // with the texts it found; a post left out stays cut off — see
 // resolve-full-text.ts.
-import type { FullTextPost } from '../shared/full-text-resolver';
-export type { FullTextPost };
-
 export interface ResolveFullTextRequest {
   action: 'RESOLVE_FULL_TEXT';
   tweetId: string;

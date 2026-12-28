@@ -25,12 +25,8 @@ export const FULL_TEXT_TAB_WAIT_MS = FULL_TEXT_BG_TIMEOUT_MS - FULL_TEXT_TAB_HEA
 const TWEET_ID_RE = /^\d+$/;
 const HANDLE_RE = /^\w+$/;
 
-export function isValidFullTextPost(post: FullTextPost): boolean {
-  return TWEET_ID_RE.test(post.tweetId) && HANDLE_RE.test(post.handle);
-}
-
 export function filterValidFullTextPosts(posts: readonly FullTextPost[]): FullTextPost[] {
-  return posts.filter(isValidFullTextPost);
+  return posts.filter((p) => TWEET_ID_RE.test(p.tweetId) && HANDLE_RE.test(p.handle));
 }
 
 // Adapter callback returning one GraphQL payload, an array of payloads (e.g.
@@ -53,63 +49,6 @@ function inlineTextLength(nodes: InlineNode[]): number {
   return len;
 }
 
-// Collect full texts for `posts` from GraphQL tweet results, respecting each
-// post's `translated` flag (#206). Uses a fresh `resolvedTranslatedIds` set per
-// result so a duplicate stub without Grok data cannot overwrite an already
-// resolved translation, and avoids marking nested quote stubs as `seen`.
-function collectFullTextFromResults(
-  results: unknown[],
-  wanted: ReadonlySet<string>,
-  translatedIds: ReadonlySet<string>,
-  texts: Map<string, InlineNode[]>,
-  seen: Set<string>
-): void {
-  const keep = (node: TweetNode, resolvedTranslatedIds: Set<string>, isNested: boolean): void => {
-    if (!node.tweetId) return;
-    if (!isNested) seen.add(node.tweetId);
-    if (wanted.has(node.tweetId) && node.text.length > 0) {
-      if (translatedIds.has(node.tweetId)) {
-        if (resolvedTranslatedIds.has(node.tweetId)) {
-          const existing = texts.get(node.tweetId);
-          if (!existing || inlineTextLength(node.text) > inlineTextLength(existing)) {
-            texts.set(node.tweetId, node.text);
-          }
-        }
-      } else {
-        const existing = texts.get(node.tweetId);
-        if (!existing || inlineTextLength(node.text) > inlineTextLength(existing)) {
-          texts.set(node.tweetId, node.text);
-        }
-      }
-    }
-    if (node.quotedTweet) keep(node.quotedTweet, resolvedTranslatedIds, true);
-  };
-
-  for (const result of results) {
-    const resolvedTranslatedIds = new Set<string>();
-    const opts = translatedIds.size > 0 ? { translatedIds, resolvedTranslatedIds } : undefined;
-    try {
-      keep(jsonToTweetNode(result, opts), resolvedTranslatedIds, false);
-    } catch {
-      // Ignore non-tweet / tombstone results.
-    }
-  }
-}
-
-function collectFromPayload(
-  payload: unknown,
-  wanted: ReadonlySet<string>,
-  translatedIds: ReadonlySet<string>,
-  texts: Map<string, InlineNode[]>,
-  seen: Set<string>
-): void {
-  const rawPayloads = Array.isArray(payload) ? payload : [payload];
-  const results = rawPayloads.flatMap(extractTweetResults);
-  if (results.length > 0) {
-    collectFullTextFromResults(results, wanted, translatedIds, texts, seen);
-  }
-}
-
 export async function resolveFullTextPayloads(
   opts: ResolveFullTextOptions
 ): Promise<Map<string, InlineNode[]>> {
@@ -122,6 +61,41 @@ export async function resolveFullTextPayloads(
   const seen = new Set<string>();
   const attempted = new Set<string>();
 
+  // Collect full texts from GraphQL payload(s), respecting each post's
+  // `translated` flag (#206). Uses a fresh `resolvedTranslatedIds` set per
+  // result so a duplicate stub without Grok data cannot overwrite an already
+  // resolved translation, and avoids marking nested quote stubs as `seen`.
+  const collectPayload = (payload: unknown): void => {
+    const rawPayloads = Array.isArray(payload) ? payload : [payload];
+    const results = rawPayloads.flatMap(extractTweetResults);
+
+    const keep = (node: TweetNode, resolvedTranslatedIds: Set<string>, isNested: boolean): void => {
+      if (!node.tweetId) return;
+      if (!isNested) seen.add(node.tweetId);
+      if (
+        wanted.has(node.tweetId) &&
+        node.text.length > 0 &&
+        (!translatedIds.has(node.tweetId) || resolvedTranslatedIds.has(node.tweetId))
+      ) {
+        const existing = texts.get(node.tweetId);
+        if (!existing || inlineTextLength(node.text) > inlineTextLength(existing)) {
+          texts.set(node.tweetId, node.text);
+        }
+      }
+      if (node.quotedTweet) keep(node.quotedTweet, resolvedTranslatedIds, true);
+    };
+
+    for (const result of results) {
+      const resolvedTranslatedIds = new Set<string>();
+      const mapOpts = translatedIds.size > 0 ? { translatedIds, resolvedTranslatedIds } : undefined;
+      try {
+        keep(jsonToTweetNode(result, mapOpts), resolvedTranslatedIds, false);
+      } catch {
+        // Ignore non-tweet / tombstone results.
+      }
+    }
+  };
+
   try {
     if (opts.focalTweetId && TWEET_ID_RE.test(opts.focalTweetId)) {
       attempted.add(opts.focalTweetId);
@@ -129,7 +103,7 @@ export async function resolveFullTextPayloads(
       // A null focal payload means this source isn't available (e.g. legacy X
       // without SSR stream, or no GraphQL access/template yet) — stop at once.
       if (focalPayload == null) return texts;
-      collectFromPayload(focalPayload, wanted, translatedIds, texts, seen);
+      collectPayload(focalPayload);
     }
 
     for (const post of validPosts) {
@@ -140,7 +114,7 @@ export async function resolveFullTextPayloads(
       attempted.add(post.tweetId);
       const payload = await opts.fetchPayload(post.tweetId);
       if (payload == null) continue;
-      collectFromPayload(payload, wanted, translatedIds, texts, seen);
+      collectPayload(payload);
     }
   } catch (err) {
     opts.onError?.(err);

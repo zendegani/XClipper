@@ -9,7 +9,7 @@
 //      requested post, plus one per post it didn't carry (an article's embeds).
 //   2. Otherwise, or for whatever that left, open each post's own page in an
 //      unfocused window, where X shows it in full, and read it with the DOM
-//      extractor (content.ts, `#xclipper=fulltext`).
+//      extractor (full-text.ts, `#xclipper=fulltext`).
 //
 // Best-effort, like resolve-video.ts: a post neither way fills stays cut off,
 // and the renderers end it with a link to the post.
