@@ -52,7 +52,7 @@ import {
   tagsPreview,
   btnTagsReset,
   tagsAutocomplete,
-  tagsFieldLabel,
+  tagsFieldContainer,
   filenamePreview,
   filenameAutocomplete,
   btnSettingsResetAll,
@@ -195,7 +195,7 @@ export function syncBatchControls(): void {
 function updateInlineCopiesEnabled(): void {
   const enabled = chkShowInline.checked;
   chkInlineCopies.disabled = !enabled;
-  chkInlineCopies.closest('.xc-toggle-row, .toggle-label')?.classList.toggle('disabled', !enabled);
+  chkInlineCopies.closest('.xc-toggle-row')?.classList.toggle('disabled', !enabled);
 }
 
 // ─── Collapsible settings sections (unlimited — no eviction cap) ───
@@ -215,10 +215,6 @@ function syncSectionDom(): void {
     el.open = settingsSectionsOpen.includes(id);
   }
   sectionsSyncing = false;
-}
-
-function applySettingsSections(): void {
-  syncSectionDom();
 }
 
 function handleSectionToggle(id: string, opened: boolean): void {
@@ -299,11 +295,20 @@ function isTagsFieldEnabledInPicker(): boolean {
 }
 
 function updateTagsTemplateEnabled(): void {
-  if (!tagsFieldLabel) return;
+  if (!tagsFieldContainer) return;
   const enabled = chkObsidianFriendly.checked && chkMetadata.checked && isTagsFieldEnabledInPicker();
-  tagsFieldLabel.classList.toggle('disabled', !enabled);
+  tagsFieldContainer.classList.toggle('disabled', !enabled);
   txtObsidianTags.disabled = !enabled;
   btnTagsReset.disabled = !enabled;
+}
+
+// Closes the Settings Export ledger confirmation dialog if open. Returns true
+// when it was open and dismissed so callers (like Escape handling) can stop.
+export function dismissSettingsResetConfirm(restoreFocus: boolean): boolean {
+  if (!settingsResetConfirm || settingsResetConfirm.classList.contains('hidden')) return false;
+  settingsResetConfirm.classList.add('hidden');
+  if (restoreFocus) btnSettingsResetAll?.focus();
+  return true;
 }
 
 function updateTagsPreview(): void {
@@ -346,7 +351,7 @@ export function initSettingsForm(): void {
     frontmatterFields = { ...settings.frontmatterFields };
     frontmatterFieldsObsidian = { ...settings.frontmatterFieldsObsidian };
     settingsSectionsOpen = [...settings.settingsSectionsOpen];
-    applySettingsSections();
+    syncSectionDom();
     syncFieldCheckboxes();
     updateFieldPickerMode();
     updateFieldPickerEnabled();
@@ -543,8 +548,7 @@ export function initSettingsForm(): void {
     btnSettingsResetCancel?.focus();
   });
   btnSettingsResetCancel?.addEventListener('click', () => {
-    settingsResetConfirm?.classList.add('hidden');
-    btnSettingsResetAll?.focus();
+    dismissSettingsResetConfirm(true);
   });
   btnSettingsResetConfirm?.addEventListener('click', () => {
     settingsResetConfirm?.classList.add('hidden');

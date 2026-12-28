@@ -474,7 +474,7 @@
     "message": "いいね、リポスト、閲覧数をYAMLフロントマターとして追加"
   },
   "opt_metadata": {
-    "message": "メタデータを含める（YAML）"
+    "message": "メタデータを含める（YAMLフロントマター）"
   },
   "opt_inline_stats_title": {
     "message": "いいね、リポスト、返信、ブックマーク、表示回数を Markdown 本文に1行で表示します"

@@ -474,7 +474,7 @@
     "message": "Añade me gusta, reposts y vistas como frontmatter YAML"
   },
   "opt_metadata": {
-    "message": "Incluir metadatos (YAML)"
+    "message": "Incluir metadatos (frontmatter YAML)"
   },
   "opt_inline_stats_title": {
     "message": "Renderizar likes, reposts, respuestas, marcadores y vistas como una fila dentro del Markdown"

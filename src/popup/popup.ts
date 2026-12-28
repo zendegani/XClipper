@@ -7,7 +7,7 @@
 //   - batch-ui.ts      — source tabs, Scroll progress, batch dispatch
 //   - batch-engine-ui.ts — engine selection & GraphQL progress
 import { applyI18n } from './i18n';
-import { initSettingsForm } from './settings-form';
+import { dismissSettingsResetConfirm, initSettingsForm } from './settings-form';
 import { initActions } from './actions';
 import { initBatchUi } from './batch-ui';
 import { initExportModeTabs } from './export-mode';
@@ -40,8 +40,6 @@ const headerMainBar = document.getElementById('header-main-bar');
 const headerSettingsBar = document.getElementById('header-settings-bar');
 const btnSettings = document.getElementById('btn-settings') as HTMLButtonElement | null;
 const btnBack = document.getElementById('btn-back') as HTMLButtonElement | null;
-const settingsResetConfirm = document.getElementById('settings-reset-confirm');
-const btnSettingsResetAll = document.getElementById('btn-settings-reset-all') as HTMLButtonElement | null;
 
 function openSettings(): void {
   viewMain?.classList.add('hidden');
@@ -52,7 +50,7 @@ function openSettings(): void {
 }
 
 function closeSettings(): void {
-  settingsResetConfirm?.classList.add('hidden');
+  dismissSettingsResetConfirm(false);
   viewSettings?.classList.add('hidden');
   headerSettingsBar?.classList.add('hidden');
   viewMain?.classList.remove('hidden');
@@ -65,11 +63,10 @@ btnBack?.addEventListener('click', closeSettings);
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || e.defaultPrevented) return;
   if (!viewSettings || viewSettings.classList.contains('hidden')) return;
-  if (settingsResetConfirm && !settingsResetConfirm.classList.contains('hidden')) {
-    settingsResetConfirm.classList.add('hidden');
-    btnSettingsResetAll?.focus();
-    return;
-  }
+  // Prevent the browser from closing the action popup on Escape while
+  // navigating back from Settings or dismissing the inline confirmation.
+  e.preventDefault();
+  if (dismissSettingsResetConfirm(true)) return;
   closeSettings();
 });
 

@@ -37,4 +37,11 @@ export function applyI18n(): void {
       if (msg) el.setAttribute('aria-label', msg);
     }
   });
+  document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+    const key = el.getAttribute('data-i18n-title');
+    if (key) {
+      const msg = chrome.i18n.getMessage(key);
+      if (msg) el.setAttribute('title', msg);
+    }
+  });
 }

@@ -474,7 +474,7 @@
     "message": "Ajouter les j'aime, reposts, vues en tant que YAML frontmatter"
   },
   "opt_metadata": {
-    "message": "Inclure les métadonnées (YAML)"
+    "message": "Inclure les métadonnées (frontmatter YAML)"
   },
   "opt_inline_stats_title": {
     "message": "Afficher les likes, reposts, réponses, signets et vues sur une ligne dans le corps Markdown"

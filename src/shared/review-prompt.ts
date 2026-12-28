@@ -14,7 +14,6 @@ export const REVIEW_SNOOZE_GAP = 50;
 export const CHROME_STORE_REVIEW_URL =
   'https://chromewebstore.google.com/detail/xclipper/epmmehilhbpkgcjbcohgkmihlalagkho/reviews';
 export const FIREFOX_ADDONS_URL = 'https://addons.mozilla.org/firefox/addon/xclipper/';
-export const REVIEW_URL = CHROME_STORE_REVIEW_URL;
 
 interface GeckoManifest {
   browser_specific_settings?: { gecko?: unknown };
