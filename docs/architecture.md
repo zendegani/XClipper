@@ -155,11 +155,17 @@ While the popup is open, it gets the post and does the last step itself,
 because a content script can't write the clipboard while the popup has the
 focus. Chrome closes the port when the popup closes. If that happens before the
 popup sends `SINGLE_EXPORT_CLAIM` (or `SINGLE_EXPORT_DOWNLOAD`), the content
-script does the last step with the popup's settings (`finishMarkdownExport`)
-and shows a toast (#191). The popup's own download also goes through the
-content script (`SINGLE_EXPORT_DOWNLOAD`), because the background can take long
-to answer in zip mode; an answer that comes after the popup closed becomes a
-toast. A popup
+script does the last step with the popup's settings (`finishSingleExport`)
+and shows a toast (#191). Both the popup (`src/popup/actions.ts`) and the
+content script (`src/content/content.ts`) delegate the shared single-export
+delivery rules (local-video resolution and re-render, `postProcess`,
+`buildFormatExport` and filename swaps, the zip-only-with-media rule, and the
+clipboard-before-Obsidian guard) to `src/shared/single-export.ts` (`deliver`),
+the single-export counterpart of `batch-sink.ts`, and render its result through
+their own UI (popup status bar or page toast). The popup's own download also
+goes through the content script (`SINGLE_EXPORT_DOWNLOAD`), because the
+background can take long to answer in zip mode; an answer that comes after the
+popup closed becomes a toast. A popup
 opened during that export gets `SINGLE_EXPORT_STATE` and shows the button as
 busy until the export ends.
 
@@ -171,8 +177,8 @@ its handler runs — add new actions to `src/types/messages.ts`, register a row
 in the route table (never a separate `chrome.runtime.onMessage` listener), and
 update the trust list in `tests/message-routes.test.ts`. `DOWNLOAD_MD` sanitizes
 file paths via `src/background/security.ts`; do not bypass those checks.
-`src/shared/` holds logic shared across contexts (`post-process`, `settings`,
-`media`, `obsidian`, `export-formats`, `review-prompt`, `export-ledger`).
+`src/shared/` holds logic shared across contexts (`single-export`, `post-process`,
+`settings`, `media`, `obsidian`, `export-formats`, `review-prompt`, `export-ledger`).
 
 ## Batch export: three engines, two acquisition paths
 
