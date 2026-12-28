@@ -549,3 +549,21 @@ export function isPromotedArticle(article: Element): boolean {
   }
   return false;
 }
+
+// X serves a login or rate-limit wall (not the tweet) when the session expires
+// or a batch has been navigating permalinks too fast. Shared by the Scroll
+// batch worker (ADR 0002 #7) and the full-text helper tab so both give up on
+// a wall at once instead of waiting out their timeouts.
+export function detectInterstitial(scope = '#react-root, main'): string | null {
+  if (/^\/(i\/flow\/login|login|account\/access)/.test(window.location.pathname)) {
+    return 'Signed out of X';
+  }
+  if (document.querySelector('input[autocomplete="username"], input[name="text"][autocapitalize="none"]')) {
+    return 'X is asking you to sign in';
+  }
+  const text = (document.querySelector(scope)?.textContent || '').toLowerCase();
+  if (text.includes('rate limit') || text.includes('try reloading')) {
+    return 'X is rate-limiting';
+  }
+  return null;
+}

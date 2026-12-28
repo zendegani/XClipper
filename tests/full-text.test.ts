@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { extract } from '../src/content/content';
 import { domToAst, domToAstWithHints } from '../src/content/dom-to-ast';
-import { extractSsrGraphqlPayloads, resolveFullTextFromSsr } from '../src/content/ssr-full-text';
+import { extractSsrGraphqlPayloads, resolveFullTextFromSsr } from '../src/content/full-text';
 import { truncatedTweets } from '../src/ast/full-text';
 import { renderPdfHtml } from '../src/ast/render-pdf-html';
 import type { Document, TweetNode } from '../src/ast/types';
@@ -353,7 +353,7 @@ describe('x-web SSR full-text resolution (#206)', () => {
     expect(extractSsrGraphqlPayloads(raw)).toEqual([{ data: { msg: "it's <b>ok</b>" } }]);
   });
 
-  it('resolves mixed Show-original and auto-translated posts from SSR HTML and leaves unavailable translations for fallback', async () => {
+  it('adapts focal and per-post SSR status paths into the shared resolver', async () => {
     const focalPayload = {
       data: {
         threaded_conversation_with_injections_v2: {
@@ -369,44 +369,7 @@ describe('x-web SSR full-text resolution (#206)', () => {
                         result: {
                           rest_id: '111',
                           core: { user_results: { result: { core: { name: 'A', screen_name: 'alice' } } } },
-                          note_tweet: { note_tweet_results: { result: { text: 'متن کامل فارسی توییت دوم' } } },
-                          grok_translated_post_with_availability: {
-                            is_available: true,
-                            data: { translation: 'Full English translation of tweet 2' },
-                          },
-                        },
-                      },
-                    },
-                  },
-                },
-                {
-                  content: {
-                    __typename: 'TimelineTimelineItem',
-                    itemContent: {
-                      tweet_results: {
-                        result: {
-                          rest_id: '112',
-                          core: { user_results: { result: { core: { name: 'A', screen_name: 'alice' } } } },
-                          note_tweet: { note_tweet_results: { result: { text: 'متن کامل فارسی توییت سوم' } } },
-                          grok_translated_post_with_availability: {
-                            is_available: true,
-                            data: { translation: 'Full English translation of tweet 3' },
-                          },
-                        },
-                      },
-                    },
-                  },
-                },
-                {
-                  content: {
-                    __typename: 'TimelineTimelineItem',
-                    itemContent: {
-                      tweet_results: {
-                        result: {
-                          rest_id: '113',
-                          core: { user_results: { result: { core: { name: 'A', screen_name: 'alice' } } } },
-                          note_tweet: { note_tweet_results: { result: { text: 'متن اصلی بدون ترجمه' } } },
-                          grok_translated_post_with_availability: { is_available: false },
+                          note_tweet: { note_tweet_results: { result: { text: 'Focal conversation full text' } } },
                         },
                       },
                     },
@@ -415,17 +378,6 @@ describe('x-web SSR full-text resolution (#206)', () => {
               ],
             },
           ],
-        },
-      },
-    };
-    const duplicateStubPayload = {
-      data: {
-        tweet_result_by_rest_id: {
-          result: {
-            rest_id: '112',
-            core: { user_results: { result: { core: { name: 'A', screen_name: 'alice' } } } },
-            note_tweet: { note_tweet_results: { result: { text: 'متن کامل فارسی توییت سوم' } } },
-          },
         },
       },
     };
@@ -443,10 +395,7 @@ describe('x-web SSR full-text resolution (#206)', () => {
 
     const fetchSpy = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
-      if (url === '/alice/status/100') {
-        return new Response(wrapSsr(focalPayload) + wrapSsr(duplicateStubPayload), { status: 200 });
-      }
-      if (url === '/carol/status/115') return new Response('', { status: 404 });
+      if (url === '/alice/status/100') return new Response(wrapSsr(focalPayload), { status: 200 });
       if (url === '/bob/status/114') return new Response(wrapSsr(otherPayload), { status: 200 });
       return new Response('', { status: 404 });
     });
@@ -454,21 +403,29 @@ describe('x-web SSR full-text resolution (#206)', () => {
 
     const texts = await resolveFullTextFromSsr('/alice/status/100/photo/1', [
       { tweetId: '111', handle: 'alice' },
-      { tweetId: '112', handle: 'alice', translated: true },
-      { tweetId: '113', handle: 'alice', translated: true },
-      { tweetId: '115', handle: 'carol' },
       { tweetId: '114', handle: 'bob' },
     ]);
 
-    expect(texts.get('111')).toEqual([{ type: 'text', value: 'متن کامل فارسی توییت دوم' }]);
-    // Duplicate payload without Grok data must NOT overwrite resolved English translation.
-    expect(texts.get('112')).toEqual([{ type: 'text', value: 'Full English translation of tweet 3' }]);
-    expect(texts.has('113')).toBe(false);
-    expect(texts.has('115')).toBe(false);
+    expect(texts.get('111')).toEqual([{ type: 'text', value: 'Focal conversation full text' }]);
     expect(texts.get('114')).toEqual([{ type: 'text', value: 'Separate post original full text' }]);
-    // 113 was seen in focal SSR with is_available: false (not re-fetched);
-    // 404 on 115 did not abort fetching 114.
-    expect(fetchSpy).toHaveBeenCalledTimes(3);
+    expect(fetchSpy.mock.calls.map(([u]) => String(u))).toEqual([
+      '/alice/status/100',
+      '/bob/status/114',
+    ]);
+  });
+
+  it('aborts SSR resolution immediately when the focal page is not an x-web SSR stream', async () => {
+    const fetchSpy = vi.fn(async () => new Response('<html>legacy</html>', { status: 200 }));
+    globalThis.fetch = fetchSpy as unknown as typeof fetch;
+
+    const texts = await resolveFullTextFromSsr('/alice/status/100', [
+      { tweetId: '111', handle: 'alice' },
+      { tweetId: '114', handle: 'bob' },
+    ]);
+
+    expect(texts.size).toBe(0);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(String(fetchSpy.mock.calls[0][0])).toBe('/alice/status/100');
   });
 
   it('fills mixed Show-original and auto-translated truncated tweets via SSR without background popup tabs', async () => {

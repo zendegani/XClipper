@@ -4,9 +4,6 @@ import type {
   DownloadResponse,
   ExtractedContent,
   ExtractResponse,
-  FullTextResultMessage,
-  ResolveFullTextRequest,
-  ResolveFullTextResponse,
   ResolveVideoUrlsResponse,
   SingleExportClaimMessage,
   SingleExportDownloadMessage,
@@ -19,26 +16,18 @@ import { SINGLE_EXPORT_PORT } from '../types/messages';
 import { postProcess, markdownOptions, buildFilename } from '../shared/post-process';
 import { docToExtracted } from '../shared/extracted-content';
 import { renderMarkdown } from '../ast/render-markdown';
-import { truncatedTweets } from '../ast/full-text';
 import { resolveLocalVideo, type LocalVideoResult } from '../shared/local-video';
 import { buildFormatExport, type ExportFormat } from '../shared/export-formats';
 import { loadSettings, type Settings } from '../shared/settings';
 import { buildObsidianUrl } from '../shared/obsidian';
 import { recordExport } from '../shared/review-prompt';
 import {
-  SELECTORS,
   delay,
-  extractTweetId,
-  findGrokOriginalToggle,
-  findOwnTweetText,
-  getTweetStatusId,
-  hasPostArticle,
+  detectInterstitial,
   isArticlePage,
-  isAutoTranslatedTextEl,
-  queryPostArticles,
 } from './dom';
 import { domToAstWithHints } from './dom-to-ast';
-import { resolveFullTextFromSsr } from './ssr-full-text';
+import { fillTruncatedText, runFullTextExtract } from './full-text';
 import { extractTweetWithHints } from './tweet';
 import { waitForArticle } from './wait';
 import { exportPdf } from './pdf-export';
@@ -76,63 +65,6 @@ export async function extract(options?: {
       error: err instanceof Error ? err.message : String(err),
     };
   }
-}
-
-// Resolve the full text of every cut-off post (same-origin x-web SSR first,
-// then background TweetDetail / post-page fallback) and re-render Markdown.
-// A post neither path can fill keeps its preview and "Show more" link.
-async function fillTruncatedText(
-  data: ExtractedContent,
-  translatedIds: ReadonlySet<string>
-): Promise<void> {
-  if (!data.body) return;
-  const truncated = truncatedTweets(data.body).filter((t) => t.tweetId);
-  if (truncated.length === 0) return;
-
-  const posts = new Map(
-    truncated.map((t) => [
-      t.tweetId,
-      {
-        tweetId: t.tweetId,
-        handle: t.author.handle,
-        ...(translatedIds.has(t.tweetId) ? { translated: true } : {}),
-      },
-    ])
-  );
-  // On x-web, try resolving directly from the same-origin SSR HTML stream
-  // first: it carries both `note_tweet` and `grok_translated_post_with_availability`
-  // without opening popup windows (which macOS occlusion can pause) or needing
-  // webRequest (#206). Fall back to background resolution for any post left over.
-  const texts = document.querySelector(SELECTORS.tweetText)
-    ? new Map<string, (typeof truncated)[number]['text']>()
-    : await resolveFullTextFromSsr(window.location.pathname, [...posts.values()]);
-
-  const remaining = [...posts.values()].filter((p) => !texts.has(p.tweetId));
-  if (remaining.length > 0) {
-    const request: ResolveFullTextRequest = {
-      action: 'RESOLVE_FULL_TEXT',
-      tweetId: data.tweetId,
-      posts: remaining,
-    };
-    const response = await new Promise<ResolveFullTextResponse | undefined>((resolve) => {
-      chrome.runtime.sendMessage(request, (r?: ResolveFullTextResponse) =>
-        resolve(chrome.runtime.lastError ? undefined : r)
-      );
-    });
-    for (const [id, text] of response?.texts ?? []) {
-      if (!texts.has(id)) texts.set(id, text);
-    }
-  }
-  let filled = 0;
-  for (const tweet of truncated) {
-    const text = texts.get(tweet.tweetId);
-    // An empty text would replace the preview with nothing.
-    if (!text?.length) continue;
-    tweet.text = text;
-    delete tweet.truncated;
-    filled++;
-  }
-  if (filled > 0) data.markdown = renderMarkdown(data.body);
 }
 
 // ─── Message Listener ───────────────────────────────────────────────
@@ -523,28 +455,6 @@ if (autoMatch) {
 
 const BATCH_MARKER_RE = /[#&]xclipper=batch/;
 
-// X serves a login or rate-limit wall (not the tweet) when the session expires
-// or a batch has been navigating permalinks too fast. These are session-level
-// problems, not per-item ones, so the orchestrator pauses the whole job (ADR
-// 0002 #7) rather than recording a failure and pressing on. Only consulted when
-// no <article> rendered — a deleted/withheld tweet ("unavailable"/"doesn't
-// exist") also has no article but uses different copy, so it stays a per-item
-// skip and returns null here. The full-text window checks it too, to give up
-// on such a wall at once.
-function detectBatchInterstitial(scope = '#react-root, main'): string | null {
-  if (/^\/(i\/flow\/login|login|account\/access)/.test(window.location.pathname)) {
-    return 'Signed out of X';
-  }
-  if (document.querySelector('input[autocomplete="username"], input[name="text"][autocapitalize="none"]')) {
-    return 'X is asking you to sign in';
-  }
-  const text = (document.querySelector(scope)?.textContent || '').toLowerCase();
-  if (text.includes('rate limit') || text.includes('try reloading')) {
-    return 'X is rate-limiting';
-  }
-  return null;
-}
-
 async function runBatchExtract(): Promise<void> {
   let msg: ScrollBatchItemResultMessage;
   try {
@@ -552,7 +462,7 @@ async function runBatchExtract(): Promise<void> {
     const article = await waitForArticle();
     const waitMs = Math.round(performance.now() - tWait0);
     if (!article) {
-      const interstitial = detectBatchInterstitial();
+      const interstitial = detectInterstitial();
       if (interstitial) {
         msg = {
           action: 'SCROLL_BATCH_ITEM_RESULT',
@@ -607,85 +517,8 @@ if (BATCH_MARKER_RE.test(window.location.hash)) {
 }
 
 // ─── Full-text window (#xclipper=fulltext) ──────────────────────────
-// The background opens a cut-off post's own page here, where X shows it in
-// full, and waits for its text (resolve-full-text.ts). No text when the page
-// didn't show the post, or still shows it cut off.
-
-// Shorter than waitForArticle's 15 s: someone is waiting on this export, and
-// the post's own page normally shows it within a few seconds.
-const FULL_TEXT_WAIT_MS = 8000;
-
-// When the user clicked "Show original" on a truncated post and we had to open
-// its own page to get the full text (`#xclipper=fulltext&original=1`), x-web
-// SSR-renders the post auto-translated before React hydrates the toggle
-// button's click handler. Re-query the live DOM and retry clicking until `lang`
-// appears on the post text (#206). Returns false if the post stayed
-// auto-translated when the budget expired so the caller keeps the original preview.
-const ORIGINAL_TOGGLE_TIMEOUT_MS = 5000;
-const ORIGINAL_CLICK_RETRY_MS = 300;
-
-async function ensureOriginalInFullTextTab(deadline: number): Promise<boolean> {
-  const focalId = extractTweetId();
-  const findFocal = () =>
-    queryPostArticles().find((a) => getTweetStatusId(a) === focalId) ?? hasPostArticle();
-
-  let lastClick = 0;
-  while (Date.now() < deadline) {
-    const focal = findFocal();
-    if (!focal) return true;
-    const textEl = findOwnTweetText(focal);
-    if (!textEl || !isAutoTranslatedTextEl(textEl)) return true;
-    const toggleBtn = findGrokOriginalToggle(textEl);
-    if (!toggleBtn) return true;
-    const now = Date.now();
-    if (now - lastClick >= ORIGINAL_CLICK_RETRY_MS) {
-      toggleBtn.click();
-      lastClick = now;
-    }
-    const updated = findOwnTweetText(findFocal() ?? focal);
-    if (!updated || !isAutoTranslatedTextEl(updated)) return true;
-    await delay(50);
-  }
-  const finalFocal = findFocal();
-  const finalText = finalFocal ? findOwnTweetText(finalFocal) : null;
-  return !finalText || !isAutoTranslatedTextEl(finalText);
-}
-
-async function runFullTextExtract(wantOriginal: boolean): Promise<void> {
-  const msg: FullTextResultMessage = { action: 'FULL_TEXT_RESULT', tweetId: extractTweetId() };
-  // Answer at once on a sign-in or rate-limit page rather than wait it out.
-  const start = Date.now();
-  let shown = false;
-  while (Date.now() - start < FULL_TEXT_WAIT_MS) {
-    if (hasPostArticle()) {
-      shown = true;
-      break;
-    }
-    // Only the main column: the sidebar can say "Try reloading" on a normal
-    // page, and here we check before the post has had time to show.
-    if (detectBatchInterstitial('[data-testid="primaryColumn"], main')) break;
-    await delay(200);
-  }
-  if (shown) {
-    // Keep total wait within fromPostPages's 12 s PAGE_TIMEOUT_MS.
-    const toggleDeadline = Math.min(Date.now() + ORIGINAL_TOGGLE_TIMEOUT_MS, start + 10000);
-    const ready = !wantOriginal || (await ensureOriginalInFullTextTab(toggleDeadline));
-    if (ready) {
-      const response = await extract({ singleTweet: true, fullText: false });
-      const post = response.data?.body?.body;
-      if (post?.type === 'tweet' && !post.truncated) msg.text = post.text;
-    }
-  }
-  try {
-    window.stop();
-  } catch {
-    // ignore
-  }
-  chrome.runtime.sendMessage(msg);
-}
-
 if (/[#&]xclipper=fulltext/.test(window.location.hash)) {
-  runFullTextExtract(/[#&]original=1(?:&|$)/.test(window.location.hash));
+  void runFullTextExtract(/[#&]original=1(?:&|$)/.test(window.location.hash));
 }
 
 // ─── In-place toast ─────────────────────────────────────────────────
