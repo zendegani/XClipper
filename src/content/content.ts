@@ -40,7 +40,7 @@ export async function extract(options?: {
   includeMetadata?: boolean;
   singleTweet?: boolean;
   // Fill in the posts X cut off at "Show more" (issue #184). Single export
-  // only: Scroll batch and the full-text window itself pass false.
+  // only: Scroll batch passes false.
   fullText?: boolean;
 }): Promise<ExtractResponse> {
   try {
