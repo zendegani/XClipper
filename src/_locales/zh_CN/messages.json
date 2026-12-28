@@ -51,19 +51,13 @@
     "message": "关闭"
   },
   "btn_batch": {
-    "message": "导出书签"
+    "message": "追更书签"
   },
   "btn_batch_hint": {
     "message": "将此页面已加载的所有书签作为 Markdown 文件导出到一个文件夹。滚动书签页面可加载更多。"
   },
   "batch_mode": {
     "message": "批量引擎"
-  },
-  "batch_mode_hint": {
-    "message": "自动完整和自动快速模式通过你已登录的 X 会话获取内容 — 无需 API 密钥或密码，任何内容都不会离开浏览器。大型任务可能触发 X 的软性速率限制；任务会平稳停止并保留其余待处理项目 — 等待约 15 分钟，再次运行即可从中断处继续。"
-  },
-  "batch_mode_info_label": {
-    "message": "关于自动完整和自动快速模式"
   },
   "engine_scroll": {
     "message": "滚动"
@@ -74,15 +68,6 @@
   "engine_auto_fast": {
     "message": "自动快速"
   },
-  "engine_caption_scroll": {
-    "message": "由你滚动并选择加载的内容。保存完整推文串和文章。"
-  },
-  "engine_caption_auto_full": {
-    "message": "无需滚动。自动获取帖子及完整推文串和文章。"
-  },
-  "engine_caption_auto_fast": {
-    "message": "无需滚动。跳过推文串展开，以更快导出更多帖子。仍会展开文章和对其他作者的回复。"
-  },
   "btn_batch_graphql_hint": {
     "message": "通过你的 X 会话获取所有书签，速度更快。会展开推文串和文章。"
   },
@@ -91,18 +76,6 @@
   },
   "btn_batch_graphql_likes_hint": {
     "message": "通过你的 X 会话获取你点赞的帖子，速度更快。会展开推文串和文章。"
-  },
-  "btn_batch_graphql_no_selection": {
-    "message": "选择功能仅在滚动模式下可用；请切换到滚动模式来选择推文。"
-  },
-  "btn_batch_graphql_no_timeline": {
-    "message": "时间线仅在滚动模式下可用；请切换到滚动模式来导出主页信息流。"
-  },
-  "batch_tab_selection_graphql": {
-    "message": "切换到滚动模式以选择推文"
-  },
-  "batch_tab_timeline_graphql": {
-    "message": "切换到滚动模式以导出主页信息流"
   },
   "fetch_mode_date_range": {
     "message": "日期范围"
@@ -120,43 +93,40 @@
     "message": "获取模式"
   },
   "fetch_mode_recent": {
-    "message": "最近"
+    "message": "追更"
   },
   "fetch_mode_resume": {
-    "message": "继续"
+    "message": "回溯"
   },
   "graphql_caption_recent": {
-    "message": "扫描信息流顶部 — 查找上次运行后新增的帖子。"
+    "message": "导出最新帖子，直到遇到导出台账中已记录的第一条为止。"
   },
   "graphql_caption_resume": {
-    "message": "从上次“继续”模式停止的位置接着深度回溯。"
+    "message": "从上次回溯停止的位置继续导出更早的帖子，直到全部归档完成。"
   },
   "graphql_caption_daterange": {
-    "message": "仅导出在下方时间范围内发布的帖子；深度扫描但不移动“继续”模式的位置。"
+    "message": "仅导出指定日期范围内发布的帖子，不影响回溯进度。"
   },
   "graphql_step_page_bookmarks": {
-    "message": "刷新书签页"
+    "message": "刷新书签标签页"
   },
   "graphql_step_page_likes": {
-    "message": "刷新点赞页"
+    "message": "刷新喜欢标签页"
   },
   "graphql_step_page_profile": {
-    "message": "刷新个人资料页"
+    "message": "刷新主页标签页"
   },
   "graphql_step_page_profile_reposts": {
-    "message": "资料页和转帖"
+    "message": "刷新主页与转帖标签页"
   },
   "graphql_step_page_profile_and_reposts": {
     "message": "刷新此资料页，然后打开其转帖页并刷新。"
   },
   "graphql_step_tweet": {
-    "message": "打开一条推文"
+    "message": "在本次会话中打开任意一条帖子"
   },
   "batch_exporting_queue": {
     "message": "正在导出队列…"
-  },
-  "batch_scroll_to_add": {
-    "message": "可以继续滚动以添加更多。"
   },
   "batch_pause": {
     "message": "暂停"
@@ -185,20 +155,8 @@
   "batch_new": {
     "message": "新"
   },
-  "batch_already_exported": {
-    "message": "已导出过"
-  },
   "batch_reset": {
-    "message": "重置历史"
-  },
-  "batch_reset_hint": {
-    "message": "忘记过去运行中已导出的帖子，让下一次批量任务重新导出所有已加载内容。"
-  },
-  "batch_reset_queue": {
-    "message": "重置队列"
-  },
-  "batch_reset_queue_hint": {
-    "message": "清空已收集的帖子，并从你当前滚动到的位置重新开始收集，这样可以从特定帖子而不是顶部开始。"
+    "message": "重置"
   },
   "btn_batch_open_x": {
     "message": "打开 x.com 以批量导出书签、个人资料页或选择内容。"
@@ -209,14 +167,8 @@
   "btn_batch_open_profile": {
     "message": "在 x.com 打开个人资料页以导出其帖子。会跳过转帖。"
   },
-  "btn_batch_profile": {
-    "message": "导出帖子"
-  },
   "btn_batch_profile_hint": {
     "message": "将此资料页中由该用户发布且已加载的帖子作为 Markdown 文件导出到一个文件夹。会跳过转帖；滚动可加载更多。"
-  },
-  "btn_batch_likes": {
-    "message": "导出点赞"
   },
   "btn_batch_likes_hint": {
     "message": "将此页面已加载的所有点赞帖子作为 Markdown 文件导出到一个文件夹。滚动点赞页面可加载更多。"
@@ -278,9 +230,6 @@
   "batch_output": {
     "message": "文件"
   },
-  "batch_output_hint": {
-    "message": "每帖一个：每个帖子一个文件。合为一个：所有帖子合在一个文件里。两者都要：每帖一个文件，外加合并后的文件。"
-  },
   "batch_out_separate": {
     "message": "每帖一个"
   },
@@ -297,7 +246,7 @@
     "message": "将导出内容打包为单个 .zip。批量导出时只下载一次，而不是数千次；单条导出时只生成一个压缩包，而不是一个 Markdown 文件加媒体文件夹。"
   },
   "flood_hint": {
-    "message": "可能触发数千次单独下载。合为一个文件："
+    "message": "导出大量独立文件可能会触发数百次下载。"
   },
   "flood_fix_zip": {
     "message": "开启 ZIP"
@@ -334,9 +283,6 @@
   },
   "extracting": {
     "message": "提取中…"
-  },
-  "group_export": {
-    "message": "导出设置"
   },
   "group_single": {
     "message": "单条导出"
@@ -459,16 +405,16 @@
     "message": "关闭：媒体保留为 X 链接。图片：将图片下载到与 Markdown 文件同级的文件夹中。媒体：同时将视频保存为 .mp4——体积大得多。"
   },
   "opt_save_local": {
-    "message": "本地保存媒体"
+    "message": "本地保存"
   },
   "opt_save_local_off": {
-    "message": "关闭（链接到 X）"
+    "message": "关闭"
   },
   "opt_save_local_images": {
     "message": "图片"
   },
   "opt_save_local_media": {
-    "message": "图片 + 视频"
+    "message": "媒体"
   },
   "opt_metadata_title": {
     "message": "将点赞、转帖、浏览量作为 YAML frontmatter 添加"
@@ -483,10 +429,7 @@
     "message": "在正文中显示互动数据"
   },
   "opt_include_reposts": {
-    "message": "包含转帖（资料页）"
-  },
-  "opt_include_reposts_title": {
-    "message": "批量导出资料页时也包含转帖标签页。关闭 = 仅导出资料页所有者自己的帖子。使用 Auto Full 或 Auto Fast 时，请先打开该标签页一次。"
+    "message": "包含转帖"
   },
   "opt_close_tab_title": {
     "message": "从推文的内联按钮或右键菜单导出后自动关闭标签页"
@@ -593,34 +536,11 @@
   "video_unresolved": {
     "message": "视频保留为链接 — 重新加载帖子一次，然后再次导出。"
   },
-  "group_batch_options": {
-    "message": "批量选项"
-  },
-  "batch_fetch_engine": {
-    "message": "抓取引擎"
-  },
-  "batch_scope": {
-    "message": "范围"
-  },
-  "batch_output_section": {
-    "message": "输出"
-  },
-  "batch_scroll_only_hint": {
-    "message": "$SOURCE$ 仅支持滚动模式。",
-    "placeholders": {
-      "source": {
-        "content": "$1"
-      }
-    }
-  },
-  "batch_switch_scroll": {
-    "message": "切换到滚动模式"
-  },
   "batch_use_scroll_instead": {
     "message": "改用滚动模式"
   },
   "batch_checklist_one": {
-    "message": "启动 $ENGINE$ 还需 1 步",
+    "message": "$ENGINE$ 需完成 1 个步骤",
     "placeholders": {
       "engine": {
         "content": "$1"
@@ -628,7 +548,7 @@
     }
   },
   "batch_checklist_two": {
-    "message": "启动 $ENGINE$ 还需 2 步",
+    "message": "$ENGINE$ 需完成 2 个步骤",
     "placeholders": {
       "engine": {
         "content": "$1"
@@ -645,10 +565,10 @@
     "message": "就绪"
   },
   "batch_step_how": {
-    "message": "如何操作？"
+    "message": "为什么？"
   },
   "batch_step_tweet_help": {
-    "message": "在 x.com 上打开任意一条推文一次，以便展开推文串和文章。"
+    "message": "捕获本地会话请求，以便展开完整串文和长文章。"
   },
   "batch_complete_steps": {
     "message": "请先完成上述步骤"
@@ -657,7 +577,7 @@
     "message": "停止后已保存的文件会保留。"
   },
   "batch_rate_limit_title": {
-    "message": "触发 X 限流已暂停 — 已导出 $COUNT$ 条",
+    "message": "因 X 速率限制已停止 — 已导出 $COUNT$ 条",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -665,24 +585,10 @@
     }
   },
   "batch_rate_limit_body": {
-    "message": "X 的临时限流约 15 分钟后恢复。稍后可切换到「继续」模式接着导出，不会重复导出之前的帖子。"
-  },
-  "batch_rate_limit_resume": {
-    "message": "切换到继续模式"
+    "message": "为保护您的 X 会话，XClipper 已停止运行。未完成的帖子将在下次运行时继续获取，建议约 15 分钟后重试。"
   },
   "batch_rate_limit_dismiss": {
-    "message": "关闭"
-  },
-  "batch_reset_confirm": {
-    "message": "清除 $COUNT$ 条导出记录？",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "batch_reset_confirm_generic": {
-    "message": "清除导出记录？"
+    "message": "知道了"
   },
   "batch_reset_confirm_btn": {
     "message": "清除"
@@ -725,5 +631,117 @@
   },
   "settings_reset_done": {
     "message": "已清除所有来源账本。"
+  },
+  "batch_scroll_catchup_caption": {
+    "message": "将当前页面已加载的新帖导出至导出台账位置。回溯和日期范围需要自动完整或自动快速模式。"
+  },
+  "batch_on_this_page_scroll": {
+    "message": "当前页面 (滚动):"
+  },
+  "batch_one_off_note": {
+    "message": "使用滚动模式一次性导出当前页面已加载或勾选的帖子。"
+  },
+  "batch_options_title": {
+    "message": "选项"
+  },
+  "batch_media_md_note": {
+    "message": "本地保存媒体仅支持 Markdown (.md) 导出。"
+  },
+  "batch_perm_title": {
+    "message": "需要可选浏览器权限"
+  },
+  "batch_perm_body": {
+    "message": "自动完整和自动快速仅在浏览器本地使用您已登录的 X 会话——无需 API 密钥，无外部服务器，数据不会离开设备。"
+  },
+  "batch_perm_allow": {
+    "message": "允许并继续"
+  },
+  "batch_reset_confirm_aria": {
+    "message": "确认重置导出台账"
+  },
+  "batch_reset_confirm_ledger": {
+    "message": "清空此来源的导出台账？已保存的文件不会被删除。"
+  },
+  "batch_archived_count": {
+    "message": "已归档 $COUNT$ 条",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "batch_loaded_count": {
+    "message": "页面已加载 $COUNT$ 条",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "batch_state_running": {
+    "message": "运行中"
+  },
+  "batch_state_rate_limit": {
+    "message": "速率限制"
+  },
+  "batch_state_complete": {
+    "message": "已完成"
+  },
+  "batch_exporting_source": {
+    "message": "正在导出 $SOURCE$…",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "batch_rate_limit_title_zero": {
+    "message": "因 X 速率限制已停止"
+  },
+  "batch_exhausted_title": {
+    "message": "已全部归档"
+  },
+  "batch_exhausted_body_exported": {
+    "message": "已到达 $SOURCE$ 末尾。本次导出 $COUNT$ 条帖子，已无更早内容。",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "batch_exhausted_body_empty": {
+    "message": "已到达 $SOURCE$ 末尾，没有更早的帖子需要回溯。",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "btn_batch_cta_catchup": {
+    "message": "追更 $SOURCE$",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "btn_batch_cta_backfill": {
+    "message": "回溯 $SOURCE$",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "btn_batch_cta_daterange": {
+    "message": "按日期导出 $SOURCE$",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
   }
 }
