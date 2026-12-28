@@ -98,6 +98,29 @@ interface RecordedRun {
   finalizedWith: FinalizeMeta | null;
 }
 
+function tweetDetailFor(raw: { rest_id: string }) {
+  return {
+    data: {
+      threaded_conversation_with_injections_v2: {
+        instructions: [
+          {
+            __typename: 'TimelineAddEntries',
+            entries: [
+              {
+                entry_id: `tweet-${raw.rest_id}`,
+                content: {
+                  __typename: 'TimelineTimelineItem',
+                  content: { tweet_results: { result: raw } },
+                },
+              },
+            ],
+          },
+        ],
+      },
+    },
+  };
+}
+
 function makeFakeOpenRun(opts: { onWrite?: (doc: Document, callIndex: number) => Promise<void> } = {}): {
   openRun: OpenBatchRun;
   runs: RecordedRun[];
@@ -109,12 +132,11 @@ function makeFakeOpenRun(opts: { onWrite?: (doc: Document, callIndex: number) =>
     const rec: RecordedRun = { plan, folder, written: [], quarantined: [], finalizedWith: null };
     runs.push(rec);
     return {
-      folder,
-      async write(doc, sourceUrl): Promise<StoredItem> {
+      async write(doc, writeOpts): Promise<StoredItem> {
         const index = ++writeCall;
         rec.written.push(doc);
         if (opts.onWrite) await opts.onWrite(doc, index);
-        return { url: sourceUrl ?? doc.metadata.sourceUrl, filename: `${doc.metadata.tweetId}.md`, doc };
+        return { url: writeOpts?.sourceUrl ?? doc.metadata.sourceUrl, filename: `${doc.metadata.tweetId}.md`, doc };
       },
       async quarantine(doc): Promise<void> {
         rec.quarantined.push(doc);
@@ -153,6 +175,8 @@ function makeHangingOpenRun(hangAt: number): {
 let store: Record<string, unknown>;
 let getPlatformInfo: ReturnType<typeof vi.fn>;
 let downloads: { filename: string; url: string }[];
+let origDownloads: unknown;
+let origStorageLocal: unknown;
 const origCreateObjectURL = URL.createObjectURL;
 
 function setSettings(partial: Partial<Settings>): void {
@@ -166,6 +190,8 @@ beforeEach(() => {
   // @ts-expect-error -- absent in a Chrome MV3 service worker
   URL.createObjectURL = undefined;
   const chromeGlobal = (globalThis as unknown as { chrome: Record<string, Record<string, unknown>> }).chrome;
+  origDownloads = chromeGlobal.downloads;
+  origStorageLocal = chromeGlobal.storage.local;
   chromeGlobal.runtime.getPlatformInfo = getPlatformInfo;
   chromeGlobal.storage.local = {
     get: (key: string | string[], cb?: (out: Record<string, unknown>) => void) => {
@@ -193,6 +219,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  const chromeGlobal = (globalThis as unknown as { chrome: Record<string, Record<string, unknown>> }).chrome;
+  chromeGlobal.downloads = origDownloads as Record<string, unknown>;
+  chromeGlobal.storage.local = origStorageLocal;
   URL.createObjectURL = origCreateObjectURL;
   vi.useRealTimers();
 });
@@ -359,28 +388,7 @@ describe('runGraphqlBatchExport — x-web BookmarkTimeline + ArticleByTweetId', 
 
     const client = makeFakeClient({
       feeds: { bookmarks: [{ tweetResults: [stubTweet], cursor: null }] },
-      tweetDetails: {
-        '777': {
-          data: {
-            threaded_conversation_with_injections_v2: {
-              instructions: [
-                {
-                  __typename: 'TimelineAddEntries',
-                  entries: [
-                    {
-                      entry_id: 'tweet-777',
-                      content: {
-                        __typename: 'TimelineTimelineItem',
-                        content: { tweet_results: { result: stubTweet } },
-                      },
-                    },
-                  ],
-                },
-              ],
-            },
-          },
-        },
-      },
+      tweetDetails: { '777': tweetDetailFor(stubTweet) },
       articles: {
         '777': {
           data: {
@@ -426,7 +434,7 @@ describe('runGraphqlBatchExport — x-web BookmarkTimeline + ArticleByTweetId', 
   });
 });
 
-describe('runGraphqlBatchExport — rate-limit handling, ledger dual-ids, and resume cursors', () => {
+describe('runGraphqlBatchExport — rate-limit handling, backlog retry, cancel, and resume cursors', () => {
   it('quarantines incomplete items via the run sink and keeps them out of the exported ledger', async () => {
     const sink = makeFakeOpenRun();
     const client = makeFakeClient({
@@ -460,26 +468,7 @@ describe('runGraphqlBatchExport — rate-limit handling, ledger dual-ids, and re
     const client = makeFakeClient({
       feeds: { bookmarks: [{ tweetResults: [tweet('fresh-1')], cursor: null }] },
       tweetDetails: {
-        'prev-1': {
-          data: {
-            threaded_conversation_with_injections_v2: {
-              instructions: [
-                {
-                  __typename: 'TimelineAddEntries',
-                  entries: [
-                    {
-                      entry_id: 'tweet-prev-1',
-                      content: {
-                        __typename: 'TimelineTimelineItem',
-                        content: { tweet_results: { result: prevTweet } },
-                      },
-                    },
-                  ],
-                },
-              ],
-            },
-          },
-        },
+        'prev-1': tweetDetailFor(prevTweet),
         'prev-gone': () => Promise.reject(new Error('404 deleted')),
       },
     });

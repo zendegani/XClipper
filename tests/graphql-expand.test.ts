@@ -96,12 +96,12 @@ describe('expandIncompleteBacklog', () => {
 
     const res = await expandIncompleteBacklog(client, ['1', '2', '3', '4', '5']);
     expect(res.rateLimited).toBe(true);
-    expect(res.items.map((i) => ({ id: i.feedId, ledger: i.ledger }))).toEqual([{ id: '1', ledger: true }]);
+    expect(res.items.map((i) => ({ id: i.feedId, complete: i.complete }))).toEqual([{ id: '1', complete: true }]);
     expect([...res.gaveUp]).toEqual(['2']);
     expect(client.fetchedDetails).not.toContain('5');
   });
 
-  it('marks an article whose ArticleByTweetId is rate-limited as un-ledgered and rateLimited', async () => {
+  it('marks an article whose ArticleByTweetId is rate-limited as incomplete and rateLimited', async () => {
     const stubArticle = {
       article_results: {
         result: { rest_id: 'art-10', title: 'Draft', preview_text: 'Preview only' },
@@ -116,7 +116,7 @@ describe('expandIncompleteBacklog', () => {
     expect(res.rateLimited).toBe(true);
     expect(res.items).toHaveLength(1);
     expect(res.items[0].feedId).toBe('10');
-    expect(res.items[0].ledger).toBe(false);
+    expect(res.items[0].complete).toBe(false);
     expect(client.fetchedArticles).toEqual(['10']);
   });
 });
@@ -171,8 +171,8 @@ describe('expandCollectedItems', () => {
 
     const repostMeta = { name: 'Elon', handle: 'elon', date: '2025-01-01T00:00:00.000Z' };
     const items: CollectedItem[] = [
-      { doc: makeDoc('1', 'tweet', repostMeta), needsExpand: true, ledger: false, feedId: 'wrap-1' },
-      { doc: makeDoc('2', 'article'), needsExpand: true, ledger: false, feedId: '2' },
+      { doc: makeDoc('1', 'tweet', repostMeta), needsExpand: true, complete: false, feedId: 'wrap-1' },
+      { doc: makeDoc('2', 'article'), needsExpand: true, complete: false, feedId: '2' },
     ];
 
     const res = await expandCollectedItems(client, items);
@@ -181,16 +181,16 @@ describe('expandCollectedItems', () => {
     expect(client.fetchedDetails[0]).toBe('2');
     expect(client.fetchedArticles).toEqual(['2']);
     expect(client.fetchedDetails).toContain('embed-99');
-    expect(items[0].ledger).toBe(true);
+    expect(items[0].complete).toBe(true);
     expect(items[0].doc.metadata.repost).toEqual(repostMeta);
-    expect(items[1].ledger).toBe(true);
+    expect(items[1].complete).toBe(true);
     expect(items[1].doc.body.type).toBe('article');
     if (items[1].doc.body.type === 'article') {
       expect(items[1].doc.body.children.some((b) => b.type === 'tweet' && b.tweetId === 'embed-99')).toBe(true);
     }
   });
 
-  it('ledgers permanently unavailable tweets as root-only while leaving rate-limited items pending', async () => {
+  it('marks permanently unavailable tweets complete as root-only while leaving rate-limited items pending', async () => {
     const client = makeFakeClient({
       tweetDetails: {
         '1': () => Promise.reject(new Error('deleted')),
@@ -199,25 +199,25 @@ describe('expandCollectedItems', () => {
     });
 
     const items: CollectedItem[] = [
-      { doc: makeDoc('1'), needsExpand: true, ledger: false, feedId: '1' },
-      { doc: makeDoc('2'), needsExpand: true, ledger: false, feedId: '2' },
+      { doc: makeDoc('1'), needsExpand: true, complete: false, feedId: '1' },
+      { doc: makeDoc('2'), needsExpand: true, complete: false, feedId: '2' },
     ];
 
     const res = await expandCollectedItems(client, items);
     expect(res.unavailable).toBe(1);
     expect(res.pending).toBe(1);
     expect(res.rateLimited).toBe(true);
-    expect(items[0].ledger).toBe(true);
-    expect(items[1].ledger).toBe(false);
+    expect(items[0].complete).toBe(true);
+    expect(items[1].complete).toBe(false);
   });
 
   it('skips all fetches when initialRateLimited is already true', async () => {
     const client = makeFakeClient({ tweetDetails: { '1': tweetDetailResponse('1', 'unused') } });
-    const items: CollectedItem[] = [{ doc: makeDoc('1'), needsExpand: true, ledger: false, feedId: '1' }];
+    const items: CollectedItem[] = [{ doc: makeDoc('1'), needsExpand: true, complete: false, feedId: '1' }];
 
     const res = await expandCollectedItems(client, items, { initialRateLimited: true });
     expect(client.fetchedDetails).toEqual([]);
     expect(res).toEqual({ expanded: 0, unavailable: 0, pending: 1, rateLimited: true });
-    expect(items[0].ledger).toBe(false);
+    expect(items[0].complete).toBe(false);
   });
 });

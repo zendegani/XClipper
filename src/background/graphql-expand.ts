@@ -138,7 +138,7 @@ export async function expandIncompleteBacklog(
     try {
       const full = await fetchTweetDetailDoc(client, id);
       if (full) {
-        items.push({ doc: full.doc, needsExpand: false, ledger: !full.incomplete, feedId: id });
+        items.push({ doc: full.doc, needsExpand: false, complete: !full.incomplete, feedId: id });
         if (full.incomplete) rateLimited = true;
       }
     } catch (err) {
@@ -190,20 +190,20 @@ export async function expandCollectedItems(
       }
       // An embed or article body lost to the rate limit leaves the item
       // un-ledgered so a re-run replaces the preview/link-only version.
-      s.ledger = !full?.incomplete;
+      s.complete = !full?.incomplete;
       if (full?.incomplete) rateLimited = true;
       expanded++;
     } catch (err) {
       if (err instanceof GraphqlRateLimitError) {
         rateLimited = true; // stop opening new fetches; this item stays pending
       } else {
-        s.ledger = true; // deleted/protected — the root tweet is the final answer
+        s.complete = true; // deleted/protected — the root tweet is the final answer
         unavailable++;
       }
     }
     opts.onProgress?.(++processed, ordered.length);
   });
 
-  const pending = items.filter((s) => !s.ledger).length;
+  const pending = items.filter((s) => !s.complete).length;
   return { expanded, unavailable, pending, rateLimited };
 }

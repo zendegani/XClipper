@@ -327,4 +327,39 @@ describe('openRun', () => {
     const manifest = JSON.parse(decodeDataUrl(downloads.find((d) => d.filename === 'run-reopen/data.json')!.url));
     expect(manifest.items.map((i: StoredItem) => i.filename)).toEqual(['jane.md', 'jane-2.md']);
   });
+
+  it('falls back to a single loose download without zip duplication when persist returns false in zip mode', async () => {
+    const plan = planBatch({ ...DEFAULT_SETTINGS, filenameTemplate: '{id}', batchZip: true }, 'md', 'separate');
+    const run = openRun(plan, 'run-quota');
+
+    await run.write(simpleDoc('1', 'stored ok'), { persist: async () => true });
+    await run.write(simpleDoc('2', 'quota exceeded'), { persist: async () => false });
+
+    const summary = await run.finalize({ jobId: 'job-q2', status: 'done', completed: 2, failures: [] });
+    expect(summary).toEqual({ exported: 1, incomplete: 0, folder: 'run-quota' });
+
+    expect(downloads.map((d) => d.filename)).toContain('run-quota/2.md');
+    expect(downloads.map((d) => d.filename)).not.toContain('run-quota/1.md');
+
+    const zipDownload = downloads.find((d) => d.filename.endsWith('.zip'));
+    expect(zipDownload).toBeDefined();
+    const zipText = decodeZipText(zipDownload!.url);
+    expect(zipText).toContain('1.md');
+    expect(zipText).not.toContain('2.md');
+  });
+
+  it('leaves run state unchanged when rendering a broken doc throws', async () => {
+    const plan = planBatch({ ...DEFAULT_SETTINGS, filenameTemplate: '{handle}' }, 'md', 'separate');
+    const run = openRun(plan, 'run-err');
+    const broken = {
+      ...simpleDoc('1', 'broken'),
+      metadata: { ...simpleDoc('1', 'broken').metadata, author: undefined },
+    } as unknown as Document;
+
+    await expect(run.write(broken)).rejects.toThrow();
+    const ok = await run.write(simpleDoc('2', 'good'));
+    expect(ok.filename).toBe('jane.md');
+    const summary = await run.finalize({ jobId: 'job-err', status: 'done', failures: [] });
+    expect(summary.exported).toBe(1);
+  });
 });

@@ -59,8 +59,7 @@ function makeRepost(wrapId: string, createdAt: string, original: unknown, handle
 
 function baseFilter(overrides: Partial<FeedFilterConfig> = {}): FeedFilterConfig {
   return {
-    includeProfileReposts: false,
-    skipReposts: false,
+    repostMode: 'keep',
     fromMs: -Infinity,
     toMs: Infinity,
     expandThreads: false,
@@ -201,7 +200,7 @@ describe('createFeedMergePlanner', () => {
         [PROFILE_REPOSTS_CURSOR]: [{ tweetResults: [rtNewest, rtTie], cursor: 'r-next' }],
       },
       { profile: null, [PROFILE_REPOSTS_CURSOR]: null },
-      { ...baseFilter({ includeProfileReposts: true }), maxItems: 10 }
+      { ...baseFilter({ repostMode: 'unwrap' }), maxItems: 10 }
     );
 
     expect(res.items.map((i) => i.feedId)).toEqual(['rt1', 'p2', 'rt2', 'p1']);
@@ -228,7 +227,7 @@ describe('createFeedMergePlanner', () => {
       {},
       {
         ...baseFilter({
-          includeProfileReposts: true,
+          repostMode: 'unwrap',
           fromMs: Date.parse('2025-01-01'),
           toMs: Date.parse('2025-01-31') + 86_399_999,
         }),
@@ -261,15 +260,15 @@ describe('createFeedMergePlanner', () => {
     );
 
     expect(res.skipped).toBe(1);
-    expect(res.items.map((i) => ({ id: i.feedId, expand: i.needsExpand, ledger: i.ledger }))).toEqual([
-      { id: '1', expand: false, ledger: true },
-      { id: '2', expand: false, ledger: true },
-      { id: '3', expand: true, ledger: false },
-      { id: '4', expand: true, ledger: false },
+    expect(res.items.map((i) => ({ id: i.feedId, expand: i.needsExpand, complete: i.complete }))).toEqual([
+      { id: '1', expand: false, complete: true },
+      { id: '2', expand: false, complete: true },
+      { id: '3', expand: true, complete: false },
+      { id: '4', expand: true, complete: false },
     ]);
   });
 
-  it('drops reposts and non-owner posts when skipReposts is true', () => {
+  it('drops reposts and non-owner posts when repostMode is skip', () => {
     const own = makeTweet('1', { handle: 'Alice' });
     const other = makeTweet('2', { handle: 'bob' });
     const repost = makeRepost('3', 'Wed Oct 10 20:19:24 +0000 2024', other);
@@ -277,10 +276,19 @@ describe('createFeedMergePlanner', () => {
     const res = runSync(
       { profile: [{ tweetResults: [own, other, repost], cursor: null }] },
       {},
-      { ...baseFilter({ skipReposts: true, handle: 'alice' }), maxItems: 10 }
+      { ...baseFilter({ repostMode: 'skip', handle: 'alice' }), maxItems: 10 }
     );
 
     expect(res.items.map((i) => i.feedId)).toEqual(['1']);
+  });
+
+  it('preserves the last non-null frontier when a trailing page carries cursor: null', () => {
+    const page1: FeedPage = { tweetResults: [makeTweet('1')], cursor: 'cur-2' };
+    const trailingEmpty: FeedPage = { tweetResults: [], cursor: null };
+
+    const res = runSync({ bookmarks: [page1, trailingEmpty] }, { bookmarks: null }, { ...baseFilter(), maxItems: 10 });
+    expect(res.items.map((i) => i.feedId)).toEqual(['1']);
+    expect(res.frontiers).toEqual({ bookmarks: 'cur-2' });
   });
 });
 
@@ -311,5 +319,32 @@ describe('collectFeedPages', () => {
     expect(streamed).toEqual(['1', '2']);
     expect(feedErrors).toEqual(['bookmarks']);
     expect(res.frontiers).toEqual({ bookmarks: 'c1' });
+  });
+
+  it('does not step or stream an item when cancelled while awaiting a page fetch', async () => {
+    let cancelled = false;
+    const streamed: string[] = [];
+    const planner = createFeedMergePlanner([{ key: 'bookmarks', startCursor: null }], {
+      ...baseFilter(),
+      maxItems: 10,
+    });
+
+    async function* slowFeed(): AsyncGenerator<FeedPage> {
+      await Promise.resolve();
+      cancelled = true;
+      yield { tweetResults: [makeTweet('1')], cursor: 'c1' };
+    }
+
+    const res = await collectFeedPages(
+      planner,
+      { bookmarks: slowFeed() },
+      {
+        isCancelled: () => cancelled,
+        onItem: (item) => streamed.push(item.feedId),
+      }
+    );
+
+    expect(res.items).toEqual([]);
+    expect(streamed).toEqual([]);
   });
 });

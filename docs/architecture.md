@@ -214,14 +214,15 @@ flowchart LR
 
 **Output rules live in one place for every engine** (`src/background/batch-sink.ts`):
 `planBatch` decides format, grouping, zip, and local media once per run;
-`openRun(plan, folder, storedItems?)` creates a per-run sink (`{ write, quarantine, finalize }`)
-that owns folder naming (`batchFolderName`), filename collisions, the zip buffer,
-the incomplete-stub subfolder, `data.json`, the Compilation, and `recordExport()`;
-`renderItem` is the only place a batch post's Markdown is made; `itemFiles`
-lists its files; `writeFiles` downloads them. Scroll reopens a run after a
-service-worker restart by passing in its stored items; export history stays with
-each engine. Worker tabs send only the AST. Do not re-decide any of this inside
-`scroll-batch.ts` or `graphql-batch.ts` (drift between engines caused #136).
+`batchFolderName` owns run folder naming; `openRun(plan, folder, storedItems?)`
+creates a per-run sink (`{ write, quarantine, finalize }`) that owns filename
+collisions, the zip buffer, the incomplete-stub subfolder, `data.json`, the
+Compilation, and `recordExport()`; `renderItem` is the only place a batch
+post's Markdown is made; `itemFiles` lists its files. Scroll reopens a run
+after a service-worker restart by passing in its stored items; export history
+stays with each engine. Worker tabs send only the AST. Do not re-decide any of
+this inside `scroll-batch.ts` or `graphql-batch.ts` (drift between engines
+caused #136).
 
 ### Navigation map
 

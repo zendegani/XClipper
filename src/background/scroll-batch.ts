@@ -20,11 +20,8 @@ import type {
 } from '../types/messages';
 import { loadSettings, type BatchFormat, type BatchOutput } from '../shared/settings';
 import {
-  itemFiles,
   openRun,
   planBatch,
-  renderItem,
-  writeFiles,
   type BatchRunSink,
   type StoredItem,
 } from './batch-sink';
@@ -287,7 +284,20 @@ async function handleItemResult(
         await resolveLocalVideo(doc, doc.metadata.tweetId, async (tweetId) => [...(await resolveVideoUrls(tweetId))]);
       }
       const run = await getRun(job);
-      written = await run.write(doc, expected);
+      written = await run.write(doc, {
+        sourceUrl: expected,
+        persist: async (item) => {
+          try {
+            await chrome.storage.session.set({ [DOC_KEY_PREFIX + job.nextIndex]: item });
+            return true;
+          } catch (err) {
+            // storage.session quota (~10 MB) — the run sink omits this item
+            // from data.json and falls back to loose downloads in zip mode.
+            log(`doc not kept for data.json (${expected}):`, err);
+            return false;
+          }
+        },
+      });
     } catch (err) {
       error = err instanceof Error ? err.message : String(err);
     }
@@ -298,23 +308,6 @@ async function handleItemResult(
   if (written) {
     const id = statusIdOf(expected);
     if (id) await recordExported(id);
-    try {
-      await chrome.storage.session.set({
-        [DOC_KEY_PREFIX + job.nextIndex]: written,
-      });
-    } catch (err) {
-      // storage.session quota (~10 MB) — the .md files are already on disk,
-      // so a huge batch just loses this item from data.json. In zip mode the
-      // stored doc IS the file across a restart, so fall back to a loose
-      // per-item download rather than silently dropping the post.
-      log(`doc not kept for data.json (${expected}):`, err);
-      if (plan.zip) {
-        await writeFiles(
-          advanced.folder,
-          itemFiles(written.doc, renderItem(written.doc, plan), written.filename, plan)
-        );
-      }
-    }
   } else if (!outcome.success) {
     log(`item failed: ${expected} — ${outcome.error}`);
   }

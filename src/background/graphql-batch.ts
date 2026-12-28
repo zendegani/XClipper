@@ -35,6 +35,7 @@ import {
   openRun as defaultOpenRun,
   planBatch,
   startFileDownload,
+  writesLooseFiles,
   type BatchPlan,
   type BatchRunSink,
 } from './batch-sink';
@@ -192,8 +193,9 @@ async function exportGraphqlBatch(
   }
 
   const settings = await loadSettings();
-  const includeProfileReposts = source === 'profile' && settings.includeReposts;
-  const skipReposts = source === 'profile' && !settings.includeReposts;
+  const repostMode =
+    source !== 'profile' ? 'keep' : settings.includeReposts ? 'unwrap' : 'skip';
+  const includeProfileReposts = repostMode === 'unwrap';
   const ready = await client.readiness(source);
   const needFeed = !ready.feed;
   const needReposts = includeProfileReposts && !ready.reposts;
@@ -227,7 +229,7 @@ async function exportGraphqlBatch(
   // Save the ledger mid-run so a worker teardown doesn't lose already-written
   // posts (#148). Zip and Combined put nothing on disk until finalize.
   const saveProgress = (): Promise<void> => saveLedgers(ledgerArr, [...nextIncomplete]);
-  const saveAsWeGo = plan.output !== 'combined' && !plan.zip;
+  const saveAsWeGo = writesLooseFiles(plan);
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   const scheduleSave = (): void => {
     saveTimer ??= setTimeout(() => {
@@ -238,7 +240,7 @@ async function exportGraphqlBatch(
 
   const deliverItem = (s: CollectedItem): Promise<void> => {
     const { doc, feedId } = s;
-    if (!s.ledger) {
+    if (!s.complete) {
       if (feedId) nextIncomplete.add(feedId);
       return run.quarantine(doc);
     }
@@ -278,10 +280,10 @@ async function exportGraphqlBatch(
     }
 
     const streamReadyItems = !expandThreads && plan.output === 'separate';
+    const streamedItems = new Set<CollectedItem>();
     const streamedWrites: Promise<void>[] = [];
     const planner = createFeedMergePlanner(streamSpecs, {
-      includeProfileReposts,
-      skipReposts,
+      repostMode,
       handle,
       fromMs,
       toMs,
@@ -297,8 +299,8 @@ async function exportGraphqlBatch(
         // Auto Fast pipeline: stream complete roots as they arrive so
         // downloads overlap the rest of the crawl.
         if (streamReadyItems && !item.needsExpand) {
+          streamedItems.add(item);
           streamedWrites.push(deliverItem(item));
-          item.written = true;
         }
       },
       onPageCompleted: (done, skipped) => {
@@ -369,8 +371,8 @@ async function exportGraphqlBatch(
 
     // 4) Write remaining items, finalize the run sink, and persist ledgers & cursors.
     const allItems = [...retryItems, ...collected.items];
-    const toWrite = cancelRequested ? allItems.filter((s) => s.ledger) : allItems;
-    const remaining = toWrite.filter((s) => !s.written);
+    const toWrite = cancelRequested ? allItems.filter((s) => s.complete) : allItems;
+    const remaining = toWrite.filter((s) => !streamedItems.has(s));
     let processed = toWrite.length - remaining.length;
     setProgress({ phase: 'Writing files…', total: toWrite.length, done: processed });
     for (const s of remaining) {

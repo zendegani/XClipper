@@ -731,20 +731,30 @@ export function jsonToTweetNode(raw: unknown, options?: TweetNodeOptions): Tweet
   return node;
 }
 
+function repostContainer(raw: unknown): { result?: unknown } | undefined {
+  const t = unwrap(raw) as RawTweet & {
+    legacy?: { retweeted_status_result?: { result?: unknown } };
+  };
+  return (
+    t.retweeted_tweet_results ??
+    t.reposted_tweet_results ??
+    t.retweeted_status_result ??
+    t.legacy?.retweeted_status_result
+  );
+}
+
+// Structural repost detection (including rows whose inner original is missing).
+export function isRepost(raw: unknown): boolean {
+  return Boolean(repostContainer(raw));
+}
+
 // The post a repost wraps. X's Reposts tab sends the profile owner as the
 // outer author and the original under legacy.retweeted_status_result (legacy)
 // or retweeted_tweet_results / reposted_tweet_results (x-web) (#110).
 // Null when this row is not a repost. The caller exports the original, not
 // the "RT @…" wrapper.
 export function repostOriginal(raw: unknown): unknown | null {
-  const t = unwrap(raw) as RawTweet & {
-    legacy?: { retweeted_status_result?: { result?: unknown } };
-  };
-  const inner =
-    t.retweeted_tweet_results?.result ??
-    t.reposted_tweet_results?.result ??
-    t.retweeted_status_result?.result ??
-    t.legacy?.retweeted_status_result?.result;
+  const inner = repostContainer(raw)?.result;
   if (!inner || typeof inner !== 'object') return null;
   return inner;
 }
