@@ -357,10 +357,17 @@ async function renderOnSourceButton(urls: string[], handle: string | undefined):
   const queued = onSameSourceJob ? new Set(lastJob?.queuedIds ?? []) : undefined;
   let fresh: string[];
   let skipped: number;
+  let alreadyExportedOnPage = 0;
+  let ledgerCount = 0;
   if (isLedgerSource(activeTab)) {
     const ledger = new Set(await loadExported(activeTab));
     fresh = filterScrollCatchUpUrls(urls, ledger, queued);
     skipped = urls.length - fresh.length;
+    ledgerCount = ledger.size;
+    for (const u of urls) {
+      const id = statusIdOf(u);
+      if (id && ledger.has(id) && !queued?.has(id)) alreadyExportedOnPage++;
+    }
   } else {
     fresh = queued
       ? urls.filter((u) => {
@@ -402,10 +409,12 @@ async function renderOnSourceButton(urls: string[], handle: string | undefined):
   // Both disabled while appending to a live job (its queue-exclusion handles it).
   btnBatchResetQueue.classList.remove('hidden');
   btnBatchResetQueue.disabled = !(urls.length > 0) || onSameSourceJob;
-  const historyEnabled = skipped > 0 && !onSameSourceJob;
-  lastExportedCount = skipped;
+  const historyEnabled = alreadyExportedOnPage > 0 && !onSameSourceJob;
+  lastExportedCount = ledgerCount;
   btnBatchReset.disabled = !historyEnabled;
-  batchDedupText.textContent = historyEnabled ? `${skipped} ${t('batch_already_exported', 'already exported')}` : '';
+  batchDedupText.textContent = historyEnabled
+    ? `${alreadyExportedOnPage} ${t('batch_already_exported', 'already exported')}`
+    : '';
   batchDedupRow.classList.toggle('hidden', !batchResetConfirm.classList.contains('hidden'));
 }
 

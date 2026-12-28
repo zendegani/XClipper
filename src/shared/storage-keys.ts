@@ -19,8 +19,7 @@ export const EXPORTED_LEDGER_KEY = 'xclipper_batch_exported';
 
 // Auto Full/Auto Fast only: ids written as partial (rate-limited) stubs — un-ledgered so
 // a re-run retries them, and expanded FIRST next run so a stable feed order
-// can't starve the same tail forever (issue #81). Stored per archive source;
-// legacy flat string[] values migrate on read via resolveStoredIncompleteLedger.
+// can't starve the same tail forever (issue #81). Stored per archive source.
 export const INCOMPLETE_LEDGER_KEY = 'xclipper_fast_incomplete';
 
 // Auto Full/Auto Fast only: per-source cursor for Backfill ('resume') fetch mode —
@@ -39,19 +38,14 @@ export const DATE_CURSOR_KEY = 'xclipper_fast_date';
 // both cursors.
 export const PROFILE_REPOSTS_CURSOR = 'profileReposts';
 
-export const LEDGER_SOURCES = ['bookmarks', 'likes', 'profile'] as const;
-export type LedgerSource = (typeof LEDGER_SOURCES)[number];
+export type LedgerSource = 'bookmarks' | 'likes' | 'profile';
 export type PerSourceExportLedger = Record<LedgerSource, string[]>;
 
 export function isLedgerSource(value: unknown): value is LedgerSource {
   return value === 'bookmarks' || value === 'likes' || value === 'profile';
 }
 
-export function emptyPerSourceLedger(): PerSourceExportLedger {
-  return { bookmarks: [], likes: [], profile: [] };
-}
-
-function sanitizeUniqueIds(raw: unknown): string[] {
+export function sanitizeUniqueIds(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
   const ids: string[] = [];
@@ -76,20 +70,23 @@ export function resolveStoredExportLedger(raw: unknown): PerSourceExportLedger {
       profile: [...seeded],
     };
   }
-  if (!raw || typeof raw !== 'object') return emptyPerSourceLedger();
+  return resolveStoredIncompleteLedger(raw);
+}
+
+// Reads per-source incomplete backlogs. Legacy flat string[] backlogs carried
+// no source tag, so they are NOT seeded into all three active retry queues
+// (which would export unrelated posts into the wrong source's folder up to 3x);
+// those posts were never marked exported and remain acquirable by their source.
+export function resolveStoredIncompleteLedger(raw: unknown): PerSourceExportLedger {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { bookmarks: [], likes: [], profile: [] };
+  }
   const obj = raw as Record<string, unknown>;
   return {
     bookmarks: sanitizeUniqueIds(obj.bookmarks),
     likes: sanitizeUniqueIds(obj.likes),
     profile: sanitizeUniqueIds(obj.profile),
   };
-}
-
-// Read-time migration for the per-source incomplete backlog. Mirrors
-// resolveStoredExportLedger so legacy flat string[] backlogs remain recoverable
-// after upgrading while per-source reset clears only the targeted source.
-export function resolveStoredIncompleteLedger(raw: unknown): PerSourceExportLedger {
-  return resolveStoredExportLedger(raw);
 }
 
 const LEGACY_ENGINE_VALUES: Record<string, BatchEngine> = {

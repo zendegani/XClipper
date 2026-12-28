@@ -205,7 +205,7 @@ export interface FeedMergePlanner {
   readonly skipped: number;
   readonly isFull: boolean;
   nextNeed(): string | null;
-  pushPage(key: string, page: FeedPage | null, opts?: { error?: boolean }): void;
+  pushPage(key: string, page: FeedPage | null): void;
   step(): FeedStepResult;
   result(): FeedMergePlanResult;
 }
@@ -216,7 +216,6 @@ interface StreamState {
   index: number;
   closed: boolean;
   reachedEnd: boolean;
-  hasMoreCursor: boolean;
   frontier: string | null;
 }
 
@@ -235,15 +234,26 @@ export function createFeedMergePlanner(
     index: 0,
     closed: false,
     reachedEnd: false,
-    hasMoreCursor: false,
     frontier: s.startCursor,
   }));
   const byKey = new Map(states.map((s) => [s.key, s]));
   const items: CollectedItem[] = [];
+  const seenFeedIds = new Set<string>();
   let skipped = 0;
 
   const headOf = (s: StreamState): unknown | undefined =>
     s.page ? s.page.tweetResults[s.index] : undefined;
+
+  const finishPage = (s: StreamState, cursor: string | null): void => {
+    if (cursor) {
+      s.frontier = cursor;
+    } else {
+      s.closed = true;
+      s.reachedEnd = true;
+    }
+    s.page = null;
+    s.index = 0;
+  };
 
   return {
     get count() {
@@ -261,29 +271,17 @@ export function createFeedMergePlanner(
       }
       return null;
     },
-    pushPage(key, page, opts) {
+    pushPage(key, page) {
       const s = byKey.get(key);
       if (!s) return;
       if (page === null) {
         s.closed = true;
         s.page = null;
         s.index = 0;
-        if (!opts?.error && !s.hasMoreCursor) {
-          s.reachedEnd = true;
-        }
         return;
       }
       if (page.tweetResults.length === 0) {
-        if (page.cursor) {
-          s.frontier = page.cursor;
-          s.hasMoreCursor = true;
-        } else {
-          s.hasMoreCursor = false;
-          s.closed = true;
-          s.reachedEnd = true;
-        }
-        s.page = null;
-        s.index = 0;
+        finishPage(s, page.cursor);
         return;
       }
       s.page = page;
@@ -321,20 +319,15 @@ export function createFeedMergePlanner(
 
       let pageCompleted = false;
       if (chosen.index >= page.tweetResults.length) {
-        if (page.cursor) {
-          chosen.frontier = page.cursor;
-          chosen.hasMoreCursor = true;
-        } else {
-          chosen.hasMoreCursor = false;
-          chosen.closed = true;
-          chosen.reachedEnd = true;
-        }
-        chosen.page = null;
-        chosen.index = 0;
+        finishPage(chosen, page.cursor);
         pageCompleted = true;
       }
 
       if (parsed.kind === 'take') {
+        if (seenFeedIds.has(parsed.item.feedId)) {
+          return { done: false, pageCompleted };
+        }
+        seenFeedIds.add(parsed.item.feedId);
         items.push(parsed.item);
         return { done: false, item: parsed.item, pageCompleted, warning: parsed.warning };
       }
@@ -384,7 +377,7 @@ export async function collectFeedPages(
           planner.pushPage(need, next.done ? null : next.value);
         } catch (err) {
           hooks.onFeedError?.(need, err);
-          planner.pushPage(need, null, { error: true });
+          planner.pushPage(need, null);
         }
       }
       need = planner.nextNeed();

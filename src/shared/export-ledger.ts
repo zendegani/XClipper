@@ -8,12 +8,12 @@ import {
   DATE_CURSOR_KEY,
   EXPORTED_LEDGER_KEY,
   INCOMPLETE_LEDGER_KEY,
-  LEDGER_SOURCES,
   PROFILE_REPOSTS_CURSOR,
   RESUME_CURSOR_KEY,
   isLedgerSource,
   resolveStoredExportLedger,
   resolveStoredIncompleteLedger,
+  sanitizeUniqueIds,
   type LedgerSource,
   type PerSourceExportLedger,
 } from './storage-keys';
@@ -21,7 +21,6 @@ import { statusIdOf } from './x-routes';
 
 export {
   EXPORTED_LEDGER_KEY,
-  LEDGER_SOURCES,
   isLedgerSource,
   type LedgerSource,
   type PerSourceExportLedger,
@@ -60,17 +59,6 @@ export function filterScrollCatchUpUrls(
   return fresh;
 }
 
-function dedupeStrings(ids: readonly string[]): string[] {
-  const seen = new Set<string>();
-  const out: string[] = [];
-  for (const id of ids) {
-    if (typeof id !== 'string' || seen.has(id)) continue;
-    seen.add(id);
-    out.push(id);
-  }
-  return out;
-}
-
 export async function loadAllExported(): Promise<PerSourceExportLedger> {
   const raw = (await chrome.storage.local.get(EXPORTED_LEDGER_KEY))[EXPORTED_LEDGER_KEY];
   return resolveStoredExportLedger(raw);
@@ -84,7 +72,7 @@ export async function countExported(source: LedgerSource): Promise<number> {
   return (await loadExported(source)).length;
 }
 
-export async function loadAllIncomplete(): Promise<PerSourceExportLedger> {
+async function loadAllIncomplete(): Promise<PerSourceExportLedger> {
   const raw = (await chrome.storage.local.get(INCOMPLETE_LEDGER_KEY))[INCOMPLETE_LEDGER_KEY];
   return resolveStoredIncompleteLedger(raw);
 }
@@ -111,9 +99,9 @@ export async function saveLedgers(
   incomplete: string[]
 ): Promise<void> {
   const [allExported, allIncomplete] = await Promise.all([loadAllExported(), loadAllIncomplete()]);
-  const dedupedIncomplete = dedupeStrings(incomplete);
+  const dedupedIncomplete = sanitizeUniqueIds(incomplete);
   await chrome.storage.local.set({
-    [EXPORTED_LEDGER_KEY]: { ...allExported, [source]: dedupeStrings(exported) },
+    [EXPORTED_LEDGER_KEY]: { ...allExported, [source]: sanitizeUniqueIds(exported) },
     [INCOMPLETE_LEDGER_KEY]: {
       ...allIncomplete,
       [source]: dedupedIncomplete.slice(-INCOMPLETE_CAP),

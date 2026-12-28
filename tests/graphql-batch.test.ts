@@ -567,7 +567,7 @@ describe('runGraphqlBatchExport — rate-limit handling, backlog retry, cancel, 
     expect(store[EXPORTED_LEDGER_KEY]).toEqual({ bookmarks: ['shared-1'], likes: ['shared-1'], profile: [] });
   });
 
-  it('enforces Catch-up stop rule in recent mode without moving the Backfill cursor', async () => {
+  it("enforces Catch-up ('recent') stop rule without moving the Backfill cursor", async () => {
     store[EXPORTED_LEDGER_KEY] = { bookmarks: ['2'], likes: [], profile: [] };
     store[RESUME_CURSOR_KEY] = { bookmarks: 'saved-backfill-cursor' };
     const sink = makeFakeOpenRun();
@@ -595,6 +595,34 @@ describe('runGraphqlBatchExport — rate-limit handling, backlog retry, cancel, 
       {} as chrome.runtime.MessageSender
     )) as { progress: { exhausted?: boolean } };
     expect(status.progress.exhausted).toBe(false);
+  });
+
+  it("does not prematurely terminate Auto Fast Catch-up when a streamed post repeats across a page boundary", async () => {
+    store[EXPORTED_LEDGER_KEY] = { bookmarks: ['prior-1'], likes: [], profile: [] };
+    const sink = makeFakeOpenRun();
+    const client = makeFakeClient();
+    client.openFeed = () =>
+      (async function* () {
+        yield { tweetResults: [tweet('new-1'), tweet('new-2')], cursor: 'cur-2' };
+        // Give Auto Fast's streamed write for new-1/new-2 a microtask turn to settle
+        // before page 2 repeats new-2 across the cursor boundary.
+        await Promise.resolve();
+        await Promise.resolve();
+        yield { tweetResults: [tweet('new-2'), tweet('new-3'), tweet('prior-1'), tweet('older-1')], cursor: null };
+      })();
+
+    const res = await runGraphqlBatchExport(
+      { source: 'bookmarks', expandThreads: false, paginate: 'recent' },
+      { client, openRun: sink.openRun }
+    );
+    expect(res?.exported).toBe(3);
+    expect(res?.skipped).toBe(1);
+    expect(sink.runs[0].written.map((d) => d.metadata.tweetId)).toEqual(['new-1', 'new-2', 'new-3']);
+    expect(store[EXPORTED_LEDGER_KEY]).toEqual({
+      bookmarks: ['prior-1', 'new-1', 'new-2', 'new-3'],
+      likes: [],
+      profile: [],
+    });
   });
 
   it('reports exhausted: true on GraphqlBatchProgress when Backfill reaches the end of all active streams', async () => {

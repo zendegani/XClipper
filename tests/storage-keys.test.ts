@@ -60,13 +60,13 @@ describe('resolveStoredExportLedger', () => {
 });
 
 describe('resolveStoredIncompleteLedger', () => {
-  it('migrates legacy flat arrays and reads per-source maps safely', () => {
+  it('reads per-source maps safely and does not triplicate untagged legacy flat arrays across sources', () => {
     expect(resolveStoredIncompleteLedger(['inc-1', 42, 'inc-1', 'inc-2'])).toEqual({
-      bookmarks: ['inc-1', 'inc-2'],
-      likes: ['inc-1', 'inc-2'],
-      profile: ['inc-1', 'inc-2'],
+      bookmarks: [],
+      likes: [],
+      profile: [],
     });
-    expect(resolveStoredIncompleteLedger({ bookmarks: ['b1'], likes: null, profile: ['p1'] })).toEqual({
+    expect(resolveStoredIncompleteLedger({ bookmarks: ['b1', 'b1', 99], likes: null, profile: ['p1'] })).toEqual({
       bookmarks: ['b1'],
       likes: [],
       profile: ['p1'],
