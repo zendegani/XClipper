@@ -11,8 +11,36 @@
 export const REVIEW_KEY = 'xclipper_review';
 export const REVIEW_THRESHOLD = 30;
 export const REVIEW_SNOOZE_GAP = 50;
-export const REVIEW_URL =
+export const CHROME_STORE_REVIEW_URL =
   'https://chromewebstore.google.com/detail/xclipper/epmmehilhbpkgcjbcohgkmihlalagkho/reviews';
+export const FIREFOX_ADDONS_URL = 'https://addons.mozilla.org/firefox/addon/xclipper/';
+export const REVIEW_URL = CHROME_STORE_REVIEW_URL;
+
+interface GeckoManifest {
+  browser_specific_settings?: { gecko?: unknown };
+}
+
+// Runtime Chrome vs. Firefox detection: Firefox serves extension pages from
+// moz-extension:// and ships browser_specific_settings.gecko in its manifest.
+export function isFirefoxRuntime(): boolean {
+  try {
+    const origin = chrome.runtime?.getURL?.('');
+    if (typeof origin === 'string' && origin.startsWith('moz-extension://')) return true;
+  } catch {
+    // ignore unavailable runtime API
+  }
+  try {
+    const manifest = chrome.runtime?.getManifest?.() as GeckoManifest | undefined;
+    if (manifest?.browser_specific_settings?.gecko) return true;
+  } catch {
+    // ignore unavailable manifest API
+  }
+  return false;
+}
+
+export function getStoreReviewUrl(): string {
+  return isFirefoxRuntime() ? FIREFOX_ADDONS_URL : CHROME_STORE_REVIEW_URL;
+}
 
 export interface ReviewState {
   // Qualifying exports so far.
