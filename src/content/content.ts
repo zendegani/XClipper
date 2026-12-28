@@ -43,11 +43,10 @@ chrome.runtime.onConnect.addListener(createPopupHandoff());
 
 window.addEventListener('xclipper:autoextract', autoTriggers.handleEvent);
 
-const hash = window.location.hash;
-autoTriggers.runHashTrigger(hash);
-if (isScrollWorkerHash(hash)) {
+autoTriggers.runHashTrigger(window.location.hash);
+if (isScrollWorkerHash(window.location.hash)) {
   void runScrollWorker();
 }
-if (/[#&]xclipper=fulltext/.test(hash)) {
-  void runFullTextExtract(/[#&]original=1(?:&|$)/.test(hash));
+if (/[#&]xclipper=fulltext/.test(window.location.hash)) {
+  void runFullTextExtract(/[#&]original=1(?:&|$)/.test(window.location.hash));
 }

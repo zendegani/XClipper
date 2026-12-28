@@ -13,6 +13,7 @@ import {
   formatDeliveryFailure,
   shouldRecordDelivery,
   VIDEO_UNRESOLVED_NOTICE,
+  type Delivery,
   type DeliveryHost,
   type DeliverySpec,
 } from '../shared/single-export';
@@ -51,8 +52,14 @@ export async function sendDownload(msg: DownloadRequest): Promise<string | null>
     });
   });
   if (response?.success) return null;
-  return response?.error || chrome.i18n.getMessage('download_failed') || 'Download failed.';
+  return response?.error || localize('download_failed', 'Download failed.');
 }
+
+const DELIVERY_SUCCESS_TOAST: Record<Delivery, readonly [key: string, fallback: string]> = {
+  copy: ['copied', 'Copied!'],
+  obsidian: ['obsidian_opened', 'Note copied to clipboard. Opening Obsidian…'],
+  download: ['downloaded', 'Downloaded!'],
+};
 
 function contentDeliveryHost(allowClose: boolean): DeliveryHost {
   return {
@@ -115,15 +122,7 @@ export async function deliverSingleExport(
   if (result.videoUnresolved) {
     showInPlaceToast(localize(...VIDEO_UNRESOLVED_NOTICE));
   } else if (!allowClose || result.delivery === 'obsidian') {
-    const key =
-      result.delivery === 'copy' ? 'copied'
-      : result.delivery === 'obsidian' ? 'obsidian_opened'
-      : 'downloaded';
-    const fallback =
-      result.delivery === 'copy' ? 'Copied!'
-      : result.delivery === 'obsidian' ? 'Note copied to clipboard. Opening Obsidian…'
-      : 'Downloaded!';
-    showInPlaceToast(localize(key, fallback));
+    showInPlaceToast(localize(...DELIVERY_SUCCESS_TOAST[result.delivery]));
   }
 
   // The Obsidian flow navigates the tab to an `obsidian://` URL, which triggers
