@@ -11,19 +11,31 @@ import {
   threadRun,
 } from '../dom';
 import { stripHandlePrefix, extractDateFromArticle } from './shared';
-export { isAutoTranslatedNode } from './shared';
 import { articleToTweetNode } from './tweet-node';
 import { articleDocument } from './article-body';
+
+export interface DomToAstResult {
+  doc: Document;
+  // Status ids of truncated tweets whose DOM text was auto-translated by X
+  // (x-web drops `lang` on auto-translated text containers, #206). Returned
+  // beside `doc` so `Document` stays strictly JSON-serializable (ADR-0001).
+  translatedIds: Set<string>;
+}
 
 // DOM → Content AST. v1 covers single tweets, threads (same-author runs),
 // optional quote tweets, image/video media, polls, link cards, and X-Notes
 // articles. Unsupported branches throw; coverage grows fixture-by-fixture.
 export function domToAst(opts: { singleTweet?: boolean } = {}): Document {
+  return domToAstWithHints(opts).doc;
+}
+
+export function domToAstWithHints(opts: { singleTweet?: boolean } = {}): DomToAstResult {
   if (!window.location.pathname.includes('/status/')) {
     throw new Error('domToAst: not on an X.com status page');
   }
+  const translatedIds = new Set<string>();
   if (isArticlePage()) {
-    return articleDocument();
+    return { doc: articleDocument(translatedIds), translatedIds };
   }
 
   const allArticles = queryPostArticles()
@@ -48,7 +60,7 @@ export function domToAst(opts: { singleTweet?: boolean } = {}): Document {
   const engagement = extractEngagementMetadata(threadArticles[0]);
   const rootDate = extractDateFromArticle(threadArticles[0]);
 
-  const tweets = threadArticles.map((a) => articleToTweetNode(a));
+  const tweets = threadArticles.map((a) => articleToTweetNode(a, translatedIds));
   const isThread = tweets.length > 1;
   // Every post above the author's thread is what it answers, up to the
   // conversation's first post (issue #154) — even for a single post, whose own
@@ -56,13 +68,13 @@ export function domToAst(opts: { singleTweet?: boolean } = {}): Document {
   const context = articles
     .slice(0, articles.indexOf(run[0]))
     .filter((a) => extractAuthorFromArticle(a).handle !== 'unknown')
-    .map((a) => articleToTweetNode(a));
+    .map((a) => articleToTweetNode(a, translatedIds));
 
   const body: TweetNode | ThreadNode = isThread
     ? { type: 'thread', tweets }
     : tweets[0];
 
-  return {
+  const doc: Document = {
     version: 1,
     metadata: {
       type: isThread ? 'thread' : 'tweet',
@@ -75,6 +87,7 @@ export function domToAst(opts: { singleTweet?: boolean } = {}): Document {
     ...(context.length > 0 ? { context } : {}),
     body,
   };
+  return { doc, translatedIds };
 }
 
 // Never another post in its place: its date and stats would be exported under

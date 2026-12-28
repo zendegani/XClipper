@@ -23,7 +23,7 @@ import { extractArticleInline } from './inline';
 import { extractArticleCard } from './cards';
 import { articleToTweetNode } from './tweet-node';
 
-export function articleDocument(): Document {
+export function articleDocument(translatedIds?: Set<string>): Document {
   const author = stripHandlePrefix(extractAuthor());
   const date = extractDate();
   const tweetId = extractTweetId();
@@ -36,7 +36,7 @@ export function articleDocument(): Document {
   const title = titleEl?.textContent?.trim() || undefined;
 
   const banner = extractArticleBanner();
-  const children = extractArticleBlocks();
+  const children = extractArticleBlocks(translatedIds);
 
   const articleNode: ArticleNode = { type: 'article', children };
   if (banner) articleNode.banner = banner;
@@ -74,7 +74,7 @@ function extractArticleBanner(): ImageNode | undefined {
   return { type: 'image', url: src };
 }
 
-function extractArticleBlocks(): Block[] {
+function extractArticleBlocks(translatedIds?: Set<string>): Block[] {
   const richTextView = document.querySelector(SELECTORS.articleRichText);
   if (richTextView) {
     const draftContent = richTextView.querySelector(SELECTORS.articleDraftContent) || richTextView;
@@ -82,7 +82,7 @@ function extractArticleBlocks(): Block[] {
 
     const out: Block[] = [];
     for (const block of Array.from(dataContents.children)) {
-      const nodes = articleBlockToNodes(block as HTMLElement);
+      const nodes = articleBlockToNodes(block as HTMLElement, translatedIds);
       out.push(...nodes);
     }
     return out;
@@ -91,13 +91,13 @@ function extractArticleBlocks(): Block[] {
   const xwebBody = document.querySelector(SELECTORS.xwebArticleBody);
   if (xwebBody) {
     const root = xwebBody.querySelector('.x-article-body') || xwebBody;
-    return extractXwebArticleBlocks(root);
+    return extractXwebArticleBlocks(root, translatedIds);
   }
 
   throw new Error('domToAst: article rich-text view missing');
 }
 
-function extractXwebArticleBlocks(root: Element): Block[] {
+function extractXwebArticleBlocks(root: Element, translatedIds?: Set<string>): Block[] {
   const out: Block[] = [];
   for (const child of Array.from(root.children)) {
     const el = child as HTMLElement;
@@ -105,15 +105,15 @@ function extractXwebArticleBlocks(root: Element): Block[] {
     if (tag === 'STYLE' || tag === 'SCRIPT') continue;
     // x-web wraps runs of prose blocks in `<div class="contents ...">`.
     if (tag === 'DIV' && el.classList.contains('contents')) {
-      out.push(...extractXwebArticleBlocks(el));
+      out.push(...extractXwebArticleBlocks(el, translatedIds));
       continue;
     }
-    out.push(...xwebArticleBlockToNodes(el));
+    out.push(...xwebArticleBlockToNodes(el, translatedIds));
   }
   return out;
 }
 
-function xwebArticleBlockToNodes(block: HTMLElement): Block[] {
+function xwebArticleBlockToNodes(block: HTMLElement, translatedIds?: Set<string>): Block[] {
   const tag = block.tagName;
 
   // Code block (`<div class="x-article-code" data-language="...">` or `<pre>`).
@@ -178,7 +178,7 @@ function xwebArticleBlockToNodes(block: HTMLElement): Block[] {
   // Embedded tweet inside an article body.
   const embeddedArticle = block.querySelector('article');
   if (embeddedArticle) {
-    return [articleToTweetNode(embeddedArticle)];
+    return [articleToTweetNode(embeddedArticle, translatedIds)];
   }
 
   // Embedded X Article card.
@@ -220,7 +220,7 @@ function hasLongformBlock(block: HTMLElement, name: string): boolean {
     || !!block.querySelector(`.${name}, .${name}-narrow`);
 }
 
-function articleBlockToNodes(block: HTMLElement): Block[] {
+function articleBlockToNodes(block: HTMLElement, translatedIds?: Set<string>): Block[] {
   // Code block — must check before separator (both use <section>).
   const codeBlock = block.querySelector('[data-testid="markdown-code-block"]')
     || (block.getAttribute('data-testid') === 'markdown-code-block' ? block : null);
@@ -322,7 +322,7 @@ function articleBlockToNodes(block: HTMLElement): Block[] {
   // the article body. Preserve the tweet structure instead of collapsing the
   // card to its avatar image.
   if (block.querySelector('[data-testid="simpleTweet"]')) {
-    const tweet = extractSimpleTweet(block);
+    const tweet = extractSimpleTweet(block, translatedIds);
     if (tweet) return [tweet];
     const img = findArticleBlockImage(block);
     return img ? [img] : [];
@@ -375,11 +375,14 @@ function blockHasOnlyImage(block: HTMLElement): boolean {
   return (block.textContent || '').trim() === '' && !!block.querySelector('img');
 }
 
-function extractSimpleTweet(block: HTMLElement): TweetNode | undefined {
+function extractSimpleTweet(
+  block: HTMLElement,
+  translatedIds?: Set<string>
+): TweetNode | undefined {
   const tweetArticle = block.querySelector('[data-testid="simpleTweet"] article[role="article"]')
     || block.querySelector('[data-testid="simpleTweet"] [data-testid="tweet"]');
   if (!tweetArticle) return undefined;
-  return articleToTweetNode(tweetArticle);
+  return articleToTweetNode(tweetArticle, translatedIds);
 }
 
 // X keeps the poster wherever the player's render state puts it: on the
