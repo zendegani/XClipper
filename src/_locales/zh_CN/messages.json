@@ -14,29 +14,11 @@
   "btn_pdf": {
     "message": "导出 .pdf"
   },
-  "btn_pdf_hint": {
-    "message": "使用当前设置生成格式化的 PDF 导出，然后选择保存位置。"
-  },
   "rendering_pdf": {
     "message": "正在生成 PDF…"
   },
   "btn_obsidian": {
     "message": "添加到 Obsidian"
-  },
-  "btn_md_hint": {
-    "message": "Markdown — 完整的格式化导出。"
-  },
-  "btn_html_hint": {
-    "message": "保存为带样式的独立 HTML 文件。"
-  },
-  "btn_json_hint": {
-    "message": "将原始结构化文档（AST）保存为 JSON。"
-  },
-  "btn_txt_hint": {
-    "message": "保存为去除标记的纯文本。"
-  },
-  "btn_csv_hint": {
-    "message": "使用你选择的 frontmatter 字段保存一行元数据。"
   },
   "review_text": {
     "message": "喜欢 XClipper 吗？它免费且用心制作，简短的 ★★★★★ 评价真的能帮助它触达更多人。"
@@ -272,9 +254,6 @@
   "batch_running": {
     "message": "已有批量任务正在运行。"
   },
-  "btn_obsidian_hint": {
-    "message": "在「设置」中配置 Vault、子文件夹和 frontmatter 字段。\n笔记通过剪贴板发送。如需将图片保存到本地，请改用「下载」按钮。"
-  },
   "obsidian_opened": {
     "message": "笔记已复制到剪贴板。正在打开 Obsidian…"
   },
@@ -400,9 +379,6 @@
   },
   "opt_obsidian_tags_info": {
     "message": "显示标签占位符"
-  },
-  "opt_save_local_title": {
-    "message": "关闭：媒体保留为 X 链接。图片：将图片下载到与 Markdown 文件同级的文件夹中。媒体：同时将视频保存为 .mp4——体积大得多。"
   },
   "opt_save_local": {
     "message": "本地保存"
@@ -743,5 +719,80 @@
         "content": "$1"
       }
     }
+  },
+  "single_status_post_ready": {
+    "message": "帖子已就绪"
+  },
+  "single_status_thread_ready": {
+    "message": "串帖已就绪"
+  },
+  "single_status_article_ready": {
+    "message": "长文章已就绪"
+  },
+  "single_status_waiting": {
+    "message": "等待打开 X 帖子"
+  },
+  "single_status_reload": {
+    "message": "需要重新加载帖子"
+  },
+  "single_waiting_sub": {
+    "message": "在 x.com 上打开一条帖子、串帖或长文章即可剪藏。"
+  },
+  "single_reload_sub": {
+    "message": "请重新加载此帖子，以便 XClipper 读取内容。"
+  },
+  "single_ready_sub_fallback": {
+    "message": "已准备好剪藏。"
+  },
+  "single_reload_post": {
+    "message": "重新加载帖子"
+  },
+  "single_count_post": {
+    "message": "$COUNT$ 条帖子",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "single_count_posts": {
+    "message": "$COUNT$ 条帖子",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "single_count_media": {
+    "message": "$COUNT$ 个媒体",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "single_media_perm_body": {
+    "message": "保存视频（.mp4）仅在浏览器本地使用您已登录的 X 会话——无需 API 密钥，无外部服务器，数据不会离开设备。"
+  },
+  "single_media_reload_body": {
+    "message": "权限已授予。请重新加载一次此帖子，以便 XClipper 获取视频文件。"
+  },
+  "single_obsidian_md_note": {
+    "message": "添加到 Obsidian 始终通过剪贴板发送 Markdown。"
+  },
+  "single_fmt_md_desc": {
+    "message": "Markdown"
+  },
+  "single_fmt_html_desc": {
+    "message": "带样式 HTML"
+  },
+  "single_fmt_json_desc": {
+    "message": "文档 AST"
+  },
+  "single_fmt_txt_desc": {
+    "message": "纯文本"
+  },
+  "single_fmt_csv_desc": {
+    "message": "元数据行"
   }
 }

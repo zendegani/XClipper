@@ -14,29 +14,11 @@
   "btn_pdf": {
     "message": "Exporter .pdf"
   },
-  "btn_pdf_hint": {
-    "message": "Générez un export PDF mis en forme avec les réglages actuels, puis choisissez où l’enregistrer."
-  },
   "rendering_pdf": {
     "message": "Génération du PDF…"
   },
   "btn_obsidian": {
     "message": "Ajouter à Obsidian"
-  },
-  "btn_md_hint": {
-    "message": "Markdown — l’export complet mis en forme."
-  },
-  "btn_html_hint": {
-    "message": "Enregistrer comme fichier HTML stylisé et autonome."
-  },
-  "btn_json_hint": {
-    "message": "Enregistrer le document structuré brut (AST) en JSON."
-  },
-  "btn_txt_hint": {
-    "message": "Enregistrer en texte brut sans balisage."
-  },
-  "btn_csv_hint": {
-    "message": "Enregistrer une ligne de métadonnées avec les champs frontmatter sélectionnés."
   },
   "review_text": {
     "message": "Vous aimez XClipper ? Il est gratuit et développé avec beaucoup de passion ; un bref avis ★★★★★ l’aide vraiment à toucher plus de monde."
@@ -272,9 +254,6 @@
   "batch_running": {
     "message": "Une tâche en lot est déjà en cours."
   },
-  "btn_obsidian_hint": {
-    "message": "Configurez le vault, le sous-dossier et les champs du frontmatter dans les Paramètres.\nLa note passe par le presse-papiers. Pour enregistrer les images localement, utilisez le bouton 'Télécharger'."
-  },
   "obsidian_opened": {
     "message": "Note copiée dans le presse-papiers. Ouverture d’Obsidian…"
   },
@@ -400,9 +379,6 @@
   },
   "opt_obsidian_tags_info": {
     "message": "Afficher les variables de tags"
-  },
-  "opt_save_local_title": {
-    "message": "Désactivé : conserver les médias sous forme de liens vers X. Images : enregistrer les images dans un dossier à côté du fichier Markdown. Médias : enregistrer aussi les vidéos en .mp4 — bien plus volumineuses."
   },
   "opt_save_local": {
     "message": "Enregistrer en local"
@@ -743,5 +719,80 @@
         "content": "$1"
       }
     }
+  },
+  "single_status_post_ready": {
+    "message": "Publication prête"
+  },
+  "single_status_thread_ready": {
+    "message": "Fil actif · Prêt"
+  },
+  "single_status_article_ready": {
+    "message": "Article prêt"
+  },
+  "single_status_waiting": {
+    "message": "En attente d’une publication X"
+  },
+  "single_status_reload": {
+    "message": "Rechargement requis"
+  },
+  "single_waiting_sub": {
+    "message": "Ouvrez un tweet, un fil ou un article sur x.com pour l’enregistrer."
+  },
+  "single_reload_sub": {
+    "message": "Rechargez cette publication pour que XClipper puisse la lire."
+  },
+  "single_ready_sub_fallback": {
+    "message": "Prêt à enregistrer."
+  },
+  "single_reload_post": {
+    "message": "Recharger la publication"
+  },
+  "single_count_post": {
+    "message": "$COUNT$ post",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "single_count_posts": {
+    "message": "$COUNT$ posts",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "single_count_media": {
+    "message": "$COUNT$ médias",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "single_media_perm_body": {
+    "message": "L’enregistrement des vidéos (.mp4) utilise votre session X connectée localement dans ce navigateur — sans clé API, sans serveur, rien ne quitte votre appareil."
+  },
+  "single_media_reload_body": {
+    "message": "Autorisation accordée. Rechargez cette publication une fois pour que XClipper capture les vidéos."
+  },
+  "single_obsidian_md_note": {
+    "message": "Ajouter à Obsidian envoie toujours du Markdown via le presse-papiers."
+  },
+  "single_fmt_md_desc": {
+    "message": "Markdown"
+  },
+  "single_fmt_html_desc": {
+    "message": "HTML mis en forme"
+  },
+  "single_fmt_json_desc": {
+    "message": "AST du document"
+  },
+  "single_fmt_txt_desc": {
+    "message": "Texte brut"
+  },
+  "single_fmt_csv_desc": {
+    "message": "Ligne de métadonnées"
   }
 }

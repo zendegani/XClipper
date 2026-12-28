@@ -14,29 +14,11 @@
   "btn_pdf": {
     "message": ".pdf exportieren"
   },
-  "btn_pdf_hint": {
-    "message": "Erstellt einen formatierten PDF-Export mit den aktuellen Einstellungen; anschließend wählst du den Speicherort."
-  },
   "rendering_pdf": {
     "message": "PDF wird erstellt…"
   },
   "btn_obsidian": {
     "message": "Zu Obsidian hinzufügen"
-  },
-  "btn_md_hint": {
-    "message": "Markdown - der vollständige formatierte Export."
-  },
-  "btn_html_hint": {
-    "message": "Als gestaltete, eigenständige HTML-Datei speichern."
-  },
-  "btn_json_hint": {
-    "message": "Das rohe strukturierte Dokument (AST) als JSON speichern."
-  },
-  "btn_txt_hint": {
-    "message": "Als Klartext ohne Markup speichern."
-  },
-  "btn_csv_hint": {
-    "message": "Eine Metadatenzeile mit deinen ausgewählten frontmatter-Feldern speichern."
   },
   "review_text": {
     "message": "Gefällt dir XClipper? Es ist kostenlos und mit viel Leidenschaft gebaut - eine kurze ★★★★★ Bewertung hilft sehr, mehr Menschen zu erreichen."
@@ -272,9 +254,6 @@
   "batch_running": {
     "message": "Ein Batch-Job läuft bereits."
   },
-  "btn_obsidian_hint": {
-    "message": "Vault, Unterordner und Frontmatter-Felder lassen sich in den Einstellungen konfigurieren.\nDie Notiz wird über die Zwischenablage übergeben. Um Bilder lokal zu speichern, nutze den Button „Herunterladen“."
-  },
   "obsidian_opened": {
     "message": "Notiz in die Zwischenablage kopiert. Obsidian wird geöffnet…"
   },
@@ -400,9 +379,6 @@
   },
   "opt_obsidian_tags_info": {
     "message": "Tag-Platzhalter anzeigen"
-  },
-  "opt_save_local_title": {
-    "message": "Aus: Medien als Links zu X behalten. Bilder: Bilder in einem Ordner neben der Markdown-Datei speichern. Medien: zusätzlich Videos als .mp4 speichern — diese sind deutlich größer."
   },
   "opt_save_local": {
     "message": "Lokal speichern"
@@ -743,5 +719,80 @@
         "content": "$1"
       }
     }
+  },
+  "single_status_post_ready": {
+    "message": "Post bereit"
+  },
+  "single_status_thread_ready": {
+    "message": "Aktiver Thread · Bereit"
+  },
+  "single_status_article_ready": {
+    "message": "Artikel bereit"
+  },
+  "single_status_waiting": {
+    "message": "Warte auf X-Post"
+  },
+  "single_status_reload": {
+    "message": "Post neu laden"
+  },
+  "single_waiting_sub": {
+    "message": "Öffne einen Tweet, Thread oder Artikel auf x.com zum Speichern."
+  },
+  "single_reload_sub": {
+    "message": "Lade diesen Post neu, damit XClipper ihn lesen kann."
+  },
+  "single_ready_sub_fallback": {
+    "message": "Bereit zum Speichern."
+  },
+  "single_reload_post": {
+    "message": "Post neu laden"
+  },
+  "single_count_post": {
+    "message": "$COUNT$ Post",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "single_count_posts": {
+    "message": "$COUNT$ Posts",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "single_count_media": {
+    "message": "$COUNT$ Medien",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "single_media_perm_body": {
+    "message": "Das Speichern von Videos (.mp4) nutzt deine angemeldete X-Sitzung lokal im Browser — kein API-Key, kein Server, nichts verlässt dein Gerät."
+  },
+  "single_media_reload_body": {
+    "message": "Berechtigung erteilt. Lade diesen Post einmal neu, damit XClipper Videos erfassen kann."
+  },
+  "single_obsidian_md_note": {
+    "message": "Zu Obsidian hinzufügen sendet immer Markdown über die Zwischenablage."
+  },
+  "single_fmt_md_desc": {
+    "message": "Markdown"
+  },
+  "single_fmt_html_desc": {
+    "message": "Gestaltetes HTML"
+  },
+  "single_fmt_json_desc": {
+    "message": "Dokument-AST"
+  },
+  "single_fmt_txt_desc": {
+    "message": "Klartext"
+  },
+  "single_fmt_csv_desc": {
+    "message": "Metadaten-Zeile"
   }
 }
