@@ -839,21 +839,21 @@ body {
 }
 
 .status.success {
-  background: var(--success-bg);
-  color: var(--success);
-  border: 1px solid rgba(0, 186, 124, 0.2);
+  background: var(--xc-ready-bg);
+  color: var(--xc-ready);
+  border: 1px solid color-mix(in srgb, var(--xc-ready) 28%, transparent);
 }
 
 .status.error {
-  background: var(--error-bg);
-  color: var(--error);
-  border: 1px solid rgba(244, 33, 46, 0.2);
+  background: var(--xc-danger-bg);
+  color: var(--xc-danger);
+  border: 1px solid color-mix(in srgb, var(--xc-danger) 28%, transparent);
 }
 
 .status.info {
-  background: rgba(29, 155, 240, 0.1);
-  color: var(--accent);
-  border: 1px solid rgba(29, 155, 240, 0.2);
+  background: var(--xc-primary-tint);
+  color: var(--xc-primary);
+  border: 1px solid color-mix(in srgb, var(--xc-primary) 28%, transparent);
 }
 
 /* ─── View Switching & Body Padding ─────────────────────────── */
@@ -948,17 +948,6 @@ body {
   transition: opacity var(--tooltip-fade) var(--tooltip-delay), transform var(--tooltip-fade) var(--tooltip-delay), visibility 0s linear var(--tooltip-delay);
 }
 
-/* Field-label tooltips sit close to the popup's start edge — anchor them to
- * the host's start (not centered) so long messages don't overflow off-screen. */
-.field-text-label[data-tooltip]::after {
-  inset-inline-start: 0;
-  transform: translateX(0) translateY(2px);
-}
-.field-text-label[data-tooltip]:hover::after,
-.field-text-label[data-tooltip]:focus-visible::after {
-  transform: translateX(0) translateY(0);
-}
-
 /* Action-row buttons sit near opposite popup edges. Anchor their tooltips to
  * logical edges so each box grows toward the row's interior in both LTR and
  * RTL locales instead of being centered past the popup boundary. */
@@ -1025,55 +1014,6 @@ body {
 #btn-batch-reset[data-tooltip]:hover::after,
 #btn-batch-reset[data-tooltip]:focus-visible::after {
   transform: translateY(0);
-}
-
-.nav-link {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  gap: 8px;
-  /* Vertical padding is intentionally small — the popup-main flex `gap`
-   * handles inter-row spacing; padding only needs to provide a clickable
-   * hit area around the text. */
-  padding: 4px 10px;
-  border: none;
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  border-radius: var(--radius-sm);
-  transition:
-    background var(--transition),
-    color var(--transition);
-}
-
-.nav-link:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
-
-.nav-icon {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-  opacity: 0.7;
-}
-
-.nav-link:hover .nav-icon {
-  opacity: 1;
-}
-
-.nav-arrow {
-  margin-inline-start: auto;
-  font-size: 14px;
-  opacity: 0.6;
-}
-
-.nav-back .nav-arrow {
-  margin-inline-start: 0;
-  margin-inline-end: 4px;
 }
 
 /* ─── Batch engine & Scope segmented tracks (Prototype A) ──── */
@@ -1241,19 +1181,13 @@ body {
 }
 
 .notice-card.info {
-  background: var(--accent-tint);
-  border-color: rgba(15, 116, 188, 0.28);
+  background: var(--xc-primary-tint);
+  border-color: color-mix(in srgb, var(--xc-primary) 30%, transparent);
 }
 
 .notice-card.warning {
-  background: var(--warning-bg);
-  border-color: rgba(138, 90, 0, 0.30);
-}
-
-@media (prefers-color-scheme: dark) {
-  .notice-card.warning {
-    border-color: rgba(234, 179, 8, 0.34);
-  }
+  background: var(--xc-warn-bg);
+  border-color: color-mix(in srgb, var(--xc-warn) 35%, transparent);
 }
 
 .notice-row {
@@ -1395,9 +1329,9 @@ body {
   font-size: 12px;
   line-height: 1.35;
   border-radius: var(--radius-sm);
-  border: 1px solid rgba(138, 90, 0, 0.28);
-  color: var(--warning);
-  background: var(--warning-bg);
+  border: 1px solid color-mix(in srgb, var(--xc-warn) 35%, transparent);
+  color: var(--xc-warn);
+  background: var(--xc-warn-bg);
 }
 
 .flood-hint.hidden {
@@ -1559,8 +1493,8 @@ body {
   gap: 8px;
   padding: 6px 10px;
   border-radius: var(--radius-sm);
-  background: var(--error-bg);
-  border: 1px solid rgba(200, 30, 43, 0.25);
+  background: var(--xc-danger-bg);
+  border: 1px solid color-mix(in srgb, var(--xc-danger) 30%, transparent);
   font-size: 12px;
   color: var(--text-primary);
 }
@@ -1671,25 +1605,6 @@ body {
   color: var(--text-secondary);
   background: var(--bg-elevated);
   cursor: not-allowed;
-}
-
-.toggle-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--text-primary);
-  cursor: pointer;
-  user-select: none;
-}
-
-.toggle-row.disabled {
-  cursor: not-allowed;
-}
-
-.toggle-row.disabled .toggle-row-label {
-  color: var(--text-secondary);
 }
 
 /* ─── Unified Toggle Switch Component ───────────────────────── */
@@ -2094,65 +2009,6 @@ details.option-group[open] .option-group-chevron {
   margin-bottom: 2px;
 }
 
-.toggle-input {
-  position: absolute;
-  opacity: 0;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-
-/* ─── Text-field option (Obsidian vault, etc.) ──────────────── */
-.field-label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 4px 0;
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-
-.field-text {
-  flex-shrink: 0;
-}
-
-.field-input {
-  flex: 1;
-  min-width: 0;
-  padding: 6px 10px;
-  font-family: var(--font);
-  font-size: 12px;
-  color: var(--text-primary);
-  background: var(--bg-primary);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  transition: border-color var(--transition), box-shadow var(--transition);
-}
-
-.field-input:focus {
-  outline: none;
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-glow);
-}
-
-.field-label-stacked {
-  position: relative;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
-}
-
-.field-label-stacked .field-input {
-  width: 100%;
-}
-
-.field-label-stacked .field-text {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
 /* ─── Inline "Reset" action inside a stacked field label ──────────── */
 .field-inline-action {
   margin-inline-start: auto;
@@ -2240,16 +2096,6 @@ details.option-group[open] .option-group-chevron {
 .placeholder-autocomplete-item.highlighted {
   background: var(--accent-glow);
   color: var(--accent);
-}
-
-/* Greyed-out look when the tags field can't be used (Obsidian-friendly off,
- * metadata off, or tags YAML entry disabled in the picker). */
-.field-label.disabled {
-  opacity: 0.55;
-}
-.field-label.disabled .field-input,
-.field-label.disabled .field-inline-action {
-  cursor: not-allowed;
 }
 
 .field-hint-list {
@@ -2491,8 +2337,8 @@ details.option-group[open] .option-group-chevron {
 }
 
 .progress-card.is-error {
-  background: var(--error-bg);
-  border-color: rgba(200, 30, 43, 0.25);
+  background: var(--xc-danger-bg);
+  border-color: color-mix(in srgb, var(--xc-danger) 30%, transparent);
 }
 
 .progress-card.is-error .progress-label {

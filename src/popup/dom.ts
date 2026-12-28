@@ -44,7 +44,6 @@ export const batchFormatControls = document.getElementById('batch-format-control
 export const batchFormatSelect = document.getElementById('batch-format') as HTMLSelectElement;
 export const batchOutputSelect = document.getElementById('batch-output') as HTMLSelectElement;
 export const chkZip = document.getElementById('chk-zip') as HTMLInputElement;
-export const zipToggle = document.getElementById('zip-toggle') as HTMLLabelElement;
 export const tabBatchBookmarks = document.getElementById('tab-batch-bookmarks') as HTMLButtonElement;
 export const tabBatchProfile = document.getElementById('tab-batch-profile') as HTMLButtonElement;
 export const tabBatchSelection = document.getElementById('tab-batch-selection') as HTMLButtonElement;
@@ -114,7 +113,7 @@ export const txtFilenameTemplate = document.getElementById('txt-filename-templat
 export const tagsPreview = document.getElementById('obsidian-tags-preview') as HTMLElement;
 export const btnTagsReset = document.getElementById('btn-obsidian-tags-reset') as HTMLButtonElement;
 export const tagsAutocomplete = document.getElementById('obsidian-tags-autocomplete') as HTMLDivElement;
-export const tagsFieldLabel = document.getElementById('obsidian-tags-label') as HTMLElement;
+export const tagsFieldContainer = document.getElementById('obsidian-tags-label') as HTMLElement;
 export const filenamePreview = document.getElementById('filename-preview') as HTMLElement;
 export const filenameAutocomplete = document.getElementById('filename-template-autocomplete') as HTMLDivElement;
 

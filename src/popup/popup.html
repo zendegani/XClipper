@@ -10,7 +10,7 @@
 
 <body>
   <div class="popup-container">
-    <header class="xc-header popup-header" id="popup-header">
+    <header class="xc-header" id="popup-header">
       <div id="header-main-bar" class="xc-header-main">
         <div class="xc-header-top">
           <div class="xc-brand">
@@ -47,14 +47,16 @@
             </a>
             <a href="https://chromewebstore.google.com/detail/xclipper/epmmehilhbpkgcjbcohgkmihlalagkho/reviews"
               target="_blank" rel="noopener noreferrer" class="xc-icon-btn" id="link-store"
-              title="Rate &amp; support" aria-label="Rate &amp; support" data-i18n-aria-label="header_store_label">
+              title="Rate &amp; support" data-i18n-title="header_store_label"
+              aria-label="Rate &amp; support" data-i18n-aria-label="header_store_label">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
               </svg>
             </a>
             <button id="btn-settings" class="xc-icon-btn" type="button"
-              title="Settings" aria-label="Settings" data-i18n-aria-label="nav_settings">
+              title="Settings" data-i18n-title="nav_settings"
+              aria-label="Settings" data-i18n-aria-label="nav_settings">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="3" />
@@ -64,10 +66,10 @@
           </div>
         </div>
 
-        <div class="xc-mode-track export-tabs" role="tablist" aria-label="Export mode">
-          <button id="tab-mode-single" class="xc-mode-tab export-tab active" type="button" role="tab"
+        <div class="xc-mode-track" role="tablist" aria-label="Export mode">
+          <button id="tab-mode-single" class="xc-mode-tab active" type="button" role="tab"
             aria-selected="true" tabindex="0" data-i18n="group_single">Single export</button>
-          <button id="tab-mode-batch" class="xc-mode-tab export-tab" type="button" role="tab"
+          <button id="tab-mode-batch" class="xc-mode-tab" type="button" role="tab"
             aria-selected="false" tabindex="-1"><span data-i18n="group_batch">Batch export</span></button>
         </div>
       </div>
@@ -471,7 +473,7 @@
         </summary>
         <div class="xc-drawer-body">
           <div class="xc-setting-item">
-            <label class="xc-toggle-row" id="zip-toggle">
+            <label class="xc-toggle-row">
               <span class="xc-toggle-label" data-i18n="opt_zip">Zip files (one download)</span>
               <span class="xc-switch">
                 <input type="checkbox" id="chk-zip" class="toggle-input" aria-describedby="help-zip" />

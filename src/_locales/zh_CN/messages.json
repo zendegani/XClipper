@@ -474,7 +474,7 @@
     "message": "将点赞、转帖、浏览量作为 YAML frontmatter 添加"
   },
   "opt_metadata": {
-    "message": "包含元数据（YAML）"
+    "message": "包含元数据（YAML Frontmatter）"
   },
   "opt_inline_stats_title": {
     "message": "将点赞、转帖、回复、书签和浏览量作为一行渲染在 Markdown 正文中"

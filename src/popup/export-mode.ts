@@ -5,6 +5,7 @@
 
 import type { BatchSource, GraphqlBatchSource } from '../types/messages';
 import { hostMatches } from '../shared/media';
+import { isLedgerSource } from '../shared/storage-keys';
 import { pageSourceOfPath } from '../shared/x-routes';
 import { syncBatchControls } from './settings-form';
 import { syncBatchEngineVisibility, updateBatchOptionsSummary } from './batch-engine-ui';
@@ -19,7 +20,6 @@ const tabSingle = document.getElementById('tab-mode-single') as HTMLButtonElemen
 const tabBatch = document.getElementById('tab-mode-batch') as HTMLButtonElement | null;
 const panelSingle = document.getElementById('panel-single');
 const panelBatch = document.getElementById('batch-section');
-const headerHint = document.querySelector<HTMLElement>('.popup-header .hint');
 // Format + output controls only apply to batch runs, so they ride with the mode.
 const batchFormatControls = document.getElementById('batch-format-controls');
 // Export settings is collapsible; default expanded in Single, collapsed in Batch
@@ -51,7 +51,7 @@ export function resolveInitialPopupRoute(input: InitialPopupRouteInput): Initial
   if (input.activeTabUrl && hostMatches(input.activeTabUrl, 'x.com', 'www.x.com')) {
     try {
       const page = pageSourceOfPath(new URL(input.activeTabUrl).pathname);
-      if (page && (page.source === 'bookmarks' || page.source === 'likes' || page.source === 'profile')) {
+      if (page && isLedgerSource(page.source)) {
         return { mode: 'batch', batchSource: page.source };
       }
     } catch {
@@ -85,7 +85,6 @@ export function setExportMode(single: boolean, persist = true): void {
   batchFormatControls?.classList.toggle('hidden', single);
   batchOutputHeading?.classList.toggle('hidden', single);
   batchOptionsSummary?.classList.toggle('hidden', single);
-  headerHint?.classList.toggle('hidden', !single);
   if (single) batchDedupRow?.classList.add('hidden');
   if (exportSettingsTitle) {
     exportSettingsTitle.textContent = single

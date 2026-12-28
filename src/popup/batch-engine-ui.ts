@@ -162,6 +162,12 @@ export function selectScrollEngine(): void {
   selectEngine('scroll');
 }
 
+// Local media in Batch Markdown blocks Zip because hundreds of images/videos
+// cannot fit through the base64 data: URL used to deliver the archive.
+function isBatchZipUnavailable(): boolean {
+  return saveLocalSelect?.value !== 'off' && (batchFormatSelect?.value || 'md') === 'md';
+}
+
 export function updateBatchOptionsSummary(): void {
   if (!batchOptionsSummary) return;
   const parts: string[] = [t(ENGINE_LABEL[batchEngine].key, ENGINE_LABEL[batchEngine].text)];
@@ -177,8 +183,7 @@ export function updateBatchOptionsSummary(): void {
       ? t('batch_out_both', 'Both')
       : t('batch_out_separate', 'One per post');
   parts.push(outLabel);
-  const zipUnavailable = saveLocalSelect?.value !== 'off' && fmt === 'md';
-  if (chkZip?.checked && !zipUnavailable && outVal !== 'combined') parts.push('Zip');
+  if (chkZip?.checked && !isBatchZipUnavailable() && outVal !== 'combined') parts.push('Zip');
   batchOptionsSummary.textContent = parts.join(' · ');
 }
 
@@ -211,15 +216,13 @@ function applyBatchView(): void {
 }
 
 // Auto Full/Auto Fast save every loaded post as its own file — thousands of downloads
-// unless the user picked Combined output or the zip toggle (a disabled zip
-// toggle counts as off: local images override it). Shown below the engine and
-// fetch-mode box; hidden mid-run,
-// when it's too late to act on. Re-evaluated with the batch view here and on
-// output/zip/format changes in settings-form. Its button applies the fix in
-// place: Zip when available, otherwise Combined (local media blocks Zip).
+// unless the user picked Combined output or enabled Zip (local media overrides
+// Zip in Markdown batches). Shown below the engine and fetch-mode box; hidden
+// mid-run, when it's too late to act on. Re-evaluated with the batch view here
+// and on output/zip/format changes in settings-form. Its button applies the fix
+// in place: Zip when available, otherwise Combined.
 export function updateFloodHint(): void {
-  const fmt = batchFormatSelect?.value || 'md';
-  const zipUnavailable = saveLocalSelect?.value !== 'off' && fmt === 'md';
+  const zipUnavailable = isBatchZipUnavailable();
   const zipOn = Boolean(chkZip?.checked) && !zipUnavailable;
   const running = scrollJobActive || graphqlRunActive;
   const show = inBatchMode && !running && batchEngine !== 'scroll' && batchOutputSelect.value !== 'combined' && !zipOn;
@@ -512,8 +515,7 @@ export function initBatchEngineUi(): void {
   // The change event runs settings-form's own handler: persist, re-sync the
   // batch toggles, and re-evaluate (and so hide) this hint.
   floodFix.addEventListener('click', () => {
-    const zipUnavailable = saveLocalSelect?.value !== 'off' && (batchFormatSelect?.value || 'md') === 'md';
-    if (zipUnavailable) {
+    if (isBatchZipUnavailable()) {
       batchOutputSelect.value = 'combined';
       batchOutputSelect.dispatchEvent(new Event('change'));
     } else {

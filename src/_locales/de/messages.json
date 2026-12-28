@@ -474,7 +474,7 @@
     "message": "Likes, Reposts, Aufrufe als YAML-Frontmatter hinzufügen"
   },
   "opt_metadata": {
-    "message": "Metadaten einschließen (YAML)"
+    "message": "Metadaten einschließen (YAML-Frontmatter)"
   },
   "opt_inline_stats_title": {
     "message": "Likes, Reposts, Antworten, Lesezeichen und Aufrufe als Zeile im Markdown-Text einfügen"

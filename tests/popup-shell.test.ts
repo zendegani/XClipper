@@ -64,8 +64,35 @@ function readKeys(store: Record<string, unknown>, keys: unknown): Record<string,
   return { ...store };
 }
 
+const cleanups: Array<() => void> = [];
+
+function trackEventListeners(target: EventTarget): void {
+  const originalAdd = target.addEventListener.bind(target);
+  const tracked: Array<{
+    type: string;
+    listener: EventListenerOrEventListenerObject;
+    options?: boolean | AddEventListenerOptions;
+  }> = [];
+  target.addEventListener = ((
+    type: string,
+    listener: EventListenerOrEventListenerObject | null,
+    options?: boolean | AddEventListenerOptions
+  ) => {
+    if (listener) tracked.push({ type, listener, options });
+    originalAdd(type, listener, options);
+  }) as typeof target.addEventListener;
+  cleanups.push(() => {
+    target.addEventListener = originalAdd;
+    for (const { type, listener, options } of tracked) {
+      target.removeEventListener(type, listener, options);
+    }
+  });
+}
+
 async function bootPopup(opts: BootOptions = {}): Promise<PopupHarness> {
   vi.resetModules();
+  trackEventListeners(document);
+  trackEventListeners(window);
 
   const popupHtml = readFileSync(POPUP_HTML_PATH, 'utf8');
   const bodyMatch = popupHtml.match(/<body[^>]*>([\s\S]*)<\/body>/i);
@@ -182,22 +209,24 @@ function activeBatchSource(): string | null {
   return selected?.id.replace('tab-batch-', '') ?? null;
 }
 
-describe('popup mode routing', () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-  });
+beforeEach(() => {
+  vi.useFakeTimers();
+});
 
-  afterEach(() => {
-    vi.clearAllTimers();
-    vi.useRealTimers();
-    document.body.innerHTML = '';
-    chromeGlobal.runtime = originalChrome.runtime;
-    chromeGlobal.storage = originalChrome.storage;
-    chromeGlobal.tabs = originalChrome.tabs;
-    chromeGlobal.i18n = originalChrome.i18n;
-    if (originalChrome.permissions === undefined) delete chromeGlobal.permissions;
-    else chromeGlobal.permissions = originalChrome.permissions;
-  });
+afterEach(() => {
+  while (cleanups.length > 0) cleanups.pop()!();
+  vi.clearAllTimers();
+  vi.useRealTimers();
+  document.body.innerHTML = '';
+  chromeGlobal.runtime = originalChrome.runtime;
+  chromeGlobal.storage = originalChrome.storage;
+  chromeGlobal.tabs = originalChrome.tabs;
+  chromeGlobal.i18n = originalChrome.i18n;
+  if (originalChrome.permissions === undefined) delete chromeGlobal.permissions;
+  else chromeGlobal.permissions = originalChrome.permissions;
+});
+
+describe('popup mode routing', () => {
 
   it('lands on Batch (on the active Scroll job source) even when lastExportMode is single', async () => {
     const { storageLocal } = await bootPopup({
@@ -321,21 +350,6 @@ describe('popup mode routing', () => {
 });
 
 describe('Archival Index Slip shell, shared header, and store URL parity', () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-  });
-
-  afterEach(() => {
-    vi.clearAllTimers();
-    vi.useRealTimers();
-    document.body.innerHTML = '';
-    chromeGlobal.runtime = originalChrome.runtime;
-    chromeGlobal.storage = originalChrome.storage;
-    chromeGlobal.tabs = originalChrome.tabs;
-    chromeGlobal.i18n = originalChrome.i18n;
-    if (originalChrome.permissions === undefined) delete chromeGlobal.permissions;
-    else chromeGlobal.permissions = originalChrome.permissions;
-  });
 
   it('removes the bottom footer and renders brand, changelog version badge, GitHub, store link, gear, and mode switcher in the shared header', async () => {
     await bootPopup({ browser: 'chrome', manifestVersion: '2.9.0' });
@@ -415,21 +429,6 @@ describe('Archival Index Slip shell, shared header, and store URL parity', () =>
 });
 
 describe('Settings view navigation, accordions, coupling, inline help, and global reset', () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-  });
-
-  afterEach(() => {
-    vi.clearAllTimers();
-    vi.useRealTimers();
-    document.body.innerHTML = '';
-    chromeGlobal.runtime = originalChrome.runtime;
-    chromeGlobal.storage = originalChrome.storage;
-    chromeGlobal.tabs = originalChrome.tabs;
-    chromeGlobal.i18n = originalChrome.i18n;
-    if (originalChrome.permissions === undefined) delete chromeGlobal.permissions;
-    else chromeGlobal.permissions = originalChrome.permissions;
-  });
 
   it('auto-focuses Back when opening Settings and returns to previous tab + Settings gear on Back or Escape', async () => {
     await bootPopup({
@@ -461,10 +460,12 @@ describe('Settings view navigation, accordions, coupling, inline help, and globa
     expect(activeMode()).toBe('batch');
     expect(document.activeElement).toBe(btnSettings);
 
-    // Re-open and close with Escape
+    // Re-open and close with Escape (must preventDefault so the browser popup stays open)
     btnSettings.click();
     expect(document.activeElement).toBe(btnBack);
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    const escEvent = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    document.dispatchEvent(escEvent);
+    expect(escEvent.defaultPrevented).toBe(true);
     expect(viewSettings.classList.contains('hidden')).toBe(true);
     expect(viewMain.classList.contains('hidden')).toBe(false);
     expect(activeMode()).toBe('batch');
@@ -550,20 +551,38 @@ describe('Settings view navigation, accordions, coupling, inline help, and globa
     expect(viewSettings.querySelectorAll('.xc-switch-track').length).toBeGreaterThan(20);
 
     // Two-way sync: Obsidian-friendly ON -> Metadata ON; Metadata OFF -> Obsidian-friendly OFF
+    // plus Frontmatter field picker gating
+    const fmPicker = viewSettings.querySelector<HTMLElement>('.fm-picker')!;
+    const authorField = viewSettings.querySelector<HTMLInputElement>(
+      '.fm-field-input[data-mode="default"][data-field="author"]'
+    )!;
+    const obsList = viewSettings.querySelector<HTMLElement>('.fm-picker-list[data-mode="obsidian"]')!;
+    const defList = viewSettings.querySelector<HTMLElement>('.fm-picker-list[data-mode="default"]')!;
+
     chkMetadata.checked = false;
     chkMetadata.dispatchEvent(new Event('change'));
     expect(chkObsidian.checked).toBe(false);
     expect(txtTags.disabled).toBe(true);
+    expect(fmPicker.classList.contains('disabled')).toBe(true);
+    expect(authorField.disabled).toBe(true);
 
     chkObsidian.checked = true;
     chkObsidian.dispatchEvent(new Event('change'));
     expect(chkMetadata.checked).toBe(true);
     expect(txtTags.disabled).toBe(false);
+    expect(fmPicker.classList.contains('disabled')).toBe(false);
+    expect(authorField.disabled).toBe(false);
+    expect(obsList.hidden).toBe(false);
+    expect(defList.hidden).toBe(true);
 
     chkMetadata.checked = false;
     chkMetadata.dispatchEvent(new Event('change'));
     expect(chkObsidian.checked).toBe(false);
     expect(txtTags.disabled).toBe(true);
+    expect(fmPicker.classList.contains('disabled')).toBe(true);
+    expect(authorField.disabled).toBe(true);
+    expect(obsList.hidden).toBe(true);
+    expect(defList.hidden).toBe(false);
 
     // Show inline button -> Inline button copies gating
     expect(chkInlineCopies.disabled).toBe(true);
@@ -626,9 +645,11 @@ describe('Settings view navigation, accordions, coupling, inline help, and globa
     expect(document.activeElement).toBe(btnResetAll);
     expect(storageLocal[EXPORTED_LEDGER_KEY]).toBeDefined();
 
-    // Escape while confirm is open dismisses confirm without closing Settings
+    // Escape while confirm is open dismisses confirm without closing Settings or popup
     btnResetAll.click();
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    const confirmEsc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    document.dispatchEvent(confirmEsc);
+    expect(confirmEsc.defaultPrevented).toBe(true);
     expect(confirmBar.classList.contains('hidden')).toBe(true);
     expect(document.getElementById('view-settings')!.classList.contains('hidden')).toBe(false);
     expect(document.activeElement).toBe(btnResetAll);
