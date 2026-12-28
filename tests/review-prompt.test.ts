@@ -1,8 +1,12 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import {
   shouldShowReview,
   snoozeReview,
   closeReview,
+  isFirefoxRuntime,
+  getStoreReviewUrl,
+  CHROME_STORE_REVIEW_URL,
+  FIREFOX_ADDONS_URL,
   DEFAULT_REVIEW_STATE,
   REVIEW_THRESHOLD,
   REVIEW_SNOOZE_GAP,
@@ -55,5 +59,44 @@ describe('cadence: re-arm once on "Maybe later"', () => {
 
   it('"Rate" / "No thanks" close immediately', () => {
     expect(closeReview(at(REVIEW_THRESHOLD)).status).toBe('closed');
+  });
+});
+
+describe('browser-aware store URL detection', () => {
+  const chromeGlobal = (globalThis as unknown as { chrome: { runtime: Record<string, unknown> } }).chrome;
+  const originalGetURL = chromeGlobal.runtime.getURL;
+  const originalGetManifest = chromeGlobal.runtime.getManifest;
+
+  afterEach(() => {
+    chromeGlobal.runtime.getURL = originalGetURL;
+    if (originalGetManifest === undefined) delete chromeGlobal.runtime.getManifest;
+    else chromeGlobal.runtime.getManifest = originalGetManifest;
+  });
+
+  it('routes to Chrome Web Store on Chrome runtime', () => {
+    chromeGlobal.runtime.getURL = (p: string) => `chrome-extension://abc/${p}`;
+    chromeGlobal.runtime.getManifest = () => ({ version: '2.9.0' });
+
+    expect(isFirefoxRuntime()).toBe(false);
+    expect(getStoreReviewUrl()).toBe(CHROME_STORE_REVIEW_URL);
+  });
+
+  it('routes to Firefox Add-ons when runtime URL uses moz-extension://', () => {
+    chromeGlobal.runtime.getURL = (p: string) => `moz-extension://uuid/${p}`;
+    chromeGlobal.runtime.getManifest = () => ({ version: '2.9.0' });
+
+    expect(isFirefoxRuntime()).toBe(true);
+    expect(getStoreReviewUrl()).toBe(FIREFOX_ADDONS_URL);
+  });
+
+  it('routes to Firefox Add-ons when manifest declares browser_specific_settings.gecko', () => {
+    chromeGlobal.runtime.getURL = (p: string) => `chrome-extension://abc/${p}`;
+    chromeGlobal.runtime.getManifest = () => ({
+      version: '2.9.0',
+      browser_specific_settings: { gecko: { id: 'xclipper@zendegani.github.io' } },
+    });
+
+    expect(isFirefoxRuntime()).toBe(true);
+    expect(getStoreReviewUrl()).toBe(FIREFOX_ADDONS_URL);
   });
 });
