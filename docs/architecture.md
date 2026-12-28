@@ -214,10 +214,14 @@ flowchart LR
 
 **Output rules live in one place for every engine** (`src/background/batch-sink.ts`):
 `planBatch` decides format, grouping, zip, and local media once per run;
+`openRun(plan, folder, storedItems?)` creates a per-run sink (`{ write, quarantine, finalize }`)
+that owns folder naming (`batchFolderName`), filename collisions, the zip buffer,
+the incomplete-stub subfolder, `data.json`, the Compilation, and `recordExport()`;
 `renderItem` is the only place a batch post's Markdown is made; `itemFiles`
-lists its files; `writeFiles` downloads them. Worker tabs send only the AST.
-Do not re-decide any of this inside `scroll-batch.ts` or `graphql-batch.ts`
-(drift between engines caused #136).
+lists its files; `writeFiles` downloads them. Scroll reopens a run after a
+service-worker restart by passing in its stored items; export history stays with
+each engine. Worker tabs send only the AST. Do not re-decide any of this inside
+`scroll-batch.ts` or `graphql-batch.ts` (drift between engines caused #136).
 
 ### Navigation map
 
@@ -227,8 +231,8 @@ Do not re-decide any of this inside `scroll-batch.ts` or `graphql-batch.ts`
 | Engine selection, permission prompt, fetch mode, GraphQL progress | `src/popup/batch-engine-ui.ts` | `BatchEngine` (`scroll` \| `autoFull` \| `autoFast`), `FetchMode`; Auto Full sends `expandThreads: true`, Auto Fast sends `false` |
 | Source tabs, engine dispatch, Scroll progress | `src/popup/batch-ui.ts` | Scroll sends `SCROLL_BATCH_START`; Auto Full/Auto Fast send `GRAPHQL_BATCH_START` via `startGraphqlExport` |
 | Scroll acquisition and persisted job | `src/background/scroll-batch.ts`, `batch-state.ts`, `src/content/scroll-worker.ts` | `ScrollBatch*` types, `SCROLL_BATCH_*` actions; `tests/scroll-batch.test.ts`, `tests/batch-state.test.ts`, `tests/scroll-worker.test.ts` |
-| GraphQL acquisition for Auto Full/Auto Fast | `src/background/graphql-batch.ts`, `x-graphql-client.ts`, `src/graphql/` | `GraphqlBatch*` types, `GRAPHQL_BATCH_*` actions; `tests/graphql-batch.test.ts`, `tests/x-graphql-client.test.ts`, GraphQL mapper tests |
-| Shared output and export history | `src/background/batch-sink.ts`, `src/shared/export-ledger.ts`, `src/shared/storage-keys.ts` | Every engine uses `planBatch`, `renderItem`, `itemFiles`, and the shared writers; sink/ledger tests |
+| GraphQL acquisition for Auto Full/Auto Fast | `src/background/graphql-batch.ts`, `graphql-feed-planner.ts`, `graphql-expand.ts`, `x-graphql-client.ts`, `src/graphql/` | `GraphqlBatch*` types, `GRAPHQL_BATCH_*` actions; `tests/graphql-batch.test.ts`, `tests/graphql-feed-planner.test.ts`, `tests/graphql-expand.test.ts`, `tests/x-graphql-client.test.ts`, GraphQL mapper tests |
+| Shared output and export history | `src/background/batch-sink.ts`, `src/shared/export-ledger.ts`, `src/shared/storage-keys.ts` | Every engine uses `planBatch` and `openRun` (`write`, `quarantine`, `finalize`); sink/ledger tests |
 | Message routing and trust | `src/types/messages.ts`, `src/background/background.ts`, `router.ts` | `tests/message-routes.test.ts` checks the action/trust table |
 
 ### Scroll acquisition
@@ -239,7 +243,9 @@ background owns a sequential `ScrollBatchJob`, persisted to
 `chrome.storage.session`, and navigates one reused, unfocused worker window to
 each permalink with `#xclipper=batch`. A visible window lets X render thread
 continuations and lazy media. The content script extracts the DOM and reports a
-`Document` via `SCROLL_BATCH_ITEM_RESULT`; the background renders and writes it.
+`Document` via `SCROLL_BATCH_ITEM_RESULT`; the background renders and writes it
+through `batch-sink.ts`'s `openRun` (reopening from saved session items after a
+service-worker restart).
 
 The queue, watchdog, pause/resume, and restart policy belong to Scroll. See
 [`ADR 0002`](./adr/0002-batch-export-architecture.md) for their rationale.
@@ -250,8 +256,12 @@ The queue, watchdog, pause/resume, and restart policy belong to Scroll. See
 templates with the optional permission, restores them from session storage after
 a service-worker restart, and exposes `readiness`, `fetchTweetDetail`,
 `fetchArticle`, and `openFeed` with private variable patching, GraphQL error
-detection, and retry/backoff. `graphql-batch.ts` paginates the selected source,
-maps feed JSON into the same `Document` AST, then uses TweetDetail for expansion.
+detection, and retry/backoff. `graphql-feed-planner.ts` owns pure feed merging
+(Posts and Reposts newest-first), Date range filtering, and page-complete cursor
+advancement. `graphql-expand.ts` completes the prior incomplete backlog and
+expands fresh items via TweetDetail, `ArticleByTweetId`, and embedded tweet
+fetches. `graphql-batch.ts` wires the client, feed planner, expansion phase,
+export history, and `batch-sink.ts` `openRun` sink together.
 Auto Full expands self-threads; Auto Fast skips them to allow a larger collection cap.
 Both still fetch articles and replies to other authors, and both stop when X
 rate-limits expansion. Incomplete items remain available for a later run.
