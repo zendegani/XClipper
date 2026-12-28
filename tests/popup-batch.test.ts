@@ -501,7 +501,9 @@ describe('Collapsible 2x2 Options grid & pre-permission consent', () => {
     await flush();
     expect((document.getElementById('save-local') as HTMLSelectElement).disabled).toBe(false);
     expect(document.getElementById('batch-media-md-note')!.classList.contains('hidden')).toBe(true);
-    expect((document.getElementById('save-local-single') as HTMLSelectElement).value).toBe('images');
+    expect(
+      document.getElementById('btn-save-local-images')!.getAttribute('aria-pressed')
+    ).toBe('true');
     expect((storageLocal[SETTINGS_KEY] as { downloadImages?: boolean }).downloadImages).toBe(true);
     expect(summary.textContent?.trim()).toBe('Auto Full · .md · One for all · Images');
 

@@ -139,21 +139,73 @@ describe('popup permission requests under Firefox rules', () => {
     }
   }
 
-  it('asks for the video permission from the Media selection and reloads the post once granted', async () => {
+  it('shows inline consent for Single Media, requests synchronously on Allow & continue, and never reloads silently', async () => {
     const { initSettingsForm } = await import('../src/popup/settings-form');
     initSettingsForm();
     await new Promise((r) => setTimeout(r));
-    select('save-local', 'media');
+
+    document.getElementById('btn-save-local-media')!.click();
+    expect(
+      document.getElementById('single-media-permission-card')!.classList.contains('hidden')
+    ).toBe(false);
+    expect(reloaded).toEqual([]);
+
+    // Request runs synchronously inside Allow & continue click (Firefox user-gesture rule)
+    click('btn-single-media-allow');
+    await vi.waitFor(() =>
+      expect(
+        document.getElementById('single-media-reload-card')!.classList.contains('hidden')
+      ).toBe(false)
+    );
+    expect(
+      document.getElementById('btn-save-local-media')!.getAttribute('aria-pressed')
+    ).toBe('true');
+    // No silent reload on permission grant
+    expect(reloaded).toEqual([]);
+
+    // Explicit click on Reload post reloads the active tab
+    document.getElementById('btn-single-media-reload')!.click();
     await vi.waitFor(() => expect(reloaded).toEqual([7]));
   });
 
-  it('does not reload the post when video access was already granted', async () => {
+  it('keeps Single Media off when user declines permission under Firefox rules', async () => {
+    userAllows = false;
+    const { initSettingsForm } = await import('../src/popup/settings-form');
+    initSettingsForm();
+    await new Promise((r) => setTimeout(r));
+
+    document.getElementById('btn-save-local-media')!.click();
+    click('btn-single-media-allow');
+    await vi.waitFor(() =>
+      expect(
+        document.getElementById('single-media-permission-card')!.classList.contains('hidden')
+      ).toBe(true)
+    );
+    expect(
+      document.getElementById('btn-save-local-media')!.getAttribute('aria-pressed')
+    ).toBe('false');
+    expect(
+      document.getElementById('single-media-reload-card')!.classList.contains('hidden')
+    ).toBe(true);
+    expect(reloaded).toEqual([]);
+  });
+
+  it('does not show consent or reload the post when video access was already granted', async () => {
     alreadyGranted = true;
     const { initSettingsForm } = await import('../src/popup/settings-form');
     initSettingsForm();
     await new Promise((r) => setTimeout(r));
-    select('save-local', 'media');
+    document.getElementById('btn-save-local-media')!.click();
     await new Promise((r) => setTimeout(r, 10));
+    expect(
+      document.getElementById('single-media-permission-card')!.classList.contains('hidden')
+    ).toBe(true);
+    expect(
+      document.getElementById('single-media-reload-card')!.classList.contains('hidden')
+    ).toBe(true);
+    expect(
+      document.getElementById('btn-save-local-media')!.getAttribute('aria-pressed')
+    ).toBe('true');
     expect(reloaded).toEqual([]);
   });
 });

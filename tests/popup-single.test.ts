@@ -1,0 +1,542 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { SETTINGS_KEY } from '../src/shared/settings';
+import {
+  SINGLE_EXPORT_PORT,
+  type SingleExportState,
+  type SingleReadinessInfo,
+} from '../src/types/messages';
+
+const POPUP_HTML_PATH = resolve(__dirname, '../src/popup/popup.html');
+const POPUP_CSS_PATH = resolve(__dirname, '../src/popup/popup.css');
+const chromeGlobal = (globalThis as unknown as { chrome: Record<string, unknown> }).chrome;
+const originalChrome = {
+  runtime: chromeGlobal.runtime,
+  storage: chromeGlobal.storage,
+  tabs: chromeGlobal.tabs,
+  i18n: chromeGlobal.i18n,
+  permissions: chromeGlobal.permissions,
+};
+
+interface MockPort {
+  postMessage: ReturnType<typeof vi.fn>;
+  emitMessage: (msg: unknown) => void;
+  emitDisconnect: () => void;
+}
+
+interface BootSingleOptions {
+  activeTabUrl?: string;
+  readiness?: SingleReadinessInfo | 'throw' | 'undefined';
+  storageLocal?: Record<string, unknown>;
+  permissionsGranted?: boolean;
+  permissionUserAllows?: boolean;
+  pdfResponse?: { success: boolean; error?: string };
+}
+
+interface SingleHarness {
+  storageLocal: Record<string, unknown>;
+  tabsSendMessage: ReturnType<typeof vi.fn>;
+  tabsReload: ReturnType<typeof vi.fn>;
+  permissionsRequest: ReturnType<typeof vi.fn>;
+  ports: MockPort[];
+  flush: () => Promise<void>;
+  clickWithGesture: (el: HTMLElement) => void;
+}
+
+function readKeys(store: Record<string, unknown>, keys: unknown): Record<string, unknown> {
+  if (keys == null) return { ...store };
+  if (typeof keys === 'string') return keys in store ? { [keys]: store[keys] } : {};
+  if (Array.isArray(keys)) {
+    const out: Record<string, unknown> = {};
+    for (const k of keys) if (typeof k === 'string' && k in store) out[k] = store[k];
+    return out;
+  }
+  if (typeof keys === 'object') {
+    const out: Record<string, unknown> = { ...(keys as Record<string, unknown>) };
+    for (const k of Object.keys(out)) if (k in store) out[k] = store[k];
+    return out;
+  }
+  return { ...store };
+}
+
+const cleanups: Array<() => void> = [];
+
+function trackEventListeners(target: EventTarget): void {
+  const originalAdd = target.addEventListener.bind(target);
+  const tracked: Array<{
+    type: string;
+    listener: EventListenerOrEventListenerObject;
+    options?: boolean | AddEventListenerOptions;
+  }> = [];
+  target.addEventListener = ((
+    type: string,
+    listener: EventListenerOrEventListenerObject | null,
+    options?: boolean | AddEventListenerOptions
+  ) => {
+    if (listener) tracked.push({ type, listener, options });
+    originalAdd(type, listener, options);
+  }) as typeof target.addEventListener;
+  cleanups.push(() => {
+    target.addEventListener = originalAdd;
+    for (const { type, listener, options } of tracked) {
+      target.removeEventListener(type, listener, options);
+    }
+  });
+}
+
+async function bootSinglePopup(opts: BootSingleOptions = {}): Promise<SingleHarness> {
+  vi.resetModules();
+  trackEventListeners(document);
+  trackEventListeners(window);
+
+  const popupHtml = readFileSync(POPUP_HTML_PATH, 'utf8');
+  const bodyMatch = popupHtml.match(/<body[^>]*>([\s\S]*)<\/body>/i);
+  document.body.innerHTML = bodyMatch ? bodyMatch[1] : popupHtml;
+
+  const storageLocal: Record<string, unknown> = {
+    lastExportMode: 'single',
+    ...(opts.storageLocal ?? {}),
+  };
+  let permissionsGranted = opts.permissionsGranted ?? false;
+  const userAllows = opts.permissionUserAllows ?? true;
+  let inUserGesture = false;
+  const ports: MockPort[] = [];
+
+  chromeGlobal.i18n = {
+    getMessage: () => '',
+  };
+
+  chromeGlobal.runtime = {
+    ...(originalChrome.runtime as Record<string, unknown>),
+    lastError: undefined,
+    getURL: (path: string) => `chrome-extension://test-id/${path}`,
+    getManifest: () => ({ version: '2.9.0' }),
+    sendMessage: vi.fn(async (msg: { action: string }) => {
+      if (msg.action === 'SCROLL_BATCH_STATUS') return {};
+      if (msg.action === 'GRAPHQL_BATCH_STATUS') return {};
+      if (msg.action === 'GRAPHQL_BATCH_READY') return { feed: true, tweetDetail: true };
+      return undefined;
+    }),
+  };
+
+  chromeGlobal.storage = {
+    local: {
+      get: (keys: unknown, cb?: (r: Record<string, unknown>) => void) => {
+        const res = readKeys(storageLocal, keys);
+        if (cb) {
+          cb(res);
+          return undefined;
+        }
+        return Promise.resolve(res);
+      },
+      set: (items: Record<string, unknown>, cb?: () => void) => {
+        Object.assign(storageLocal, items);
+        cb?.();
+        return Promise.resolve();
+      },
+      remove: (keys: string | string[], cb?: () => void) => {
+        for (const k of Array.isArray(keys) ? keys : [keys]) delete storageLocal[k];
+        cb?.();
+        return Promise.resolve();
+      },
+    },
+    onChanged: {
+      addListener: vi.fn(),
+    },
+  };
+
+  const permissionsRequest = vi.fn((_p: unknown, cb: (granted: boolean) => void) => {
+    // Enforce Firefox MV3 rule: request() must be invoked synchronously in a click handler.
+    const granted = permissionsGranted || (inUserGesture && userAllows);
+    if (granted) permissionsGranted = true;
+    setTimeout(() => cb(granted), 0);
+  });
+
+  chromeGlobal.permissions = {
+    contains: (_p: unknown, cb: (has: boolean) => void) => setTimeout(() => cb(permissionsGranted), 0),
+    request: permissionsRequest,
+  };
+
+  const tabsReload = vi.fn(async () => {});
+  const tabsSendMessage = vi.fn(
+    (
+      _tabId: number,
+      msg: { action: string },
+      cb?: (resp: unknown) => void
+    ): Promise<unknown> | void => {
+      if (msg.action === 'SINGLE_READINESS_PROBE') {
+        if (opts.readiness === 'throw') {
+          return Promise.reject(new Error('Could not establish connection. Receiving end does not exist.'));
+        }
+        if (opts.readiness === 'undefined') {
+          return Promise.resolve(undefined);
+        }
+        return Promise.resolve(
+          opts.readiness ?? {
+            ready: true,
+            kind: 'thread',
+            handle: '@karpathy',
+            summary: 'How I organize long-form notes',
+            postCount: 14,
+            mediaCount: 2,
+          }
+        );
+      }
+      if (msg.action === 'EXPORT_PDF') {
+        const resp = opts.pdfResponse ?? { success: true };
+        if (cb) {
+          cb(resp);
+          return undefined;
+        }
+        return Promise.resolve(resp);
+      }
+      if (msg.action === 'XCLIPPER_HARVEST') {
+        return Promise.resolve({ source: null, urls: [] });
+      }
+      return Promise.resolve(undefined);
+    }
+  );
+
+  chromeGlobal.tabs = {
+    query: vi.fn((_q: unknown, cb?: (tabs: Array<{ id: number; url?: string }>) => void) => {
+      const tabs = [{ id: 10, url: opts.activeTabUrl ?? 'https://x.com/karpathy/status/12345' }];
+      if (cb) {
+        cb(tabs);
+        return undefined;
+      }
+      return Promise.resolve(tabs);
+    }),
+    connect: vi.fn((_tabId: number, connectInfo?: { name?: string }) => {
+      expect(connectInfo?.name).toBe(SINGLE_EXPORT_PORT);
+      const msgListeners: Array<(m: unknown) => void> = [];
+      const discListeners: Array<() => void> = [];
+      const postMessage = vi.fn();
+      const port: MockPort = {
+        postMessage,
+        emitMessage: (m) => msgListeners.forEach((fn) => fn(m)),
+        emitDisconnect: () => discListeners.forEach((fn) => fn()),
+      };
+      ports.push(port);
+      return {
+        postMessage,
+        onMessage: { addListener: (fn: (m: unknown) => void) => msgListeners.push(fn) },
+        onDisconnect: { addListener: (fn: () => void) => discListeners.push(fn) },
+      };
+    }),
+    sendMessage: tabsSendMessage,
+    create: vi.fn(async () => ({ id: 99 })),
+    update: vi.fn(async () => {}),
+    reload: tabsReload,
+  };
+
+  await import('../src/popup/popup');
+
+  const flush = async (): Promise<void> => {
+    for (let i = 0; i < 8; i++) {
+      await Promise.resolve();
+      await vi.advanceTimersByTimeAsync(0);
+    }
+  };
+  await flush();
+
+  const clickWithGesture = (el: HTMLElement): void => {
+    inUserGesture = true;
+    try {
+      el.click();
+    } finally {
+      inUserGesture = false;
+    }
+  };
+
+  return { storageLocal, tabsSendMessage, tabsReload, permissionsRequest, ports, flush, clickWithGesture };
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  while (cleanups.length > 0) cleanups.pop()!();
+  vi.clearAllTimers();
+  vi.useRealTimers();
+  document.body.innerHTML = '';
+  chromeGlobal.runtime = originalChrome.runtime;
+  chromeGlobal.storage = originalChrome.storage;
+  chromeGlobal.tabs = originalChrome.tabs;
+  chromeGlobal.i18n = originalChrome.i18n;
+  if (originalChrome.permissions === undefined) delete chromeGlobal.permissions;
+  else chromeGlobal.permissions = originalChrome.permissions;
+});
+
+describe('Single export Readiness Strip and URL gating', () => {
+  it('renders ACTIVE THREAD · READY, tabular counts, and @handle — summary, and enables all Single export controls', async () => {
+    await bootSinglePopup({
+      activeTabUrl: 'https://x.com/karpathy/status/12345',
+      readiness: {
+        ready: true,
+        kind: 'thread',
+        handle: '@karpathy',
+        summary: 'How I organize long-form notes',
+        postCount: 14,
+        mediaCount: 2,
+      },
+    });
+
+    const strip = document.getElementById('single-readiness')!;
+    expect(strip.classList.contains('hidden')).toBe(false);
+    expect(document.getElementById('single-readiness-status')!.textContent).toBe('Active thread · Ready');
+    expect(document.getElementById('single-readiness-counts')!.textContent).toBe('14 posts · 2 media');
+    expect(document.getElementById('single-readiness-sub')!.textContent).toBe(
+      '@karpathy — How I organize long-form notes'
+    );
+    expect(document.getElementById('btn-single-readiness-reload')!.classList.contains('hidden')).toBe(true);
+
+    for (const id of ['btn-copy', 'btn-fmt-trigger', 'btn-download', 'btn-pdf', 'btn-obsidian']) {
+      expect((document.getElementById(id) as HTMLButtonElement).disabled).toBe(false);
+    }
+  });
+
+  it('renders POST READY for single tweets and ARTICLE READY for articles', async () => {
+    await bootSinglePopup({
+      activeTabUrl: 'https://x.com/alice/status/222',
+      readiness: {
+        ready: true,
+        kind: 'tweet',
+        handle: '@alice',
+        summary: 'Quick note',
+        postCount: 1,
+        mediaCount: 0,
+      },
+    });
+    expect(document.getElementById('single-readiness-status')!.textContent).toBe('Post ready');
+    expect(document.getElementById('single-readiness-counts')!.textContent).toBe('1 post');
+
+    await bootSinglePopup({
+      activeTabUrl: 'https://x.com/writer/status/333',
+      readiness: {
+        ready: true,
+        kind: 'article',
+        handle: '@writer',
+        summary: 'Calm Archival Tools',
+        postCount: 1,
+        mediaCount: 3,
+      },
+    });
+    expect(document.getElementById('single-readiness-status')!.textContent).toBe('Article ready');
+    expect(document.getElementById('single-readiness-counts')!.textContent).toBe('3 media');
+    expect(document.getElementById('single-readiness-sub')!.textContent).toBe(
+      '@writer — Calm Archival Tools'
+    );
+  });
+
+  it('disables all Single export buttons on non-clippable tabs without messaging the tab', async () => {
+    const { tabsSendMessage } = await bootSinglePopup({
+      activeTabUrl: 'https://example.com/article',
+    });
+
+    const probeCalls = tabsSendMessage.mock.calls.filter(
+      ([, msg]) => (msg as { action?: string })?.action === 'SINGLE_READINESS_PROBE'
+    );
+    expect(probeCalls).toHaveLength(0);
+
+    expect(document.getElementById('single-readiness-status')!.textContent).toBe('Waiting for X post');
+    expect(document.getElementById('single-readiness-sub')!.textContent).toBe(
+      'Open a tweet, thread, or article on x.com to clip.'
+    );
+    expect(document.getElementById('single-readiness-counts')!.classList.contains('hidden')).toBe(true);
+
+    for (const id of ['btn-copy', 'btn-fmt-trigger', 'btn-download', 'btn-pdf', 'btn-obsidian']) {
+      expect((document.getElementById(id) as HTMLButtonElement).disabled).toBe(true);
+    }
+  });
+
+  it('shows reload-needed state with an explicit Reload post button when the content script does not answer on a status tab', async () => {
+    const { tabsReload } = await bootSinglePopup({
+      activeTabUrl: 'https://x.com/alice/status/999',
+      readiness: 'throw',
+    });
+
+    expect(document.getElementById('single-readiness-pill')!.classList.contains('is-warn')).toBe(true);
+    expect(document.getElementById('single-readiness-status')!.textContent).toBe('Reload post needed');
+    const reloadBtn = document.getElementById('btn-single-readiness-reload') as HTMLButtonElement;
+    expect(reloadBtn.classList.contains('hidden')).toBe(false);
+    expect(tabsReload).not.toHaveBeenCalled();
+
+    for (const id of ['btn-copy', 'btn-fmt-trigger', 'btn-download', 'btn-pdf', 'btn-obsidian']) {
+      expect((document.getElementById(id) as HTMLButtonElement).disabled).toBe(true);
+    }
+
+    reloadBtn.click();
+    expect(tabsReload).toHaveBeenCalledWith(10);
+  });
+});
+
+describe('Single Option D dock, format popover, secondary deliveries, and Save locally', () => {
+  it('opens the upward format popover with 5 described formats, supports arrow keys, Escape, outside click, and non-Markdown notes', async () => {
+    const { storageLocal } = await bootSinglePopup();
+
+    const trigger = document.getElementById('btn-fmt-trigger') as HTMLButtonElement;
+    const menu = document.getElementById('fmt-menu')!;
+    const triggerVal = document.getElementById('fmt-trigger-value')!;
+    const obsidianNote = document.getElementById('single-obsidian-md-note')!;
+    const mediaNote = document.getElementById('single-media-md-note')!;
+    const saveLocalBtns = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('#save-local-single [data-save-local]')
+    );
+
+    expect(menu.classList.contains('hidden')).toBe(true);
+    expect(obsidianNote.classList.contains('hidden')).toBe(true);
+    expect(mediaNote.classList.contains('hidden')).toBe(true);
+    expect(saveLocalBtns.every((b) => !b.disabled)).toBe(true);
+
+    // Open popover
+    trigger.click();
+    expect(menu.classList.contains('hidden')).toBe(false);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+
+    const opts = Array.from(menu.querySelectorAll<HTMLButtonElement>('.btn-fmt'));
+    expect(opts.map((b) => b.dataset.format)).toEqual(['md', 'html', 'json', 'txt', 'csv']);
+    expect(opts.every((b) => (b.querySelector('.xc-fmt-desc')?.textContent || '').length > 0)).toBe(true);
+    expect(document.activeElement).toBe(opts[0]);
+
+    // Arrow key navigation
+    menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(document.activeElement).toBe(opts[1]); // .html
+    menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
+    expect(document.activeElement).toBe(opts[0]); // .md
+
+    // Escape closes popover without closing popup and returns focus to trigger
+    const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    document.dispatchEvent(esc);
+    expect(esc.defaultPrevented).toBe(true);
+    expect(menu.classList.contains('hidden')).toBe(true);
+    expect(document.activeElement).toBe(trigger);
+
+    // Reopen and close via outside click
+    trigger.click();
+    expect(menu.classList.contains('hidden')).toBe(false);
+    document.getElementById('single-readiness')!.dispatchEvent(
+      new MouseEvent('pointerdown', { bubbles: true })
+    );
+    expect(menu.classList.contains('hidden')).toBe(true);
+
+    // Select .json -> trigger updates, Save locally disabled + clarified, Obsidian MD note shown
+    trigger.click();
+    document.getElementById('btn-fmt-json')!.click();
+    expect(menu.classList.contains('hidden')).toBe(true);
+    expect(triggerVal.textContent).toBe('.json');
+    expect(obsidianNote.classList.contains('hidden')).toBe(false);
+    expect(mediaNote.classList.contains('hidden')).toBe(false);
+    expect(saveLocalBtns.every((b) => b.disabled)).toBe(true);
+    expect((storageLocal[SETTINGS_KEY] as { singleFormat: string }).singleFormat).toBe('json');
+
+    // Switch back to .md -> notes hide and Save locally re-enables
+    trigger.click();
+    document.getElementById('btn-fmt-md')!.click();
+    expect(triggerVal.textContent).toBe('.md');
+    expect(obsidianNote.classList.contains('hidden')).toBe(true);
+    expect(mediaNote.classList.contains('hidden')).toBe(true);
+    expect(saveLocalBtns.every((b) => !b.disabled)).toBe(true);
+  });
+
+  it('syncs Save locally (Off | Images | Media) with downloadImages/saveVideos and enforces pre-permission consent + explicit Reload post with zero silent reloads', async () => {
+    const { storageLocal, permissionsRequest, tabsReload, flush, clickWithGesture } =
+      await bootSinglePopup({ permissionsGranted: false, permissionUserAllows: true });
+
+    const btnOff = document.getElementById('btn-save-local-off') as HTMLButtonElement;
+    const btnImages = document.getElementById('btn-save-local-images') as HTMLButtonElement;
+    const btnMedia = document.getElementById('btn-save-local-media') as HTMLButtonElement;
+    const permCard = document.getElementById('single-media-permission-card')!;
+    const btnAllow = document.getElementById('btn-single-media-allow') as HTMLButtonElement;
+    const reloadCard = document.getElementById('single-media-reload-card')!;
+    const btnReload = document.getElementById('btn-single-media-reload') as HTMLButtonElement;
+
+    // Images requires no optional permission
+    btnImages.click();
+    expect(btnImages.getAttribute('aria-pressed')).toBe('true');
+    expect(permCard.classList.contains('hidden')).toBe(true);
+    expect(permissionsRequest).not.toHaveBeenCalled();
+    expect(storageLocal[SETTINGS_KEY]).toMatchObject({ downloadImages: true, saveVideos: false });
+
+    // Clicking Media without optional X access opens inline consent card — no immediate request, no reload
+    btnMedia.click();
+    expect(permCard.classList.contains('hidden')).toBe(false);
+    expect(reloadCard.classList.contains('hidden')).toBe(true);
+    expect(permissionsRequest).not.toHaveBeenCalled();
+    expect(tabsReload).not.toHaveBeenCalled();
+    expect(storageLocal[SETTINGS_KEY]).toMatchObject({ downloadImages: true, saveVideos: false });
+
+    // Clicking Allow & continue requests permission synchronously inside click handler,
+    // updates Save locally to Media, and offers explicit Reload post — NEVER reloading silently!
+    clickWithGesture(btnAllow);
+    expect(permissionsRequest).toHaveBeenCalledTimes(1);
+    await flush();
+
+    expect(permCard.classList.contains('hidden')).toBe(true);
+    expect(reloadCard.classList.contains('hidden')).toBe(false);
+    expect(btnMedia.getAttribute('aria-pressed')).toBe('true');
+    expect((document.getElementById('save-local') as HTMLSelectElement).value).toBe('media');
+    expect(storageLocal[SETTINGS_KEY]).toMatchObject({ downloadImages: true, saveVideos: true });
+    expect(tabsReload).not.toHaveBeenCalled();
+
+    // Explicit click on Reload post reloads the active tab
+    btnReload.click();
+    await flush();
+    expect(tabsReload).toHaveBeenCalledTimes(1);
+    expect(tabsReload).toHaveBeenCalledWith(10);
+
+    // Switching back to Off persists downloadImages: false, saveVideos: false
+    btnOff.click();
+    expect(btnOff.getAttribute('aria-pressed')).toBe('true');
+    expect(storageLocal[SETTINGS_KEY]).toMatchObject({ downloadImages: false, saveVideos: false });
+  });
+
+  it('uses calm secondary cards, Option D concave-hug trio flexible columns, and upward viewport-safe popover in CSS', async () => {
+    await bootSinglePopup();
+    const css = readFileSync(POPUP_CSS_PATH, 'utf8');
+    expect(css).toContain('minmax(126px, 1.32fr)');
+    expect(css).toContain('bottom: calc(100% + 6px)');
+    expect(css).not.toContain('position-anchor: --fmt-trigger');
+    expect(document.getElementById('btn-pdf')!.hasAttribute('data-tooltip')).toBe(false);
+    expect(document.getElementById('btn-obsidian')!.hasAttribute('data-tooltip')).toBe(false);
+  });
+});
+
+describe('Single export handoff, reopen busy state, and PDF flow', () => {
+  it('shows busy state on reopen via SINGLE_EXPORT_STATE and restores ready state when export finishes', async () => {
+    const { ports } = await bootSinglePopup();
+    expect(ports).toHaveLength(1);
+
+    const btnCopy = document.getElementById('btn-copy') as HTMLButtonElement;
+    const btnDownload = document.getElementById('btn-download') as HTMLButtonElement;
+
+    const busyMsg: SingleExportState = { action: 'SINGLE_EXPORT_STATE', busy: 'copy' };
+    ports[0].emitMessage(busyMsg);
+    expect(btnCopy.classList.contains('loading')).toBe(true);
+    expect(btnCopy.disabled).toBe(true);
+    expect(btnDownload.disabled).toBe(true);
+
+    const idleMsg: SingleExportState = { action: 'SINGLE_EXPORT_STATE', busy: null };
+    ports[0].emitMessage(idleMsg);
+    expect(btnCopy.classList.contains('loading')).toBe(false);
+    expect(btnCopy.disabled).toBe(false);
+    expect(btnDownload.disabled).toBe(false);
+  });
+
+  it('keeps Export .pdf working end-to-end via EXPORT_PDF message', async () => {
+    const { tabsSendMessage, flush } = await bootSinglePopup({
+      pdfResponse: { success: true },
+    });
+
+    document.getElementById('btn-pdf')!.click();
+    await flush();
+
+    expect(tabsSendMessage).toHaveBeenCalledWith(
+      10,
+      { action: 'EXPORT_PDF' },
+      expect.any(Function)
+    );
+    expect(document.getElementById('status')!.textContent).toContain('PDF downloaded!');
+  });
+});
