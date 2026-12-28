@@ -127,11 +127,8 @@ export interface ResolveVideoUrlsResponse {
 // only as a preview (issue #184). `tweetId` is the requested post. Answered
 // with the texts it found; a post left out stays cut off — see
 // resolve-full-text.ts.
-export interface FullTextPost {
-  tweetId: string;
-  handle: string;
-  translated?: boolean;
-}
+import type { FullTextPost } from '../shared/full-text-resolver';
+export type { FullTextPost };
 
 export interface ResolveFullTextRequest {
   action: 'RESOLVE_FULL_TEXT';
