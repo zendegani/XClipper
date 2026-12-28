@@ -66,16 +66,16 @@ describe('loadExported / loadAllExported / countExported / loadIncomplete', () =
     expect(await loadIncomplete('bookmarks')).toEqual([]);
   });
 
-  it('migrates a legacy flat string[] into every archive source with sanitization and deduplication', async () => {
+  it('migrates a legacy flat string[] Export ledger into every archive source without triplicating legacy incomplete backlogs', async () => {
     store[EXPORTED_LEDGER_KEY] = ['1', 2, null, '3', '1'];
     store[INCOMPLETE_LEDGER_KEY] = [4, '5', '5'];
     expect(await loadExported('bookmarks')).toEqual(['1', '3']);
     expect(await loadExported('likes')).toEqual(['1', '3']);
     expect(await loadExported('profile')).toEqual(['1', '3']);
     expect(await countExported('likes')).toBe(2);
-    expect(await loadIncomplete('bookmarks')).toEqual(['5']);
-    expect(await loadIncomplete('likes')).toEqual(['5']);
-    expect(await loadIncomplete('profile')).toEqual(['5']);
+    expect(await loadIncomplete('bookmarks')).toEqual([]);
+    expect(await loadIncomplete('likes')).toEqual([]);
+    expect(await loadIncomplete('profile')).toEqual([]);
   });
 
   it('falls back safely on corrupt or non-object storage values', async () => {

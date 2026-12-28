@@ -297,7 +297,7 @@ their prior names so existing users' history and workflows continue uninterrupte
   `'scroll' | 'autoFull' | 'autoFast'`), `fastPaginateMode`, `fastDateFrom`,
   `fastDateTo`, `xclipper_batch_exported` (read-time migration converts legacy
   flat `string[]` ledgers into per-source `{ bookmarks, likes, profile }` lists
-  with no cap), `xclipper_fast_incomplete` (migrated per source on read),
+  with no cap), `xclipper_fast_incomplete` (stored per source),
   `xclipper_fast_resume`, and `xclipper_fast_date`. `lastExportMode` is unchanged.
 - `xclipper_batch_job`, `xclipper_batch_doc_*`, `xclipper-batch-watchdog`,
   `#xclipper=batch` and the single-export URL markers, output folder names, and

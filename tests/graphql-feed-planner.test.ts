@@ -382,6 +382,21 @@ describe('createFeedMergePlanner', () => {
     expect(fetchCounts[PROFILE_REPOSTS_CURSOR]).toBe(2); // continued to page 2 independently
   });
 
+  it('deduplicates same-run repeated feed IDs without tripping Catch-up stop', () => {
+    const res = runSync(
+      {
+        bookmarks: [
+          { tweetResults: [makeTweet('10'), makeTweet('9')], cursor: 'cur-2' },
+          { tweetResults: [makeTweet('9'), makeTweet('8')], cursor: null },
+        ],
+      },
+      {},
+      { ...baseFilter({ exportedIds: new Set(['7']), stopOnExported: true }), maxItems: 10 }
+    );
+    expect(res.items.map((i) => i.feedId)).toEqual(['10', '9', '8']);
+    expect(res.skipped).toBe(0);
+  });
+
   it('reports exhausted only when every active stream reaches its end with no further cursor', () => {
     // Reached end with cursor: null and all items consumed → exhausted: true
     const finished = runSync(
@@ -485,6 +500,23 @@ describe('collectFeedPages', () => {
     }
     const res = await collectFeedPages(planner, { bookmarks: immediateError() });
     expect(res.exhausted).toBe(false);
+  });
+
+  it('does not mark exhausted when a feed exits early with zero yielded pages or no iterator', async () => {
+    const emptyPlanner = createFeedMergePlanner([{ key: 'bookmarks', startCursor: null }], {
+      ...baseFilter(),
+      maxItems: 10,
+    });
+    async function* exitedEarly(): AsyncGenerator<FeedPage> {
+      // e.g. openFeed returned early on !hasAccess() or !feedTemplate()
+    }
+    expect((await collectFeedPages(emptyPlanner, { bookmarks: exitedEarly() })).exhausted).toBe(false);
+
+    const missingPlanner = createFeedMergePlanner([{ key: 'bookmarks', startCursor: null }], {
+      ...baseFilter(),
+      maxItems: 10,
+    });
+    expect((await collectFeedPages(missingPlanner, {})).exhausted).toBe(false);
   });
 
   it('does not step or stream an item when cancelled while awaiting a page fetch', async () => {

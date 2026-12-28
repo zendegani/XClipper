@@ -221,14 +221,17 @@ async function exportGraphqlBatch(
   const folder = batchFolderName(now, settings.downloadFolder);
   const run = openBatchRun(plan, folder);
 
-  const ledger = new Set(await loadExported(source));
-  const ledgerArr = [...ledger];
+  // Keep an immutable pre-run snapshot for the planner's Catch-up stop check so
+  // Auto Fast streaming writes cannot mutate exportedIds mid-crawl and trip
+  // stopOnExported on a same-run repeat.
+  const priorExported = new Set(await loadExported(source));
+  const recordedIds = new Set(priorExported);
   const prevIncomplete = new Set(await loadIncomplete(source));
   const nextIncomplete = new Set(prevIncomplete);
 
   // Save the ledger mid-run so a worker teardown doesn't lose already-written
   // posts (#148). Zip and Combined put nothing on disk until finalize.
-  const saveProgress = (): Promise<void> => saveLedgers(source, ledgerArr, [...nextIncomplete]);
+  const saveProgress = (): Promise<void> => saveLedgers(source, [...recordedIds], [...nextIncomplete]);
   const saveAsWeGo = writesLooseFiles(plan);
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   const scheduleSave = (): void => {
@@ -239,9 +242,8 @@ async function exportGraphqlBatch(
   };
 
   const recordId = (id: string | undefined): void => {
-    if (!id || ledger.has(id)) return;
-    ledger.add(id);
-    ledgerArr.push(id);
+    if (!id) return;
+    recordedIds.add(id);
   };
 
   const deliverItem = (s: CollectedItem): Promise<void> => {
@@ -294,7 +296,7 @@ async function exportGraphqlBatch(
       fromMs,
       toMs,
       expandThreads,
-      exportedIds: ledger,
+      exportedIds: priorExported,
       incompleteIds: prevIncomplete,
       stopOnExported: fetchMode === 'recent',
       maxItems,
