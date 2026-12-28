@@ -14,29 +14,11 @@
   "btn_pdf": {
     "message": "Export .pdf"
   },
-  "btn_pdf_hint": {
-    "message": "Generate a formatted PDF export with current settings, then choose where to save it."
-  },
   "rendering_pdf": {
     "message": "Rendering PDF…"
   },
   "btn_obsidian": {
     "message": "Add to Obsidian"
-  },
-  "btn_md_hint": {
-    "message": "Markdown — the full formatted export."
-  },
-  "btn_html_hint": {
-    "message": "Save as a styled, self-contained HTML file."
-  },
-  "btn_json_hint": {
-    "message": "Save the raw structured document (AST) as JSON."
-  },
-  "btn_txt_hint": {
-    "message": "Save as plain text with markup stripped."
-  },
-  "btn_csv_hint": {
-    "message": "Save one metadata row using your selected frontmatter fields."
   },
   "review_text": {
     "message": "Enjoying XClipper? It's free and built with a lot of passion — a quick ★★★★★ review really helps it reach more people."
@@ -281,9 +263,6 @@
   "batch_running": {
     "message": "A batch job is already running."
   },
-  "btn_obsidian_hint": {
-    "message": "Configure vault, subfolder, and frontmatter fields in Settings.\nThe note is sent through your clipboard. Use the 'Download' button to save images locally."
-  },
   "obsidian_opened": {
     "message": "Note copied to clipboard. Opening Obsidian…"
   },
@@ -409,9 +388,6 @@
   },
   "opt_obsidian_tags_info": {
     "message": "Show tag placeholders"
-  },
-  "opt_save_local_title": {
-    "message": "Off: keep media as links to X. Images: download images to a folder next to the Markdown file. Media: save videos as .mp4 too — these are far larger."
   },
   "opt_save_local": {
     "message": "Save locally"
@@ -752,5 +728,80 @@
         "content": "$1"
       }
     }
+  },
+  "single_status_post_ready": {
+    "message": "Post ready"
+  },
+  "single_status_thread_ready": {
+    "message": "Active thread · Ready"
+  },
+  "single_status_article_ready": {
+    "message": "Article ready"
+  },
+  "single_status_waiting": {
+    "message": "Waiting for X post"
+  },
+  "single_status_reload": {
+    "message": "Reload post needed"
+  },
+  "single_waiting_sub": {
+    "message": "Open a tweet, thread, or article on x.com to clip."
+  },
+  "single_reload_sub": {
+    "message": "Reload this post so XClipper can read it."
+  },
+  "single_ready_sub_fallback": {
+    "message": "Ready to clip."
+  },
+  "single_reload_post": {
+    "message": "Reload post"
+  },
+  "single_count_post": {
+    "message": "$COUNT$ post",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "single_count_posts": {
+    "message": "$COUNT$ posts",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "single_count_media": {
+    "message": "$COUNT$ media",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "single_media_perm_body": {
+    "message": "Saving videos (.mp4) uses your logged-in X session locally in this browser — no API key, no server, nothing leaves your device."
+  },
+  "single_media_reload_body": {
+    "message": "Permission granted. Reload this post once so XClipper can capture video files."
+  },
+  "single_obsidian_md_note": {
+    "message": "Add to Obsidian always sends Markdown via clipboard."
+  },
+  "single_fmt_md_desc": {
+    "message": "Markdown"
+  },
+  "single_fmt_html_desc": {
+    "message": "Styled HTML"
+  },
+  "single_fmt_json_desc": {
+    "message": "Document AST"
+  },
+  "single_fmt_txt_desc": {
+    "message": "Plain text"
+  },
+  "single_fmt_csv_desc": {
+    "message": "Metadata row"
   }
 }

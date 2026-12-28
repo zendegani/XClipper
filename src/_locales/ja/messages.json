@@ -14,29 +14,11 @@
   "btn_pdf": {
     "message": ".pdf にエクスポート"
   },
-  "btn_pdf_hint": {
-    "message": "現在の設定で整形済みのPDF書き出しを作成し、保存先を選びます。"
-  },
   "rendering_pdf": {
     "message": "PDFを作成中…"
   },
   "btn_obsidian": {
     "message": "Obsidianに追加"
-  },
-  "btn_md_hint": {
-    "message": "Markdown — 完全に整形されたエクスポートです。"
-  },
-  "btn_html_hint": {
-    "message": "スタイル付きの自己完結HTMLファイルとして保存します。"
-  },
-  "btn_json_hint": {
-    "message": "生の構造化ドキュメント（AST）をJSONとして保存します。"
-  },
-  "btn_txt_hint": {
-    "message": "マークアップを取り除いたプレーンテキストとして保存します。"
-  },
-  "btn_csv_hint": {
-    "message": "選択したfrontmatterフィールドを使ってメタデータ1行を保存します。"
   },
   "review_text": {
     "message": "XClipperを気に入っていますか？無料で情熱を込めて作っています。短い★★★★★レビューが、より多くの人に届く大きな助けになります。"
@@ -272,9 +254,6 @@
   "batch_running": {
     "message": "一括ジョブはすでに実行中です。"
   },
-  "btn_obsidian_hint": {
-    "message": "Vault・サブフォルダ・frontmatter のフィールドは「設定」で構成できます。\nノートはクリップボード経由で送られます。画像をローカルに保存するには「ダウンロード」ボタンをお使いください。"
-  },
   "obsidian_opened": {
     "message": "ノートをクリップボードにコピーしました。Obsidianを開いています…"
   },
@@ -400,9 +379,6 @@
   },
   "opt_obsidian_tags_info": {
     "message": "タグのプレースホルダーを表示"
-  },
-  "opt_save_local_title": {
-    "message": "オフ：メディアは X へのリンクのままにします。画像：Markdown ファイルと同じ階層のフォルダに画像をダウンロードします。メディア：動画も .mp4 形式で保存します（ファイルサイズは大幅に大きくなります）。"
   },
   "opt_save_local": {
     "message": "ローカル保存"
@@ -743,5 +719,80 @@
         "content": "$1"
       }
     }
+  },
+  "single_status_post_ready": {
+    "message": "投稿を検出 · 準備完了"
+  },
+  "single_status_thread_ready": {
+    "message": "スレッド検出 · 準備完了"
+  },
+  "single_status_article_ready": {
+    "message": "記事を検出 · 準備完了"
+  },
+  "single_status_waiting": {
+    "message": "Xの投稿を開いてください"
+  },
+  "single_status_reload": {
+    "message": "投稿の再読み込みが必要"
+  },
+  "single_waiting_sub": {
+    "message": "x.com でツイート・スレッド・記事を開くと書き出せます。"
+  },
+  "single_reload_sub": {
+    "message": "XClipper が読み取れるように、この投稿を再読み込みしてください。"
+  },
+  "single_ready_sub_fallback": {
+    "message": "書き出す準備ができています。"
+  },
+  "single_reload_post": {
+    "message": "投稿を再読み込み"
+  },
+  "single_count_post": {
+    "message": "$COUNT$件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "single_count_posts": {
+    "message": "$COUNT$件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "single_count_media": {
+    "message": "メディア$COUNT$件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "single_media_perm_body": {
+    "message": "動画（.mp4）の保存はログイン中のXセッションをブラウザ内だけで利用します。APIキーも外部サーバーも不要です。"
+  },
+  "single_media_reload_body": {
+    "message": "権限が付与されました。動画を取得できるよう、この投稿を一度再読み込みしてください。"
+  },
+  "single_obsidian_md_note": {
+    "message": "Obsidianに追加は常にクリップボード経由で Markdown を送信します。"
+  },
+  "single_fmt_md_desc": {
+    "message": "Markdown"
+  },
+  "single_fmt_html_desc": {
+    "message": "スタイル付きHTML"
+  },
+  "single_fmt_json_desc": {
+    "message": "ドキュメントAST"
+  },
+  "single_fmt_txt_desc": {
+    "message": "プレーンテキスト"
+  },
+  "single_fmt_csv_desc": {
+    "message": "メタデータ1行"
   }
 }
