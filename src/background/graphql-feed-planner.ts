@@ -9,6 +9,7 @@ import type { Document } from '../ast/types';
 import type { FetchMode } from '../types/messages';
 import type { DateCursors, ResumeCursors } from '../shared/export-ledger';
 import {
+  isRepost,
   jsonToAst,
   repliesToAnotherAuthor,
   repostOriginal,
@@ -84,19 +85,22 @@ export function planNextCursors(
 export interface CollectedItem {
   doc: Document;
   needsExpand: boolean;
-  ledger: boolean;
+  // True when the item is complete and eligible for the export ledger; false
+  // means it must be quarantined and retried on a later run.
+  complete: boolean;
   // The id the FEED presented for this item — what next run's dedup check
   // uses. Expansion can replace doc.metadata.tweetId with a different
   // canonical id (edited tweets), so we ledger both (ADR 0003 #14).
   feedId: string;
-  // Set once the Auto Fast pipeline already streamed this item to disk during
-  // collection, so the final write phase skips it.
-  written?: boolean;
 }
 
+// How a feed treats repost wrappers: Bookmarks/Likes keep them as-is ('keep'),
+// Profile without Include reposts drops them ('skip'), and Profile with
+// Include reposts unwraps each row to the original post ('unwrap').
+export type RepostMode = 'keep' | 'skip' | 'unwrap';
+
 export interface FeedFilterConfig {
-  includeProfileReposts: boolean;
-  skipReposts: boolean;
+  repostMode: RepostMode;
   // Lowercased profile owner handle, when filtering a profile source.
   handle?: string;
   fromMs: number;
@@ -106,37 +110,17 @@ export interface FeedFilterConfig {
   incompleteIds: ReadonlySet<string>;
 }
 
-// A retweet is a tweet by the profile owner (the retweeter) carrying the
-// original under legacy.retweeted_status_result (or x-web's
-// retweeted_tweet_results / reposted_tweet_results) — so an author===owner
-// check can't catch it. Detect it structurally instead.
-function isRepost(raw: unknown): boolean {
-  if (repostOriginal(raw) !== null) return true;
-  const t = ((raw as { tweet?: unknown }).tweet ?? raw) as {
-    retweeted_tweet_results?: unknown;
-    reposted_tweet_results?: unknown;
-    retweeted_status_result?: unknown;
-    legacy?: { retweeted_status_result?: unknown };
-  };
-  return Boolean(
-    t.retweeted_tweet_results ||
-      t.reposted_tweet_results ||
-      t.retweeted_status_result ||
-      t.legacy?.retweeted_status_result
-  );
-}
-
 type ParseEntryResult =
   | { kind: 'take'; item: CollectedItem; warning?: unknown }
   | { kind: 'skipped' }
   | { kind: 'drop'; error?: unknown };
 
 function parseFeedEntry(raw: unknown, config: FeedFilterConfig): ParseEntryResult {
-  const original = config.includeProfileReposts ? repostOriginal(raw) : null;
+  const original = config.repostMode === 'unwrap' ? repostOriginal(raw) : null;
   // Only a profile run with Include reposts unwraps the row. Bookmarks and
   // Likes keep the wrapper they already saved. A repost with no original
   // post is skipped — the "RT @…" text is not the post.
-  if (isRepost(raw) && (config.skipReposts || (config.includeProfileReposts && !original))) {
+  if (isRepost(raw) && (config.repostMode === 'skip' || (config.repostMode === 'unwrap' && !original))) {
     return { kind: 'drop' };
   }
   const payload = original ?? raw;
@@ -164,7 +148,7 @@ function parseFeedEntry(raw: unknown, config: FeedFilterConfig): ParseEntryResul
       warning = err;
     }
   }
-  if (config.skipReposts && config.handle && doc.metadata.author.handle.toLowerCase() !== config.handle) {
+  if (config.repostMode === 'skip' && config.handle && doc.metadata.author.handle.toLowerCase() !== config.handle) {
     return { kind: 'drop' }; // rarely, a top-level post by someone other than the profile owner
   }
   const dateFiltered = config.fromMs !== -Infinity || config.toMs !== Infinity;
@@ -184,7 +168,7 @@ function parseFeedEntry(raw: unknown, config: FeedFilterConfig): ParseEntryResul
     doc.metadata.type === 'article' || config.expandThreads || repliesToAnotherAuthor(payload);
   return {
     kind: 'take',
-    item: { doc, needsExpand, ledger: !needsExpand, feedId },
+    item: { doc, needsExpand, complete: !needsExpand, feedId },
     ...(warning === undefined ? {} : { warning }),
   };
 }
@@ -273,7 +257,7 @@ export function createFeedMergePlanner(
         return;
       }
       if (page.tweetResults.length === 0) {
-        s.frontier = page.cursor;
+        if (page.cursor) s.frontier = page.cursor;
         s.page = null;
         s.index = 0;
         if (!page.cursor) s.exhausted = true;
@@ -300,7 +284,7 @@ export function createFeedMergePlanner(
       const raw = chosen.page.tweetResults[chosen.index++];
       let pageCompleted = false;
       if (chosen.index >= chosen.page.tweetResults.length) {
-        chosen.frontier = chosen.page.cursor;
+        if (chosen.page.cursor) chosen.frontier = chosen.page.cursor;
         chosen.page = null;
         chosen.index = 0;
         pageCompleted = true;
@@ -361,6 +345,7 @@ export async function collectFeedPages(
       }
       need = planner.nextNeed();
     }
+    if (hooks.isCancelled?.()) break;
     const outcome = planner.step();
     if (outcome.error) hooks.onEntryError?.(outcome.error);
     if (outcome.warning) hooks.onWarning?.(outcome.warning);

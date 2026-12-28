@@ -1,13 +1,15 @@
 // Shared batch output (ADR 0002 #11, generalized for ADR 0003): the rules,
-// the render, and the per-run sink for every engine — only acquisition differs.
+// the render, folder naming, and the per-run sink for every engine — only
+// acquisition differs.
 //
-// planBatch decides what a run writes; renderItem and itemFiles turn one
-// post's AST into its files (pure, so the rules are testable without chrome);
-// openRun(plan, folder, storedItems?) creates a per-run sink owning folder
-// naming, filename collisions, the zip buffer, the incomplete-stub folder,
-// data.json, the Compilation, and recordExport(). Scroll (scroll-batch.ts) and
-// Auto Full/Auto Fast (graphql-batch.ts) share it unchanged; Scroll reopens a
-// run after a service-worker restart by passing in its stored items.
+// planBatch decides what a run writes; batchFolderName derives the run folder;
+// renderItem and itemFiles turn one post's AST into its files (pure, so the
+// rules are testable without chrome); openRun(plan, folder, storedItems?)
+// creates a per-run sink owning filename collisions, the zip buffer, the
+// incomplete-stub folder, data.json, the Compilation, and recordExport().
+// Scroll (scroll-batch.ts) and Auto Full/Auto Fast (graphql-batch.ts) share it
+// unchanged; Scroll reopens a run after a service-worker restart by passing in
+// its stored items.
 
 import type { Document } from '../ast/types';
 import { renderDigest } from '../ast/render-digest';
@@ -41,18 +43,18 @@ export interface StoredItem {
   doc: Document;
 }
 
-export interface BuiltFile {
+interface BuiltFile {
   content: string;
   mime: string;
   ext: string;
 }
 
 // The job-level fields the data.json manifest records (decoupled from ScrollBatchJob).
-export interface JobMeta {
+export interface FinalizeMeta {
   jobId: string;
   status: string;
-  completed: number;
-  failures: BatchFailure[];
+  completed?: number;
+  failures?: BatchFailure[];
 }
 
 // Every output decision for one batch run, made once from the settings at its
@@ -93,6 +95,10 @@ export function planBatch(settings: Settings, format: BatchFormat, output: Batch
   };
 }
 
+export function writesLooseFiles(plan: BatchPlan): boolean {
+  return plan.output !== 'combined' && !plan.zip;
+}
+
 // A file a batch writes, relative to the run folder: text it carries itself,
 // or a remote image/video Chrome fetches.
 export type OutFile = { path: string; content: string; mime: string } | { path: string; url: string };
@@ -126,7 +132,7 @@ export function itemFiles(
 }
 
 // One combined file for the whole batch in the chosen format.
-export function buildCombined(format: BatchFormat, docs: Document[], opts: FormatOptions): BuiltFile {
+function buildCombined(format: BatchFormat, docs: Document[], opts: FormatOptions): BuiltFile {
   switch (format) {
     case 'md':
       return { content: renderDigest(docs), mime: 'text/markdown', ext: 'md' };
@@ -234,7 +240,7 @@ export async function downloadData(folder: string, filename: string, content: st
 
 // Download one post's files into the run folder. Resolves once all of them
 // are written (or failed), so callers get backpressure.
-export async function writeFiles(folder: string, files: OutFile[]): Promise<void> {
+async function writeFiles(folder: string, files: OutFile[]): Promise<void> {
   await Promise.all(
     files.map((f) => {
       if ('content' in f) return downloadData(folder, f.path, f.content, f.mime);
@@ -249,7 +255,7 @@ export async function writeFiles(folder: string, files: OutFile[]): Promise<void
 // (they're one download each already). Only text files go in: a zip plan never
 // saves media locally (planBatch), since image and video bytes can't be
 // fetched into the archive.
-export async function downloadZipArchive(folder: string, files: OutFile[]): Promise<void> {
+async function downloadZipArchive(folder: string, files: OutFile[]): Promise<void> {
   const entries: ZipEntry[] = files.flatMap((f) => ('content' in f ? [{ name: f.path, content: f.content }] : []));
   if (entries.length === 0) return;
   const d = new Date();
@@ -265,7 +271,11 @@ export async function downloadZipArchive(folder: string, files: OutFile[]): Prom
 // JSON sink (ADR 0002 #11): one data.json per job with metadata, failures, and
 // every successful item's AST. Written for cancelled jobs too — partial is
 // honest since the matching files are already on disk.
-export async function writeJsonManifest(folder: string, meta: JobMeta, items: StoredItem[]): Promise<void> {
+async function writeJsonManifest(
+  folder: string,
+  meta: Required<FinalizeMeta>,
+  items: StoredItem[]
+): Promise<void> {
   const manifest = {
     generator: 'xclipper-batch',
     jobId: meta.jobId,
@@ -285,7 +295,7 @@ export async function writeJsonManifest(folder: string, meta: JobMeta, items: St
 // Combined sink: one file for the whole batch in the chosen format —
 // x-compilation-<date>.<ext>. Written when output is 'both'/'combined' (and
 // always for CSV, which has no per-item form).
-export async function writeCombined(folder: string, plan: BatchPlan, docs: Document[]): Promise<void> {
+async function writeCombined(folder: string, plan: BatchPlan, docs: Document[]): Promise<void> {
   const built = buildCombined(plan.format, docs, plan.formatOptions);
   const d = new Date();
   const stamp =
@@ -326,11 +336,12 @@ export function uniqueFilename(used: readonly string[], filename: string): strin
   }
 }
 
-export interface FinalizeMeta {
-  jobId: string;
-  status: string;
-  completed?: number;
-  failures?: BatchFailure[];
+export interface WriteOptions {
+  sourceUrl?: string;
+  // Optional persistence hook for Scroll (chrome.storage.session). Returning
+  // false (e.g. session quota) omits the item from data.json/zip and falls back
+  // to a loose download so the post is neither lost on restart nor duplicated.
+  persist?: (item: StoredItem) => Promise<boolean>;
 }
 
 export interface BatchRunSummary {
@@ -340,8 +351,7 @@ export interface BatchRunSummary {
 }
 
 export interface BatchRunSink {
-  readonly folder: string;
-  write(doc: Document, sourceUrl?: string): Promise<StoredItem>;
+  write(doc: Document, opts?: WriteOptions): Promise<StoredItem>;
   quarantine(doc: Document): Promise<void>;
   finalize(meta: FinalizeMeta): Promise<BatchRunSummary>;
 }
@@ -363,21 +373,28 @@ export function openRun(
     : [];
   let incomplete = 0;
 
-  // Render, filename dedup, and items/zip bookkeeping execute synchronously
-  // before the first await so concurrent streamed writes cannot race on them.
-  async function write(doc: Document, sourceUrl?: string): Promise<StoredItem> {
+  // Render, filename dedup, and file generation run synchronously before any
+  // state mutation or await so failures stay atomic and concurrent streamed
+  // writes cannot race on filenames or item ordering.
+  async function write(doc: Document, opts?: WriteOptions): Promise<StoredItem> {
     const result = renderItem(doc, plan);
     const filename = uniqueFilename(usedFilenames, result.filename);
+    const files = plan.output === 'combined' ? [] : itemFiles(doc, result, filename, plan);
+    const item: StoredItem = { url: opts?.sourceUrl ?? doc.metadata.sourceUrl, filename, doc };
     usedFilenames.push(filename.toLowerCase());
-    const item: StoredItem = { url: sourceUrl ?? doc.metadata.sourceUrl, filename, doc };
-    items.push(item);
-    if (plan.output !== 'combined') {
-      const files = itemFiles(doc, result, filename, plan);
-      if (plan.zip) {
-        zipFiles.push(...files);
-      } else {
-        await writeFiles(folder, files);
+
+    if (opts?.persist) {
+      const stored = await opts.persist(item);
+      if (!stored) {
+        if (files.length > 0) await writeFiles(folder, files);
+        return item;
       }
+    }
+
+    items.push(item);
+    if (files.length > 0) {
+      if (plan.zip) zipFiles.push(...files);
+      else await writeFiles(folder, files);
     }
     return item;
   }
@@ -385,10 +402,10 @@ export function openRun(
   async function quarantine(doc: Document): Promise<void> {
     const result = renderItem(doc, plan);
     const filename = uniqueFilename(stubFilenames, result.filename);
+    const files = plan.output === 'combined' ? [] : itemFiles(doc, result, filename, plan);
     stubFilenames.push(filename.toLowerCase());
     incomplete++;
-    if (plan.output === 'combined') return;
-    const files = itemFiles(doc, result, filename, plan);
+    if (files.length === 0) return;
     if (plan.zip) {
       zipFiles.push(...files.map((f) => ({ ...f, path: `${INCOMPLETE_SUBFOLDER}/${f.path}` })));
       return;
@@ -411,5 +428,5 @@ export function openRun(
     return { exported: items.length, incomplete, folder };
   }
 
-  return { folder, write, quarantine, finalize };
+  return { write, quarantine, finalize };
 }

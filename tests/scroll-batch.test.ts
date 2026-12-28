@@ -217,4 +217,34 @@ describe('Scroll batch', () => {
     expect(session['xclipper_batch_doc_1']).toBeUndefined();
     expect((local[REVIEW_KEY] as { count: number } | undefined)?.count).toBe(1);
   });
+
+  it('writes a zip-mode post loose once without zip duplication when session storage hits quota', async () => {
+    settings = { ...DEFAULT_SETTINGS, filenameTemplate: '{id}', batchZip: true };
+    const a = post('1', 'fits in session');
+    const b = post('2', 'exceeds quota');
+    await startScrollBatch([a.metadata.sourceUrl, b.metadata.sourceUrl], 'selection');
+    await workerReports(a);
+
+    const sessionArea = (chromeGlobal.storage as { session: { set: (items: Record<string, unknown>) => Promise<void> } }).session;
+    const origSet = sessionArea.set;
+    sessionArea.set = async (items: Record<string, unknown>) => {
+      if ('xclipper_batch_doc_1' in items) throw new Error('QUOTA_BYTES exceeded');
+      return origSet(items);
+    };
+    try {
+      await workerReports(b);
+    } finally {
+      sessionArea.set = origSet;
+    }
+
+    expect(fileNames()).toContain('2.md');
+    expect(fileNames()).not.toContain('1.md');
+    const zipDownload = downloads.find((d) => d.filename.endsWith('.zip'));
+    expect(zipDownload).toBeDefined();
+    const zipText = new TextDecoder().decode(
+      Uint8Array.from(atob(zipDownload!.url.slice(zipDownload!.url.indexOf(',') + 1)), (c) => c.charCodeAt(0))
+    );
+    expect(zipText).toContain('1.md');
+    expect(zipText).not.toContain('2.md');
+  });
 });
