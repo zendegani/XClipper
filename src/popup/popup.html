@@ -10,24 +10,84 @@
 
 <body>
   <div class="popup-container">
-    <button id="btn-settings" class="btn-settings-icon" type="button"
-      data-i18n-tooltip="nav_settings" data-tooltip="Settings" aria-label="Settings">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="3" />
-        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-      </svg>
-    </button>
-    <header class="popup-header">
-      <a href="https://x-clipper.vercel.app/" target="_blank" rel="noopener noreferrer" class="logo-row" title="x-clipper.vercel.app">
-        <img src="icons/icon-48.png" alt="" class="logo-icon" />
-        <h1 class="logo-text">X<span class="accent">Clipper</span></h1>
-      </a>
-      <p class="tagline" data-i18n="tagline">Convert threads &amp; articles to Markdown</p>
-      <p class="hint" data-i18n="footer_hint">Open a tweet or article on X.com to get started</p>
+    <header class="xc-header popup-header" id="popup-header">
+      <div id="header-main-bar" class="xc-header-main">
+        <div class="xc-header-top">
+          <div class="xc-brand">
+            <a href="https://x-clipper.vercel.app/" target="_blank" rel="noopener noreferrer" class="xc-brand-link" title="x-clipper.vercel.app">
+              <svg class="xc-mark" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <defs>
+                  <clipPath id="xc-mark-band">
+                    <rect x="0" y="8" width="128" height="112" />
+                  </clipPath>
+                </defs>
+                <g clip-path="url(#xc-mark-band)">
+                  <g transform="rotate(38 64 64)" stroke-width="7.5" fill="none" stroke-linecap="butt">
+                    <line x1="52" y1="-50" x2="52" y2="178" stroke="#1d9bf0" />
+                    <line x1="64" y1="-50" x2="64" y2="178" stroke="#7C3AED" />
+                    <line x1="76" y1="-50" x2="76" y2="178" stroke="#dc2626" />
+                  </g>
+                </g>
+                <g fill="none" transform="rotate(52 64 64)">
+                  <rect x="2" y="51" width="124" height="26" rx="13" stroke="#F8FAFC" stroke-width="16" />
+                  <rect x="2" y="51" width="124" height="26" rx="13" stroke="#000000" stroke-width="8" />
+                </g>
+              </svg>
+              <span class="xc-wordmark">XClipper</span>
+            </a>
+            <a href="https://github.com/zendegani/xclipper/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer"
+              class="xc-version" id="header-version" title="Changelog"></a>
+          </div>
+          <div class="xc-header-tools">
+            <a href="https://github.com/zendegani/xclipper" target="_blank" rel="noopener noreferrer"
+              class="xc-icon-btn" id="link-github" title="GitHub" aria-label="GitHub">
+              <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
+              </svg>
+            </a>
+            <a href="https://chromewebstore.google.com/detail/xclipper/epmmehilhbpkgcjbcohgkmihlalagkho/reviews"
+              target="_blank" rel="noopener noreferrer" class="xc-icon-btn" id="link-store"
+              title="Rate &amp; support" aria-label="Rate &amp; support" data-i18n-aria-label="header_store_label">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+              </svg>
+            </a>
+            <button id="btn-settings" class="xc-icon-btn" type="button"
+              title="Settings" aria-label="Settings" data-i18n-aria-label="nav_settings">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="xc-mode-track export-tabs" role="tablist" aria-label="Export mode">
+          <button id="tab-mode-single" class="xc-mode-tab export-tab active" type="button" role="tab"
+            aria-selected="true" tabindex="0" data-i18n="group_single">Single export</button>
+          <button id="tab-mode-batch" class="xc-mode-tab export-tab" type="button" role="tab"
+            aria-selected="false" tabindex="-1"><span data-i18n="group_batch">Batch export</span></button>
+        </div>
+      </div>
+
+      <div id="header-settings-bar" class="xc-settings-bar hidden">
+        <button id="btn-back" class="xc-back-btn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="19" y1="12" x2="5" y2="12" />
+            <polyline points="12 19 5 12 12 5" />
+          </svg>
+          <span data-i18n="nav_back">Back</span>
+        </button>
+        <h1 class="xc-settings-title" data-i18n="nav_settings">Settings</h1>
+        <a href="https://github.com/zendegani/xclipper/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer"
+          class="xc-version" id="settings-version" title="Changelog"></a>
+      </div>
     </header>
 
-    <main class="popup-main" id="view-main">
+    <main class="popup-main popup-body" id="view-main">
       <div id="review-banner" class="review-banner hidden" role="region" aria-label="Review request">
         <button id="review-close" class="review-close" type="button" aria-label="Dismiss"
           data-i18n-aria-label="review_dismiss">
@@ -42,13 +102,6 @@
           <button id="review-rate" class="review-rate" type="button" data-i18n="review_rate">Rate on Chrome Web Store</button>
           <button id="review-later" class="review-later" type="button" data-i18n="review_later">Maybe later</button>
         </div>
-      </div>
-
-      <div class="export-tabs" role="tablist">
-        <button id="tab-mode-single" class="export-tab active" type="button" role="tab"
-          aria-selected="true" data-i18n="group_single">Single export</button>
-        <button id="tab-mode-batch" class="export-tab" type="button" role="tab"
-          aria-selected="false"><span data-i18n="group_batch">Batch export</span></button>
       </div>
 
       <div id="panel-single" class="export-panel">
@@ -235,7 +288,7 @@
             <span data-i18n="opt_include_reposts">Include reposts (profiles)</span>
           </label>
         </div>
-        <div id="graphql-steps" class="graphql-steps checklist hidden" role="region" aria-label="Setup needed for Auto Full & Auto Fast export">
+        <div id="graphql-steps" class="graphql-steps checklist hidden" role="region" aria-label="Setup needed for Auto Full &amp; Auto Fast export">
           <div class="checklist-head">
             <span id="graphql-checklist-title">2 quick steps to start</span>
             <button id="btn-use-scroll" class="btn-link" type="button" data-i18n="batch_use_scroll_instead">Use Scroll instead</button>
@@ -317,7 +370,7 @@
                 <span data-i18n="batch_fetch_engine">Fetch engine</span>
                 <button type="button" id="batch-mode-info" class="info-btn"
                   aria-expanded="false" aria-controls="batch-mode-info-panel"
-                  aria-label="About Auto Full & Auto Fast" data-i18n-aria-label="batch_mode_info_label">i</button>
+                  aria-label="About Auto Full &amp; Auto Fast" data-i18n-aria-label="batch_mode_info_label">i</button>
               </div>
               <div id="batch-mode" class="batch-mode seg-track cols-3" role="group" aria-label="Batch engine"
                 data-i18n-aria-label="batch_mode">
@@ -382,24 +435,6 @@
                   <option value="media" data-i18n="opt_save_local_media">Images + video</option>
                 </select>
               </label>
-              <label class="toggle-row" id="zip-toggle"
-                data-tooltip="Pack the export into a single .zip. In Batch, one download instead of thousands; in Single, one archive instead of a Markdown file plus a media folder."
-                data-i18n-tooltip="opt_zip_title">
-                <span class="toggle-row-label" data-i18n="opt_zip">Zip files (one download)</span>
-                <input type="checkbox" id="chk-zip" class="toggle-input" />
-                <span class="switch-ui"></span>
-              </label>
-              <p id="batch-zip-lock-note" class="helper-line hidden"></p>
-              <label class="toggle-row" data-tooltip="Render likes, reposts, replies, bookmarks, and views as a row in the Markdown body" data-i18n-tooltip="opt_inline_stats_title">
-                <span class="toggle-row-label" data-i18n="opt_inline_stats">Show engagement stats inline</span>
-                <input type="checkbox" id="chk-inline-stats" class="toggle-input" />
-                <span class="switch-ui"></span>
-              </label>
-              <label class="toggle-row" data-tooltip="Add likes, reposts, views as YAML frontmatter" data-i18n-tooltip="opt_metadata_title">
-                <span class="toggle-row-label" data-i18n="opt_metadata">Include metadata (YAML)</span>
-                <input type="checkbox" id="chk-include-metadata" class="toggle-input" />
-                <span class="switch-ui"></span>
-              </label>
             </div>
           </div>
         </details>
@@ -425,176 +460,205 @@
       </div>
     </main>
 
-    <main class="popup-main hidden" id="view-settings">
-      <div class="settings-topbar">
-        <button id="btn-back" class="nav-link nav-back" type="button">
-          <span class="nav-arrow">←</span>
-          <span data-i18n="nav_back">Back</span>
-        </button>
-        <span class="settings-help-wrap">
-          <button type="button" id="btn-settings-help" class="settings-help-icon"
-            aria-label="Hover over labels for more info" data-i18n-aria-label="settings_help"
-            aria-describedby="settings-help-hint">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="16" x2="12" y2="12" />
-              <line x1="12" y1="8" x2="12.01" y2="8" />
-            </svg>
-          </button>
-          <div id="settings-help-hint" class="settings-help-hint" role="tooltip" data-i18n="settings_help">Hover over labels for more info</div>
-        </span>
-      </div>
-
-      <div class="options">
-        <details class="option-group" data-section-id="downloads">
-          <summary class="option-group-summary">
-            <span class="option-group-label" data-i18n="group_downloads">Downloads</span>
-            <svg class="option-group-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
-          </summary>
-          <label class="field-label" data-tooltip="Save Markdown and images under this subfolder inside your Downloads folder. Leave blank to save directly in Downloads." data-i18n-tooltip="opt_download_folder_title">
-            <span class="field-text" data-i18n="opt_download_folder">Subfolder</span>
-            <input type="text" id="txt-download-folder" class="field-input" autocomplete="off" spellcheck="false" placeholder="e.g. xclipper" data-i18n-placeholder="opt_download_folder_placeholder" />
-          </label>
-          <label class="field-label field-label-stacked">
-            <span class="field-text">
-              <span data-i18n="opt_filename_template">Filename template</span>
-              <span class="field-info-wrap">
-                <button type="button" id="btn-filename-info" class="field-info" aria-expanded="false"
-                  aria-controls="filename-template-hint" aria-label="Show filename template placeholders"
-                  data-i18n-aria-label="opt_filename_template_info">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="10" />
-                    <line x1="12" y1="16" x2="12" y2="12" />
-                    <line x1="12" y1="8" x2="12.01" y2="8" />
-                  </svg>
-                </button>
-                <div id="filename-template-hint" class="field-hint" role="tooltip">
-                  <div class="field-hint-title" data-i18n="opt_filename_template_hint_title">Placeholders</div>
-                  <ul class="field-hint-list">
-                    <li><code>{date}</code><span data-i18n="opt_filename_hint_date">publish date (YYYY-MM-DD)</span></li>
-                    <li><code>{datetime}</code><span data-i18n="opt_filename_hint_datetime">publish date + time</span></li>
-                    <li><code>{handle}</code><span data-i18n="opt_filename_hint_handle">author handle without @</span></li>
-                    <li><code>{author}</code><span data-i18n="opt_filename_hint_author">author display name</span></li>
-                    <li><code>{id}</code><span data-i18n="opt_filename_hint_id">tweet ID</span></li>
-                    <li><code>{slug}</code><span data-i18n="opt_filename_hint_slug">short text preview</span></li>
-                    <li><code>{type}</code><span data-i18n="opt_filename_hint_type">tweet / thread / article</span></li>
-                  </ul>
-                </div>
+    <main class="popup-main xc-settings-body hidden" id="view-settings">
+      <details class="xc-drawer option-group" data-section-id="exportDefaults" open>
+        <summary class="xc-drawer-sum">
+          <span class="xc-drawer-title" data-i18n="group_export_defaults">Export defaults</span>
+          <svg class="xc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </summary>
+        <div class="xc-drawer-body">
+          <div class="xc-setting-item">
+            <label class="xc-toggle-row" id="zip-toggle">
+              <span class="xc-toggle-label" data-i18n="opt_zip">Zip files (one download)</span>
+              <span class="xc-switch">
+                <input type="checkbox" id="chk-zip" class="toggle-input" aria-describedby="help-zip" />
+                <span class="xc-switch-track"></span>
               </span>
-            </span>
-            <span class="field-with-popover">
-              <input type="text" id="txt-filename-template" class="field-input" autocomplete="off" spellcheck="false" placeholder="{handle}-{id}.md" data-i18n-placeholder="opt_filename_template_placeholder" />
-              <div id="filename-template-autocomplete" class="placeholder-autocomplete" role="listbox" hidden></div>
-            </span>
-          </label>
-          <div class="field-preview">
-            <span class="field-preview-label" data-i18n="opt_filename_preview">Preview:</span>
-            <code id="filename-preview" class="field-preview-value"></code>
+            </label>
+            <p id="help-zip" class="xc-setting-help" data-i18n="opt_zip_title">Pack the export into a single .zip. In Batch, one download instead of thousands; in Single, one archive instead of a Markdown file plus a media folder.</p>
           </div>
-        </details>
-
-        <details class="option-group" data-section-id="obsidian">
-          <summary class="option-group-summary">
-            <span class="option-group-label" data-i18n="group_obsidian">Obsidian</span>
-            <svg class="option-group-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
-          </summary>
-          <label class="toggle-label toggle-obsidian" data-tooltip="Emit frontmatter optimized for Obsidian: wikilink author, tags, published/created dates" data-i18n-tooltip="opt_obsidian_friendly_title">
-            <span class="toggle-text">
-              <svg class="toggle-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
-                <path d="M19.355 18.538a68.967 68.959 0 0 0 1.858-2.954.81.81 0 0 0-.062-.9c-.516-.685-1.504-2.075-2.042-3.362-.553-1.321-.636-3.375-.64-4.377a1.707 1.707 0 0 0-.358-1.05l-3.198-4.064a3.744 3.744 0 0 1-.076.543c-.106.503-.307 1.004-.536 1.5-.134.29-.29.6-.446.914l-.31.626c-.516 1.068-.997 2.227-1.132 3.59-.124 1.26.046 2.73.815 4.481.128.011.257.025.386.044a6.363 6.363 0 0 1 3.326 1.505c.916.79 1.744 1.922 2.415 3.5zM8.199 22.569c.073.012.146.02.22.02.78.024 2.095.092 3.16.29.87.16 2.593.64 4.01 1.055 1.083.316 2.198-.548 2.355-1.664.114-.814.33-1.735.725-2.58l-.01.005c-.67-1.87-1.522-3.078-2.416-3.849a5.295 5.295 0 0 0-2.778-1.257c-1.54-.216-2.952.19-3.84.45.532 2.218.368 4.829-1.425 7.531zM5.533 9.938c-.023.1-.056.197-.098.29L2.82 16.059a1.602 1.602 0 0 0 .313 1.772l4.116 4.24c2.103-3.101 1.796-6.02.836-8.3-.728-1.73-1.832-3.081-2.55-3.831zM9.32 14.01c.615-.183 1.606-.465 2.745-.534-.683-1.725-.848-3.233-.716-4.577.154-1.552.7-2.847 1.235-3.95.113-.235.223-.454.328-.664.149-.297.288-.577.419-.86.217-.47.379-.885.46-1.27.08-.38.08-.72-.014-1.043-.095-.325-.297-.675-.68-1.06a1.6 1.6 0 0 0-1.475.36l-4.95 4.452a1.602 1.602 0 0 0-.513.952l-.427 2.83c.672.59 2.328 2.316 3.335 4.711.09.21.175.43.253.653z" />
-              </svg>
-              <span data-i18n="opt_obsidian_friendly">Obsidian-friendly frontmatter</span>
-            </span>
-            <input type="checkbox" id="chk-obsidian-friendly" class="toggle-input" />
-            <span class="toggle-switch"></span>
-          </label>
-          <label class="field-label" data-tooltip="Used by the 'Add to Obsidian' button. Leave blank to let Obsidian pick the last-used vault." data-i18n-tooltip="opt_obsidian_vault_title">
-            <span class="field-text" data-i18n="opt_obsidian_vault">Vault name</span>
-            <input type="text" id="txt-obsidian-vault" class="field-input" autocomplete="off" spellcheck="false" placeholder="(optional)" data-i18n-placeholder="opt_obsidian_vault_placeholder" />
-          </label>
-          <label class="field-label" data-tooltip="Create the note inside this subfolder of the vault (e.g. Tweets or Inbox/Tweets). Leave blank to create at the vault root." data-i18n-tooltip="opt_obsidian_folder_title">
-            <span class="field-text" data-i18n="opt_obsidian_folder">Subfolder</span>
-            <input type="text" id="txt-obsidian-folder" class="field-input" autocomplete="off" spellcheck="false" placeholder="e.g. Tweets" data-i18n-placeholder="opt_obsidian_folder_placeholder" />
-          </label>
-          <label class="field-label field-label-stacked" id="obsidian-tags-label">
-            <span class="field-text">
-              <span class="field-text-label" data-tooltip="Comma-separated list of tags emitted in the Obsidian-friendly frontmatter. Type { to insert a placeholder." data-i18n-tooltip="opt_obsidian_tags_title" data-i18n="opt_obsidian_tags">Tags</span>
-              <span class="field-info-wrap">
-                <button type="button" id="btn-obsidian-tags-info" class="field-info" aria-expanded="false"
-                  aria-controls="obsidian-tags-hint" aria-label="Show tag placeholders"
-                  data-i18n-aria-label="opt_obsidian_tags_info">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="10" />
-                    <line x1="12" y1="16" x2="12" y2="12" />
-                    <line x1="12" y1="8" x2="12.01" y2="8" />
-                  </svg>
-                </button>
-                <div id="obsidian-tags-hint" class="field-hint" role="tooltip">
-                  <div class="field-hint-title" data-i18n="opt_filename_template_hint_title">Placeholders</div>
-                  <ul class="field-hint-list">
-                    <li><code>{date}</code><span data-i18n="opt_filename_hint_date">publish date (YYYY-MM-DD)</span></li>
-                    <li><code>{datetime}</code><span data-i18n="opt_filename_hint_datetime">publish date + time</span></li>
-                    <li><code>{handle}</code><span data-i18n="opt_filename_hint_handle">author handle without @</span></li>
-                    <li><code>{author}</code><span data-i18n="opt_filename_hint_author">author display name</span></li>
-                    <li><code>{id}</code><span data-i18n="opt_filename_hint_id">tweet ID</span></li>
-                    <li><code>{slug}</code><span data-i18n="opt_filename_hint_slug">short text preview</span></li>
-                    <li><code>{type}</code><span data-i18n="opt_filename_hint_type">tweet / thread / article</span></li>
-                  </ul>
-                </div>
+          <div class="xc-setting-item">
+            <label class="xc-toggle-row">
+              <span class="xc-toggle-label" data-i18n="opt_inline_stats">Show engagement stats inline</span>
+              <span class="xc-switch">
+                <input type="checkbox" id="chk-inline-stats" class="toggle-input" aria-describedby="help-inline-stats" />
+                <span class="xc-switch-track"></span>
               </span>
-              <button type="button" id="btn-obsidian-tags-reset" class="field-inline-action" data-i18n="opt_obsidian_tags_reset">Reset</button>
-            </span>
-            <span class="field-with-popover">
-              <input type="text" id="txt-obsidian-tags" class="field-input" autocomplete="off" spellcheck="false" placeholder="clippings, x, {type}" data-i18n-placeholder="opt_obsidian_tags_placeholder" />
-              <div id="obsidian-tags-autocomplete" class="placeholder-autocomplete" role="listbox" hidden></div>
-            </span>
-            <div id="obsidian-tags-preview" class="tag-preview" aria-live="polite"></div>
-          </label>
-        </details>
+            </label>
+            <p id="help-inline-stats" class="xc-setting-help" data-i18n="opt_inline_stats_title">Render likes, reposts, replies, bookmarks, and views as a row in the Markdown body</p>
+          </div>
+          <div class="xc-setting-item">
+            <label class="xc-toggle-row">
+              <span class="xc-toggle-label" data-i18n="opt_metadata">Include metadata (YAML frontmatter)</span>
+              <span class="xc-switch">
+                <input type="checkbox" id="chk-include-metadata" class="toggle-input" aria-describedby="help-metadata" />
+                <span class="xc-switch-track"></span>
+              </span>
+            </label>
+            <p id="help-metadata" class="xc-setting-help" data-i18n="opt_metadata_title">Add likes, reposts, views as YAML frontmatter</p>
+          </div>
+        </div>
+      </details>
 
-        <details class="option-group fm-picker" data-section-id="frontmatter">
-          <summary class="option-group-summary">
-            <span class="option-group-label" data-i18n="group_frontmatter">Frontmatter fields</span>
-            <span class="option-group-help" data-tooltip="Pick which entries appear in the YAML frontmatter. Selections are saved per mode." data-i18n-tooltip="opt_frontmatter_help" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="10" />
-                <line x1="12" y1="16" x2="12" y2="12" />
-                <line x1="12" y1="8" x2="12.01" y2="8" />
-              </svg>
-            </span>
-            <svg class="option-group-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="6 9 12 15 18 9" />
-            </svg>
-          </summary>
+      <details class="xc-drawer option-group" data-section-id="obsidian" open>
+        <summary class="xc-drawer-sum">
+          <span class="xc-drawer-title" data-i18n="group_obsidian">Obsidian</span>
+          <svg class="xc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </summary>
+        <div class="xc-drawer-body">
+          <div class="xc-setting-item">
+            <label class="xc-toggle-row toggle-obsidian">
+              <span class="xc-toggle-label">
+                <svg class="xc-obsidian-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                  <path d="M19.355 18.538a68.967 68.959 0 0 0 1.858-2.954.81.81 0 0 0-.062-.9c-.516-.685-1.504-2.075-2.042-3.362-.553-1.321-.636-3.375-.64-4.377a1.707 1.707 0 0 0-.358-1.05l-3.198-4.064a3.744 3.744 0 0 1-.076.543c-.106.503-.307 1.004-.536 1.5-.134.29-.29.6-.446.914l-.31.626c-.516 1.068-.997 2.227-1.132 3.59-.124 1.26.046 2.73.815 4.481.128.011.257.025.386.044a6.363 6.363 0 0 1 3.326 1.505c.916.79 1.744 1.922 2.415 3.5zM8.199 22.569c.073.012.146.02.22.02.78.024 2.095.092 3.16.29.87.16 2.593.64 4.01 1.055 1.083.316 2.198-.548 2.355-1.664.114-.814.33-1.735.725-2.58l-.01.005c-.67-1.87-1.522-3.078-2.416-3.849a5.295 5.295 0 0 0-2.778-1.257c-1.54-.216-2.952.19-3.84.45.532 2.218.368 4.829-1.425 7.531zM5.533 9.938c-.023.1-.056.197-.098.29L2.82 16.059a1.602 1.602 0 0 0 .313 1.772l4.116 4.24c2.103-3.101 1.796-6.02.836-8.3-.728-1.73-1.832-3.081-2.55-3.831zM9.32 14.01c.615-.183 1.606-.465 2.745-.534-.683-1.725-.848-3.233-.716-4.577.154-1.552.7-2.847 1.235-3.95.113-.235.223-.454.328-.664.149-.297.288-.577.419-.86.217-.47.379-.885.46-1.27.08-.38.08-.72-.014-1.043-.095-.325-.297-.675-.68-1.06a1.6 1.6 0 0 0-1.475.36l-4.95 4.452a1.602 1.602 0 0 0-.513.952l-.427 2.83c.672.59 2.328 2.316 3.335 4.711.09.21.175.43.253.653z" />
+                </svg>
+                <span data-i18n="opt_obsidian_friendly">Obsidian-friendly frontmatter</span>
+              </span>
+              <span class="xc-switch">
+                <input type="checkbox" id="chk-obsidian-friendly" class="toggle-input" aria-describedby="help-obsidian-friendly" />
+                <span class="xc-switch-track"></span>
+              </span>
+            </label>
+            <p id="help-obsidian-friendly" class="xc-setting-help" data-i18n="opt_obsidian_friendly_title">Emit frontmatter optimized for Obsidian: wikilink author, tags, published/created dates</p>
+          </div>
+
+          <div class="xc-setting-item">
+            <label class="xc-field-stack" for="txt-obsidian-vault">
+              <span class="xc-field-head" data-i18n="opt_obsidian_vault">Vault name</span>
+              <input type="text" id="txt-obsidian-vault" class="xc-input" autocomplete="off" spellcheck="false"
+                placeholder="(optional)" data-i18n-placeholder="opt_obsidian_vault_placeholder" aria-describedby="help-obsidian-vault" />
+            </label>
+            <p id="help-obsidian-vault" class="xc-setting-help" data-i18n="opt_obsidian_vault_title">Used by the 'Add to Obsidian' button. Leave blank to let Obsidian pick the last-used vault.</p>
+          </div>
+
+          <div class="xc-setting-item">
+            <label class="xc-field-stack" for="txt-obsidian-folder">
+              <span class="xc-field-head" data-i18n="opt_obsidian_folder">Subfolder</span>
+              <input type="text" id="txt-obsidian-folder" class="xc-input" autocomplete="off" spellcheck="false"
+                placeholder="e.g. Tweets" data-i18n-placeholder="opt_obsidian_folder_placeholder" aria-describedby="help-obsidian-folder" />
+            </label>
+            <p id="help-obsidian-folder" class="xc-setting-help" data-i18n="opt_obsidian_folder_title">Create the note inside this subfolder of the vault (e.g. Tweets or Inbox/Tweets). Leave blank to create at the vault root.</p>
+          </div>
+
+          <div class="xc-setting-item" id="obsidian-tags-label">
+            <div class="xc-field-stack">
+              <div class="xc-field-head-row">
+                <label class="xc-field-head" for="txt-obsidian-tags" data-i18n="opt_obsidian_tags">Tags</label>
+                <div class="xc-field-head-actions">
+                  <button type="button" id="btn-obsidian-tags-info" class="xc-help-toggle" aria-expanded="false"
+                    aria-controls="obsidian-tags-hint" data-i18n="opt_filename_template_hint_title"
+                    aria-label="Show tag placeholders" data-i18n-aria-label="opt_obsidian_tags_info">Placeholders</button>
+                  <button type="button" id="btn-obsidian-tags-reset" class="field-inline-action" data-i18n="opt_obsidian_tags_reset">Reset</button>
+                </div>
+              </div>
+              <span class="field-with-popover">
+                <input type="text" id="txt-obsidian-tags" class="xc-input" autocomplete="off" spellcheck="false"
+                  placeholder="clippings, x, {type}" data-i18n-placeholder="opt_obsidian_tags_placeholder" aria-describedby="help-obsidian-tags" />
+                <div id="obsidian-tags-autocomplete" class="placeholder-autocomplete" role="listbox" hidden></div>
+              </span>
+              <div id="obsidian-tags-preview" class="tag-preview" aria-live="polite"></div>
+            </div>
+            <p id="help-obsidian-tags" class="xc-setting-help" data-i18n="opt_obsidian_tags_title">Comma-separated tags emitted in the Obsidian-friendly frontmatter. Type { to insert a placeholder. Leave empty for the default (clippings, x, {type}).</p>
+            <div id="obsidian-tags-hint" class="xc-inline-placeholders" hidden>
+              <ul class="field-hint-list">
+                <li><code>{date}</code><span data-i18n="opt_filename_hint_date">publish date (YYYY-MM-DD)</span></li>
+                <li><code>{datetime}</code><span data-i18n="opt_filename_hint_datetime">publish date + time</span></li>
+                <li><code>{handle}</code><span data-i18n="opt_filename_hint_handle">author handle without @</span></li>
+                <li><code>{author}</code><span data-i18n="opt_filename_hint_author">author display name</span></li>
+                <li><code>{id}</code><span data-i18n="opt_filename_hint_id">tweet ID</span></li>
+                <li><code>{slug}</code><span data-i18n="opt_filename_hint_slug">short text preview</span></li>
+                <li><code>{type}</code><span data-i18n="opt_filename_hint_type">tweet / thread / article</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details class="xc-drawer option-group" data-section-id="downloads">
+        <summary class="xc-drawer-sum">
+          <span class="xc-drawer-title" data-i18n="group_downloads">Downloads</span>
+          <svg class="xc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </summary>
+        <div class="xc-drawer-body">
+          <div class="xc-setting-item">
+            <label class="xc-field-stack" for="txt-download-folder">
+              <span class="xc-field-head" data-i18n="opt_download_folder">Subfolder</span>
+              <input type="text" id="txt-download-folder" class="xc-input" autocomplete="off" spellcheck="false"
+                placeholder="e.g. xclipper" data-i18n-placeholder="opt_download_folder_placeholder" aria-describedby="help-download-folder" />
+            </label>
+            <p id="help-download-folder" class="xc-setting-help" data-i18n="opt_download_folder_title">Save Markdown and images under this subfolder inside your Downloads folder. Leave blank to save directly in Downloads.</p>
+          </div>
+
+          <div class="xc-setting-item">
+            <div class="xc-field-stack">
+              <div class="xc-field-head-row">
+                <label class="xc-field-head" for="txt-filename-template" data-i18n="opt_filename_template">Filename template</label>
+                <button type="button" id="btn-filename-info" class="xc-help-toggle" aria-expanded="false"
+                  aria-controls="filename-template-hint" data-i18n="opt_filename_template_hint_title"
+                  aria-label="Show filename template placeholders" data-i18n-aria-label="opt_filename_template_info">Placeholders</button>
+              </div>
+              <span class="field-with-popover">
+                <input type="text" id="txt-filename-template" class="xc-input" autocomplete="off" spellcheck="false"
+                  placeholder="{handle}-{id}.md" data-i18n-placeholder="opt_filename_template_placeholder" />
+                <div id="filename-template-autocomplete" class="placeholder-autocomplete" role="listbox" hidden></div>
+              </span>
+              <div class="field-preview">
+                <span class="field-preview-label" data-i18n="opt_filename_preview">Preview:</span>
+                <code id="filename-preview" class="field-preview-value"></code>
+              </div>
+            </div>
+            <div id="filename-template-hint" class="xc-inline-placeholders" hidden>
+              <ul class="field-hint-list">
+                <li><code>{date}</code><span data-i18n="opt_filename_hint_date">publish date (YYYY-MM-DD)</span></li>
+                <li><code>{datetime}</code><span data-i18n="opt_filename_hint_datetime">publish date + time</span></li>
+                <li><code>{handle}</code><span data-i18n="opt_filename_hint_handle">author handle without @</span></li>
+                <li><code>{author}</code><span data-i18n="opt_filename_hint_author">author display name</span></li>
+                <li><code>{id}</code><span data-i18n="opt_filename_hint_id">tweet ID</span></li>
+                <li><code>{slug}</code><span data-i18n="opt_filename_hint_slug">short text preview</span></li>
+                <li><code>{type}</code><span data-i18n="opt_filename_hint_type">tweet / thread / article</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details class="xc-drawer option-group fm-picker" data-section-id="frontmatter">
+        <summary class="xc-drawer-sum">
+          <span class="xc-drawer-title" data-i18n="group_frontmatter">Frontmatter fields</span>
+          <svg class="xc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </summary>
+        <div class="xc-drawer-body">
+          <p class="xc-setting-help" data-i18n="opt_frontmatter_help">Pick which entries appear in the YAML frontmatter. Selections are saved per mode.</p>
           <div class="fm-picker-list" data-mode="default">
             <div class="fm-picker-mode-header">
               <span class="fm-picker-mode-label" data-i18n="opt_frontmatter_mode_default">Default mode</span>
               <button type="button" class="fm-picker-select-all" data-mode="default" data-i18n="opt_frontmatter_select_all">Activate all</button>
             </div>
             <div class="fm-picker-fields">
-              <label class="fm-field"><span class="fm-field-name">author</span><input type="checkbox" class="fm-field-input" data-mode="default" data-field="author"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">handle</span><input type="checkbox" class="fm-field-input" data-mode="default" data-field="handle"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">source</span><input type="checkbox" class="fm-field-input" data-mode="default" data-field="source"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">date</span><input type="checkbox" class="fm-field-input" data-mode="default" data-field="date"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">type</span><input type="checkbox" class="fm-field-input" data-mode="default" data-field="type"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">likes</span><input type="checkbox" class="fm-field-input" data-mode="default" data-field="likes"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">reposts</span><input type="checkbox" class="fm-field-input" data-mode="default" data-field="reposts"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">replies</span><input type="checkbox" class="fm-field-input" data-mode="default" data-field="replies"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">bookmarks</span><input type="checkbox" class="fm-field-input" data-mode="default" data-field="bookmarks"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">views</span><input type="checkbox" class="fm-field-input" data-mode="default" data-field="views"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">reposted_by</span><input type="checkbox" class="fm-field-input" data-mode="default" data-field="reposted_by"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">reposted_at</span><input type="checkbox" class="fm-field-input" data-mode="default" data-field="reposted_at"><span class="toggle-switch-mini"></span></label>
+              <label class="fm-field"><span class="fm-field-name">author</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="author" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">handle</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="handle" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">source</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="source" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">date</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="date" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">type</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="type" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">likes</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="likes" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">reposts</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="reposts" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">replies</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="replies" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">bookmarks</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="bookmarks" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">views</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="views" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">reposted_by</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="reposted_by" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">reposted_at</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="reposted_at" /><span class="xc-switch-track"></span></span></label>
             </div>
           </div>
           <div class="fm-picker-list" data-mode="obsidian" hidden>
@@ -603,98 +667,94 @@
               <button type="button" class="fm-picker-select-all" data-mode="obsidian" data-i18n="opt_frontmatter_select_all">Activate all</button>
             </div>
             <div class="fm-picker-fields">
-              <label class="fm-field"><span class="fm-field-name">title</span><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="title"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">source</span><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="source"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">author</span><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="author"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">author_name</span><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="author_name"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">handle</span><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="handle"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">published</span><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="published"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">created</span><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="created"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">type</span><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="type"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">description</span><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="description"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">tags</span><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="tags"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">likes</span><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="likes"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">reposts</span><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="reposts"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">replies</span><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="replies"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">bookmarks</span><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="bookmarks"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">views</span><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="views"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">reposted_by</span><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="reposted_by"><span class="toggle-switch-mini"></span></label>
-              <label class="fm-field"><span class="fm-field-name">reposted_at</span><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="reposted_at"><span class="toggle-switch-mini"></span></label>
+              <label class="fm-field"><span class="fm-field-name">title</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="title" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">source</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="source" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">author</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="author" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">author_name</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="author_name" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">handle</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="handle" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">published</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="published" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">created</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="created" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">type</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="type" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">description</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="description" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">tags</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="tags" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">likes</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="likes" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">reposts</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="reposts" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">replies</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="replies" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">bookmarks</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="bookmarks" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">views</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="views" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">reposted_by</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="reposted_by" /><span class="xc-switch-track"></span></span></label>
+              <label class="fm-field"><span class="fm-field-name">reposted_at</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="reposted_at" /><span class="xc-switch-track"></span></span></label>
             </div>
           </div>
-        </details>
+        </div>
+      </details>
 
-        <details class="option-group" data-section-id="inline">
-          <summary class="option-group-summary">
-            <span class="option-group-label" data-i18n="group_inline">Inline button &amp; context menu</span>
-            <svg class="option-group-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
-          </summary>
-          <label class="toggle-label" data-tooltip="Add a download button next to share on each tweet's action bar" data-i18n-tooltip="opt_show_inline_title">
-            <span class="toggle-text">
-              <svg class="toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
-              </svg>
-              <span data-i18n="opt_show_inline">Show inline button on tweets</span>
-            </span>
-            <input type="checkbox" id="chk-show-inline" class="toggle-input" />
-            <span class="toggle-switch"></span>
-          </label>
-          <label class="toggle-label" data-tooltip="When enabled, the inline icon on each tweet copies markdown to the clipboard instead of downloading a file" data-i18n-tooltip="opt_inline_copies_title">
-            <span class="toggle-text">
-              <svg class="toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-              </svg>
-              <span data-i18n="opt_inline_copies">Inline button copies instead</span>
-            </span>
-            <input type="checkbox" id="chk-inline-copies" class="toggle-input" />
-            <span class="toggle-switch"></span>
-          </label>
-          <label class="toggle-label" data-tooltip="Close the tab automatically after exporting from a tweet's inline button or right-click menu" data-i18n-tooltip="opt_close_tab_title">
-            <span class="toggle-text">
-              <svg class="toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round">
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
-              <span data-i18n="opt_close_tab">Close tab after export</span>
-            </span>
-            <input type="checkbox" id="chk-close-tab" class="toggle-input" />
-            <span class="toggle-switch"></span>
-          </label>
-        </details>
-      </div>
-    </main>
-
-    <footer class="popup-footer" id="popup-footer">
-      <div class="footer-meta">
-        <a href="https://github.com/zendegani/xclipper" target="_blank" rel="noopener noreferrer" class="footer-github" title="GitHub" aria-label="GitHub">
-          <svg class="footer-github-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
+      <details class="xc-drawer option-group" data-section-id="inline">
+        <summary class="xc-drawer-sum">
+          <span class="xc-drawer-title" data-i18n="group_inline">Inline button &amp; context menu</span>
+          <svg class="xc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9" />
           </svg>
-        </a>
-        <a href="https://github.com/zendegani/xclipper/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer" class="footer-version" id="footer-version" title="Changelog"></a>
-      </div>
-      <a href="https://chromewebstore.google.com/detail/epmmehilhbpkgcjbcohgkmihlalagkho/support" target="_blank" rel="noopener noreferrer" class="footer-support" title="Support">
-        <span class="footer-feedback" data-i18n="footer_feedback">Issues or suggestions?</span>
-        <svg class="footer-support-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/>
-          <path d="M21 16v2a4 4 0 0 1-4 4h-5"/>
-        </svg>
-      </a>
-      <a href="https://chromewebstore.google.com/detail/xclipper/epmmehilhbpkgcjbcohgkmihlalagkho/reviews" target="_blank" rel="noopener noreferrer" class="footer-review" id="footer-review" title="Rate XClipper" aria-label="Rate XClipper">
-        <svg class="footer-review-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M12 .587l3.668 7.431 8.2 1.192-5.934 5.781 1.401 8.169L12 18.896l-7.335 3.864 1.401-8.169L.132 9.21l8.2-1.192z"/>
-        </svg>
-      </a>
-    </footer>
+        </summary>
+        <div class="xc-drawer-body">
+          <div class="xc-setting-item">
+            <label class="xc-toggle-row">
+              <span class="xc-toggle-label" data-i18n="opt_show_inline">Show inline button on tweets</span>
+              <span class="xc-switch">
+                <input type="checkbox" id="chk-show-inline" class="toggle-input" aria-describedby="help-show-inline" />
+                <span class="xc-switch-track"></span>
+              </span>
+            </label>
+            <p id="help-show-inline" class="xc-setting-help" data-i18n="opt_show_inline_title">Add a download button next to share on each tweet's action bar</p>
+          </div>
+          <div class="xc-setting-item">
+            <label class="xc-toggle-row">
+              <span class="xc-toggle-label" data-i18n="opt_inline_copies">Inline button copies instead</span>
+              <span class="xc-switch">
+                <input type="checkbox" id="chk-inline-copies" class="toggle-input" aria-describedby="help-inline-copies" />
+                <span class="xc-switch-track"></span>
+              </span>
+            </label>
+            <p id="help-inline-copies" class="xc-setting-help" data-i18n="opt_inline_copies_title">When enabled, the inline icon on each tweet copies markdown to the clipboard instead of downloading a file</p>
+          </div>
+          <div class="xc-setting-item">
+            <label class="xc-toggle-row">
+              <span class="xc-toggle-label" data-i18n="opt_close_tab">Close tab after export</span>
+              <span class="xc-switch">
+                <input type="checkbox" id="chk-close-tab" class="toggle-input" aria-describedby="help-close-tab" />
+                <span class="xc-switch-track"></span>
+              </span>
+            </label>
+            <p id="help-close-tab" class="xc-setting-help" data-i18n="opt_close_tab_title">Close the tab automatically after exporting from a tweet's inline button or right-click menu</p>
+          </div>
+        </div>
+      </details>
+
+      <details class="xc-drawer option-group" data-section-id="ledger">
+        <summary class="xc-drawer-sum">
+          <span class="xc-drawer-title" data-i18n="group_export_ledger">Export ledger</span>
+          <svg class="xc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </summary>
+        <div class="xc-drawer-body">
+          <p class="xc-setting-help" data-i18n="settings_reset_all_desc">Clears tracked IDs across Bookmarks, Likes, and Profile. Never deletes local files.</p>
+          <div class="xc-ledger-actions">
+            <button id="btn-settings-reset-all" class="xc-btn-sm is-danger" type="button" data-i18n="settings_reset_all">Reset all sources</button>
+            <span id="settings-reset-status" class="xc-setting-status hidden" role="status" aria-live="polite"></span>
+          </div>
+          <div id="settings-reset-confirm" class="xc-notice is-warn hidden" role="alertdialog" aria-labelledby="settings-reset-confirm-text">
+            <p id="settings-reset-confirm-text" data-i18n="settings_reset_all_desc">Clears tracked IDs across Bookmarks, Likes, and Profile. Never deletes local files.</p>
+            <div class="xc-notice-actions">
+              <button id="btn-settings-reset-confirm" class="xc-btn-sm is-danger" type="button" data-i18n="batch_reset_confirm_btn">Clear</button>
+              <button id="btn-settings-reset-cancel" class="xc-btn-sm" type="button" data-i18n="batch_cancel">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </details>
+    </main>
   </div>
 
   <script src="popup.js"></script>

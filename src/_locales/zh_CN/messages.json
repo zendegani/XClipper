@@ -5,9 +5,6 @@
   "extensionDescription": {
     "message": "从你的点赞或任何个人资料页导出帖子、视频和长文文章，可逐条导出，也可批量导出数千条。本地运行，无需 X API 密钥。"
   },
-  "tagline": {
-    "message": "将推文串和文章保存为 Markdown 或 PDF"
-  },
   "btn_download": {
     "message": "下载"
   },
@@ -299,12 +296,6 @@
   "opt_zip_title": {
     "message": "将导出内容打包为单个 .zip。批量导出时只下载一次，而不是数千次；单条导出时只生成一个压缩包，而不是一个 Markdown 文件加媒体文件夹。"
   },
-  "opt_zip_title_batch": {
-    "message": "将每帖的文件打包成一个 .zip 文件，一次下载即可，无需下载数千次。开启本地媒体保存或选择“合为一个”时不可用。"
-  },
-  "opt_zip_title_single": {
-    "message": "将导出内容打包为单个 .zip — 只生成一个压缩包，而不是一个 Markdown 文件加同级媒体文件夹。"
-  },
   "flood_hint": {
     "message": "可能触发数千次单独下载。合为一个文件："
   },
@@ -421,9 +412,6 @@
   },
   "nav_back": {
     "message": "返回"
-  },
-  "settings_help": {
-    "message": "将鼠标悬停在标签上以查看更多信息"
   },
   "group_obsidian": {
     "message": "Obsidian"
@@ -550,9 +538,6 @@
   },
   "footer_hint": {
     "message": "在 X.com 上打开推文或文章以开始使用"
-  },
-  "footer_feedback": {
-    "message": "有问题或建议？"
   },
   "error_reload": {
     "message": "请重新加载页面然后再试。"
@@ -708,12 +693,6 @@
   "batch_csv_lock_note": {
     "message": "CSV 始终导出为合并单个文件。"
   },
-  "batch_zip_lock_local": {
-    "message": "开启本地保存媒体时不可用。"
-  },
-  "batch_zip_lock_combined": {
-    "message": "合并为单个文件时无需打包。"
-  },
   "batch_skipped": {
     "message": "条已跳过"
   },
@@ -725,5 +704,26 @@
   },
   "batch_auto_start_failed": {
     "message": "无法启动 Auto Full/Auto Fast 导出。"
+  },
+  "header_store_label": {
+    "message": "评分与支持"
+  },
+  "review_rate_firefox": {
+    "message": "在 Firefox Add-ons 上评分"
+  },
+  "group_export_defaults": {
+    "message": "导出默认设置"
+  },
+  "group_export_ledger": {
+    "message": "导出账本"
+  },
+  "settings_reset_all": {
+    "message": "重置所有来源"
+  },
+  "settings_reset_all_desc": {
+    "message": "清除书签、喜欢和个人资料中已记录的 ID。绝不会删除本地文件。"
+  },
+  "settings_reset_done": {
+    "message": "已清除所有来源账本。"
   }
 }

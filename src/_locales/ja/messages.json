@@ -5,9 +5,6 @@
   "extensionDescription": {
     "message": "自分の「いいね」や任意のプロフィールから投稿・動画・長文記事を、1件ずつ、または数千件を一括でエクスポート。ローカル処理、X API キー不要。"
   },
-  "tagline": {
-    "message": "スレッドや記事をMarkdownやPDFで保存"
-  },
   "btn_download": {
     "message": "ダウンロード"
   },
@@ -299,12 +296,6 @@
   "opt_zip_title": {
     "message": "エクスポートを1つの.zipにまとめます。一括処理では数千回の代わりに1回のダウンロード、単体ではMarkdownファイルとメディアフォルダの代わりに1つのアーカイブになります。"
   },
-  "opt_zip_title_batch": {
-    "message": "投稿ごとのファイルを1つの.zipファイルにまとめれば、ダウンロードは数千回ではなく1回で済みます。ローカルへのメディア保存がオンの場合や、「まとめて1つ」を選んだ場合は使えません。"
-  },
-  "opt_zip_title_single": {
-    "message": "エクスポートを1つの.zipにまとめます—Markdownファイルと同階層のメディアフォルダの代わりに、1つのアーカイブになります。"
-  },
   "flood_hint": {
     "message": "ダウンロードが数千件になることも。1つに："
   },
@@ -421,9 +412,6 @@
   },
   "nav_back": {
     "message": "戻る"
-  },
-  "settings_help": {
-    "message": "ラベルにマウスを合わせると詳細が表示されます"
   },
   "group_obsidian": {
     "message": "Obsidian"
@@ -550,9 +538,6 @@
   },
   "footer_hint": {
     "message": "X.comでツイートまたは記事を開いて開始してください"
-  },
-  "footer_feedback": {
-    "message": "問題や提案はありますか？"
   },
   "error_reload": {
     "message": "ページを再読み込みして、やり直してください。"
@@ -708,12 +693,6 @@
   "batch_csv_lock_note": {
     "message": "CSV は常に「1ファイルにまとめる」で出力されます。"
   },
-  "batch_zip_lock_local": {
-    "message": "メディアをローカル保存中は利用できません。"
-  },
-  "batch_zip_lock_combined": {
-    "message": "「1ファイルにまとめる」では不要です。"
-  },
   "batch_skipped": {
     "message": "件スキップ"
   },
@@ -725,5 +704,26 @@
   },
   "batch_auto_start_failed": {
     "message": "Auto Full/Auto Fast エクスポートを開始できませんでした。"
+  },
+  "header_store_label": {
+    "message": "評価とサポート"
+  },
+  "review_rate_firefox": {
+    "message": "Firefox Add-ons で評価する"
+  },
+  "group_export_defaults": {
+    "message": "書き出し既定"
+  },
+  "group_export_ledger": {
+    "message": "書き出し台帳"
+  },
+  "settings_reset_all": {
+    "message": "全ソースをリセット"
+  },
+  "settings_reset_all_desc": {
+    "message": "ブックマーク・いいね・プロフィールの記録済みIDをクリアします。ローカルファイルは削除されません。"
+  },
+  "settings_reset_done": {
+    "message": "すべてのソース台帳をクリアしました。"
   }
 }

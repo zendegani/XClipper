@@ -1,8 +1,11 @@
-// Popup entry point. Wires the three feature modules together; the actual
+// Popup entry point. Wires the feature modules together; the actual
 // behavior lives in:
 //   - i18n.ts          — localize the DOM
 //   - settings-form.ts — the settings view (restore + persist + previews)
-//   - actions.ts       — the four export flows
+//   - actions.ts       — the four single-export flows
+//   - export-mode.ts   — Single ↔ Batch mode switching & initial routing
+//   - batch-ui.ts      — source tabs, Scroll progress, batch dispatch
+//   - batch-engine-ui.ts — engine selection & GraphQL progress
 import { applyI18n } from './i18n';
 import { initSettingsForm } from './settings-form';
 import { initActions } from './actions';
@@ -10,12 +13,19 @@ import { initBatchUi } from './batch-ui';
 import { initExportModeTabs } from './export-mode';
 import { initReviewBanner } from './review-banner';
 import { initBatchEngineUi } from './batch-engine-ui';
+import { getStoreReviewUrl } from '../shared/review-prompt';
 
-// ─── Footer version ───────────────────────────────────────────────────
+// ─── Header version badges & browser-aware store link ─────────────────
 
-const footerVersion = document.getElementById('footer-version');
-if (footerVersion) {
-  footerVersion.textContent = `v${chrome.runtime.getManifest().version}`;
+const versionText = `v${chrome.runtime.getManifest().version}`;
+for (const id of ['header-version', 'settings-version']) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = versionText;
+}
+
+const storeLink = document.getElementById('link-store') as HTMLAnchorElement | null;
+if (storeLink) {
+  storeLink.href = getStoreReviewUrl();
 }
 
 // ─── Initialize i18n ──────────────────────────────────────────────────
@@ -26,27 +36,41 @@ applyI18n();
 
 const viewMain = document.getElementById('view-main');
 const viewSettings = document.getElementById('view-settings');
-const btnSettings = document.getElementById('btn-settings');
-const btnBack = document.getElementById('btn-back');
+const headerMainBar = document.getElementById('header-main-bar');
+const headerSettingsBar = document.getElementById('header-settings-bar');
+const btnSettings = document.getElementById('btn-settings') as HTMLButtonElement | null;
+const btnBack = document.getElementById('btn-back') as HTMLButtonElement | null;
+const settingsResetConfirm = document.getElementById('settings-reset-confirm');
+const btnSettingsResetAll = document.getElementById('btn-settings-reset-all') as HTMLButtonElement | null;
 
-btnSettings?.addEventListener('click', () => {
+function openSettings(): void {
   viewMain?.classList.add('hidden');
+  headerMainBar?.classList.add('hidden');
   viewSettings?.classList.remove('hidden');
-  btnSettings?.classList.add('hidden');
-});
-btnBack?.addEventListener('click', () => {
+  headerSettingsBar?.classList.remove('hidden');
+  btnBack?.focus();
+}
+
+function closeSettings(): void {
+  settingsResetConfirm?.classList.add('hidden');
   viewSettings?.classList.add('hidden');
+  headerSettingsBar?.classList.add('hidden');
   viewMain?.classList.remove('hidden');
-  btnSettings?.classList.remove('hidden');
+  headerMainBar?.classList.remove('hidden');
   btnSettings?.focus();
-});
+}
+
+btnSettings?.addEventListener('click', openSettings);
+btnBack?.addEventListener('click', closeSettings);
 document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape') return;
+  if (e.key !== 'Escape' || e.defaultPrevented) return;
   if (!viewSettings || viewSettings.classList.contains('hidden')) return;
-  viewSettings.classList.add('hidden');
-  viewMain?.classList.remove('hidden');
-  btnSettings?.classList.remove('hidden');
-  btnSettings?.focus();
+  if (settingsResetConfirm && !settingsResetConfirm.classList.contains('hidden')) {
+    settingsResetConfirm.classList.add('hidden');
+    btnSettingsResetAll?.focus();
+    return;
+  }
+  closeSettings();
 });
 
 // ─── Feature modules ──────────────────────────────────────────────────

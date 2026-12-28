@@ -5,9 +5,6 @@
   "extensionDescription": {
     "message": "Export posts, videos & long-form articles from your likes or any profile — one at a time or thousands per batch. No X API key."
   },
-  "tagline": {
-    "message": "Save threads & articles as Markdown or PDF"
-  },
   "btn_download": {
     "message": "Download"
   },
@@ -308,12 +305,6 @@
   "opt_zip_title": {
     "message": "Pack the export into a single .zip. In Batch, one download instead of thousands; in Single, one archive instead of a Markdown file plus a media folder."
   },
-  "opt_zip_title_batch": {
-    "message": "Pack all per-post files into a single .zip — one download instead of thousands. Not available while local media saving is on, or with One for all."
-  },
-  "opt_zip_title_single": {
-    "message": "Pack the export into a single .zip — one archive instead of a Markdown file plus a sibling media folder."
-  },
   "flood_hint": {
     "message": "May start thousands of downloads. Save as one:"
   },
@@ -431,9 +422,6 @@
   "nav_back": {
     "message": "Back"
   },
-  "settings_help": {
-    "message": "Hover over labels for more info"
-  },
   "group_obsidian": {
     "message": "Obsidian"
   },
@@ -495,7 +483,7 @@
     "message": "Add likes, reposts, views as YAML frontmatter"
   },
   "opt_metadata": {
-    "message": "Include metadata (YAML)"
+    "message": "Include metadata (YAML frontmatter)"
   },
   "opt_inline_stats_title": {
     "message": "Render likes, reposts, replies, bookmarks, and views as a row in the Markdown body"
@@ -559,9 +547,6 @@
   },
   "footer_hint": {
     "message": "Open a tweet or article on X.com to get started"
-  },
-  "footer_feedback": {
-    "message": "Issues or suggestions?"
   },
   "error_reload": {
     "message": "Reload the page and try again."
@@ -717,12 +702,6 @@
   "batch_csv_lock_note": {
     "message": "CSV always exports as One for all."
   },
-  "batch_zip_lock_local": {
-    "message": "Unavailable while Save media locally is on."
-  },
-  "batch_zip_lock_combined": {
-    "message": "Not needed with One for all."
-  },
   "batch_skipped": {
     "message": "skipped"
   },
@@ -734,5 +713,26 @@
   },
   "batch_auto_start_failed": {
     "message": "Could not start Auto Full/Auto Fast export."
+  },
+  "header_store_label": {
+    "message": "Rate & support"
+  },
+  "review_rate_firefox": {
+    "message": "Rate on Firefox Add-ons"
+  },
+  "group_export_defaults": {
+    "message": "Export defaults"
+  },
+  "group_export_ledger": {
+    "message": "Export ledger"
+  },
+  "settings_reset_all": {
+    "message": "Reset all sources"
+  },
+  "settings_reset_all_desc": {
+    "message": "Clears tracked IDs across Bookmarks, Likes, and Profile. Never deletes local files."
+  },
+  "settings_reset_done": {
+    "message": "All source ledgers cleared."
   }
 }

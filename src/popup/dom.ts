@@ -57,7 +57,6 @@ export const batchRepostsRow = document.getElementById('batch-reposts-row') as H
 export const batchOptionsSummary = document.getElementById('batch-options-summary') as HTMLSpanElement;
 export const exportSettingsTitle = document.getElementById('export-settings-title') as HTMLSpanElement;
 export const batchOutputHeading = document.getElementById('batch-output-heading') as HTMLDivElement;
-export const batchZipLockNote = document.getElementById('batch-zip-lock-note') as HTMLParagraphElement;
 export const batchCsvLockNote = document.getElementById('batch-csv-lock-note') as HTMLParagraphElement;
 
 // ─── Batch engine and GraphQL fetch controls (ADR 0003) ───────────────────────────────────────────
@@ -115,6 +114,13 @@ export const txtFilenameTemplate = document.getElementById('txt-filename-templat
 export const tagsPreview = document.getElementById('obsidian-tags-preview') as HTMLElement;
 export const btnTagsReset = document.getElementById('btn-obsidian-tags-reset') as HTMLButtonElement;
 export const tagsAutocomplete = document.getElementById('obsidian-tags-autocomplete') as HTMLDivElement;
-export const tagsFieldLabel = document.getElementById('obsidian-tags-label') as HTMLLabelElement;
+export const tagsFieldLabel = document.getElementById('obsidian-tags-label') as HTMLElement;
 export const filenamePreview = document.getElementById('filename-preview') as HTMLElement;
 export const filenameAutocomplete = document.getElementById('filename-template-autocomplete') as HTMLDivElement;
+
+// ─── Settings Export ledger global reset ─────────────────────────────
+export const btnSettingsResetAll = document.getElementById('btn-settings-reset-all') as HTMLButtonElement;
+export const settingsResetConfirm = document.getElementById('settings-reset-confirm') as HTMLDivElement;
+export const btnSettingsResetConfirm = document.getElementById('btn-settings-reset-confirm') as HTMLButtonElement;
+export const btnSettingsResetCancel = document.getElementById('btn-settings-reset-cancel') as HTMLButtonElement;
+export const settingsResetStatus = document.getElementById('settings-reset-status') as HTMLSpanElement;

@@ -5,9 +5,6 @@
   "extensionDescription": {
     "message": "Posts, Videos und Langform-Artikel aus Likes oder Profilen exportieren: einzeln oder Tausende pro Batch. Lokal und ohne X-API-Key."
   },
-  "tagline": {
-    "message": "Threads und Artikel als Markdown oder PDF speichern"
-  },
   "btn_download": {
     "message": "Herunterladen"
   },
@@ -299,12 +296,6 @@
   "opt_zip_title": {
     "message": "Packt den Export in eine einzige .zip. Im Batch erhältst du einen statt Tausender Downloads; beim Einzelexport ein Archiv statt einer Markdown-Datei plus Medienordner."
   },
-  "opt_zip_title_batch": {
-    "message": "Packt alle Dateien pro Post in eine einzige ZIP-Datei – ein Download statt Tausender. Nicht verfügbar, wenn Medien lokal gespeichert werden oder „Eine für alle“ gewählt ist."
-  },
-  "opt_zip_title_single": {
-    "message": "Packt den Export in eine einzige .zip - ein Archiv statt einer Markdown-Datei plus danebenliegendem Medienordner."
-  },
   "flood_hint": {
     "message": "Tausende Downloads möglich. Als eine Datei:"
   },
@@ -421,9 +412,6 @@
   },
   "nav_back": {
     "message": "Zurück"
-  },
-  "settings_help": {
-    "message": "Mit der Maus über Bezeichnungen fahren für mehr Infos"
   },
   "group_obsidian": {
     "message": "Obsidian"
@@ -550,9 +538,6 @@
   },
   "footer_hint": {
     "message": "Öffne einen Tweet oder Artikel auf X.com, um zu beginnen"
-  },
-  "footer_feedback": {
-    "message": "Probleme oder Vorschläge?"
   },
   "error_reload": {
     "message": "Lade die Seite neu und versuche es erneut."
@@ -708,12 +693,6 @@
   "batch_csv_lock_note": {
     "message": "CSV wird immer als Eine Datei für alle exportiert."
   },
-  "batch_zip_lock_local": {
-    "message": "Nicht verfügbar, solange Medien lokal speichern aktiv ist."
-  },
-  "batch_zip_lock_combined": {
-    "message": "Bei Eine Datei für alle nicht nötig."
-  },
   "batch_skipped": {
     "message": "übersprungen"
   },
@@ -725,5 +704,26 @@
   },
   "batch_auto_start_failed": {
     "message": "Auto-Full-/Auto-Fast-Export konnte nicht gestartet werden."
+  },
+  "header_store_label": {
+    "message": "Bewerten & Support"
+  },
+  "review_rate_firefox": {
+    "message": "Auf Firefox Add-ons bewerten"
+  },
+  "group_export_defaults": {
+    "message": "Export-Standards"
+  },
+  "group_export_ledger": {
+    "message": "Export-Verzeichnis"
+  },
+  "settings_reset_all": {
+    "message": "Alle Quellen zurücksetzen"
+  },
+  "settings_reset_all_desc": {
+    "message": "Löscht gemerkte IDs für Lesezeichen, Likes und Profil. Lokale Dateien werden nie gelöscht."
+  },
+  "settings_reset_done": {
+    "message": "Alle Quellen-Verzeichnisse geleert."
   }
 }

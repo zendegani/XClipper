@@ -24,6 +24,7 @@ import {
 } from '../shared/post-process';
 import { X_ACCESS_PERMISSION } from '../shared/x-access';
 import { hostMatches } from '../shared/media';
+import { resetHistory } from '../shared/export-ledger';
 import { attachPlaceholderAutocomplete } from './placeholder-autocomplete';
 import { updateFloodHint, updateBatchOptionsSummary } from './batch-engine-ui';
 import {
@@ -32,10 +33,8 @@ import {
   batchFormatControls,
   batchFormatSelect,
   batchOutputSelect,
-  batchZipLockNote,
   batchCsvLockNote,
   chkZip,
-  zipToggle,
   saveLocalField,
   saveLocalSelect,
   chkMetadata,
@@ -56,6 +55,11 @@ import {
   tagsFieldLabel,
   filenamePreview,
   filenameAutocomplete,
+  btnSettingsResetAll,
+  settingsResetConfirm,
+  btnSettingsResetConfirm,
+  btnSettingsResetCancel,
+  settingsResetStatus,
 } from './dom';
 
 const t = (key: string, fallback: string): string => chrome.i18n.getMessage(key) || fallback;
@@ -163,46 +167,17 @@ function syncOutputForFormat(): void {
   batchOutputSelect.disabled = csv;
 }
 
-// In Batch mode, grey out the toggles a format doesn't use, so it's clear they
-// have no effect: local images apply only to Markdown; engagement stats to
-// Markdown + HTML; metadata to Markdown + CSV. Single mode leaves all enabled
-// (the format is chosen per-button there, not up front).
+// In Batch mode, gate the main-panel local media control when a non-Markdown
+// format is active and surface the CSV single-file lock note. Export defaults
+// (Zip, inline stats, metadata) live in Settings and remain editable there.
 function syncBatchToggles(): void {
   const inBatchMode = !batchFormatControls.classList.contains('hidden');
   const fmt = batchFormatSelect.value;
-  const gate = (chk: HTMLInputElement, applies: boolean): void => {
-    const disabled = inBatchMode && !applies;
-    chk.disabled = disabled;
-    chk.closest('.toggle-row, .toggle-label')?.classList.toggle('disabled', disabled);
-  };
-  gate(chkInlineStats, fmt === 'md' || fmt === 'html');
-  gate(chkMetadata, fmt === 'md' || fmt === 'csv');
   const saveLocalDisabled = inBatchMode && fmt !== 'md';
   saveLocalSelect.disabled = saveLocalDisabled;
   saveLocalField.classList.toggle('disabled', saveLocalDisabled);
-  // Zip means different things per mode, so it gates differently. In Batch it
-  // packs the per-item files: meaningless with Combined-only output, and still
-  // blocked while local media is on, because a thousand posts' images and
-  // videos will not fit through the base64 data: URL the archive is delivered
-  // as. In Single the archive is one post, so that ceiling doesn't apply and
-  // pairing Zip with local media is the whole point — keep it enabled.
-  const zipBlocked = inBatchMode && (readBatchOutput() === 'combined' || (readSaveLocal() !== 'off' && fmt === 'md'));
-  chkZip.disabled = zipBlocked;
-  chkZip.closest('.toggle-row, .toggle-label')?.classList.toggle('disabled', zipBlocked);
-  zipToggle.dataset.tooltip = inBatchMode
-    ? t('opt_zip_title_batch', 'Pack all per-post files into a single .zip — one download instead of thousands. Not available while local media saving is on, or with One for all.')
-    : t('opt_zip_title_single', 'Pack the export into a single .zip — one archive instead of a Markdown file plus a sibling media folder.');
   if (batchCsvLockNote) {
     batchCsvLockNote.classList.toggle('hidden', !(inBatchMode && fmt === 'csv'));
-  }
-  if (batchZipLockNote) {
-    const showZipNote = inBatchMode && zipBlocked;
-    batchZipLockNote.classList.toggle('hidden', !showZipNote);
-    if (showZipNote) {
-      batchZipLockNote.textContent = readSaveLocal() !== 'off' && fmt === 'md'
-        ? t('batch_zip_lock_local', 'Unavailable while Save media locally is on.')
-        : t('batch_zip_lock_combined', 'Not needed with One for all.');
-    }
   }
 }
 
@@ -220,7 +195,7 @@ export function syncBatchControls(): void {
 function updateInlineCopiesEnabled(): void {
   const enabled = chkShowInline.checked;
   chkInlineCopies.disabled = !enabled;
-  chkInlineCopies.closest('.toggle-label')?.classList.toggle('disabled', !enabled);
+  chkInlineCopies.closest('.xc-toggle-row, .toggle-label')?.classList.toggle('disabled', !enabled);
 }
 
 // ─── Collapsible settings sections (unlimited — no eviction cap) ───
@@ -548,20 +523,38 @@ export function initSettingsForm(): void {
     }, 120);
   });
 
-  // ─── ⓘ placeholder-list popovers (filename template, Obsidian tags) ───
-  // Show the popover only while the cursor / keyboard focus is literally on the
-  // ⓘ button. CSS `:hover` could leak via wrap/label sizing; explicit listeners
-  // keep the trigger surface limited to the icon. Click is a no-op so the
-  // surrounding `<label>` doesn't react.
-  document.querySelectorAll<HTMLButtonElement>('button.field-info').forEach((btn) => {
-    const hint = btn.nextElementSibling;
-    if (!(hint instanceof HTMLElement) || !hint.classList.contains('field-hint')) return;
-    const show = (): void => { hint.setAttribute('data-show', 'true'); };
-    const hide = (): void => { hint.removeAttribute('data-show'); };
-    btn.addEventListener('mouseenter', show);
-    btn.addEventListener('mouseleave', hide);
-    btn.addEventListener('focus', show);
-    btn.addEventListener('blur', hide);
-    btn.addEventListener('click', (e) => e.preventDefault());
+  // ─── Accessible inline placeholder disclosures (filename template, Obsidian tags) ───
+  document.querySelectorAll<HTMLButtonElement>('button.xc-help-toggle').forEach((btn) => {
+    const targetId = btn.getAttribute('aria-controls');
+    const panel = targetId ? document.getElementById(targetId) : null;
+    if (!panel) return;
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const willOpen = panel.hidden;
+      panel.hidden = !willOpen;
+      btn.setAttribute('aria-expanded', String(willOpen));
+    });
+  });
+
+  // ─── Settings Export ledger: global Reset all sources ───
+  btnSettingsResetAll?.addEventListener('click', () => {
+    settingsResetStatus?.classList.add('hidden');
+    settingsResetConfirm?.classList.remove('hidden');
+    btnSettingsResetCancel?.focus();
+  });
+  btnSettingsResetCancel?.addEventListener('click', () => {
+    settingsResetConfirm?.classList.add('hidden');
+    btnSettingsResetAll?.focus();
+  });
+  btnSettingsResetConfirm?.addEventListener('click', () => {
+    settingsResetConfirm?.classList.add('hidden');
+    void resetHistory().finally(() => {
+      if (settingsResetStatus) {
+        settingsResetStatus.textContent = t('settings_reset_done', 'All source ledgers cleared.');
+        settingsResetStatus.classList.remove('hidden');
+      }
+      window.dispatchEvent(new Event('xclipper-ledger-reset'));
+      btnSettingsResetAll?.focus();
+    });
   });
 }

@@ -5,9 +5,6 @@
   "extensionDescription": {
     "message": "Exporta publicaciones, vídeos y artículos largos de tus Me gusta o un perfil, uno a uno o miles por lote. Sin clave de API de X."
   },
-  "tagline": {
-    "message": "Guardar hilos y artículos como Markdown o PDF"
-  },
   "btn_download": {
     "message": "Descargar"
   },
@@ -299,12 +296,6 @@
   "opt_zip_title": {
     "message": "Empaqueta la exportación en un solo .zip: en Lote, una descarga en vez de miles; en Individual, un archivo en vez de un archivo Markdown y una carpeta de multimedia."
   },
-  "opt_zip_title_batch": {
-    "message": "Empaqueta todos los archivos por publicación en un solo archivo .zip — una descarga en vez de miles. No está disponible si guardas multimedia localmente o si seleccionas «Todo en uno»."
-  },
-  "opt_zip_title_single": {
-    "message": "Empaqueta la exportación en un solo .zip — un archivo en vez de un archivo Markdown y una carpeta de multimedia adyacente."
-  },
   "flood_hint": {
     "message": "Hasta miles de descargas. En un solo archivo:"
   },
@@ -421,9 +412,6 @@
   },
   "nav_back": {
     "message": "Atrás"
-  },
-  "settings_help": {
-    "message": "Pasa el cursor sobre las etiquetas para ver más información"
   },
   "group_obsidian": {
     "message": "Obsidian"
@@ -550,9 +538,6 @@
   },
   "footer_hint": {
     "message": "Abre un tweet o artículo en X.com para empezar"
-  },
-  "footer_feedback": {
-    "message": "¿Problemas o sugerencias?"
   },
   "error_reload": {
     "message": "Recarga la página y vuelve a intentarlo."
@@ -708,12 +693,6 @@
   "batch_csv_lock_note": {
     "message": "CSV siempre se exporta como Uno para todos."
   },
-  "batch_zip_lock_local": {
-    "message": "No disponible con Guardar medios localmente activo."
-  },
-  "batch_zip_lock_combined": {
-    "message": "No necesario con Uno para todos."
-  },
   "batch_skipped": {
     "message": "omitidos"
   },
@@ -725,5 +704,26 @@
   },
   "batch_auto_start_failed": {
     "message": "No se pudo iniciar la exportación Auto Full/Auto Fast."
+  },
+  "header_store_label": {
+    "message": "Valorar y soporte"
+  },
+  "review_rate_firefox": {
+    "message": "Valorar en Firefox Add-ons"
+  },
+  "group_export_defaults": {
+    "message": "Valores predeterminados de exportación"
+  },
+  "group_export_ledger": {
+    "message": "Registro de exportación"
+  },
+  "settings_reset_all": {
+    "message": "Restablecer todas las fuentes"
+  },
+  "settings_reset_all_desc": {
+    "message": "Borra los ID registrados en Marcadores, Me gusta y Perfil. Nunca elimina archivos locales."
+  },
+  "settings_reset_done": {
+    "message": "Se borraron todos los registros de fuentes."
   }
 }

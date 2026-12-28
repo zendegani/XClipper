@@ -5,9 +5,6 @@
   "extensionDescription": {
     "message": "Exportez des posts, vidéos et articles longs depuis vos likes ou tout profil, un par un ou par milliers. En local, sans clé API X."
   },
-  "tagline": {
-    "message": "Enregistrer les fils et articles en Markdown ou PDF"
-  },
   "btn_download": {
     "message": "Télécharger"
   },
@@ -299,12 +296,6 @@
   "opt_zip_title": {
     "message": "Regroupe l’export dans un seul .zip : en lot, un téléchargement au lieu de milliers ; en export unique, une archive au lieu d’un fichier Markdown et d’un dossier de médias."
   },
-  "opt_zip_title_batch": {
-    "message": "Regroupe tous les fichiers par post dans un seul fichier .zip — un téléchargement au lieu de milliers ; indisponible si l’enregistrement local des médias est activé ou si « Tout en un » est sélectionné."
-  },
-  "opt_zip_title_single": {
-    "message": "Regroupe l’export dans un seul .zip — une archive au lieu d’un fichier Markdown et d’un dossier de médias adjacent."
-  },
   "flood_hint": {
     "message": "Des milliers de téléchargements ? Un seul :"
   },
@@ -421,9 +412,6 @@
   },
   "nav_back": {
     "message": "Retour"
-  },
-  "settings_help": {
-    "message": "Survolez les libellés pour plus d’informations"
   },
   "group_obsidian": {
     "message": "Obsidian"
@@ -550,9 +538,6 @@
   },
   "footer_hint": {
     "message": "Ouvrez un tweet ou un article sur X.com pour commencer"
-  },
-  "footer_feedback": {
-    "message": "Problèmes ou suggestions ?"
   },
   "error_reload": {
     "message": "Rechargez la page et réessayez."
@@ -708,12 +693,6 @@
   "batch_csv_lock_note": {
     "message": "CSV est toujours exporté en Un pour tous."
   },
-  "batch_zip_lock_local": {
-    "message": "Indisponible lorsque Enregistrer les médias est actif."
-  },
-  "batch_zip_lock_combined": {
-    "message": "Inutile avec Un pour tous."
-  },
   "batch_skipped": {
     "message": "ignorés"
   },
@@ -725,5 +704,26 @@
   },
   "batch_auto_start_failed": {
     "message": "Impossible de démarrer l’export Auto Full/Auto Fast."
+  },
+  "header_store_label": {
+    "message": "Noter et assistance"
+  },
+  "review_rate_firefox": {
+    "message": "Noter sur Firefox Add-ons"
+  },
+  "group_export_defaults": {
+    "message": "Paramètres d’exportation par défaut"
+  },
+  "group_export_ledger": {
+    "message": "Registre d’exportation"
+  },
+  "settings_reset_all": {
+    "message": "Réinitialiser toutes les sources"
+  },
+  "settings_reset_all_desc": {
+    "message": "Efface les ID enregistrés pour Signets, J’aime et Profil. Ne supprime jamais les fichiers locaux."
+  },
+  "settings_reset_done": {
+    "message": "Tous les registres de sources ont été effacés."
   }
 }
