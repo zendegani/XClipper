@@ -1,4 +1,5 @@
 import type { FullTextPost } from '../shared/full-text-resolver';
+import type { Delivery } from '../shared/single-export';
 export type { FullTextPost };
 
 // Batch engines: Scroll, Auto Full, Auto Fast. See GLOSSARY.md.
@@ -42,7 +43,7 @@ export interface ExtractedContent {
 // closes, so the content script knows at once that the popup is gone.
 export const SINGLE_EXPORT_PORT = 'xclipper-single-export';
 
-export type SingleExportTarget = 'download' | 'copy' | 'obsidian';
+export type SingleExportTarget = Delivery;
 
 // Popup → content: get the post. While the popup is open, it receives the post
 // and does the last step itself (clipboard, Obsidian, download). If the popup

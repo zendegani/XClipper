@@ -15,7 +15,7 @@
 
 import { renderMarkdown } from '../ast/render-markdown';
 import type { DownloadRequest, ExtractedContent } from '../types/messages';
-import { buildFormatExport } from './export-formats';
+import { buildFormatExport, type ExportFormat } from './export-formats';
 import { resolveLocalVideo, type LocalVideoResult, type Mp4Resolver } from './local-video';
 import { buildObsidianUrl } from './obsidian';
 import { buildFilename, markdownOptions, postProcess } from './post-process';
@@ -23,7 +23,7 @@ import type { BatchFormat, Settings } from './settings';
 
 export type Delivery = 'download' | 'copy' | 'obsidian';
 
-export interface DeliveryTarget {
+export interface DeliverySpec {
   delivery: Delivery;
   format: BatchFormat;
 }
@@ -39,41 +39,73 @@ export interface DeliveryHost {
   openObsidian: (url: string) => void;
 }
 
-export type DeliveryFailureReason =
-  | 'copy-failed'
-  | 'obsidian-copy-failed'
-  | 'download-failed';
-
-export type DeliveryResult =
+export type DeliveryFailure =
   | {
-      ok: true;
+      ok: false;
       delivery: Delivery;
       format: BatchFormat;
-      ext: string;
-      filename: string;
-      type: ExtractedContent['type'];
-      videoUnresolved: boolean;
+      reason: 'copy-failed' | 'obsidian-copy-failed';
     }
   | {
       ok: false;
       delivery: Delivery;
       format: BatchFormat;
-      reason: DeliveryFailureReason;
-      // Set when reason === 'download-failed'.
-      error?: string;
-      videoUnresolved: boolean;
+      reason: 'download-failed';
+      error: string;
     };
+
+export type DeliverySuccess = {
+  ok: true;
+  delivery: Delivery;
+  format: BatchFormat;
+  ext: string;
+  type: ExtractedContent['type'];
+  videoUnresolved: boolean;
+};
+
+export type DeliveryResult = DeliverySuccess | DeliveryFailure;
+
+export const VIDEO_UNRESOLVED_NOTICE: readonly [key: string, fallback: string] = [
+  'video_unresolved',
+  'Video kept as a link — reload the post once, then export again.',
+];
+
+// Map a failed DeliveryResult to its localized user-facing message without
+// coupling this module to chrome.i18n.
+export function formatDeliveryFailure(
+  result: DeliveryFailure,
+  localize: (key: string, fallback: string) => string
+): string {
+  switch (result.reason) {
+    case 'obsidian-copy-failed':
+      return localize(
+        'obsidian_copy_failed',
+        'Couldn’t copy the note to the clipboard, so Obsidian wasn’t opened. Try again.'
+      );
+    case 'copy-failed':
+      return localize('copy_failed', 'Couldn’t copy to the clipboard. Try again.');
+    case 'download-failed':
+      return result.error || localize('download_failed', 'Download failed.');
+  }
+}
+
+// Review-prompt qualification (preserves pre-refactor behavior for #218):
+// Markdown Copy skips recordExport(), while Download, Add to Obsidian, and
+// alternate-format Copy count.
+export function shouldRecordDelivery(result: DeliverySuccess): boolean {
+  return result.delivery !== 'copy' || result.format !== 'md';
+}
 
 export async function deliver(
   data: ExtractedContent,
-  target: DeliveryTarget,
+  spec: DeliverySpec,
   settings: Settings,
   host: DeliveryHost
 ): Promise<DeliveryResult> {
-  if (target.delivery === 'obsidian' || target.format === 'md') {
-    return deliverMarkdown(data, target.delivery, settings, host);
+  if (spec.delivery === 'obsidian' || spec.format === 'md') {
+    return deliverMarkdown(data, spec.delivery, settings, host);
   }
-  return deliverAlternateFormat(data, target.delivery, target.format, settings, host);
+  return deliverAlternateFormat(data, spec.delivery, spec.format, settings, host);
 }
 
 async function deliverMarkdown(
@@ -101,14 +133,13 @@ async function deliverMarkdown(
 
   if (delivery === 'copy') {
     if (!(await host.copy(processed.markdown))) {
-      return { ok: false, delivery, format: 'md', reason: 'copy-failed', videoUnresolved: false };
+      return { ok: false, delivery, format: 'md', reason: 'copy-failed' };
     }
     return {
       ok: true,
       delivery,
       format: 'md',
       ext: 'md',
-      filename: processed.filename,
       type: processed.type,
       videoUnresolved: false,
     };
@@ -123,7 +154,6 @@ async function deliverMarkdown(
         delivery,
         format: 'md',
         reason: 'obsidian-copy-failed',
-        videoUnresolved: false,
       };
     }
     const url = buildObsidianUrl(
@@ -137,7 +167,6 @@ async function deliverMarkdown(
       delivery,
       format: 'md',
       ext: 'md',
-      filename: processed.filename,
       type: processed.type,
       videoUnresolved: false,
     };
@@ -160,7 +189,6 @@ async function deliverMarkdown(
       format: 'md',
       reason: 'download-failed',
       error,
-      videoUnresolved,
     };
   }
 
@@ -169,7 +197,6 @@ async function deliverMarkdown(
     delivery,
     format: 'md',
     ext: 'md',
-    filename: processed.filename,
     type: processed.type,
     videoUnresolved,
   };
@@ -178,7 +205,7 @@ async function deliverMarkdown(
 async function deliverAlternateFormat(
   data: ExtractedContent,
   delivery: 'download' | 'copy',
-  format: Exclude<BatchFormat, 'md'>,
+  format: ExportFormat,
   settings: Settings,
   host: DeliveryHost
 ): Promise<DeliveryResult> {
@@ -199,14 +226,13 @@ async function deliverAlternateFormat(
 
   if (delivery === 'copy') {
     if (!(await host.copy(exported.content))) {
-      return { ok: false, delivery, format, reason: 'copy-failed', videoUnresolved: false };
+      return { ok: false, delivery, format, reason: 'copy-failed' };
     }
     return {
       ok: true,
       delivery,
       format,
       ext: exported.ext,
-      filename,
       type: data.type,
       videoUnresolved: false,
     };
@@ -226,7 +252,6 @@ async function deliverAlternateFormat(
       format,
       reason: 'download-failed',
       error,
-      videoUnresolved: false,
     };
   }
 
@@ -235,7 +260,6 @@ async function deliverAlternateFormat(
     delivery,
     format,
     ext: exported.ext,
-    filename,
     type: data.type,
     videoUnresolved: false,
   };
