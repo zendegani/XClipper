@@ -7,7 +7,7 @@ import type { BatchSource, GraphqlBatchSource } from '../types/messages';
 import { hostMatches } from '../shared/media';
 import { isLedgerSource } from '../shared/storage-keys';
 import { pageSourceOfPath } from '../shared/x-routes';
-import { syncBatchControls } from './settings-form';
+import { dismissSingleMediaConsent, syncBatchControls } from './settings-form';
 import {
   collapseBatchOptions,
   syncBatchEngineVisibility,
@@ -84,6 +84,7 @@ export function setExportMode(single: boolean, persist = true): void {
     collapseBatchOptions(false);
   } else {
     closeFormatMenu(false);
+    dismissSingleMediaConsent(false);
   }
   // Engine controls ride with the export mode too (batch-only).
   syncBatchEngineVisibility(single);

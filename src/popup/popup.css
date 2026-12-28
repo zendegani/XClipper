@@ -2089,7 +2089,7 @@ details[open] > .xc-drawer-sum .xc-chev {
 .export-panel {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
 }
 
 .export-panel.hidden {

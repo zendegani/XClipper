@@ -69,20 +69,6 @@ export function closeFormatMenu(restoreFocus: boolean): boolean {
   return true;
 }
 
-function openFormatMenu(): void {
-  if (!fmtMenu || btnFmtTrigger?.disabled) return;
-  fmtMenu.classList.remove('hidden');
-  btnFmtTrigger?.setAttribute('aria-expanded', 'true');
-  const selected = fmtButtons.find((b) => b.getAttribute('aria-checked') === 'true') ?? fmtButtons[0];
-  selected?.focus();
-}
-
-function toggleFormatMenu(): void {
-  if (!fmtMenu) return;
-  if (fmtMenu.classList.contains('hidden')) openFormatMenu();
-  else closeFormatMenu(false);
-}
-
 function showStatus(
   message: string,
   type: 'success' | 'error' | 'info'
@@ -231,7 +217,11 @@ function formatReadinessCounts(info: SingleReadinessInfo): string {
     );
   }
   if (typeof info.mediaCount === 'number' && info.mediaCount > 0) {
-    parts.push(localizeWith('single_count_media', '$1 media', [String(info.mediaCount)]));
+    parts.push(
+      info.mediaCount === 1
+        ? localizeWith('single_count_media_one', '$1 media', [String(info.mediaCount)])
+        : localizeWith('single_count_media', '$1 media', [String(info.mediaCount)])
+    );
   }
   return parts.join(' · ');
 }
@@ -311,6 +301,58 @@ async function querySingleReadiness(tabId: number): Promise<SingleReadinessInfo>
   }
 }
 
+const SINGLE_RELOAD_TIMEOUT_MS = 10_000;
+
+async function reloadSingleStatusTab(): Promise<void> {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const targetId = tab?.id ?? probedTabId;
+  if (targetId === undefined || (tab?.url && !isStatusUrl(tab.url))) {
+    window.dispatchEvent(new Event('xclipper-single-reload-done'));
+    return;
+  }
+
+  const finishReload = async (): Promise<void> => {
+    tabPortReady = connectToTab();
+    await tabPortReady;
+    await refreshSingleReadiness();
+    window.dispatchEvent(new Event('xclipper-single-reload-done'));
+  };
+
+  let settled = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const onUpdated = (tabId: number, changeInfo: { status?: string }): void => {
+    if (tabId !== targetId || changeInfo.status !== 'complete' || settled) return;
+    settled = true;
+    if (timer !== undefined) clearTimeout(timer);
+    chrome.tabs.onUpdated?.removeListener(onUpdated);
+    void finishReload();
+  };
+
+  if (chrome.tabs.onUpdated?.addListener) {
+    chrome.tabs.onUpdated.addListener(onUpdated);
+    timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      chrome.tabs.onUpdated?.removeListener(onUpdated);
+      void finishReload();
+    }, SINGLE_RELOAD_TIMEOUT_MS);
+  }
+
+  try {
+    await chrome.tabs.reload(targetId);
+    if (!chrome.tabs.onUpdated?.addListener) {
+      await finishReload();
+    }
+  } catch {
+    if (!settled) {
+      settled = true;
+      if (timer !== undefined) clearTimeout(timer);
+      chrome.tabs.onUpdated?.removeListener(onUpdated);
+      await finishReload();
+    }
+  }
+}
+
 async function refreshSingleReadiness(): Promise<void> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   probedTabId = tab?.id;
@@ -350,6 +392,11 @@ async function extractContent(
   }
 
   await tabPortReady;
+  if (!tabPort) {
+    // Reconnect lazily if the tab was reloaded while the popup stayed open.
+    tabPortReady = connectToTab();
+    await tabPortReady;
+  }
   const port = tabPort;
   const response = port
     ? await new Promise<ExtractResponse | 'busy' | undefined>((resolve) => {
@@ -492,7 +539,12 @@ export function initActions(): void {
     if (probedTabId === undefined) return;
     btnSingleReadinessReload.disabled = true;
     btnSingleReadinessReload.textContent = localize('batch_step_reloading', 'Reloading…');
-    void chrome.tabs.reload(probedTabId);
+    void reloadSingleStatusTab();
+  });
+
+  window.addEventListener('xclipper-single-reload-request', (e) => {
+    e.preventDefault();
+    void reloadSingleStatusTab();
   });
 
   // ─── Download / Copy: dispatch on the selected format ───
@@ -503,9 +555,17 @@ export function initActions(): void {
     void runSingleExport('copy', readSingleFormat());
   });
 
-  // ─── Format selector: upward popover, arrow keys, outside click ───
+  // ─── Format selector: upward popover, arrow keys, outside click, Tab ───
   btnFmtTrigger?.addEventListener('click', () => {
-    toggleFormatMenu();
+    if (!fmtMenu || btnFmtTrigger.disabled) return;
+    if (!fmtMenu.classList.contains('hidden')) {
+      closeFormatMenu(false);
+      return;
+    }
+    fmtMenu.classList.remove('hidden');
+    btnFmtTrigger.setAttribute('aria-expanded', 'true');
+    const selected = fmtButtons.find((b) => b.getAttribute('aria-checked') === 'true') ?? fmtButtons[0];
+    selected?.focus();
   });
   for (const btn of fmtButtons) {
     btn.addEventListener('click', () => {
@@ -529,7 +589,19 @@ export function initActions(): void {
     if (!step) return;
     e.preventDefault();
     const i = fmtButtons.indexOf(document.activeElement as HTMLButtonElement);
-    fmtButtons[(i + step + fmtButtons.length) % fmtButtons.length].focus();
+    const nextIndex =
+      i === -1
+        ? step > 0
+          ? 0
+          : fmtButtons.length - 1
+        : (i + step + fmtButtons.length) % fmtButtons.length;
+    fmtButtons[nextIndex]?.focus();
+  });
+  fmtMenu.addEventListener('focusout', (e) => {
+    if (fmtMenu.classList.contains('hidden')) return;
+    const nextFocus = (e as FocusEvent).relatedTarget as Node | null;
+    if (nextFocus && (fmtMenu.contains(nextFocus) || btnFmtTrigger?.contains(nextFocus))) return;
+    closeFormatMenu(false);
   });
   document.addEventListener('pointerdown', (e) => {
     if (!fmtMenu || fmtMenu.classList.contains('hidden')) return;

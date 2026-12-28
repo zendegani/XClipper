@@ -794,5 +794,13 @@
   },
   "single_fmt_csv_desc": {
     "message": "メタデータ1行"
+  },
+  "single_count_media_one": {
+    "message": "メディア$COUNT$件",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   }
 }

@@ -794,5 +794,13 @@
   },
   "single_fmt_csv_desc": {
     "message": "Fila de metadatos"
+  },
+  "single_count_media_one": {
+    "message": "$COUNT$ medio",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   }
 }

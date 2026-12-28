@@ -108,6 +108,8 @@ function countArticleMedia(): number {
 
   if (bodyRoot) {
     bodyRoot.querySelectorAll('video').forEach((video) => {
+      const nearestArticle = video.closest('article');
+      if (nearestArticle && nearestArticle !== rootArticle) return;
       const poster = video.getAttribute('poster');
       if (poster) recordUrl(poster);
       else seen.add(`video:${seen.size}`);
@@ -115,6 +117,8 @@ function countArticleMedia(): number {
     bodyRoot.querySelectorAll('img').forEach((img) => {
       const nearestArticle = img.closest('article');
       if (nearestArticle && nearestArticle !== rootArticle) return;
+      const alt = (img.getAttribute('alt') || '').trim();
+      if (alt === 'Video thumbnail' || alt === 'Card image') return;
       recordUrl((img as HTMLImageElement).src || img.getAttribute('src'));
     });
   }
@@ -162,24 +166,55 @@ export function probeSingleReadiness(): SingleReadinessInfo {
     return probeArticle();
   }
 
-  const allArticles = queryPostArticles().filter((a) => !isPromotedArticle(a));
-  const tweetId = extractTweetId();
-  const focal = allArticles.find((a) => getTweetStatusId(a) === tweetId);
-  if (!focal) {
+  const rawArticles = queryPostArticles().filter((a) => !isPromotedArticle(a));
+  if (rawArticles.length === 0) {
     return { ready: false, needsReload: true };
   }
+  const hosted = rawArticles.filter((a) => a.closest('[data-xclipper-rehydrate-host]'));
+  const allArticles = hosted.length > 0 ? hosted : rawArticles;
 
-  const focalAuthor = extractAuthorFromArticle(focal);
-  const { run } = threadRun(allArticles, focalAuthor.handle, (a) => a === focal);
-  const seenIds = new Set<string>();
-  const threadArticles = (run.length > 0 ? run : [focal]).filter((a) => {
-    const sid = getTweetStatusId(a);
-    if (seenIds.has(sid)) return false;
-    seenIds.add(sid);
-    return true;
-  });
+  const tweetId = extractTweetId();
+  const focal = allArticles.find((a) => getTweetStatusId(a) === tweetId);
 
-  const handle = formatHandle(extractAuthorFromArticle(threadArticles[0]).handle);
+  let threadArticles: Element[];
+  let handle: string | undefined;
+  if (focal) {
+    const focalAuthor = extractAuthorFromArticle(focal);
+    const { run } = threadRun(allArticles, focalAuthor.handle, (a) => a === focal);
+    const seenIds = new Set<string>();
+    threadArticles = (run.length > 0 ? run : [focal]).filter((a) => {
+      const sid = getTweetStatusId(a);
+      if (seenIds.has(sid)) return false;
+      seenIds.add(sid);
+      return true;
+    });
+    handle = formatHandle(extractAuthorFromArticle(threadArticles[0]).handle);
+  } else {
+    // On a scrolled long virtualized thread, X unmounts the root focal post
+    // while later posts stay in DOM. Extraction walks back up to the focal post
+    // on click (#182), so report ready from visible same-author posts instead
+    // of locking out Single export with needsReload.
+    const urlHandleMatch = window.location.pathname.match(/^\/([A-Za-z0-9_]+)\/status\//);
+    const urlHandle = urlHandleMatch && urlHandleMatch[1].toLowerCase() !== 'i'
+      ? `@${urlHandleMatch[1]}`
+      : undefined;
+    const sameAuthor = urlHandle
+      ? allArticles.filter(
+          (a) =>
+            extractAuthorFromArticle(a).handle.replace(/^@/, '').toLowerCase() ===
+            urlHandle.slice(1).toLowerCase()
+        )
+      : [];
+    const seenIds = new Set<string>();
+    threadArticles = sameAuthor.filter((a) => {
+      const sid = getTweetStatusId(a);
+      if (seenIds.has(sid)) return false;
+      seenIds.add(sid);
+      return true;
+    });
+    handle = urlHandle;
+  }
+
   let summary: string | undefined;
   for (const post of threadArticles) {
     const textEl = findOwnTweetText(post);
@@ -193,12 +228,13 @@ export function probeSingleReadiness(): SingleReadinessInfo {
     mediaCount += countTweetMedia(post);
   }
 
+  const isScrolledThread = !focal && threadArticles.length > 0;
   return {
     ready: true,
-    kind: threadArticles.length > 1 ? 'thread' : 'tweet',
+    kind: threadArticles.length > 1 || isScrolledThread ? 'thread' : 'tweet',
     ...(handle ? { handle } : {}),
     ...(summary ? { summary } : {}),
-    postCount: threadArticles.length,
+    ...(threadArticles.length > 0 ? { postCount: threadArticles.length } : {}),
     mediaCount,
   };
 }

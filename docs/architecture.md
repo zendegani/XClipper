@@ -138,10 +138,10 @@ flowchart TD
 
 Three ways into a single export, one DOM extractor. Every single-post trigger
 converges on `src/content/content.ts` (a thin bootstrap wiring a single
-`chrome.runtime.onMessage` listener, `popup-handoff.ts`, `auto-triggers.ts`,
-`scroll-worker.ts`, and `full-text.ts` over `extract.ts`, `pdf-export.ts`, and
-`delivery.ts`); these automatic triggers are unrelated to the Auto Full batch
-engine.
+`chrome.runtime.onMessage` listener, `popup-handoff.ts`, `readiness.ts`,
+`auto-triggers.ts`, `scroll-worker.ts`, and `full-text.ts` over `extract.ts`,
+`pdf-export.ts`, and `delivery.ts`); these automatic triggers are unrelated to
+the Auto Full batch engine.
 
 ```mermaid
 flowchart LR

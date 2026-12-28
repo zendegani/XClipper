@@ -190,6 +190,18 @@ describe('popup permission requests under Firefox rules', () => {
     expect(reloaded).toEqual([]);
   });
 
+  it('keeps Single Media persisted if Firefox closes the popup when showing the permission prompt', async () => {
+    popupClosesOnPrompt = true;
+    const { initSettingsForm } = await import('../src/popup/settings-form');
+    initSettingsForm();
+    await new Promise((r) => setTimeout(r));
+
+    document.getElementById('btn-save-local-media')!.click();
+    click('btn-single-media-allow');
+    expect(stored.xclipper_settings).toMatchObject({ downloadImages: true, saveVideos: true });
+    expect(reloaded).toEqual([]);
+  });
+
   it('does not show consent or reload the post when video access was already granted', async () => {
     alreadyGranted = true;
     const { initSettingsForm } = await import('../src/popup/settings-form');
