@@ -90,6 +90,20 @@
     </header>
 
     <main class="popup-main" id="view-main">
+      <div id="single-readiness" class="xc-readiness">
+        <div class="xc-readiness-line1">
+          <span id="single-readiness-pill" class="xc-status-pill is-idle">
+            <span class="xc-dot" aria-hidden="true"></span>
+            <span id="single-readiness-status" data-i18n="single_status_waiting">Waiting for X post</span>
+          </span>
+          <span id="single-readiness-counts" class="xc-stamp hidden"></span>
+        </div>
+        <div class="xc-readiness-line2">
+          <span id="single-readiness-sub" class="xc-readiness-sub is-muted" data-i18n="single_waiting_sub">Open a tweet, thread, or article on x.com to clip.</span>
+          <button id="btn-single-readiness-reload" class="xc-btn-sm hidden" type="button" data-i18n="single_reload_post">Reload post</button>
+        </div>
+      </div>
+
       <div id="batch-readiness" class="xc-readiness hidden">
         <div class="xc-readiness-line1">
           <span id="batch-readiness-pill" class="xc-status-pill">
@@ -128,135 +142,113 @@
       </div>
 
       <div id="panel-single" class="export-panel xc-single-panel">
-        <div class="export-picker">
-          <button id="btn-copy" class="btn-secondary btn-action" type="button">
-            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
-              <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-            </svg>
-            <span class="btn-label" data-i18n="btn_copy">Copy</span>
-          </button>
-          <button id="btn-fmt-trigger" class="btn-fmt-trigger" type="button"
-            popovertarget="fmt-menu" aria-haspopup="true">
-            <span class="fmt-trigger-caption" data-i18n="batch_format">Format</span>
-            <span class="fmt-trigger-row">
-              <span id="fmt-trigger-value" class="fmt-trigger-value">
-                <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="2" y="5" width="20" height="14" rx="2" />
-                  <path d="M6 15V9l3 3 3-3v6" />
-                  <path d="M17 9v6" />
-                  <path d="m14.5 12.5 2.5 2.5 2.5-2.5" />
-                </svg>
-                <span class="btn-label">.md</span>
-              </span>
-              <svg class="fmt-trigger-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="6 9 12 15 18 9" />
-              </svg>
-            </span>
-          </button>
-          <button id="btn-download" class="btn-primary btn-action" type="button">
-            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" y1="15" x2="12" y2="3" />
-            </svg>
-            <span class="btn-label" data-i18n="btn_download">Download</span>
-          </button>
-          <div id="fmt-menu" class="fmt-menu" popover role="radiogroup" aria-label="Export format">
-            <button id="btn-fmt-html" class="btn-fmt" type="button" role="radio" aria-checked="false"
-              data-format="html" data-tooltip="Styled, self-contained HTML file." data-i18n-tooltip="btn_html_hint">
-              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="m18 16 4-4-4-4" />
-                <path d="m6 8-4 4 4 4" />
-                <path d="m14.5 4-5 16" />
-              </svg>
-              <span class="btn-label">.html</span>
-            </button>
-            <button id="btn-fmt-json" class="btn-fmt" type="button" role="radio" aria-checked="false"
-              data-format="json" data-tooltip="Raw structured document (AST) as JSON." data-i18n-tooltip="btn_json_hint">
-              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M8 3H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1" />
-                <path d="M16 3h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-1" />
-              </svg>
-              <span class="btn-label">.json</span>
-            </button>
-            <button id="btn-fmt-md" class="btn-fmt" type="button" role="radio" aria-checked="true"
-              data-format="md" data-tooltip="Markdown — the full formatted export." data-i18n-tooltip="btn_md_hint">
-              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="2" y="5" width="20" height="14" rx="2" />
-                <path d="M6 15V9l3 3 3-3v6" />
-                <path d="M17 9v6" />
-                <path d="m14.5 12.5 2.5 2.5 2.5-2.5" />
-              </svg>
-              <span class="btn-label">.md</span>
-            </button>
-            <button id="btn-fmt-csv" class="btn-fmt" type="button" role="radio" aria-checked="false"
-              data-format="csv" data-tooltip="One metadata row using your selected frontmatter fields." data-i18n-tooltip="btn_csv_hint">
-              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="3" y="4" width="18" height="16" rx="2" />
-                <line x1="3" y1="10" x2="21" y2="10" />
-                <line x1="9" y1="4" x2="9" y2="20" />
-                <line x1="15" y1="4" x2="15" y2="20" />
-              </svg>
-              <span class="btn-label">.csv</span>
-            </button>
-            <button id="btn-fmt-txt" class="btn-fmt" type="button" role="radio" aria-checked="false"
-              data-format="txt" data-tooltip="Plain text with markup stripped." data-i18n-tooltip="btn_txt_hint">
-              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        <div class="xc-body">
+          <div id="save-local-single-card" class="xc-card-row">
+            <span class="xc-field-label" data-i18n="opt_save_local">Save locally</span>
+            <div id="save-local-single" class="xc-seg" role="group" aria-label="Save locally" data-i18n-aria-label="opt_save_local">
+              <button type="button" id="btn-save-local-off" class="xc-seg-btn active" data-save-local="off" aria-pressed="true" data-i18n="opt_save_local_off">Off</button>
+              <button type="button" id="btn-save-local-images" class="xc-seg-btn" data-save-local="images" aria-pressed="false" data-i18n="opt_save_local_images">Images</button>
+              <button type="button" id="btn-save-local-media" class="xc-seg-btn" data-save-local="media" aria-pressed="false" data-i18n="opt_save_local_media">Media</button>
+            </div>
+          </div>
+          <p id="single-media-md-note" class="xc-inline-note hidden" data-i18n="batch_media_md_note">Local media saving is available for Markdown (.md) exports only.</p>
+
+          <div id="single-media-permission-card" class="xc-notice is-info hidden" role="region"
+            aria-label="Optional browser permission needed" data-i18n-aria-label="batch_perm_title">
+            <div class="xc-notice-head" data-i18n="batch_perm_title">Optional browser permission needed</div>
+            <div data-i18n="single_media_perm_body">Saving videos (.mp4) uses your logged-in X session locally in this browser — no API key, no server, nothing leaves your device.</div>
+            <div class="xc-notice-actions">
+              <button id="btn-single-media-allow" class="xc-btn-sm is-primary" type="button" data-i18n="batch_perm_allow">Allow &amp; continue</button>
+              <button id="btn-single-media-cancel" class="xc-link-btn" type="button" data-i18n="batch_cancel">Cancel</button>
+            </div>
+          </div>
+
+          <div id="single-media-reload-card" class="xc-notice is-ready hidden" role="status" aria-live="polite">
+            <div data-i18n="single_media_reload_body">Permission granted. Reload this post once so XClipper can capture video files.</div>
+            <div class="xc-notice-actions">
+              <button id="btn-single-media-reload" class="xc-btn-sm is-primary" type="button" data-i18n="single_reload_post">Reload post</button>
+              <button id="btn-single-media-reload-dismiss" class="xc-link-btn" type="button" data-i18n="review_dismiss">Dismiss</button>
+            </div>
+          </div>
+
+          <div class="xc-pair-row">
+            <button id="btn-pdf" class="xc-sec-btn btn-action" type="button" disabled>
+              <svg class="btn-icon xc-pdf-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                 <polyline points="14 2 14 8 20 8" />
-                <line x1="8" y1="13" x2="16" y2="13" />
-                <line x1="8" y1="17" x2="16" y2="17" />
+                <text x="6.5" y="18" font-size="6.5" font-weight="800" fill="currentColor" stroke="none">PDF</text>
               </svg>
-              <span class="btn-label">.txt</span>
+              <span class="btn-label" data-i18n="btn_pdf">Export .pdf</span>
+            </button>
+
+            <button id="btn-obsidian" class="xc-sec-btn btn-action" type="button" disabled>
+              <svg class="btn-icon xc-obsidian-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                <path d="M19.355 18.538a68.967 68.959 0 0 0 1.858-2.954.81.81 0 0 0-.062-.9c-.516-.685-1.504-2.075-2.042-3.362-.553-1.321-.636-3.375-.64-4.377a1.707 1.707 0 0 0-.358-1.05l-3.198-4.064a3.744 3.744 0 0 1-.076.543c-.106.503-.307 1.004-.536 1.5-.134.29-.29.6-.446.914l-.31.626c-.516 1.068-.997 2.227-1.132 3.59-.124 1.26.046 2.73.815 4.481.128.011.257.025.386.044a6.363 6.363 0 0 1 3.326 1.505c.916.79 1.744 1.922 2.415 3.5zM8.199 22.569c.073.012.146.02.22.02.78.024 2.095.092 3.16.29.87.16 2.593.64 4.01 1.055 1.083.316 2.198-.548 2.355-1.664.114-.814.33-1.735.725-2.58l-.01.005c-.67-1.87-1.522-3.078-2.416-3.849a5.295 5.295 0 0 0-2.778-1.257c-1.54-.216-2.952.19-3.84.45.532 2.218.368 4.829-1.425 7.531zM5.533 9.938c-.023.1-.056.197-.098.29L2.82 16.059a1.602 1.602 0 0 0 .313 1.772l4.116 4.24c2.103-3.101 1.796-6.02.836-8.3-.728-1.73-1.832-3.081-2.55-3.831zM9.32 14.01c.615-.183 1.606-.465 2.745-.534-.683-1.725-.848-3.233-.716-4.577.154-1.552.7-2.847 1.235-3.95.113-.235.223-.454.328-.664.149-.297.288-.577.419-.86.217-.47.379-.885.46-1.27.08-.38.08-.72-.014-1.043-.095-.325-.297-.675-.68-1.06a1.6 1.6 0 0 0-1.475.36l-4.95 4.452a1.602 1.602 0 0 0-.513.952l-.427 2.83c.672.59 2.328 2.316 3.335 4.711.09.21.175.43.253.653z" />
+              </svg>
+              <span class="btn-label" data-i18n="btn_obsidian">Add to Obsidian</span>
+            </button>
+          </div>
+          <p id="single-obsidian-md-note" class="xc-inline-note hidden" data-i18n="single_obsidian_md_note">Add to Obsidian always sends Markdown via clipboard.</p>
+
+          <div id="status" class="status hidden" role="status" aria-live="polite"></div>
+        </div>
+
+        <div id="single-dock" class="xc-dock xc-single-dock">
+          <div id="fmt-menu" class="xc-fmt-pop hidden" role="radiogroup" aria-label="Export format" data-i18n-aria-label="batch_format">
+            <button id="btn-fmt-md" class="xc-fmt-opt btn-fmt active" type="button" role="radio" aria-checked="true" data-format="md">
+              <span class="xc-fmt-ext">.md</span>
+              <small class="xc-fmt-desc" data-i18n="single_fmt_md_desc">Markdown</small>
+            </button>
+            <button id="btn-fmt-html" class="xc-fmt-opt btn-fmt" type="button" role="radio" aria-checked="false" data-format="html">
+              <span class="xc-fmt-ext">.html</span>
+              <small class="xc-fmt-desc" data-i18n="single_fmt_html_desc">Styled HTML</small>
+            </button>
+            <button id="btn-fmt-json" class="xc-fmt-opt btn-fmt" type="button" role="radio" aria-checked="false" data-format="json">
+              <span class="xc-fmt-ext">.json</span>
+              <small class="xc-fmt-desc" data-i18n="single_fmt_json_desc">Document AST</small>
+            </button>
+            <button id="btn-fmt-txt" class="xc-fmt-opt btn-fmt" type="button" role="radio" aria-checked="false" data-format="txt">
+              <span class="xc-fmt-ext">.txt</span>
+              <small class="xc-fmt-desc" data-i18n="single_fmt_txt_desc">Plain text</small>
+            </button>
+            <button id="btn-fmt-csv" class="xc-fmt-opt btn-fmt" type="button" role="radio" aria-checked="false" data-format="csv">
+              <span class="xc-fmt-ext">.csv</span>
+              <small class="xc-fmt-desc" data-i18n="single_fmt_csv_desc">Metadata row</small>
+            </button>
+          </div>
+
+          <div class="xc-trio">
+            <button id="btn-copy" class="xc-trio-copy btn-action" type="button" disabled>
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+              <span class="btn-label" data-i18n="btn_copy">Copy</span>
+            </button>
+            <button id="btn-fmt-trigger" class="xc-trio-fmt" type="button"
+              aria-haspopup="true" aria-expanded="false" aria-controls="fmt-menu" disabled>
+              <span class="xc-fmt-cap" data-i18n="batch_format">Format</span>
+              <span class="xc-fmt-val">
+                <span id="fmt-trigger-value">.md</span>
+                <svg class="xc-fmt-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </span>
+            </button>
+            <button id="btn-download" class="xc-trio-dl btn-action" type="button" disabled>
+              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span class="btn-label" data-i18n="btn_download">Download</span>
             </button>
           </div>
         </div>
-
-        <div class="action-row">
-          <button id="btn-pdf" class="btn-pdf btn-action" type="button"
-            data-tooltip="Generate a formatted PDF export with current settings, then choose where to save it."
-            data-i18n-tooltip="btn_pdf_hint">
-            <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <text x="7.5" y="18" font-size="6" font-weight="700" fill="currentColor" stroke="none">PDF</text>
-            </svg>
-            <span class="btn-label" data-i18n="btn_pdf">Export .pdf</span>
-          </button>
-
-          <button id="btn-obsidian" class="btn-obsidian btn-action" type="button"
-            data-tooltip="Configure vault, subfolder, and frontmatter fields in Settings. The note is sent through your clipboard. Use the 'Download .md' button to save images locally."
-            data-i18n-tooltip="btn_obsidian_hint">
-            <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
-              <path d="M19.355 18.538a68.967 68.959 0 0 0 1.858-2.954.81.81 0 0 0-.062-.9c-.516-.685-1.504-2.075-2.042-3.362-.553-1.321-.636-3.375-.64-4.377a1.707 1.707 0 0 0-.358-1.05l-3.198-4.064a3.744 3.744 0 0 1-.076.543c-.106.503-.307 1.004-.536 1.5-.134.29-.29.6-.446.914l-.31.626c-.516 1.068-.997 2.227-1.132 3.59-.124 1.26.046 2.73.815 4.481.128.011.257.025.386.044a6.363 6.363 0 0 1 3.326 1.505c.916.79 1.744 1.922 2.415 3.5zM8.199 22.569c.073.012.146.02.22.02.78.024 2.095.092 3.16.29.87.16 2.593.64 4.01 1.055 1.083.316 2.198-.548 2.355-1.664.114-.814.33-1.735.725-2.58l-.01.005c-.67-1.87-1.522-3.078-2.416-3.849a5.295 5.295 0 0 0-2.778-1.257c-1.54-.216-2.952.19-3.84.45.532 2.218.368 4.829-1.425 7.531zM5.533 9.938c-.023.1-.056.197-.098.29L2.82 16.059a1.602 1.602 0 0 0 .313 1.772l4.116 4.24c2.103-3.101 1.796-6.02.836-8.3-.728-1.73-1.832-3.081-2.55-3.831zM9.32 14.01c.615-.183 1.606-.465 2.745-.534-.683-1.725-.848-3.233-.716-4.577.154-1.552.7-2.847 1.235-3.95.113-.235.223-.454.328-.664.149-.297.288-.577.419-.86.217-.47.379-.885.46-1.27.08-.38.08-.72-.014-1.043-.095-.325-.297-.675-.68-1.06a1.6 1.6 0 0 0-1.475.36l-4.95 4.452a1.602 1.602 0 0 0-.513.952l-.427 2.83c.672.59 2.328 2.316 3.335 4.711.09.21.175.43.253.653z" />
-            </svg>
-            <span class="btn-label" data-i18n="btn_obsidian">Add to Obsidian</span>
-          </button>
-        </div>
-
-        <div id="status" class="status hidden" role="status" aria-live="polite"></div>
-
-        <label class="xc-card-row" for="save-local-single"
-          data-tooltip="Off: keep media as links to X. Images: download images to a folder next to the Markdown file. Media: save videos as .mp4 too — these are far larger."
-          data-i18n-tooltip="opt_save_local_title">
-          <span class="xc-field-label" data-i18n="opt_save_local">Save locally</span>
-          <select id="save-local-single" class="xc-select xc-select-inline" aria-label="Save locally" data-i18n-aria-label="opt_save_local">
-            <option value="off" data-i18n="opt_save_local_off">Off</option>
-            <option value="images" data-i18n="opt_save_local_images">Images</option>
-            <option value="media" data-i18n="opt_save_local_media">Media</option>
-          </select>
-        </label>
       </div>
 
       <div id="batch-section" class="batch-section export-panel hidden">

@@ -13,7 +13,8 @@ import {
   syncBatchEngineVisibility,
   updateBatchOptionsSummary,
 } from './batch-engine-ui';
-import { batchReadiness, batchResetConfirm, batchSection } from './dom';
+import { closeFormatMenu } from './actions';
+import { batchReadiness, batchResetConfirm, batchSection, singleReadiness } from './dom';
 
 export const EXPORT_MODE_KEY = 'lastExportMode';
 
@@ -76,10 +77,13 @@ export function setExportMode(single: boolean, persist = true): void {
   if (tabBatch) tabBatch.tabIndex = single ? -1 : 0;
   panelSingle?.classList.toggle('hidden', !single);
   batchSection?.classList.toggle('hidden', single);
+  singleReadiness?.classList.toggle('hidden', !single);
   batchReadiness?.classList.toggle('hidden', single);
   if (single) {
     batchResetConfirm?.classList.add('hidden');
     collapseBatchOptions(false);
+  } else {
+    closeFormatMenu(false);
   }
   // Engine controls ride with the export mode too (batch-only).
   syncBatchEngineVisibility(single);

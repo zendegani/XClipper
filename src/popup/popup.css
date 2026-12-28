@@ -370,325 +370,293 @@ body {
   outline-offset: 2px;
 }
 
-/* ─── Button Group ─────────────────────────────────────────── */
-/* Single-export picker: Copy | Format | Download in one row. The Format
- * trigger opens a popover menu of the five formats; the active one is what
- * Copy and Download act on. */
-.export-picker {
-  --hug-moat: 6px;
-  /* How far Copy/Download slide under the trigger: past the gap and the
-   * trigger's corner radius, so the moat below can carve their edges. */
-  --hug-tuck: calc(var(--hug-moat) + 1px + var(--radius));
+/* ─── Single Export: Secondary Deliveries & Option D Trio Dock ─ */
+.xc-pair-row {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  column-gap: calc(var(--hug-moat) + 1px);
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 
-/* "Hug": Copy and Download extend under the trigger, and the trigger paints
- * a background-colored moat plus a 1px ring around itself (its ::before),
- * clipped to the row's height. Where the moat crosses Copy/Download it cuts
- * their inner corners concave and the ring becomes their new border, so both
- * edges follow the trigger's rounded sides. Padding re-centers their labels. */
-#btn-copy {
-  margin-inline-end: calc(-1 * var(--hug-tuck));
-  padding-inline-end: calc(10px + var(--hug-tuck));
-  width: calc(100% + var(--hug-tuck));
+.xc-sec-btn {
+  background: var(--xc-surface);
+  border: 1px solid var(--xc-border-strong);
+  border-radius: var(--radius);
+  padding: 10px;
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-family: var(--xc-font);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--xc-ink);
+  cursor: pointer;
+  min-width: 0;
+  transition: background var(--transition), border-color var(--transition);
 }
 
-#btn-download {
-  margin-inline-start: calc(-1 * var(--hug-tuck));
-  padding-inline-start: calc(10px + var(--hug-tuck));
-  width: calc(100% + var(--hug-tuck));
+.xc-sec-btn:hover:not(:disabled) {
+  background: var(--xc-surface-hover);
+  border-color: var(--xc-primary);
 }
 
-/* The ring is static, so a lifting button would come apart from it. */
-.export-picker .btn-action:hover,
-.export-picker .btn-action:active {
-  transform: none;
+.xc-sec-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
-.btn-fmt-trigger {
-  --ring: var(--accent);
-  anchor-name: --fmt-trigger;
+.xc-sec-btn .btn-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.xc-sec-btn .btn-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xc-pdf-icon {
+  color: var(--xc-pdf);
+}
+
+.xc-obsidian-icon {
+  color: var(--xc-obsidian);
+}
+
+/* Bottom-Anchored Concave-Hug Trio (Option D) */
+.xc-single-dock {
   position: relative;
-  z-index: 1;
+}
+
+.xc-trio {
+  --moat: 5px;
+  --tuck: 14px;
+  display: grid;
+  grid-template-columns: minmax(92px, 1fr) auto minmax(126px, 1.32fr);
+  column-gap: calc(var(--moat) + 1px);
+  align-items: stretch;
+  position: relative;
+}
+
+.xc-trio-copy,
+.xc-trio-dl {
+  height: 46px;
+  border-radius: var(--radius);
+  font-family: var(--xc-font);
+  font-size: 13.5px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  min-width: 0;
+  transition: background var(--transition), border-color var(--transition);
+}
+
+.xc-trio-copy .btn-icon,
+.xc-trio-dl .btn-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.xc-trio-copy .btn-label,
+.xc-trio-dl .btn-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xc-trio-copy {
+  background: var(--xc-surface);
+  border: 1px solid var(--xc-border-strong);
+  color: var(--xc-ink);
+  margin-inline-end: calc(-1 * var(--tuck));
+  padding-inline-start: 10px;
+  padding-inline-end: calc(10px + var(--tuck));
+  width: calc(100% + var(--tuck));
+}
+
+.xc-trio-copy:hover:not(:disabled) {
+  background: var(--xc-surface-hover);
+}
+
+.xc-trio-dl {
+  background: var(--xc-primary);
+  border: 1px solid var(--xc-primary);
+  color: var(--xc-primary-fg);
+  margin-inline-start: calc(-1 * var(--tuck));
+  padding-inline-start: calc(12px + var(--tuck));
+  padding-inline-end: 12px;
+  width: calc(100% + var(--tuck));
+}
+
+.xc-trio-dl:hover:not(:disabled) {
+  background: var(--xc-primary-hover);
+  border-color: var(--xc-primary-hover);
+}
+
+.xc-trio-copy:disabled,
+.xc-trio-dl:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.xc-trio-fmt {
+  position: relative;
+  z-index: 2;
+  min-width: 78px;
+  height: 46px;
+  padding: 4px 11px;
+  border-radius: var(--radius);
+  border: 1px solid var(--xc-border-strong);
+  background: var(--xc-surface-subtle);
+  color: var(--xc-primary);
+  font-family: var(--xc-font);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  padding: 6px 8px;
-  border: 1px solid var(--ring);
-  border-radius: var(--radius);
-  /* Opaque, so the tucked-under Copy/Download edges don't show through. */
-  background: linear-gradient(var(--accent-tint), var(--accent-tint)), var(--bg-primary);
-  color: var(--accent);
-  font-family: var(--font);
+  gap: 1px;
   cursor: pointer;
+  transition: background var(--transition), border-color var(--transition);
 }
 
-.btn-fmt-trigger::before {
+/* Background-colored concave moat carving the inner corners of Copy and Download. */
+.xc-trio-fmt::before {
   content: "";
   position: absolute;
   inset: -1px;
   z-index: -1;
   border-radius: inherit;
-  box-shadow:
-    0 0 0 var(--hug-moat) var(--bg-primary),
-    0 0 0 calc(var(--hug-moat) + 1px) var(--ring);
-  clip-path: polygon(-20px 0, calc(100% + 20px) 0, calc(100% + 20px) 100%, -20px 100%);
+  box-shadow: 0 0 0 var(--moat) var(--xc-bg);
   pointer-events: none;
 }
 
-.btn-fmt-trigger:hover {
-  background: linear-gradient(var(--accent-tint), var(--accent-tint)),
-    linear-gradient(var(--accent-tint), var(--accent-tint)), var(--bg-primary);
+.xc-trio-fmt:hover:not(:disabled) {
+  background: var(--xc-surface);
+  border-color: var(--xc-primary);
 }
 
-/* Dim the children and the ring, not the whole button: opacity on the
- * container would let the tucked-under edges show through. The ring mix
- * matches Copy/Download's border at their disabled opacity. */
-.btn-fmt-trigger:disabled {
-  --ring: color-mix(in srgb, var(--accent) 50%, var(--bg-primary));
+/* Keep the pill and its ::before moat opaque when disabled so tucked borders never bleed through. */
+.xc-trio-fmt:disabled {
   cursor: not-allowed;
+  border-color: var(--xc-border);
 }
 
-.btn-fmt-trigger:disabled > * {
-  opacity: 0.5;
+.xc-trio-fmt:disabled > * {
+  opacity: 0.45;
 }
 
-.fmt-trigger-caption {
-  font-size: 11.5px;
+.xc-fmt-cap {
+  font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-secondary);
+  color: var(--xc-ink-secondary);
+  line-height: 1;
 }
 
-.fmt-trigger-row,
-.fmt-trigger-value {
+.xc-fmt-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: var(--xc-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--xc-primary);
+}
+
+.xc-fmt-chev {
+  width: 12px;
+  height: 12px;
+  transition: transform var(--transition);
+}
+
+.xc-trio-fmt[aria-expanded="true"] .xc-fmt-chev {
+  transform: rotate(180deg);
+}
+
+/* Upward, viewport-safe format popover anchored above the Single dock */
+.xc-fmt-pop {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(260px, calc(100% - 32px));
+  max-width: calc(100% - 32px);
+  background: var(--xc-surface);
+  border: 1px solid var(--xc-border-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 12px 30px rgba(18, 36, 64, 0.18), 0 1px 3px rgba(18, 36, 64, 0.08);
+  padding: 5px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.xc-fmt-pop.hidden {
+  display: none;
+}
+
+.xc-fmt-opt {
+  border: 0;
+  background: transparent;
+  color: var(--xc-ink);
+  font-family: var(--xc-font);
+  font-size: 12.5px;
+  padding: 7px 9px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
-  gap: 5px;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  text-align: start;
+  transition: background var(--transition), color var(--transition);
 }
 
-.fmt-trigger-value {
-  font-size: 15px;
+.xc-fmt-opt:hover {
+  background: var(--xc-surface-hover);
+}
+
+.xc-fmt-opt.active,
+.xc-fmt-opt[aria-checked="true"] {
+  background: var(--xc-primary-tint);
+  color: var(--xc-primary);
   font-weight: 700;
 }
 
-.fmt-trigger-chevron {
-  width: 12px;
-  height: 12px;
-  transition: rotate var(--transition);
+.xc-fmt-ext {
+  font-family: var(--xc-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+  font-weight: 700;
+  flex-shrink: 0;
 }
 
-.export-picker:has(.fmt-menu:popover-open) .fmt-trigger-chevron {
-  rotate: 180deg;
-}
-
-/* Top-layer popover pinned under the trigger via CSS anchor positioning,
- * spanning the picker row minus a small inset as in the design. */
-.fmt-menu {
-  position-anchor: --fmt-trigger;
-  inset: auto 36px auto 36px;
-  top: calc(anchor(bottom) + 6px);
-  width: auto;
-  margin: 0;
-  display: none;
-  gap: 4px;
-  padding: 6px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius);
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
-  overflow: visible;
-}
-
-.fmt-menu:popover-open {
-  display: flex;
-}
-
-.btn-fmt {
-  flex: 1 1 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 8px 0;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background var(--transition),
-    color var(--transition),
-    border-color var(--transition);
-}
-
-.btn-fmt .btn-icon {
-  width: 18px;
-  height: 18px;
-  color: currentColor;
-}
-
-.btn-fmt:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
-
-/* Selected format: accent outline + tint, matching the trigger. */
-.btn-fmt[aria-checked="true"] {
-  color: var(--accent);
-  border-color: var(--accent);
-  background: var(--accent-tint);
-}
-
-.btn-action {
-  flex: 1 1 0;
-  width: 100%;
-}
-
-.btn-action {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  /* Explicit half-width (minus half the row gap). flex: 1 with auto
-   * min-width let content sizing creep in and made the outlined Obsidian
-   * button render wider than the filled Download/Copy buttons, even though
-   * its label fit easily. Pinning the basis kills the asymmetry. */
-  flex: 0 0 calc(50% - 4px);
+.xc-fmt-desc {
+  font-size: 11px;
+  color: var(--xc-ink-secondary);
+  font-weight: 400;
+  text-align: end;
   min-width: 0;
-  padding: 10px 10px;
-  /* Transparent 1px border so outlined variants (.btn-obsidian) have the
-   * same computed height as filled ones — border-box only includes the
-   * border when an explicit height is set; with height:auto, a border
-   * adds to total height. */
-  border: 1px solid transparent;
-  border-radius: var(--radius);
-  background: var(--accent);
-  color: #ffffff;
-  font-family: var(--font);
-  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background var(--transition),
-    box-shadow var(--transition),
-    transform var(--transition);
-  position: relative;
-  /* overflow visible so [data-tooltip]::after (Obsidian hint) can render
-   * above the button. The ::before gradient inherits border-radius so it
-   * still stays inside the rounded box. */
-  overflow: visible;
-}
-
-.btn-action::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.12) 0%,
-    transparent 60%
-  );
-  opacity: 0;
-  transition: opacity var(--transition);
-}
-
-.btn-action:hover {
-  background: var(--accent-hover);
-  box-shadow: 0 4px 20px var(--accent-glow);
-  transform: translateY(-1px);
-}
-
-.btn-action:hover::before {
-  opacity: 1;
-}
-
-.btn-action:active {
-  transform: translateY(0);
-  box-shadow: 0 2px 10px var(--accent-glow);
-}
-
-.btn-action:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  transform: none;
-  box-shadow: none;
 }
 
 .btn-icon {
   width: 16px;
   height: 16px;
   flex-shrink: 0;
-}
-
-/* PDF (red outline) + Obsidian (purple outline) share one row. The popup is
- * sized so both buttons fit at their natural half-width without shrinking,
- * and the Obsidian hint lives on the button itself via [data-tooltip]. */
-.action-row {
-  /* Sit above the Format trigger (z-index: 1). The hover transform makes each
-   * button a stacking context, which would cap its tooltip's z-index: 30 and
-   * paint it under the trigger. */
-  position: relative;
-  z-index: 2;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-/* Both single-export rows share one height. The two-line Format trigger sets
- * the top row's natural height, so PDF/Obsidian grow to match it. */
-.export-picker > button,
-.action-row .btn-action {
-  min-height: 46px;
-}
-
-.btn-pdf {
-  background: transparent;
-  color: var(--pdf);
-  border: 1px solid var(--pdf);
-}
-.btn-pdf .btn-icon {
-  color: var(--pdf);
-}
-.btn-pdf:hover {
-  background: var(--pdf-glow);
-  color: var(--pdf);
-  box-shadow: 0 4px 16px var(--pdf-glow);
-}
-.btn-pdf:active {
-  box-shadow: 0 2px 8px var(--pdf-glow);
-}
-
-.btn-obsidian {
-  background: transparent;
-  color: var(--obsidian);
-  border: 1px solid var(--obsidian);
-}
-
-.btn-obsidian:hover {
-  background: var(--obsidian-glow);
-  color: var(--obsidian);
-  box-shadow: 0 4px 16px var(--obsidian-glow);
-}
-
-.btn-obsidian:active {
-  box-shadow: 0 2px 8px var(--obsidian-glow);
-}
-
-.btn-obsidian .btn-icon {
-  color: var(--obsidian);
 }
 
 /* ─── Review prompt banner ──────────────────────────────────── */
@@ -783,30 +751,6 @@ body {
   color: var(--text-primary);
 }
 
-/* Download (.btn-primary) + Copy (.btn-secondary): outlined accent, matching
- * the PDF/Obsidian buttons. The old solid fill read like the active tab
- * toggle; outlining keeps all four action buttons consistent. */
-.btn-primary,
-.btn-secondary {
-  background: transparent;
-  color: var(--accent);
-  border: 1px solid var(--accent);
-}
-.btn-primary .btn-icon,
-.btn-secondary .btn-icon {
-  color: var(--accent);
-}
-.btn-primary:hover,
-.btn-secondary:hover {
-  background: var(--accent-tint);
-  color: var(--accent);
-  box-shadow: 0 4px 16px var(--accent-glow);
-}
-.btn-primary:active,
-.btn-secondary:active {
-  box-shadow: 0 2px 8px var(--accent-glow);
-}
-
 /* ─── Loading State ─────────────────────────────────────────── */
 .btn-action.loading .btn-icon {
   animation: pulse 1s ease-in-out infinite;
@@ -865,7 +809,8 @@ body {
 }
 
 .xc-single-panel {
-  padding: 14px 16px 16px;
+  padding: 0;
+  gap: 0;
 }
 
 .popup-main.hidden {
@@ -882,9 +827,11 @@ body {
   .xc-link-btn,
   .xc-select,
   .xc-date-input,
-  .btn-action,
-  .btn-fmt-trigger,
-  .btn-fmt,
+  .xc-sec-btn,
+  .xc-trio-copy,
+  .xc-trio-fmt,
+  .xc-trio-dl,
+  .xc-fmt-opt,
   .xc-drawer-sum,
   .review-rate,
   .review-later,
@@ -948,61 +895,6 @@ body {
   transition: opacity var(--tooltip-fade) var(--tooltip-delay), transform var(--tooltip-fade) var(--tooltip-delay), visibility 0s linear var(--tooltip-delay);
 }
 
-/* Action-row buttons sit near opposite popup edges. Anchor their tooltips to
- * logical edges so each box grows toward the row's interior in both LTR and
- * RTL locales instead of being centered past the popup boundary. */
-.action-row .btn-action:first-child[data-tooltip]::after {
-  left: auto;
-  right: auto;
-  inset-inline-start: 0;
-  transform: translateY(2px);
-}
-
-.action-row .btn-action:last-child[data-tooltip]::after {
-  left: auto;
-  right: auto;
-  inset-inline-end: 0;
-  transform: translateY(2px);
-}
-
-.action-row .btn-action:first-child[data-tooltip]:hover::after,
-.action-row .btn-action:first-child[data-tooltip]:focus-visible::after,
-.action-row .btn-action:last-child[data-tooltip]:hover::after,
-.action-row .btn-action:last-child[data-tooltip]:focus-visible::after {
-  transform: translateY(0);
-}
-
-/* The format grid's corner buttons sit at the picker's edges — a centered
- * tooltip would spill off the popup and get clipped. Anchor the left column
- * (html/txt) to the start edge and the right column (json/csv) to the end
- * edge so each grows inward (mirrors the action-row rule above). */
-#btn-fmt-html[data-tooltip]::after,
-#btn-fmt-txt[data-tooltip]::after {
-  left: auto;
-  right: auto;
-  inset-inline-start: 0;
-  transform: translateY(2px);
-}
-
-#btn-fmt-json[data-tooltip]::after,
-#btn-fmt-csv[data-tooltip]::after {
-  left: auto;
-  right: auto;
-  inset-inline-end: 0;
-  transform: translateY(2px);
-}
-
-#btn-fmt-html[data-tooltip]:hover::after,
-#btn-fmt-html[data-tooltip]:focus-visible::after,
-#btn-fmt-txt[data-tooltip]:hover::after,
-#btn-fmt-txt[data-tooltip]:focus-visible::after,
-#btn-fmt-json[data-tooltip]:hover::after,
-#btn-fmt-json[data-tooltip]:focus-visible::after,
-#btn-fmt-csv[data-tooltip]:hover::after,
-#btn-fmt-csv[data-tooltip]:focus-visible::after {
-  transform: translateY(0);
-}
-
 /* ─── Two-Line Catalog Index Readiness Strip ───────────────── */
 .xc-readiness {
   background: var(--xc-surface);
@@ -1042,6 +934,10 @@ body {
   min-width: 0;
 }
 
+.xc-status-pill.is-idle {
+  color: var(--xc-ink-secondary);
+}
+
 .xc-status-pill.is-warn {
   color: var(--xc-warn);
 }
@@ -1058,6 +954,20 @@ body {
   flex-shrink: 0;
 }
 
+.xc-readiness-sub {
+  font-size: 12.5px;
+  color: var(--xc-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.xc-readiness-sub.is-muted {
+  color: var(--xc-ink-secondary);
+}
+
 .xc-stamp {
   font-family: var(--xc-mono);
   font-size: 11.5px;
@@ -1068,6 +978,10 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
+}
+
+.xc-stamp.hidden {
+  display: none;
 }
 
 .xc-inline-reset {
@@ -1119,6 +1033,10 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+
+.xc-card-row.disabled {
+  opacity: 0.55;
 }
 
 .xc-field-label {
