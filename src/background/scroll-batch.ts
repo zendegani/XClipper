@@ -39,7 +39,12 @@ import {
   resumeJob,
 } from './batch-state';
 import { statusIdOf } from '../shared/x-routes';
-import { isLedgerSource, loadExported, recordExported } from '../shared/export-ledger';
+import {
+  filterScrollCatchUpUrls,
+  isLedgerSource,
+  loadExported,
+  recordExported,
+} from '../shared/export-ledger';
 
 const JOB_KEY = 'xclipper_batch_job';
 // Per-item AST payloads for the JSON sink, keyed by item index. Stored
@@ -127,15 +132,13 @@ export async function startScrollBatch(
   if (job.urls.length === 0) {
     return { success: false, error: 'No valid x.com status URLs given' };
   }
-  // Archive sources (bookmarks | likes | profile) dedup against only their own
-  // Export ledger; Timeline and Selection remain one-off exports.
+  // Archive sources (bookmarks | likes | profile) apply the Catch-up stop rule
+  // against only their own Export ledger; Timeline and Selection remain one-off
+  // exports that never truncate against or write into archive ledgers.
   let fresh = job.urls;
   if (isLedgerSource(origin)) {
     const ledger = new Set(await loadExported(origin));
-    fresh = job.urls.filter((u) => {
-      const id = statusIdOf(u);
-      return !id || !ledger.has(id);
-    });
+    fresh = filterScrollCatchUpUrls(job.urls, ledger);
     if (fresh.length === 0) {
       return { success: false, error: 'Everything loaded was already exported — use Reset to export again' };
     }
@@ -169,8 +172,16 @@ export async function appendScrollBatch(rawUrls: unknown): Promise<ScrollBatchSt
     return { success: false, error: 'urls must be an array of status permalinks' };
   }
   const urls = rawUrls.filter((u): u is string => typeof u === 'string');
-  const exportedIds = isLedgerSource(job.origin) ? new Set(await loadExported(job.origin)) : new Set<string>();
-  const { job: next, added } = appendUrls(job, urls, exportedIds);
+  let candidates = urls;
+  let exportedIds = new Set<string>();
+  if (isLedgerSource(job.origin)) {
+    const queuedIds = new Set(
+      job.urls.map((u) => statusIdOf(u)).filter((id): id is string => id !== null)
+    );
+    exportedIds = new Set(await loadExported(job.origin));
+    candidates = filterScrollCatchUpUrls(urls, exportedIds, queuedIds);
+  }
+  const { job: next, added } = appendUrls(job, candidates, exportedIds);
   if (added === 0) return { success: false, error: 'Nothing new to add' };
   await saveJob(next);
   log(`appended ${added} item(s) to job ${job.id}: ${next.urls.length} total`);

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { Document } from '../src/ast/types';
 import { planBatch } from '../src/background/batch-sink';
+import { EXPORTED_LEDGER_KEY } from '../src/shared/export-ledger';
 import { REVIEW_KEY } from '../src/shared/review-prompt';
 import { DEFAULT_SETTINGS, type Settings } from '../src/shared/settings';
 
@@ -64,7 +65,9 @@ Object.assign(chromeGlobal, {
 type ChangeListener = (delta: { id: number; state: { current: string } }) => void;
 const changeListeners = new Set<ChangeListener>();
 
-const { scrollBatchRoutes, initScrollBatch, startScrollBatch } = await import('../src/background/scroll-batch');
+const { scrollBatchRoutes, initScrollBatch, startScrollBatch, appendScrollBatch } = await import(
+  '../src/background/scroll-batch'
+);
 const { dispatch } = await import('../src/background/router');
 initScrollBatch();
 
@@ -246,5 +249,91 @@ describe('Scroll batch', () => {
     );
     expect(zipText).toContain('1.md');
     expect(zipText).not.toContain('2.md');
+  });
+
+  it('stops at the first ledgered post in encounter order for archive sources and writes only to that source ledger', async () => {
+    const p10 = post('10', 'newest');
+    const p9 = post('9', 'second newest');
+    const p8 = post('8', 'already exported');
+    const p7 = post('7', 'older unexported');
+    local[EXPORTED_LEDGER_KEY] = { bookmarks: ['8'], likes: ['10'], profile: [] };
+
+    const started = await startScrollBatch(
+      [p10, p9, p8, p7].map((p) => p.metadata.sourceUrl),
+      'bookmarks'
+    );
+    expect(started).toEqual({ success: true, total: 2 });
+
+    await workerReports(p10);
+    await workerReports(p9);
+
+    expect(fileNames().filter((n) => n.endsWith('.md'))).toEqual(['10.md', '9.md']);
+    expect(local[EXPORTED_LEDGER_KEY]).toEqual({
+      bookmarks: ['8', '10', '9'],
+      likes: ['10'],
+      profile: [],
+    });
+
+    // Top item already in bookmarks ledger → stops immediately with 0 fresh items.
+    const blocked = await startScrollBatch(
+      [p10, p7].map((p) => p.metadata.sourceUrl),
+      'bookmarks'
+    );
+    expect(blocked.success).toBe(false);
+
+    // Same post 9 is NOT in likes ledger → likes tracks independently.
+    const likesStarted = await startScrollBatch([p9.metadata.sourceUrl], 'likes');
+    expect(likesStarted).toEqual({ success: true, total: 1 });
+    await workerReports(p9);
+    expect(local[EXPORTED_LEDGER_KEY]).toEqual({
+      bookmarks: ['8', '10', '9'],
+      likes: ['10', '9'],
+      profile: [],
+    });
+  });
+
+  it('applies Catch-up stop on appendScrollBatch while walking past items already completed by the running job', async () => {
+    const p10 = post('10', 'top');
+    const p9 = post('9', 'second');
+    const p8 = post('8', 'newly scrolled');
+    const p7 = post('7', 'prior ledger boundary');
+    const p6 = post('6', 'older than boundary');
+    local[EXPORTED_LEDGER_KEY] = { bookmarks: ['7'], likes: [], profile: [] };
+
+    const started = await startScrollBatch([p10.metadata.sourceUrl, p9.metadata.sourceUrl], 'bookmarks');
+    expect(started).toEqual({ success: true, total: 2 });
+    // Complete p10 so it enters both the running queue and the bookmarks ledger.
+    await workerReports(p10);
+
+    const appended = await appendScrollBatch([p10, p9, p8, p7, p6].map((p) => p.metadata.sourceUrl));
+    expect(appended).toEqual({ success: true, total: 3 });
+
+    const job = session['xclipper_batch_job'] as { urls: string[] };
+    expect(job.urls).toEqual([p10.metadata.sourceUrl, p9.metadata.sourceUrl, p8.metadata.sourceUrl]);
+  });
+
+  it('keeps Timeline and Selection as one-off exports that never truncate against or write archive ledgers', async () => {
+    const p1 = post('1', 'in all archive ledgers');
+    const p2 = post('2', 'also exported');
+    const initialLedger = { bookmarks: ['1'], likes: ['1'], profile: ['1'] };
+    local[EXPORTED_LEDGER_KEY] = structuredClone(initialLedger);
+
+    const timelineStart = await startScrollBatch(
+      [p1.metadata.sourceUrl, p2.metadata.sourceUrl],
+      'timeline'
+    );
+    expect(timelineStart).toEqual({ success: true, total: 2 });
+    await workerReports(p1);
+    await workerReports(p2);
+    expect(local[EXPORTED_LEDGER_KEY]).toEqual(initialLedger);
+
+    const selectionStart = await startScrollBatch(
+      [p1.metadata.sourceUrl, p2.metadata.sourceUrl],
+      'selection'
+    );
+    expect(selectionStart).toEqual({ success: true, total: 2 });
+    await workerReports(p1);
+    await workerReports(p2);
+    expect(local[EXPORTED_LEDGER_KEY]).toEqual(initialLedger);
   });
 });
