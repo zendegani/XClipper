@@ -473,6 +473,27 @@ describe('x-graphql-client — openFeed', () => {
     expect(requestedUrls).toHaveLength(2);
   });
 
+  it('yields an empty cursor:null sentinel when X terminates pagination with an empty trailing page', async () => {
+    let calls = 0;
+    globalThis.fetch = vi.fn(async () => {
+      calls++;
+      if (calls === 1) {
+        return new Response(JSON.stringify(timelineJson(['1'], 'cur-2')), { status: 200 });
+      }
+      // X returns 0 tweets with a trailing bottom cursor at the end of a feed.
+      return new Response(JSON.stringify(timelineJson([], 'cur-end')), { status: 200 });
+    }) as unknown as typeof fetch;
+
+    const client = createXGraphqlClient();
+    const pages: FeedPage[] = [];
+    for await (const page of client.openFeed('bookmarks', 'recent')) pages.push(page);
+
+    expect(pages).toEqual([
+      { tweetResults: [{ rest_id: '1' }], cursor: 'cur-2' },
+      { tweetResults: [], cursor: null },
+    ]);
+  });
+
   it('yields nothing when access or feed template is unavailable', async () => {
     const client = createXGraphqlClient();
     const pages: FeedPage[] = [];

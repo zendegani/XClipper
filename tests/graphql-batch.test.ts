@@ -534,6 +534,103 @@ describe('runGraphqlBatchExport — rate-limit handling, backlog retry, cancel, 
     );
     expect(res?.exported).toBe(3);
     expect(store[RESUME_CURSOR_KEY]).toEqual({ bookmarks: 'cur-page-2' });
+    const status = (await graphqlBatchRoutes.GRAPHQL_BATCH_STATUS!.handle(
+      { action: 'GRAPHQL_BATCH_STATUS' },
+      {} as chrome.runtime.MessageSender
+    )) as { progress: { exhausted?: boolean } };
+    expect(status.progress.exhausted).toBe(false);
+  });
+
+  it('tracks bookmarks and likes ledgers independently for the same post', async () => {
+    const sink = makeFakeOpenRun();
+    const shared = tweet('shared-1');
+    const client = makeFakeClient({
+      feeds: {
+        bookmarks: [{ tweetResults: [shared], cursor: null }],
+        likes: [{ tweetResults: [shared], cursor: null }],
+      },
+    });
+
+    const bm = await runGraphqlBatchExport(
+      { source: 'bookmarks', expandThreads: false, paginate: 'recent' },
+      { client, openRun: sink.openRun }
+    );
+    expect(bm?.exported).toBe(1);
+    expect(store[EXPORTED_LEDGER_KEY]).toEqual({ bookmarks: ['shared-1'], likes: [], profile: [] });
+
+    const lk = await runGraphqlBatchExport(
+      { source: 'likes', expandThreads: false, paginate: 'recent' },
+      { client, openRun: sink.openRun }
+    );
+    expect(lk?.exported).toBe(1);
+    expect(lk?.skipped).toBe(0);
+    expect(store[EXPORTED_LEDGER_KEY]).toEqual({ bookmarks: ['shared-1'], likes: ['shared-1'], profile: [] });
+  });
+
+  it('enforces Catch-up stop rule in recent mode without moving the Backfill cursor', async () => {
+    store[EXPORTED_LEDGER_KEY] = { bookmarks: ['2'], likes: [], profile: [] };
+    store[RESUME_CURSOR_KEY] = { bookmarks: 'saved-backfill-cursor' };
+    const sink = makeFakeOpenRun();
+    let pagesFetched = 0;
+    const client = makeFakeClient();
+    client.openFeed = () =>
+      (async function* () {
+        pagesFetched++;
+        yield { tweetResults: [tweet('1'), tweet('2'), tweet('3')], cursor: 'cur-page-2' };
+        pagesFetched++;
+        yield { tweetResults: [tweet('4')], cursor: null };
+      })();
+
+    const res = await runGraphqlBatchExport(
+      { source: 'bookmarks', expandThreads: false, paginate: 'recent' },
+      { client, openRun: sink.openRun }
+    );
+    expect(res?.exported).toBe(1);
+    expect(res?.skipped).toBe(1);
+    expect(pagesFetched).toBe(1);
+    expect(sink.runs[0].written.map((d) => d.metadata.tweetId)).toEqual(['1']);
+    expect(store[RESUME_CURSOR_KEY]).toEqual({ bookmarks: 'saved-backfill-cursor' });
+    const status = (await graphqlBatchRoutes.GRAPHQL_BATCH_STATUS!.handle(
+      { action: 'GRAPHQL_BATCH_STATUS' },
+      {} as chrome.runtime.MessageSender
+    )) as { progress: { exhausted?: boolean } };
+    expect(status.progress.exhausted).toBe(false);
+  });
+
+  it('reports exhausted: true on GraphqlBatchProgress when Backfill reaches the end of all active streams', async () => {
+    const sink = makeFakeOpenRun();
+    const client = makeFakeClient({
+      feeds: {
+        bookmarks: [
+          { tweetResults: [tweet('1'), tweet('2')], cursor: 'cur-2' },
+          { tweetResults: [tweet('3')], cursor: null },
+        ],
+      },
+    });
+
+    const res = await runGraphqlBatchExport(
+      { source: 'bookmarks', expandThreads: false, paginate: 'resume' },
+      { client, openRun: sink.openRun }
+    );
+    expect(res?.exported).toBe(3);
+    const status = (await graphqlBatchRoutes.GRAPHQL_BATCH_STATUS!.handle(
+      { action: 'GRAPHQL_BATCH_STATUS' },
+      {} as chrome.runtime.MessageSender
+    )) as { progress: { status: string; exhausted?: boolean } };
+    expect(status.progress.status).toBe('done');
+    expect(status.progress.exhausted).toBe(true);
+
+    // Same finished feed in Catch-up ('recent') mode does NOT flag Backfill exhaustion.
+    store = {};
+    await runGraphqlBatchExport(
+      { source: 'bookmarks', expandThreads: false, paginate: 'recent' },
+      { client, openRun: sink.openRun }
+    );
+    const recentStatus = (await graphqlBatchRoutes.GRAPHQL_BATCH_STATUS!.handle(
+      { action: 'GRAPHQL_BATCH_STATUS' },
+      {} as chrome.runtime.MessageSender
+    )) as { progress: { exhausted?: boolean } };
+    expect(recentStatus.progress.exhausted).toBe(false);
   });
 });
 

@@ -110,6 +110,9 @@ export interface FeedFilterConfig {
   expandThreads: boolean;
   exportedIds: ReadonlySet<string>;
   incompleteIds: ReadonlySet<string>;
+  // Catch-up ('recent') stop rule: terminate each stream immediately upon
+  // encountering the first post whose feed ID is already in exportedIds.
+  stopOnExported?: boolean;
 }
 
 type ParseEntryResult =
@@ -184,6 +187,9 @@ export interface FeedMergePlanResult {
   items: CollectedItem[];
   skipped: number;
   frontiers: Record<string, string | null>;
+  // True when every active stream reached the natural end of its feed with no
+  // further cursor (not truncated by maxItems, Catch-up stop, maxPages, or error).
+  exhausted: boolean;
 }
 
 export interface FeedStepResult {
@@ -199,7 +205,7 @@ export interface FeedMergePlanner {
   readonly skipped: number;
   readonly isFull: boolean;
   nextNeed(): string | null;
-  pushPage(key: string, page: FeedPage | null): void;
+  pushPage(key: string, page: FeedPage | null, opts?: { error?: boolean }): void;
   step(): FeedStepResult;
   result(): FeedMergePlanResult;
 }
@@ -208,13 +214,17 @@ interface StreamState {
   key: string;
   page: FeedPage | null;
   index: number;
-  exhausted: boolean;
+  closed: boolean;
+  reachedEnd: boolean;
+  hasMoreCursor: boolean;
   frontier: string | null;
 }
 
 // Pure state machine that merges one or more GraphQL feeds newest-first
 // (earlier streams in `streams` win timestamp ties), filters/maps each row,
-// and advances a stream's frontier only after every row on a page is consumed.
+// enforces Catch-up stop per stream when configured, tracks Backfill stream
+// exhaustion, and advances a stream's frontier only after every row on a page
+// is consumed.
 export function createFeedMergePlanner(
   streams: readonly FeedMergeStreamSpec[],
   config: FeedFilterConfig & { maxItems: number }
@@ -223,7 +233,9 @@ export function createFeedMergePlanner(
     key: s.key,
     page: null,
     index: 0,
-    exhausted: false,
+    closed: false,
+    reachedEnd: false,
+    hasMoreCursor: false,
     frontier: s.startCursor,
   }));
   const byKey = new Map(states.map((s) => [s.key, s]));
@@ -245,24 +257,33 @@ export function createFeedMergePlanner(
     },
     nextNeed() {
       for (const s of states) {
-        if (!s.exhausted && s.page === null) return s.key;
+        if (!s.closed && s.page === null) return s.key;
       }
       return null;
     },
-    pushPage(key, page) {
+    pushPage(key, page, opts) {
       const s = byKey.get(key);
       if (!s) return;
       if (page === null) {
-        s.exhausted = true;
+        s.closed = true;
         s.page = null;
         s.index = 0;
+        if (!opts?.error && !s.hasMoreCursor) {
+          s.reachedEnd = true;
+        }
         return;
       }
       if (page.tweetResults.length === 0) {
-        if (page.cursor) s.frontier = page.cursor;
+        if (page.cursor) {
+          s.frontier = page.cursor;
+          s.hasMoreCursor = true;
+        } else {
+          s.hasMoreCursor = false;
+          s.closed = true;
+          s.reachedEnd = true;
+        }
         s.page = null;
         s.index = 0;
-        if (!page.cursor) s.exhausted = true;
         return;
       }
       s.page = page;
@@ -283,16 +304,36 @@ export function createFeedMergePlanner(
       }
       if (!chosen || !chosen.page) return { done: true };
 
-      const raw = chosen.page.tweetResults[chosen.index++];
+      const page = chosen.page;
+      const raw = page.tweetResults[chosen.index++];
+      const parsed = parseFeedEntry(raw, config);
+
+      // Catch-up stop rule: terminate ONLY this stream on its first already-
+      // exported entry, discarding the remainder of its page and preventing
+      // further page fetches while letting sibling streams finish independently.
+      if (parsed.kind === 'skipped' && config.stopOnExported) {
+        skipped++;
+        chosen.page = null;
+        chosen.index = 0;
+        chosen.closed = true;
+        return { done: false, pageCompleted: false };
+      }
+
       let pageCompleted = false;
-      if (chosen.index >= chosen.page.tweetResults.length) {
-        if (chosen.page.cursor) chosen.frontier = chosen.page.cursor;
+      if (chosen.index >= page.tweetResults.length) {
+        if (page.cursor) {
+          chosen.frontier = page.cursor;
+          chosen.hasMoreCursor = true;
+        } else {
+          chosen.hasMoreCursor = false;
+          chosen.closed = true;
+          chosen.reachedEnd = true;
+        }
         chosen.page = null;
         chosen.index = 0;
         pageCompleted = true;
       }
 
-      const parsed = parseFeedEntry(raw, config);
       if (parsed.kind === 'take') {
         items.push(parsed.item);
         return { done: false, item: parsed.item, pageCompleted, warning: parsed.warning };
@@ -306,7 +347,8 @@ export function createFeedMergePlanner(
     result() {
       const frontiers: Record<string, string | null> = {};
       for (const s of states) frontiers[s.key] = s.frontier;
-      return { items, skipped, frontiers };
+      const exhausted = states.length > 0 && states.every((s) => s.reachedEnd);
+      return { items, skipped, frontiers, exhausted };
     },
   };
 }
@@ -342,7 +384,7 @@ export async function collectFeedPages(
           planner.pushPage(need, next.done ? null : next.value);
         } catch (err) {
           hooks.onFeedError?.(need, err);
-          planner.pushPage(need, null);
+          planner.pushPage(need, null, { error: true });
         }
       }
       need = planner.nextNeed();
