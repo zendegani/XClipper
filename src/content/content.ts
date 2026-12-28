@@ -18,9 +18,12 @@ import { docToExtracted } from '../shared/extracted-content';
 import { loadSettings, type Settings } from '../shared/settings';
 import {
   deliver,
+  formatDeliveryFailure,
+  shouldRecordDelivery,
+  VIDEO_UNRESOLVED_NOTICE,
   type Delivery,
   type DeliveryHost,
-  type DeliveryTarget,
+  type DeliverySpec,
 } from '../shared/single-export';
 import { recordExport } from '../shared/review-prompt';
 import {
@@ -143,6 +146,9 @@ async function sendDownload(msg: DownloadRequest): Promise<string | null> {
   return response?.error || chrome.i18n.getMessage('download_failed') || 'Download failed.';
 }
 
+const localize = (key: string, fallback: string): string =>
+  chrome.i18n.getMessage(key) || fallback;
+
 function contentDeliveryHost(allowClose: boolean): DeliveryHost {
   return {
     resolveVideoUrls(tweetId) {
@@ -173,20 +179,20 @@ function contentDeliveryHost(allowClose: boolean): DeliveryHost {
 let autoExtractInFlight = false;
 
 async function autoExtract(
-  target: DeliveryTarget,
+  spec: DeliverySpec,
   opts: { allowClose?: boolean; singleTweet?: boolean } = {}
 ): Promise<void> {
   if (autoExtractInFlight) return;
   autoExtractInFlight = true;
   try {
-    await runAutoExtract(target, opts);
+    await runAutoExtract(spec, opts);
   } finally {
     autoExtractInFlight = false;
   }
 }
 
 async function runAutoExtract(
-  target: DeliveryTarget,
+  spec: DeliverySpec,
   opts: { allowClose?: boolean; singleTweet?: boolean }
 ): Promise<void> {
   const allowClose = opts.allowClose !== false;
@@ -196,12 +202,12 @@ async function runAutoExtract(
 
   const article = await waitForArticle();
   if (!article) {
-    showInPlaceToast(chrome.i18n.getMessage('error_reload') || 'Reload the page and try again.');
+    showInPlaceToast(localize('error_reload', 'Reload the page and try again.'));
     return;
   }
 
   const settings = await loadSettings();
-  const isMarkdown = target.delivery === 'obsidian' || target.format === 'md';
+  const isMarkdown = spec.delivery === 'obsidian' || spec.format === 'md';
 
   // Markdown needs engagement data only if a renderer wants it; the other
   // formats (CSV/JSON/HTML) always get it regardless of the toggles.
@@ -210,11 +216,11 @@ async function runAutoExtract(
     singleTweet,
   });
   if (!response.success || !response.data) {
-    showInPlaceToast(response.error || chrome.i18n.getMessage('error_unexpected') || 'An unexpected error occurred.');
+    showInPlaceToast(response.error || localize('error_unexpected', 'An unexpected error occurred.'));
     return;
   }
 
-  await finishSingleExport(response.data, target, settings, { allowClose });
+  await deliverSingleExport(response.data, spec, settings, { allowClose });
 }
 
 // The last step of a single export: delegate formatting and side effects to
@@ -222,36 +228,23 @@ async function runAutoExtract(
 // tab) close the tab. In-page flows and a popup export whose popup closed both
 // end here. `allowZip` is true only for the closed-popup handoff — in-page
 // flows don't offer a Zip control.
-async function finishSingleExport(
+async function deliverSingleExport(
   data: ExtractedContent,
-  target: DeliveryTarget,
+  spec: DeliverySpec,
   settings: Settings,
   opts: { allowClose: boolean; allowZip?: boolean }
 ): Promise<void> {
   const { allowClose } = opts;
   const deliverySettings = opts.allowZip ? settings : { ...settings, batchZip: false };
-  const result = await deliver(data, target, deliverySettings, contentDeliveryHost(allowClose));
+  const result = await deliver(data, spec, deliverySettings, contentDeliveryHost(allowClose));
 
   if (!result.ok) {
     // On failure, keep the tab open so the user can read the error.
-    if (result.reason === 'obsidian-copy-failed') {
-      showInPlaceToast(
-        chrome.i18n.getMessage('obsidian_copy_failed') ||
-          'Couldn’t copy the note to the clipboard, so Obsidian wasn’t opened. Try again.'
-      );
-    } else if (result.reason === 'copy-failed') {
-      showInPlaceToast(
-        chrome.i18n.getMessage('copy_failed') || 'Couldn’t copy to the clipboard. Try again.'
-      );
-    } else {
-      showInPlaceToast(
-        result.error || chrome.i18n.getMessage('download_failed') || 'Download failed.'
-      );
-    }
+    showInPlaceToast(formatDeliveryFailure(result, localize));
     return;
   }
 
-  if (result.delivery !== 'copy' || result.format !== 'md') {
+  if (shouldRecordDelivery(result)) {
     void recordExport();
   }
 
@@ -262,10 +255,7 @@ async function finishSingleExport(
   // A video that stays a link gets a toast in both flows, and the tab stays
   // open so the user can read it.
   if (result.videoUnresolved) {
-    showInPlaceToast(
-      chrome.i18n.getMessage('video_unresolved') ||
-        'Video kept as a link — reload the post once, then export again.'
-    );
+    showInPlaceToast(localize(...VIDEO_UNRESOLVED_NOTICE));
   } else if (!allowClose || result.delivery === 'obsidian') {
     const key =
       result.delivery === 'copy' ? 'copied'
@@ -275,7 +265,7 @@ async function finishSingleExport(
       result.delivery === 'copy' ? 'Copied!'
       : result.delivery === 'obsidian' ? 'Note copied to clipboard. Opening Obsidian…'
       : 'Downloaded!';
-    showInPlaceToast(chrome.i18n.getMessage(key) || fallback);
+    showInPlaceToast(localize(key, fallback));
   }
 
   // The Obsidian flow navigates the tab to an `obsidian://` URL, which triggers
@@ -290,7 +280,7 @@ async function finishSingleExport(
 
 // Alternate single-export formats (TXT/HTML/JSON/CSV) for the context menu.
 // `copy-txt` puts plain text on the clipboard; the rest download a file.
-function formatActionParams(raw: unknown): DeliveryTarget | null {
+function formatActionParams(raw: unknown): DeliverySpec | null {
   switch (raw) {
     case 'copy-txt': return { delivery: 'copy', format: 'txt' };
     case 'txt': return { delivery: 'download', format: 'txt' };
@@ -299,6 +289,10 @@ function formatActionParams(raw: unknown): DeliveryTarget | null {
     case 'csv': return { delivery: 'download', format: 'csv' };
     default: return null;
   }
+}
+
+function coerceDelivery(raw: unknown): Delivery {
+  return raw === 'copy' ? 'copy' : raw === 'obsidian' ? 'obsidian' : 'download';
 }
 
 const autoMatch = window.location.hash.match(AUTO_MARKER_RE);
@@ -314,10 +308,8 @@ if (autoMatch) {
     const singleTweet = AUTO_SINGLE_MARKER_RE.test(window.location.hash);
     autoExtract(fmt, { singleTweet });
   } else {
-    const delivery: Delivery =
-      raw === 'copy' ? 'copy' : raw === 'obsidian' ? 'obsidian' : 'download';
     const singleTweet = AUTO_SINGLE_MARKER_RE.test(window.location.hash);
-    autoExtract({ delivery, format: 'md' }, { singleTweet });
+    autoExtract({ delivery: coerceDelivery(raw), format: 'md' }, { singleTweet });
   }
 }
 
@@ -432,10 +424,6 @@ function showInPlaceToast(text: string): void {
 // ─── In-place triggers (same-tab extraction) ────────────────────────
 // Used when the user clicks the inline button or context menu while
 // already on the tweet's permalink page — no point opening a new tab.
-
-function coerceDelivery(raw: unknown): Delivery {
-  return raw === 'copy' ? 'copy' : raw === 'obsidian' ? 'obsidian' : 'download';
-}
 
 window.addEventListener('xclipper:autoextract', (e: Event) => {
   const detail = (e as CustomEvent).detail as
@@ -556,7 +544,7 @@ async function runPopupExport(port: chrome.runtime.Port, request: SingleExportRe
 async function finishPopupExport(job: PopupExport, data: ExtractedContent): Promise<void> {
   const { target, format, settings } = job.request;
   try {
-    await finishSingleExport(data, { delivery: target, format }, settings, {
+    await deliverSingleExport(data, { delivery: target, format }, settings, {
       allowClose: false,
       allowZip: true,
     });

@@ -155,7 +155,7 @@ While the popup is open, it gets the post and does the last step itself,
 because a content script can't write the clipboard while the popup has the
 focus. Chrome closes the port when the popup closes. If that happens before the
 popup sends `SINGLE_EXPORT_CLAIM` (or `SINGLE_EXPORT_DOWNLOAD`), the content
-script does the last step with the popup's settings (`finishSingleExport`)
+script does the last step with the popup's settings (`deliverSingleExport`)
 and shows a toast (#191). Both the popup (`src/popup/actions.ts`) and the
 content script (`src/content/content.ts`) delegate the shared single-export
 delivery rules (local-video resolution and re-render, `postProcess`,

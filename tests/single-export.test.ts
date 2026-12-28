@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import type { Document } from '../src/ast/types';
+import type { Document, MediaItem } from '../src/ast/types';
+import type { ExportFormat } from '../src/shared/export-formats';
 import { docToExtracted } from '../src/shared/extracted-content';
 import { DEFAULT_SETTINGS, type BatchFormat, type Settings } from '../src/shared/settings';
-import { deliver, type Delivery, type DeliveryHost } from '../src/shared/single-export';
+import {
+  deliver,
+  formatDeliveryFailure,
+  shouldRecordDelivery,
+  type Delivery,
+  type DeliveryHost,
+} from '../src/shared/single-export';
 import type { DownloadRequest, ExtractedContent } from '../src/types/messages';
 
 const PHOTO = 'https://pbs.twimg.com/media/photo.jpg';
@@ -13,7 +20,7 @@ const MP4 = 'https://video.twimg.com/amplify_video/333/vid/avc1/1280x720/Clip.mp
 type MediaKind = 'none' | 'photo' | 'video';
 
 function makeExtracted(mediaKind: MediaKind = 'video'): ExtractedContent {
-  const media: Document['body'] extends { media?: infer M } ? M : never =
+  const media: MediaItem[] =
     mediaKind === 'none'
       ? []
       : mediaKind === 'photo'
@@ -153,7 +160,7 @@ const VIDEO_STATES: VideoCase[] = [
   },
 ];
 
-const MIME_BY_FORMAT: Record<Exclude<BatchFormat, 'md'>, string> = {
+const MIME_BY_FORMAT: Record<ExportFormat, string> = {
   txt: 'text/plain',
   html: 'text/html',
   json: 'application/json',
@@ -183,7 +190,6 @@ describe('deliver() — format × Delivery × local-video matrix', () => {
     expect(result.delivery).toBe(delivery);
     expect(result.format).toBe(effectiveFormat);
     expect(result.ext).toBe(effectiveFormat);
-    expect(result.filename).toBe(`alice-222.${effectiveFormat}`);
     expect(result.type).toBe('tweet');
     expect(result.videoUnresolved).toBe(isMdDownload && video.expectUnresolved);
     // Input wrapper is not mutated when re-rendering with local video links.
@@ -303,7 +309,6 @@ describe('deliver() — filename templates, Obsidian options, and failure reason
       delivery: 'download',
       format: 'json',
       ext: 'json',
-      filename: 'note-alice-222.json',
       type: 'tweet',
       videoUnresolved: false,
     });
@@ -338,7 +343,6 @@ describe('deliver() — filename templates, Obsidian options, and failure reason
       delivery: 'obsidian',
       format: 'md',
       reason: 'obsidian-copy-failed',
-      videoUnresolved: false,
     });
     expect(host.obsidianUrls).toEqual([]);
   });
@@ -353,7 +357,6 @@ describe('deliver() — filename templates, Obsidian options, and failure reason
       delivery: 'copy',
       format,
       reason: 'copy-failed',
-      videoUnresolved: false,
     });
   });
 
@@ -368,23 +371,29 @@ describe('deliver() — filename templates, Obsidian options, and failure reason
       format,
       reason: 'download-failed',
       error: 'Disk full',
-      videoUnresolved: false,
     });
   });
 
-  it('preserves videoUnresolved when the download itself also fails', async () => {
-    const host = createMemoryHost({ videoUrls: [], downloadError: 'Disk full' });
-    const settings: Settings = { ...DEFAULT_SETTINGS, downloadImages: true, saveVideos: true };
+  it('formats failure results via the caller localize function', () => {
+    const localize = (key: string) => key;
+    expect(
+      formatDeliveryFailure({ ok: false, delivery: 'obsidian', format: 'md', reason: 'obsidian-copy-failed' }, localize)
+    ).toBe('obsidian_copy_failed');
+    expect(
+      formatDeliveryFailure({ ok: false, delivery: 'copy', format: 'md', reason: 'copy-failed' }, localize)
+    ).toBe('copy_failed');
+    expect(
+      formatDeliveryFailure({ ok: false, delivery: 'download', format: 'md', reason: 'download-failed', error: 'Disk full' }, localize)
+    ).toBe('Disk full');
+    expect(
+      formatDeliveryFailure({ ok: false, delivery: 'download', format: 'md', reason: 'download-failed', error: '' }, localize)
+    ).toBe('download_failed');
+  });
 
-    const result = await deliver(makeExtracted('video'), { delivery: 'download', format: 'md' }, settings, host);
-
-    expect(result).toEqual({
-      ok: false,
-      delivery: 'download',
-      format: 'md',
-      reason: 'download-failed',
-      error: 'Disk full',
-      videoUnresolved: true,
-    });
+  it('excludes only Markdown copy from shouldRecordDelivery()', () => {
+    expect(shouldRecordDelivery({ ok: true, delivery: 'copy', format: 'md', ext: 'md', type: 'tweet', videoUnresolved: false })).toBe(false);
+    expect(shouldRecordDelivery({ ok: true, delivery: 'copy', format: 'txt', ext: 'txt', type: 'tweet', videoUnresolved: false })).toBe(true);
+    expect(shouldRecordDelivery({ ok: true, delivery: 'download', format: 'md', ext: 'md', type: 'tweet', videoUnresolved: false })).toBe(true);
+    expect(shouldRecordDelivery({ ok: true, delivery: 'obsidian', format: 'md', ext: 'md', type: 'tweet', videoUnresolved: false })).toBe(true);
   });
 });

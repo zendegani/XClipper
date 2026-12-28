@@ -1,7 +1,6 @@
 // The four export flows (Download / Copy / PDF / Add to Obsidian) plus the
-// shared extraction call and the status/loading UI they drive. Reads the user's
-// current selections from the DOM refs and the settings-form field maps; it
-// does not own any settings state.
+// shared extraction call and the status/loading UI they drive. Snapshots the
+// current form settings via readSettingsForm(); it does not own any settings state.
 
 import type {
   ExtractResponse,
@@ -19,6 +18,9 @@ import type {
 import { SINGLE_EXPORT_PORT } from '../types/messages';
 import {
   deliver,
+  formatDeliveryFailure,
+  shouldRecordDelivery,
+  VIDEO_UNRESOLVED_NOTICE,
   type Delivery,
   type DeliveryHost,
   type DeliveryResult,
@@ -171,10 +173,13 @@ async function downloadThroughTab(request: DownloadRequest): Promise<string | nu
   });
 }
 
+const localize = (key: string, fallback: string): string =>
+  chrome.i18n.getMessage(key) || fallback;
+
 // Shared up-front guard + extraction: resolve the active tab, confirm it's a
 // specific X.com status page, and ask the content script for the post.
 async function extractContent(
-  target: Delivery,
+  delivery: Delivery,
   format: BatchFormat,
   settings: Settings
 ): Promise<ExtractedContent> {
@@ -189,12 +194,12 @@ async function extractContent(
 
   const url = tab.url || '';
   if (!hostMatches(url, 'x.com', 'www.x.com')) {
-    throw new Error(chrome.i18n.getMessage('footer_hint') || 'Navigate to a tweet or article on X.com first.');
+    throw new Error(localize('footer_hint', 'Navigate to a tweet or article on X.com first.'));
   }
 
   if (!url.includes('/status/')) {
     throw new Error(
-      chrome.i18n.getMessage('error_specific_page') || 'Open a specific tweet or article page (with /status/ in the URL).'
+      localize('error_specific_page', 'Open a specific tweet or article page (with /status/ in the URL).')
     );
   }
 
@@ -203,7 +208,7 @@ async function extractContent(
   const response = port
     ? await new Promise<ExtractResponse | 'busy' | undefined>((resolve) => {
         onExtractResult = resolve;
-        const request: SingleExportRequest = { action: 'SINGLE_EXPORT', target, format, settings };
+        const request: SingleExportRequest = { action: 'SINGLE_EXPORT', target: delivery, format, settings };
         port.postMessage(request);
       })
     : undefined;
@@ -251,38 +256,18 @@ const popupDeliveryHost: DeliveryHost = {
 
 function showDeliveryStatus(result: DeliveryResult): void {
   if (!result.ok) {
-    if (result.reason === 'obsidian-copy-failed') {
-      showStatus(
-        chrome.i18n.getMessage('obsidian_copy_failed') ||
-          'Couldn’t copy the note to the clipboard, so Obsidian wasn’t opened. Try again.',
-        'error'
-      );
-    } else if (result.reason === 'copy-failed') {
-      showStatus(
-        chrome.i18n.getMessage('copy_failed') || 'Couldn’t copy to the clipboard. Try again.',
-        'error'
-      );
-    } else {
-      showStatus(
-        result.error || chrome.i18n.getMessage('download_failed') || 'Download failed.',
-        'error'
-      );
-    }
+    showStatus(formatDeliveryFailure(result, localize), 'error');
     return;
   }
 
   if (result.videoUnresolved) {
-    showStatus(
-      chrome.i18n.getMessage('video_unresolved') ||
-        'Video kept as a link — reload the post once, then export again.',
-      'info'
-    );
+    showStatus(localize(...VIDEO_UNRESOLVED_NOTICE), 'info');
     return;
   }
 
   if (result.delivery === 'obsidian') {
     showStatus(
-      `✓ ${chrome.i18n.getMessage('obsidian_opened') || 'Note copied to clipboard. Opening Obsidian…'}`,
+      `✓ ${localize('obsidian_opened', 'Note copied to clipboard. Opening Obsidian…')}`,
       'success'
     );
     return;
@@ -304,13 +289,13 @@ function showDeliveryStatus(result: DeliveryResult): void {
     const [key, fallback] =
       labels[result.type] ??
       (result.delivery === 'copy' ? ['copied', 'Copied!'] : ['downloaded', 'Downloaded!']);
-    showStatus(`✓ ${chrome.i18n.getMessage(key) || fallback}`, 'success');
+    showStatus(`✓ ${localize(key, fallback)}`, 'success');
     return;
   }
 
   const key = result.delivery === 'copy' ? 'copied' : 'downloaded';
   const fallback = result.delivery === 'copy' ? 'Copied!' : 'Downloaded!';
-  showStatus(`✓ .${result.ext} ${chrome.i18n.getMessage(key) || fallback}`, 'success');
+  showStatus(`✓ .${result.ext} ${localize(key, fallback)}`, 'success');
 }
 
 async function runSingleExport(delivery: Delivery, format: BatchFormat): Promise<void> {
@@ -322,7 +307,7 @@ async function runSingleExport(delivery: Delivery, format: BatchFormat): Promise
     const data = await extractContent(delivery, format, settings);
     const result = await deliver(data, { delivery, format }, settings, popupDeliveryHost);
     showDeliveryStatus(result);
-    if (result.ok && (result.delivery !== 'copy' || result.format !== 'md')) {
+    if (result.ok && shouldRecordDelivery(result)) {
       void recordExport();
     }
     setLoading(false);
