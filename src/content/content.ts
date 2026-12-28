@@ -13,13 +13,15 @@ import type {
   SingleExportState,
 } from '../types/messages';
 import { SINGLE_EXPORT_PORT } from '../types/messages';
-import { postProcess, markdownOptions, buildFilename } from '../shared/post-process';
+import { buildFilename } from '../shared/post-process';
 import { docToExtracted } from '../shared/extracted-content';
-import { renderMarkdown } from '../ast/render-markdown';
-import { resolveLocalVideo, type LocalVideoResult } from '../shared/local-video';
-import { buildFormatExport, type ExportFormat } from '../shared/export-formats';
 import { loadSettings, type Settings } from '../shared/settings';
-import { buildObsidianUrl } from '../shared/obsidian';
+import {
+  deliver,
+  type Delivery,
+  type DeliveryHost,
+  type DeliveryTarget,
+} from '../shared/single-export';
 import { recordExport } from '../shared/review-prompt';
 import {
   delay,
@@ -31,8 +33,6 @@ import { fillTruncatedText, runFullTextExtract } from './full-text';
 import { extractTweetWithHints } from './tweet';
 import { waitForArticle } from './wait';
 import { exportPdf } from './pdf-export';
-
-type AutoAction = 'download' | 'copy' | 'obsidian';
 
 // ─── Main Extraction Entry Point ────────────────────────────────────
 
@@ -143,47 +143,50 @@ async function sendDownload(msg: DownloadRequest): Promise<string | null> {
   return response?.error || chrome.i18n.getMessage('download_failed') || 'Download failed.';
 }
 
-// Same as the popup's localVideoAttachments: when the user picked Media, get
-// the MP4 URLs of this post's videos, so they are saved next to the Markdown.
-// On success, it re-renders data.markdown so the [▶ Video] link points at the
-// local file.
-async function resolvePostVideo(
-  data: ExtractedContent,
-  settings: Settings
-): Promise<LocalVideoResult> {
-  if (!settings.saveVideos || !data.body) return { status: 'none' };
-
-  const result = await resolveLocalVideo(data.body, data.tweetId, (tweetId) =>
-    new Promise((resolve) => {
-      chrome.runtime.sendMessage(
-        { action: 'RESOLVE_VIDEO_URLS', tweetId },
-        (r?: ResolveVideoUrlsResponse) => resolve(chrome.runtime.lastError ? [] : r?.urls ?? [])
-      );
-    })
-  );
-  if (result.status === 'resolved') {
-    data.markdown = renderMarkdown(data.body, { includeVideoLinks: true });
-  }
-  return result;
+function contentDeliveryHost(allowClose: boolean): DeliveryHost {
+  return {
+    resolveVideoUrls(tweetId) {
+      return new Promise((resolve) => {
+        chrome.runtime.sendMessage(
+          { action: 'RESOLVE_VIDEO_URLS', tweetId },
+          (r?: ResolveVideoUrlsResponse) => resolve(chrome.runtime.lastError ? [] : r?.urls ?? [])
+        );
+      });
+    },
+    copy: copyText,
+    download: sendDownload,
+    openObsidian(url) {
+      if (allowClose) {
+        // New-tab flow: navigate the tab itself so the OS protocol handler
+        // picks it up.
+        window.location.href = url;
+      } else {
+        // In-place flow (already on the tweet's permalink): don't navigate the
+        // user away from x.com. Pop a throwaway tab whose only job is to hand
+        // the URL off to the OS, then show a confirmation toast.
+        window.open(url, '_blank', 'noopener');
+      }
+    },
+  };
 }
 
 let autoExtractInFlight = false;
 
 async function autoExtract(
-  action: AutoAction,
+  target: DeliveryTarget,
   opts: { allowClose?: boolean; singleTweet?: boolean } = {}
 ): Promise<void> {
   if (autoExtractInFlight) return;
   autoExtractInFlight = true;
   try {
-    await runAutoExtract(action, opts);
+    await runAutoExtract(target, opts);
   } finally {
     autoExtractInFlight = false;
   }
 }
 
 async function runAutoExtract(
-  action: AutoAction,
+  target: DeliveryTarget,
   opts: { allowClose?: boolean; singleTweet?: boolean }
 ): Promise<void> {
   const allowClose = opts.allowClose !== false;
@@ -198,10 +201,12 @@ async function runAutoExtract(
   }
 
   const settings = await loadSettings();
+  const isMarkdown = target.delivery === 'obsidian' || target.format === 'md';
 
-  // Need engagement data if either renderer wants it.
+  // Markdown needs engagement data only if a renderer wants it; the other
+  // formats (CSV/JSON/HTML) always get it regardless of the toggles.
   const response = await extract({
-    includeMetadata: settings.includeMetadata || settings.inlineStats,
+    includeMetadata: isMarkdown ? settings.includeMetadata || settings.inlineStats : true,
     singleTweet,
   });
   if (!response.success || !response.data) {
@@ -209,71 +214,44 @@ async function runAutoExtract(
     return;
   }
 
-  await finishMarkdownExport(response.data, action, settings, { allowClose });
+  await finishSingleExport(response.data, target, settings, { allowClose });
 }
 
-// The last step of a Markdown export: post-process, then copy, open Obsidian,
-// or download, and tell the user the result. The in-page flows and a popup
-// export whose popup closed both end here. `zip` is the popup's Zip choice;
-// the in-page flows don't offer one.
-async function finishMarkdownExport(
+// The last step of a single export: delegate formatting and side effects to
+// shared single-export.deliver(), then show a toast and (when opened in a new
+// tab) close the tab. In-page flows and a popup export whose popup closed both
+// end here. `allowZip` is true only for the closed-popup handoff — in-page
+// flows don't offer a Zip control.
+async function finishSingleExport(
   data: ExtractedContent,
-  action: AutoAction,
+  target: DeliveryTarget,
   settings: Settings,
-  opts: { allowClose: boolean; zip?: boolean }
+  opts: { allowClose: boolean; allowZip?: boolean }
 ): Promise<void> {
   const { allowClose } = opts;
-  const shouldClose = allowClose && settings.closeTabAfterExport;
+  const deliverySettings = opts.allowZip ? settings : { ...settings, batchZip: false };
+  const result = await deliver(data, target, deliverySettings, contentDeliveryHost(allowClose));
 
-  const mdOptions = markdownOptions(settings, action);
-  const video: LocalVideoResult = mdOptions.downloadImages
-    ? await resolvePostVideo(data, settings)
-    : { status: 'none' };
-  const result = postProcess(data, {
-    ...mdOptions,
-    videoAttachments: video.status === 'resolved' ? video.attachments : undefined,
-  });
-
-  if (action === 'copy') {
-    if (!(await copyText(result.markdown))) {
-      showInPlaceToast(chrome.i18n.getMessage('copy_failed') || 'Couldn’t copy to the clipboard. Try again.');
-      return;
-    }
-  } else if (action === 'obsidian') {
-    // Obsidian reads the note from the clipboard. If the copy failed, opening
-    // it would make a note out of whatever the clipboard held before.
-    if (!(await copyText(result.markdown))) {
-      showInPlaceToast(chrome.i18n.getMessage('obsidian_copy_failed') || 'Couldn’t copy the note to the clipboard, so Obsidian wasn’t opened. Try again.');
-      return;
-    }
-    const vault = settings.obsidianVault.trim();
-    const folder = settings.obsidianFolder.trim();
-    const url = buildObsidianUrl(result.filename, vault, folder);
-    if (allowClose) {
-      // New-tab flow: navigate the tab itself so the OS protocol handler
-      // picks it up.
-      window.location.href = url;
-    } else {
-      // In-place flow (already on the tweet's permalink): don't navigate the
-      // user away from x.com. Pop a throwaway tab whose only job is to hand
-      // the URL off to the OS, then show a confirmation toast.
-      window.open(url, '_blank', 'noopener');
-    }
-    void recordExport();
-  } else {
-    const downloadMsg: DownloadRequest = {
-      action: 'DOWNLOAD_MD',
-      content: result.markdown,
-      filename: result.filename,
-      images: result.images.length > 0 ? result.images : undefined,
-      zip: opts.zip && result.images.length > 0,
-    };
+  if (!result.ok) {
     // On failure, keep the tab open so the user can read the error.
-    const error = await sendDownload(downloadMsg);
-    if (error) {
-      showInPlaceToast(error);
-      return;
+    if (result.reason === 'obsidian-copy-failed') {
+      showInPlaceToast(
+        chrome.i18n.getMessage('obsidian_copy_failed') ||
+          'Couldn’t copy the note to the clipboard, so Obsidian wasn’t opened. Try again.'
+      );
+    } else if (result.reason === 'copy-failed') {
+      showInPlaceToast(
+        chrome.i18n.getMessage('copy_failed') || 'Couldn’t copy to the clipboard. Try again.'
+      );
+    } else {
+      showInPlaceToast(
+        result.error || chrome.i18n.getMessage('download_failed') || 'Download failed.'
+      );
     }
+    return;
+  }
+
+  if (result.delivery !== 'copy' || result.format !== 'md') {
     void recordExport();
   }
 
@@ -283,20 +261,19 @@ async function finishMarkdownExport(
   // the only sign the note replaced the user's clipboard.
   // A video that stays a link gets a toast in both flows, and the tab stays
   // open so the user can read it.
-  const videoUnresolved = video.status === 'unresolved';
-  if (videoUnresolved) {
+  if (result.videoUnresolved) {
     showInPlaceToast(
       chrome.i18n.getMessage('video_unresolved') ||
         'Video kept as a link — reload the post once, then export again.'
     );
-  } else if (!allowClose || action === 'obsidian') {
+  } else if (!allowClose || result.delivery === 'obsidian') {
     const key =
-      action === 'copy' ? 'copied'
-      : action === 'obsidian' ? 'obsidian_opened'
+      result.delivery === 'copy' ? 'copied'
+      : result.delivery === 'obsidian' ? 'obsidian_opened'
       : 'downloaded';
     const fallback =
-      action === 'copy' ? 'Copied!'
-      : action === 'obsidian' ? 'Note copied to clipboard. Opening Obsidian…'
+      result.delivery === 'copy' ? 'Copied!'
+      : result.delivery === 'obsidian' ? 'Note copied to clipboard. Opening Obsidian…'
       : 'Downloaded!';
     showInPlaceToast(chrome.i18n.getMessage(key) || fallback);
   }
@@ -305,124 +282,22 @@ async function finishMarkdownExport(
   // an OS-level "Open Obsidian.app?" prompt that the user must confirm. Closing
   // the tab here would dismiss that prompt before they can answer it, so the
   // close-after-export toggle is intentionally skipped for this action.
-  if (shouldClose && action !== 'obsidian' && !videoUnresolved) {
+  if (allowClose && settings.closeTabAfterExport && result.delivery !== 'obsidian' && !result.videoUnresolved) {
     await delay(400);
     window.close();
   }
 }
 
-// Alternate single-export formats (TXT/HTML/JSON/CSV) for the context menu,
-// reusing the popup's buildFormatExport so output matches the popup exactly.
+// Alternate single-export formats (TXT/HTML/JSON/CSV) for the context menu.
 // `copy-txt` puts plain text on the clipboard; the rest download a file.
-function formatActionParams(
-  raw: unknown
-): { format: ExportFormat; mode: 'copy' | 'download' } | null {
+function formatActionParams(raw: unknown): DeliveryTarget | null {
   switch (raw) {
-    case 'copy-txt': return { format: 'txt', mode: 'copy' };
-    case 'txt': return { format: 'txt', mode: 'download' };
-    case 'html': return { format: 'html', mode: 'download' };
-    case 'json': return { format: 'json', mode: 'download' };
-    case 'csv': return { format: 'csv', mode: 'download' };
+    case 'copy-txt': return { delivery: 'copy', format: 'txt' };
+    case 'txt': return { delivery: 'download', format: 'txt' };
+    case 'html': return { delivery: 'download', format: 'html' };
+    case 'json': return { delivery: 'download', format: 'json' };
+    case 'csv': return { delivery: 'download', format: 'csv' };
     default: return null;
-  }
-}
-
-async function autoExtractFormat(
-  format: ExportFormat,
-  mode: 'copy' | 'download',
-  opts: { allowClose?: boolean; singleTweet?: boolean } = {}
-): Promise<void> {
-  if (autoExtractInFlight) return;
-  autoExtractInFlight = true;
-  try {
-    await runAutoExtractFormat(format, mode, opts);
-  } finally {
-    autoExtractInFlight = false;
-  }
-}
-
-async function runAutoExtractFormat(
-  format: ExportFormat,
-  mode: 'copy' | 'download',
-  opts: { allowClose?: boolean; singleTweet?: boolean }
-): Promise<void> {
-  const allowClose = opts.allowClose !== false;
-  const singleTweet = opts.singleTweet === true;
-
-  stripAutoMarker();
-
-  const article = await waitForArticle();
-  if (!article) {
-    showInPlaceToast(chrome.i18n.getMessage('error_reload') || 'Reload the page and try again.');
-    return;
-  }
-
-  const settings = await loadSettings();
-  // Always request metadata so CSV/JSON/HTML have engagement counts available
-  // regardless of the toggles — mirrors the popup's runFormatExport.
-  const response = await extract({ includeMetadata: true, singleTweet });
-  if (!response.success || !response.data) {
-    showInPlaceToast(response.error || chrome.i18n.getMessage('error_unexpected') || 'An unexpected error occurred.');
-    return;
-  }
-
-  await finishFormatExport(response.data, format, mode, settings, { allowClose });
-}
-
-// The last step of a TXT / HTML / JSON / CSV export.
-async function finishFormatExport(
-  data: ExtractedContent,
-  format: ExportFormat,
-  mode: 'copy' | 'download',
-  settings: Settings,
-  opts: { allowClose: boolean }
-): Promise<void> {
-  const { allowClose } = opts;
-  const obsidianFriendly = settings.obsidianFriendly;
-  const frontmatterFields = obsidianFriendly
-    ? settings.frontmatterFieldsObsidian
-    : settings.frontmatterFields;
-  const exported = buildFormatExport(format, data, {
-    includeEngagement: settings.inlineStats,
-    obsidianFriendly,
-    frontmatterFields,
-    obsidianTagsTemplate: settings.obsidianTagsTemplate.trim(),
-    includeMetadata: settings.includeMetadata,
-  });
-  const filename = buildFilename(data, settings.filenameTemplate.trim()).replace(
-    /\.md$/i,
-    `.${exported.ext}`
-  );
-
-  if (mode === 'copy') {
-    if (!(await copyText(exported.content))) {
-      showInPlaceToast(chrome.i18n.getMessage('copy_failed') || 'Couldn’t copy to the clipboard. Try again.');
-      return;
-    }
-  } else {
-    const downloadMsg: DownloadRequest = {
-      action: 'DOWNLOAD_MD',
-      content: exported.content,
-      filename,
-      mime: exported.mime,
-    };
-    const error = await sendDownload(downloadMsg);
-    if (error) {
-      showInPlaceToast(error);
-      return;
-    }
-  }
-  void recordExport();
-
-  if (!allowClose) {
-    const key = mode === 'copy' ? 'copied' : 'downloaded';
-    const fallback = mode === 'copy' ? 'Copied!' : 'Downloaded!';
-    showInPlaceToast(chrome.i18n.getMessage(key) || fallback);
-  }
-
-  if (allowClose && settings.closeTabAfterExport) {
-    await delay(400);
-    window.close();
   }
 }
 
@@ -437,12 +312,12 @@ if (autoMatch) {
     runPdfExport().then(() => void recordExport()).catch((err) => console.error('XClipper PDF export failed:', err));
   } else if (fmt) {
     const singleTweet = AUTO_SINGLE_MARKER_RE.test(window.location.hash);
-    autoExtractFormat(fmt.format, fmt.mode, { singleTweet });
+    autoExtract(fmt, { singleTweet });
   } else {
-    const action: AutoAction =
+    const delivery: Delivery =
       raw === 'copy' ? 'copy' : raw === 'obsidian' ? 'obsidian' : 'download';
     const singleTweet = AUTO_SINGLE_MARKER_RE.test(window.location.hash);
-    autoExtract(action, { singleTweet });
+    autoExtract({ delivery, format: 'md' }, { singleTweet });
   }
 }
 
@@ -558,7 +433,7 @@ function showInPlaceToast(text: string): void {
 // Used when the user clicks the inline button or context menu while
 // already on the tweet's permalink page — no point opening a new tab.
 
-function coerceAutoAction(raw: unknown): AutoAction {
+function coerceDelivery(raw: unknown): Delivery {
   return raw === 'copy' ? 'copy' : raw === 'obsidian' ? 'obsidian' : 'download';
 }
 
@@ -566,10 +441,13 @@ window.addEventListener('xclipper:autoextract', (e: Event) => {
   const detail = (e as CustomEvent).detail as
     | { action?: string; single?: boolean }
     | undefined;
-  autoExtract(coerceAutoAction(detail?.action), {
-    allowClose: false,
-    singleTweet: detail?.single === true,
-  });
+  autoExtract(
+    { delivery: coerceDelivery(detail?.action), format: 'md' },
+    {
+      allowClose: false,
+      singleTweet: detail?.single === true,
+    }
+  );
 });
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
@@ -583,15 +461,18 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
           sendResponse({ ok: false, error: err instanceof Error ? err.message : String(err) }),
         );
     } else if (fmt) {
-      autoExtractFormat(fmt.format, fmt.mode, {
+      autoExtract(fmt, {
         allowClose: false,
         singleTweet: msg.single === true,
       }).then(() => sendResponse({ ok: true }));
     } else {
-      autoExtract(coerceAutoAction(msg.subAction), {
-        allowClose: false,
-        singleTweet: msg.single === true,
-      }).then(() => sendResponse({ ok: true }));
+      autoExtract(
+        { delivery: coerceDelivery(msg.subAction), format: 'md' },
+        {
+          allowClose: false,
+          singleTweet: msg.single === true,
+        }
+      ).then(() => sendResponse({ ok: true }));
     }
     return true;
   }
@@ -650,11 +531,12 @@ async function runPopupExport(port: chrome.runtime.Port, request: SingleExportRe
   }
   const job: PopupExport = { request, owner: port };
   popupExport = job;
-  const { settings, format } = request;
-  // Same metadata choice as runAutoExtract and runAutoExtractFormat: Markdown
-  // needs it only if a renderer wants it; the other formats always get it.
+  const { settings, target, format } = request;
+  // Same metadata choice as runAutoExtract: Markdown needs it only if a
+  // renderer wants it; the other formats always get it.
+  const isMarkdown = target === 'obsidian' || format === 'md';
   const response = await extract({
-    includeMetadata: format === 'md' ? settings.includeMetadata || settings.inlineStats : true,
+    includeMetadata: isMarkdown ? settings.includeMetadata || settings.inlineStats : true,
   });
   if (job.owner) {
     if (response.success && response.data) job.data = response.data;
@@ -674,11 +556,10 @@ async function runPopupExport(port: chrome.runtime.Port, request: SingleExportRe
 async function finishPopupExport(job: PopupExport, data: ExtractedContent): Promise<void> {
   const { target, format, settings } = job.request;
   try {
-    if (target === 'obsidian' || format === 'md') {
-      await finishMarkdownExport(data, target, settings, { allowClose: false, zip: settings.batchZip });
-    } else {
-      await finishFormatExport(data, format, target, settings, { allowClose: false });
-    }
+    await finishSingleExport(data, { delivery: target, format }, settings, {
+      allowClose: false,
+      allowZip: true,
+    });
   } finally {
     endPopupExport(job);
   }
