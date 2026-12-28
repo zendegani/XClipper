@@ -2,7 +2,7 @@
 // scroll-batch.ts; keeping the transitions pure makes them
 // unit-testable without extension API mocks.
 
-import type { BatchPlan } from './batch-sink';
+import { batchFolderName, type BatchPlan } from './batch-sink';
 import type { BatchSource } from '../types/messages';
 import { normalizeStatusUrl, statusIdOf } from '../shared/x-routes';
 
@@ -48,15 +48,17 @@ export interface ScrollBatchJob {
   // Why the job auto-paused, when it did (login/rate-limit wall or a failure
   // run). Surfaced in the popup; cleared on resume.
   pauseReason?: string;
-  // Lowercased filenames already written, for -2/-3 collision suffixes
-  // (ADR 0002 #13).
-  usedFilenames: string[];
 }
 
 // Scroll queue cap (ADR 0002 #7).
 export const SCROLL_BATCH_MAX_ITEMS = 200;
 
-export function createJob(rawUrls: string[], now: Date, plan: BatchPlan): ScrollBatchJob {
+export function createJob(
+  rawUrls: string[],
+  now: Date,
+  plan: BatchPlan,
+  downloadFolder = ''
+): ScrollBatchJob {
   const failures: BatchFailure[] = [];
   const seen = new Set<string>();
   const urls: string[] = [];
@@ -75,44 +77,25 @@ export function createJob(rawUrls: string[], now: Date, plan: BatchPlan): Scroll
     status: 'running',
     urls: urls.slice(0, SCROLL_BATCH_MAX_ITEMS),
     nextIndex: 0,
-    folder: batchFolderName(now),
+    folder: batchFolderName(now, downloadFolder),
     plan,
     awaitingResult: false,
     completed: 0,
     failures,
     consecutiveFailures: 0,
-    usedFilenames: [],
   };
-}
-
-function pad(n: number): string {
-  return String(n).padStart(2, '0');
-}
-
-export function batchFolderName(now: Date): string {
-  return (
-    `xclipper-batch-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}` +
-    `-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
-  );
 }
 
 export function currentUrl(job: ScrollBatchJob): string | undefined {
   return job.status === 'running' ? job.urls[job.nextIndex] : undefined;
 }
 
-export type ItemOutcome =
-  | { success: true; filename: string }
-  | { success: false; error: string };
+export type ItemOutcome = { success: true } | { success: false; error: string };
 
-// Advance past the current item. On success, returns the collision-deduped
-// filename the caller should write. The job flips to 'done' after the last
-// item.
-export function recordResult(
-  job: ScrollBatchJob,
-  outcome: ItemOutcome
-): { job: ScrollBatchJob; filename?: string } {
+// Advance past the current item. The job flips to 'done' after the last item.
+export function recordResult(job: ScrollBatchJob, outcome: ItemOutcome): ScrollBatchJob {
   const url = currentUrl(job);
-  if (url === undefined) return { job };
+  if (url === undefined) return job;
 
   const next: ScrollBatchJob = {
     ...job,
@@ -120,10 +103,7 @@ export function recordResult(
     deadline: undefined,
     nextDispatchAt: undefined,
   };
-  let filename: string | undefined;
   if (outcome.success) {
-    filename = uniqueFilename(next.usedFilenames, outcome.filename);
-    next.usedFilenames = [...next.usedFilenames, filename.toLowerCase()];
     next.completed += 1;
     next.consecutiveFailures = 0;
   } else {
@@ -132,7 +112,7 @@ export function recordResult(
   }
   next.nextIndex += 1;
   if (next.nextIndex >= next.urls.length) next.status = 'done';
-  return { job: next, filename };
+  return next;
 }
 
 // Add freshly-loaded items to a live job's queue — used when the user scrolls
@@ -195,19 +175,4 @@ export function resumeJob(job: ScrollBatchJob): ScrollBatchJob {
   // Clear the auto-pause reason and the failure run so resuming starts clean —
   // otherwise a single post-resume failure could re-trip the threshold pause.
   return { ...job, status: 'running', pauseReason: undefined, consecutiveFailures: 0 };
-}
-
-// foo.md → foo-2.md, foo-3.md… until unused. `used` entries are lowercased;
-// comparison is case-insensitive so "Foo.md" and "foo.md" collide (the
-// downloads folder may sit on a case-insensitive filesystem).
-export function uniqueFilename(used: string[], filename: string): string {
-  const taken = new Set(used);
-  if (!taken.has(filename.toLowerCase())) return filename;
-  const dot = filename.lastIndexOf('.');
-  const stem = dot > 0 ? filename.slice(0, dot) : filename;
-  const ext = dot > 0 ? filename.slice(dot) : '';
-  for (let i = 2; ; i++) {
-    const candidate = `${stem}-${i}${ext}`;
-    if (!taken.has(candidate.toLowerCase())) return candidate;
-  }
 }

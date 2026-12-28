@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { Document } from '../src/ast/types';
+import { planBatch } from '../src/background/batch-sink';
+import { REVIEW_KEY } from '../src/shared/review-prompt';
 import { DEFAULT_SETTINGS, type Settings } from '../src/shared/settings';
 
 // The Scroll orchestrator with chrome mocked down to the downloads it starts:
@@ -11,7 +13,6 @@ vi.mock('../src/shared/settings', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/shared/settings')>();
   return { ...actual, loadSettings: async () => ({ ...settings }) };
 });
-vi.mock('../src/shared/review-prompt', () => ({ recordExport: async () => {} }));
 vi.mock('../src/background/resolve-video', () => ({ resolveVideoUrls: async () => new Map() }));
 
 const alarmListeners: ((alarm: { name: string }) => void)[] = [];
@@ -21,10 +22,11 @@ let local: Record<string, unknown> = {};
 
 function storageArea(get: () => Record<string, unknown>) {
   return {
-    get: async (keys: string | string[]) => {
+    get: (keys: string | string[], cb?: (out: Record<string, unknown>) => void) => {
       const out: Record<string, unknown> = {};
       for (const k of Array.isArray(keys) ? keys : [keys]) if (k in get()) out[k] = structuredClone(get()[k]);
-      return out;
+      cb?.(out);
+      return Promise.resolve(out);
     },
     set: async (items: Record<string, unknown>) => void Object.assign(get(), structuredClone(items)),
     remove: async (keys: string | string[]) => {
@@ -164,5 +166,55 @@ describe('Scroll batch', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('xclipperScrollBatch'));
     await workerReports(b);
     warn.mockRestore();
+  });
+
+  it('reopens a run from stored items after a service-worker restart and dedupes colliding filenames', async () => {
+    const a = post('1', 'before restart');
+    const b = post('2', 'after restart');
+    const plan = planBatch({ ...DEFAULT_SETTINGS, filenameTemplate: '{handle}', batchZip: true }, 'md', 'both');
+
+    // Simulate state left in chrome.storage.session by an earlier worker instance.
+    session['xclipper_batch_job'] = {
+      id: 'batch-restarted-sw',
+      status: 'running',
+      urls: [a.metadata.sourceUrl, b.metadata.sourceUrl],
+      nextIndex: 1,
+      folder: 'saved/xclipper-batch-20260102-100000',
+      plan,
+      workerTabId: 7,
+      workerWindowId: 1,
+      awaitingResult: true,
+      deadline: Date.now() + 90_000,
+      completed: 1,
+      failures: [],
+      consecutiveFailures: 0,
+    };
+    session['xclipper_batch_doc_0'] = { url: a.metadata.sourceUrl, filename: 'jane.md', doc: a };
+
+    await workerReports(b);
+
+    const manifestRaw = text('data.json');
+    expect(manifestRaw).not.toBe('');
+    const manifest = JSON.parse(manifestRaw) as { items: { filename: string }[]; completed: number };
+    expect(manifest.completed).toBe(2);
+    expect(manifest.items.map((i) => i.filename)).toEqual(['jane.md', 'jane-2.md']);
+
+    const compilation = downloads.find((d) => d.filename.includes('x-compilation-'));
+    expect(compilation).toBeDefined();
+    const compilationText = decodeURIComponent(compilation!.url.slice(compilation!.url.indexOf(',') + 1));
+    expect(compilationText).toContain('before restart');
+    expect(compilationText).toContain('after restart');
+
+    const zipDownload = downloads.find((d) => d.filename.endsWith('.zip'));
+    expect(zipDownload).toBeDefined();
+    const zipText = new TextDecoder().decode(
+      Uint8Array.from(atob(zipDownload!.url.slice(zipDownload!.url.indexOf(',') + 1)), (c) => c.charCodeAt(0))
+    );
+    expect(zipText).toContain('jane.md');
+    expect(zipText).toContain('jane-2.md');
+
+    expect(session['xclipper_batch_doc_0']).toBeUndefined();
+    expect(session['xclipper_batch_doc_1']).toBeUndefined();
+    expect((local[REVIEW_KEY] as { count: number } | undefined)?.count).toBe(1);
   });
 });

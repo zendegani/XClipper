@@ -19,15 +19,13 @@ import type {
   ScrollBatchStatusResponse,
 } from '../types/messages';
 import { loadSettings, type BatchFormat, type BatchOutput } from '../shared/settings';
-import { recordExport } from '../shared/review-prompt';
 import {
-  downloadZipArchive,
   itemFiles,
+  openRun,
   planBatch,
   renderItem,
-  writeCombined,
   writeFiles,
-  writeJsonManifest,
+  type BatchRunSink,
   type StoredItem,
 } from './batch-sink';
 import { resolveLocalVideo } from '../shared/local-video';
@@ -73,6 +71,10 @@ function throttleMs(): number {
 const FAILURE_PAUSE_THRESHOLD = 5;
 
 const log = (...args: unknown[]): void => console.log('[xclipper batch]', ...args);
+
+// Active per-run sink for the current Scroll job. Cleared on finalize; if the
+// MV3 service worker restarts mid-job, getRun() reopens it from stored items.
+let activeRun: { jobId: string; sink: BatchRunSink } | null = null;
 
 async function loadJob(): Promise<ScrollBatchJob | null> {
   const result = await chrome.storage.session.get(JOB_KEY);
@@ -124,7 +126,7 @@ export async function startScrollBatch(
   // Snapshot every output decision once so the whole job lands in one shape
   // even if a setting changes mid-run (Auto Full/Auto Fast do the same per run).
   const settings = await loadSettings();
-  let job = createJob(urls, new Date(), planBatch(settings, format, output));
+  let job = createJob(urls, new Date(), planBatch(settings, format, output), settings.downloadFolder);
   if (job.urls.length === 0) {
     return { success: false, error: 'No valid x.com status URLs given' };
   }
@@ -147,10 +149,8 @@ export async function startScrollBatch(
     ...(origin ? { origin } : {}),
     ...(origin === 'profile' && handle ? { handle } : {}),
   };
-  // The download subfolder is part of the same snapshot.
-  const prefix = settings.downloadFolder.trim();
-  if (prefix) job = { ...job, folder: `${prefix}/${job.folder}` };
 
+  activeRun = { jobId: job.id, sink: openRun(job.plan, job.folder) };
   log(`job ${job.id}: ${job.urls.length} item(s) → ${job.folder}/`);
   chrome.alarms.create(WATCHDOG_ALARM, { periodInMinutes: 0.5 });
   await dispatchCurrent(job);
@@ -279,42 +279,41 @@ async function handleItemResult(
   //
   // A post that can't render is recorded as failed now: the worker no longer
   // renders, so nothing else catches it before the item timeout.
-  let rendered: ReturnType<typeof renderItem> | undefined;
+  let written: StoredItem | undefined;
   let error = msg.error || 'Extraction failed';
   if (doc) {
     try {
       if (plan.localVideo) {
         await resolveLocalVideo(doc, doc.metadata.tweetId, async (tweetId) => [...(await resolveVideoUrls(tweetId))]);
       }
-      rendered = renderItem(doc, plan);
+      const run = await getRun(job);
+      written = await run.write(doc, expected);
     } catch (err) {
       error = err instanceof Error ? err.message : String(err);
     }
   }
-  const outcome = rendered
-    ? { success: true as const, filename: rendered.filename }
-    : { success: false as const, error };
+  const outcome = written ? { success: true as const } : { success: false as const, error };
 
-  const { job: advanced, filename } = recordResult(job, outcome);
-  if (doc && rendered && filename) {
-    const files = itemFiles(doc, rendered, filename, plan);
-    // 'combined' writes nothing per item — the one file is built at finalize.
-    // Zip mode also defers to finalize: entries are rebuilt there from the
-    // stored docs, so nothing per-item hits the downloads shelf.
-    if (plan.output !== 'combined' && !plan.zip) await writeFiles(advanced.folder, files);
+  const advanced = recordResult(job, outcome);
+  if (written) {
     const id = statusIdOf(expected);
     if (id) await recordExported(id);
     try {
       await chrome.storage.session.set({
-        [DOC_KEY_PREFIX + job.nextIndex]: { url: expected, filename, doc },
+        [DOC_KEY_PREFIX + job.nextIndex]: written,
       });
     } catch (err) {
       // storage.session quota (~10 MB) — the .md files are already on disk,
       // so a huge batch just loses this item from data.json. In zip mode the
-      // stored doc IS the file, so fall back to a loose per-item download
-      // rather than silently dropping the post from the export.
+      // stored doc IS the file across a restart, so fall back to a loose
+      // per-item download rather than silently dropping the post.
       log(`doc not kept for data.json (${expected}):`, err);
-      if (plan.zip) await writeFiles(advanced.folder, files);
+      if (plan.zip) {
+        await writeFiles(
+          advanced.folder,
+          itemFiles(written.doc, renderItem(written.doc, plan), written.filename, plan)
+        );
+      }
     }
   } else if (!outcome.success) {
     log(`item failed: ${expected} — ${outcome.error}`);
@@ -366,7 +365,7 @@ async function tick(): Promise<void> {
   if (job.awaitingResult) {
     if (job.deadline !== undefined && Date.now() > job.deadline) {
       log(`item timed out: ${currentUrl(job)}`);
-      const { job: advanced } = recordResult(job, { success: false, error: 'Timed out' });
+      const advanced = recordResult(job, { success: false, error: 'Timed out' });
       await continueAfter(advanced);
     }
     return; // still within the item's time budget
@@ -377,13 +376,26 @@ async function tick(): Promise<void> {
   }
 }
 
-async function takeStoredItems(job: ScrollBatchJob): Promise<StoredItem[]> {
+async function loadStoredItems(job: ScrollBatchJob): Promise<StoredItem[]> {
   const keys = job.urls.map((_, i) => DOC_KEY_PREFIX + i);
   const stored = await chrome.storage.session.get(keys);
-  await chrome.storage.session.remove(keys);
   return keys
     .map((k) => stored[k] as StoredItem | undefined)
     .filter((v): v is StoredItem => v !== undefined);
+}
+
+async function clearStoredItems(job: ScrollBatchJob): Promise<void> {
+  const keys = job.urls.map((_, i) => DOC_KEY_PREFIX + i);
+  await chrome.storage.session.remove(keys);
+}
+
+async function getRun(job: ScrollBatchJob): Promise<BatchRunSink> {
+  if (activeRun?.jobId === job.id) return activeRun.sink;
+  // Reopen the per-run sink after a service-worker restart (ADR 0002) using
+  // the items already saved in chrome.storage.session.
+  const sink = openRun(job.plan, job.folder, await loadStoredItems(job));
+  activeRun = { jobId: job.id, sink };
+  return sink;
 }
 
 // The finished/cancelled job stays in storage for inspection until the next
@@ -392,34 +404,24 @@ async function finalize(job: ScrollBatchJob): Promise<void> {
   await saveJob(job);
   await chrome.alarms.clear(WATCHDOG_ALARM);
   try {
-    const items = await takeStoredItems(job);
-    if (items.length > 0) {
-      await writeJsonManifest(
-        job.folder,
-        { jobId: job.id, status: job.status, completed: job.completed, failures: job.failures },
-        items
-      );
-      const { plan } = job;
-      if (plan.output === 'both' || plan.output === 'combined') {
-        await writeCombined(job.folder, plan, items.map((i) => i.doc));
-      }
-      if (plan.zip) {
-        await downloadZipArchive(
-          job.folder,
-          items.flatMap((i) => itemFiles(i.doc, renderItem(i.doc, plan), i.filename, plan))
-        );
-      }
-    }
+    const run = await getRun(job);
+    await run.finalize({
+      jobId: job.id,
+      status: job.status,
+      completed: job.completed,
+      failures: job.failures,
+    });
   } catch (err) {
     log('data.json/combined write failed:', err);
+  } finally {
+    activeRun = null;
+    await clearStoredItems(job);
   }
   log(
     `job ${job.id} ${job.status}: ${job.completed} exported, ` +
       `${job.failures.length} failed → ${job.folder}/`
   );
   for (const f of job.failures) log(`  failed: ${f.url} — ${f.error}`);
-  // A whole batch counts as one export toward the review prompt (not per file).
-  if (job.completed > 0) void recordExport();
   if (job.workerWindowId !== undefined) {
     try {
       await chrome.windows.remove(job.workerWindowId);
