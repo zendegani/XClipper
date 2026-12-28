@@ -29,8 +29,24 @@ The collection a batch exports: Bookmarks, Profile, Likes, Timeline, or Selectio
 _Avoid_: Engine, export mode
 
 **Fetch mode**:
-Recent, Resume, or Date range: how Auto Full or Auto Fast traverses a source feed. Recent starts at the top; Resume continues a backfill; Date range finds posts published in a chosen window with its own continuation position.
-_Avoid_: Engine, pagination mode
+**Catch-up**, **Backfill**, or Date range: how a batch traverses a Bookmarks, Likes, or Profile feed. Scroll offers Catch-up only; Date range finds posts published in a chosen window with its own continuation position.
+_Avoid_: Engine, pagination mode, Recent, Resume
+
+**Catch-up**:
+The fetch mode that exports a source's posts from the newest down to the first post already in the **Export ledger**: everything new since the last run, and nothing older.
+_Avoid_: Recent, sync, refresh
+
+**Backfill**:
+The fetch mode that continues through a source's older posts from where the previous Backfill stopped, run after run, until the source is exhausted.
+_Avoid_: Resume, continue, full export
+
+**Export ledger**:
+The per-source record of every post a batch has exported, so **Catch-up** and **Backfill** never export a post twice from that source. Reset clears one source's ledger.
+_Avoid_: History, dedup list, seen list
+
+**Rate limit**:
+X's cap on how many requests a session may make within a time window. Reaching it stops a batch to protect the user's own browsing; unfinished posts are fetched on the next run.
+_Avoid_: Soft rate limit, soft block, throttle
 
 **Files**:
 One per post, One for all, or Both: how many files a batch writes. One per post writes a file for each post; One for all writes every post into one Compilation; Both writes the two. CSV always uses One for all.
