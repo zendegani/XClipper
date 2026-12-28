@@ -11,8 +11,10 @@
   - `docs/adr/0004-per-source-uncapped-export-ledger.md` — per-source uncapped Export ledger & migration
   - Local (gitignored) authoritative visual references:
     - `.impeccable/shape/popup-prototype.html` — final approved interactive HTML prototype (Single Option D, Batch refined B2, Settings, Light/Dark, EN/DE/JA, all states)
+    - `.impeccable/shape/approved-single.png` — approved Single view (Option D bottom-anchored concave-hug trio)
     - `.impeccable/shape/approved-batch-collapsed.jpg` — approved Batch view (collapsed `Options` summary bar)
     - `.impeccable/shape/approved-batch-expanded.png` — approved Batch view (expanded 2×2 `Options` grid + review banner)
+    - `.impeccable/shape/approved-settings.png` — approved Settings view (unified switches, Export defaults + Obsidian co-located)
     - `.impeccable/critique/2026-12-28T15-19-12Z__src-popup-popup-html.md` — baseline heuristic critique
     - *(Earlier exploratory comps under `.impeccable/mocks/decision/` are superseded and must not override the final prototype above.)*
 
