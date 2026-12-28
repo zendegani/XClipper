@@ -159,8 +159,13 @@ describe('batch-engine-ui — checklist Reload state and instant session updates
 
     const btn = document.getElementById('btn-fix-step-page') as HTMLButtonElement;
     const steps = document.getElementById('graphql-steps') as HTMLElement;
+    const pageRow = document.getElementById('graphql-step-page') as HTMLElement;
+    const tweetRow = document.getElementById('graphql-step-tweet') as HTMLElement;
 
+    // Missing-only steps: feed is missing, tweetDetail is ready -> only page row is shown
     expect(steps.classList.contains('hidden')).toBe(false);
+    expect(pageRow.classList.contains('hidden')).toBe(false);
+    expect(tweetRow.classList.contains('hidden')).toBe(true);
     expect(btn.disabled).toBe(false);
     expect(btn.textContent).toBe('Reload');
 

@@ -268,6 +268,15 @@ function syncFetchModeUi(): void {
   fetchDateRange?.classList.toggle('hidden', isScroll || effFetch !== 'dateRange');
 }
 
+function syncTerminalNotices(): void {
+  const p = lastGraphqlProgress;
+  const matchesSource = !graphqlRunActive && p !== undefined && p.source === activeSource;
+  const showRateLimit = matchesSource && Boolean(p.rateLimited);
+  const showExhausted = matchesSource && !showRateLimit && p.status === 'done' && Boolean(p.exhausted);
+  batchRateLimit?.classList.toggle('hidden', !showRateLimit);
+  batchExhausted?.classList.toggle('hidden', !showExhausted);
+}
+
 // Reconciles Batch Options, Fetch mode, consent card, checklist, and flood guard.
 function applyBatchView(): void {
   const primary = isLedgerSource(activeSource);
@@ -294,6 +303,7 @@ function applyBatchView(): void {
     if (!usesGraphqlEngine()) graphqlPreconditionsMissing = false;
   }
 
+  syncTerminalNotices();
   updateBatchOptionsSummary();
   updateFloodHint();
 }
@@ -753,7 +763,6 @@ function render(p: GraphqlBatchProgress): void {
   const showRateLimit = !running && Boolean(p.rateLimited);
   const showExhausted = !running && !showRateLimit && p.status === 'done' && Boolean(p.exhausted);
 
-  batchRateLimit?.classList.toggle('hidden', !showRateLimit);
   if (showRateLimit && batchRateLimitTitle) {
     batchRateLimitTitle.textContent =
       p.exported > 0
@@ -762,7 +771,6 @@ function render(p: GraphqlBatchProgress): void {
         : t('batch_rate_limit_title_zero', 'Stopped for X rate limit');
   }
 
-  batchExhausted?.classList.toggle('hidden', !showExhausted);
   if (showExhausted) {
     const who = graphqlRunSourceLabel(p) || t('batch_tab_bookmarks', 'Bookmarks');
     if (batchExhaustedTitle) {
@@ -779,6 +787,7 @@ function render(p: GraphqlBatchProgress): void {
             `Reached the end of ${who}. No older posts remain to backfill.`;
     }
   }
+  syncTerminalNotices();
 
   btnBatch.classList.toggle('hidden', running);
   graphqlSteps?.classList.add('hidden');

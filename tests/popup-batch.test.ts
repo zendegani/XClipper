@@ -575,3 +575,204 @@ describe('Collapsible 2x2 Options grid & pre-permission consent', () => {
     expect((document.getElementById('batch-engine') as HTMLSelectElement).value).toBe('autoFast');
   });
 });
+
+describe('Missing-only Auto setup checklist & conditional recovery cards', () => {
+  it('displays only missing Auto setup steps, renumbers visible step, supports expandable Why?, and switches back via Use Scroll instead', async () => {
+    const { flush } = await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: {
+        [BATCH_ENGINE_KEY]: 'autoFull',
+      },
+      graphqlReady: {
+        bookmarks: { feed: true, tweetDetail: false },
+        likes: { feed: false, tweetDetail: true },
+        profile: { feed: true, tweetDetail: true },
+      },
+    });
+
+    const steps = document.getElementById('graphql-steps')!;
+    const pageRow = document.getElementById('graphql-step-page')!;
+    const tweetRow = document.getElementById('graphql-step-tweet')!;
+    const whyBtn = document.getElementById('btn-fix-step-tweet') as HTMLButtonElement;
+    const whyHelp = document.getElementById('graphql-step-tweet-help')!;
+
+    // Bookmarks: only tweetDetail is missing -> page row hidden, tweet row shown and numbered "1"
+    expect(steps.classList.contains('hidden')).toBe(false);
+    expect(pageRow.classList.contains('hidden')).toBe(true);
+    expect(tweetRow.classList.contains('hidden')).toBe(false);
+    expect(tweetRow.querySelector('.xc-step-num')!.textContent).toBe('1');
+    expect(whyBtn.getAttribute('aria-expanded')).toBe('false');
+    expect(whyHelp.classList.contains('hidden')).toBe(true);
+
+    // Expand Why?
+    whyBtn.click();
+    expect(whyBtn.getAttribute('aria-expanded')).toBe('true');
+    expect(whyHelp.classList.contains('hidden')).toBe(false);
+
+    // Switch to Likes: only feed is missing -> page row shown, tweet row hidden
+    document.getElementById('tab-batch-likes')!.click();
+    await flush();
+    expect(steps.classList.contains('hidden')).toBe(false);
+    expect(pageRow.classList.contains('hidden')).toBe(false);
+    expect(tweetRow.classList.contains('hidden')).toBe(true);
+    expect(pageRow.textContent).toContain('Reload likes tab');
+
+    // Switch to Profile: both ready -> checklist completely hidden
+    document.getElementById('tab-batch-profile')!.click();
+    await flush();
+    expect(steps.classList.contains('hidden')).toBe(true);
+
+    // Switch back to Likes and click Use Scroll instead -> falls back to Scroll and hides checklist
+    document.getElementById('tab-batch-likes')!.click();
+    await flush();
+    expect(steps.classList.contains('hidden')).toBe(false);
+    document.getElementById('btn-use-scroll')!.click();
+    await flush();
+    expect(steps.classList.contains('hidden')).toBe(true);
+    expect((document.getElementById('batch-engine') as HTMLSelectElement).value).toBe('scroll');
+  });
+
+  it('shows honest Rate limit warning with no retired terms, updates Readiness Strip, and scopes notice to its source', async () => {
+    const { flush } = await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: {
+        [BATCH_ENGINE_KEY]: 'autoFull',
+      },
+      graphqlProgress: {
+        status: 'done',
+        source: 'bookmarks',
+        phase: 'Rate limited',
+        done: 42,
+        total: 100,
+        exported: 42,
+        skipped: 0,
+        rateLimited: true,
+      },
+    });
+
+    const card = document.getElementById('batch-rate-limit')!;
+    expect(card.classList.contains('hidden')).toBe(false);
+    expect(card.textContent).toContain('protect your X session');
+    expect(card.textContent).toContain('Unfinished posts');
+    expect(card.textContent).toContain('15 minutes');
+    expect(card.textContent?.toLowerCase()).not.toContain('soft');
+    expect(card.textContent?.toLowerCase()).not.toContain('resume mode');
+    expect(document.getElementById('batch-readiness-status')!.textContent?.trim()).toBe(
+      'Bookmarks · Rate limit'
+    );
+
+    // Dismissing hides the card and restores idle Readiness Strip state
+    document.getElementById('btn-rate-limit-dismiss')!.click();
+    await flush();
+    expect(card.classList.contains('hidden')).toBe(true);
+    expect(document.getElementById('batch-readiness-status')!.textContent?.trim()).toBe(
+      'Bookmarks · Catch-up'
+    );
+  });
+
+  it('shows Backfill exhaustion completion notice when progress.exhausted is true and scopes to its source', async () => {
+    const { flush } = await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history/likes',
+      storageLocal: {
+        [BATCH_ENGINE_KEY]: 'autoFull',
+        [FETCH_MODE_KEY]: 'resume',
+      },
+      graphqlProgress: {
+        status: 'done',
+        source: 'bookmarks',
+        phase: 'Done',
+        done: 120,
+        total: 120,
+        exported: 120,
+        skipped: 0,
+        exhausted: true,
+      },
+    });
+
+    // Opened on Likes while exhaustion was for Bookmarks -> card must NOT leak onto Likes
+    const exhaustedCard = document.getElementById('batch-exhausted')!;
+    expect(exhaustedCard.classList.contains('hidden')).toBe(true);
+    expect(document.getElementById('batch-readiness-status')!.textContent?.trim()).toBe(
+      'Likes · Backfill'
+    );
+
+    // Now test opening directly on the exhausted source (Bookmarks)
+    await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: {
+        [BATCH_ENGINE_KEY]: 'autoFull',
+        [FETCH_MODE_KEY]: 'resume',
+      },
+      graphqlProgress: {
+        status: 'done',
+        source: 'bookmarks',
+        phase: 'Done',
+        done: 120,
+        total: 120,
+        exported: 120,
+        skipped: 0,
+        exhausted: true,
+      },
+    });
+
+    const card = document.getElementById('batch-exhausted')!;
+    expect(card.classList.contains('hidden')).toBe(false);
+    expect(card.textContent).toContain('All posts archived');
+    expect(card.textContent).toContain('120');
+    expect(document.getElementById('batch-readiness-status')!.textContent?.trim()).toBe(
+      'Bookmarks · Complete'
+    );
+
+    document.getElementById('btn-exhausted-dismiss')!.click();
+    await flush();
+    expect(card.classList.contains('hidden')).toBe(true);
+  });
+
+  it('renders proactive Download flood guard with 1-click Turn on Zip or Use One for all when local media blocks Zip', async () => {
+    const { storageLocal, flush } = await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: {
+        [BATCH_ENGINE_KEY]: 'autoFull',
+        [SETTINGS_KEY]: {
+          batchZip: false,
+          batchOutput: 'separate',
+          batchFormat: 'md',
+          downloadImages: false,
+          saveVideos: false,
+        },
+      },
+    });
+
+    const flood = document.getElementById('flood-hint')!;
+    const floodBtn = document.getElementById('flood-fix') as HTMLButtonElement;
+
+    expect(flood.classList.contains('hidden')).toBe(false);
+    expect(floodBtn.textContent).toBe('Turn on Zip');
+
+    // Enabling local Images blocks Zip -> button switches to "Use One for all"
+    selectOption('save-local', 'images');
+    await flush();
+    expect(flood.classList.contains('hidden')).toBe(false);
+    expect(floodBtn.textContent).toBe('Use One for all');
+
+    // 1-click fix switches Files to One for all and hides flood guard
+    floodBtn.click();
+    await flush();
+    expect((document.getElementById('batch-output') as HTMLSelectElement).value).toBe('combined');
+    expect((storageLocal[SETTINGS_KEY] as { batchOutput?: string }).batchOutput).toBe('combined');
+    expect(flood.classList.contains('hidden')).toBe(true);
+
+    // Switch back to One per post + local media Off -> Turn on Zip fixes in 1 click
+    selectOption('save-local', 'off');
+    selectOption('batch-output', 'separate');
+    await flush();
+    expect(flood.classList.contains('hidden')).toBe(false);
+    expect(floodBtn.textContent).toBe('Turn on Zip');
+
+    floodBtn.click();
+    await flush();
+    expect((document.getElementById('chk-zip') as HTMLInputElement).checked).toBe(true);
+    expect((storageLocal[SETTINGS_KEY] as { batchZip?: boolean }).batchZip).toBe(true);
+    expect(flood.classList.contains('hidden')).toBe(true);
+  });
+});
