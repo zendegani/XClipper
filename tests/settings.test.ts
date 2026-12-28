@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { loadSettings, SETTINGS_KEY, DEFAULT_SETTINGS } from '../src/shared/settings';
+import * as settingsMod from '../src/shared/settings';
+import { loadSettings, SETTINGS_KEY, DEFAULT_SETTINGS, SECTION_IDS } from '../src/shared/settings';
 
 // Point chrome.storage.local.get at a fixed saved object for one call.
 function withSaved(saved: Record<string, unknown>): void {
@@ -52,5 +53,45 @@ describe('loadSettings() upgrade behavior', () => {
 
   it('ships saveVideos off by default', () => {
     expect(DEFAULT_SETTINGS.saveVideos).toBe(false);
+  });
+});
+
+describe('loadSettings() accordion sections (no SECTION_MAX_OPEN cap)', () => {
+  it('exposes the six redesigned Settings section IDs and removes SECTION_MAX_OPEN', () => {
+    expect(SECTION_IDS).toEqual([
+      'exportDefaults',
+      'obsidian',
+      'downloads',
+      'frontmatter',
+      'inline',
+      'ledger',
+    ]);
+    expect(DEFAULT_SETTINGS.settingsSectionsOpen).toEqual(['exportDefaults', 'obsidian']);
+    expect('SECTION_MAX_OPEN' in settingsMod).toBe(false);
+  });
+
+  it('preserves any number of open sections without truncating to 2', async () => {
+    const allSix = ['exportDefaults', 'obsidian', 'downloads', 'frontmatter', 'inline', 'ledger'];
+    withSaved({ settingsSectionsOpen: allSix });
+
+    const settings = await loadSettings();
+
+    expect(settings.settingsSectionsOpen).toEqual(allSix);
+  });
+
+  it('preserves legacy saved section IDs safely on upgrade', async () => {
+    withSaved({ settingsSectionsOpen: ['downloads', 'obsidian', 'frontmatter', 'inline'] });
+
+    const settings = await loadSettings();
+
+    expect(settings.settingsSectionsOpen).toEqual(['downloads', 'obsidian', 'frontmatter', 'inline']);
+  });
+
+  it('preserves an explicit empty list and filters invalid or duplicate IDs', async () => {
+    withSaved({ settingsSectionsOpen: [] });
+    expect((await loadSettings()).settingsSectionsOpen).toEqual([]);
+
+    withSaved({ settingsSectionsOpen: ['obsidian', 'unknown', 42, 'obsidian', 'ledger'] });
+    expect((await loadSettings()).settingsSectionsOpen).toEqual(['obsidian', 'ledger']);
   });
 });

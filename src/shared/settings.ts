@@ -54,13 +54,19 @@ export interface Settings {
   batchZip: boolean;
   frontmatterFields: FieldMap;
   frontmatterFieldsObsidian: FieldMap;
-  // Section ids in most-recently-opened order (max length = SECTION_MAX_OPEN).
+  // Open Settings accordion section ids (no eviction cap).
   // Persisted so the user's last layout is restored on the next popup open.
   settingsSectionsOpen: string[];
 }
 
-export const SECTION_IDS = ['downloads', 'obsidian', 'frontmatter', 'inline'] as const;
-export const SECTION_MAX_OPEN = 2;
+export const SECTION_IDS = [
+  'exportDefaults',
+  'obsidian',
+  'downloads',
+  'frontmatter',
+  'inline',
+  'ledger',
+] as const;
 
 export function allEnabled(keys: readonly string[]): FieldMap {
   return Object.fromEntries(keys.map((k) => [k, true]));
@@ -87,7 +93,7 @@ export const DEFAULT_SETTINGS: Settings = {
   batchZip: false, // off — loose per-item files, matching prior behavior
   frontmatterFields: allEnabled(FRONTMATTER_FIELDS_DEFAULT),
   frontmatterFieldsObsidian: allEnabled(FRONTMATTER_FIELDS_OBSIDIAN),
-  settingsSectionsOpen: ['downloads', 'obsidian'],
+  settingsSectionsOpen: ['exportDefaults', 'obsidian'],
 };
 
 export async function loadSettings(): Promise<Settings> {
@@ -111,8 +117,8 @@ export async function loadSettings(): Promise<Settings> {
             typeof id === 'string' && (SECTION_IDS as readonly string[]).includes(id)
           )
         : DEFAULT_SETTINGS.settingsSectionsOpen;
-      // Deduplicate while preserving order, then trim to the cap.
-      const settingsSectionsOpen = Array.from(new Set(rawSections)).slice(0, SECTION_MAX_OPEN);
+      // Deduplicate while preserving order — no cap so users can open any combination.
+      const settingsSectionsOpen = Array.from(new Set(rawSections));
 
       resolve({
         ...DEFAULT_SETTINGS,
