@@ -6,7 +6,6 @@ import { fillTruncatedText } from './full-text';
 import { extractTweetWithHints } from './tweet';
 
 export interface ExtractOptions {
-  includeMetadata?: boolean;
   singleTweet?: boolean;
   // Fill in the posts X cut off at "Show more" (issue #184). Single export
   // only: Scroll batch passes false.

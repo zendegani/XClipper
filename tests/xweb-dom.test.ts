@@ -69,7 +69,7 @@ describe('x-web DOM extraction (synthetic)', () => {
       'https://x.com/alice/status/2039735446628925907'
     );
 
-    const res = await extract({ includeMetadata: true, fullText: false });
+    const res = await extract({ fullText: false });
     expect(res.success).toBe(true);
     const doc = res.data!.body!;
     expect(doc.metadata.type).toBe('tweet');
@@ -120,7 +120,7 @@ describe('x-web DOM extraction (synthetic)', () => {
       'https://x.com/SoyKokii/status/2135459427205451922'
     );
 
-    const res = await extract({ includeMetadata: true, fullText: false });
+    const res = await extract({ fullText: false });
     expect(res.success).toBe(true);
     const body = res.data!.body!.body as TweetNode;
     expect(body.media).toEqual([
@@ -192,7 +192,7 @@ describe('x-web DOM extraction (synthetic)', () => {
       'https://x.com/alice/status/2039735446628925907'
     );
 
-    const res = await extract({ includeMetadata: true, fullText: false });
+    const res = await extract({ fullText: false });
     expect(res.success).toBe(true);
     const doc = res.data!.body!;
     expect(doc.metadata.type).toBe('thread');
@@ -240,7 +240,7 @@ describe('x-web DOM extraction (synthetic)', () => {
     const nestedSpan = document.querySelector('article article span');
     expect(closestPostArticle(nestedSpan)).toBe(outer);
 
-    const res = await extract({ includeMetadata: true, fullText: false });
+    const res = await extract({ fullText: false });
     expect(res.success, res.success ? '' : res.error).toBe(true);
     const body = res.data!.body!.body as TweetNode;
     expect(body.tweetId).toBe('2053982327123132846');
@@ -249,7 +249,7 @@ describe('x-web DOM extraction (synthetic)', () => {
     expect(res.data!.markdown).toContain('> **Claude (@claudeai)**');
     expect(res.data!.markdown).toContain('> New in Claude Code');
 
-    const single = await extract({ includeMetadata: true, fullText: false, singleTweet: true });
+    const single = await extract({ fullText: false, singleTweet: true });
     expect(single.success, single.success ? '' : single.error).toBe(true);
     expect((single.data!.body!.body as TweetNode).tweetId).toBe('2053982327123132846');
   });
@@ -295,7 +295,7 @@ describe('x-web DOM extraction (synthetic)', () => {
     expect(getTweetStatusId(reply)).toBe('2093051999999999999');
     expect(getStatusUrl(reply)).toBe('https://x.com/bob/status/2093051999999999999');
 
-    const res = await extract({ includeMetadata: true, fullText: false, singleTweet: true });
+    const res = await extract({ fullText: false, singleTweet: true });
     expect(res.success, res.success ? '' : res.error).toBe(true);
     expect((res.data!.body!.body as TweetNode).tweetId).toBe('2093051617721647434');
   });
@@ -343,7 +343,7 @@ describe('x-web DOM extraction (synthetic)', () => {
       'https://x.com/alice/status/2058898207304733029'
     );
 
-    const res = await extract({ includeMetadata: true, fullText: false });
+    const res = await extract({ fullText: false });
     expect(res.success).toBe(true);
     const body = res.data!.body!.body as TweetNode;
     expect(body.poll).toEqual({
@@ -412,7 +412,7 @@ describe('x-web DOM extraction (synthetic)', () => {
       'https://x.com/alice/status/2074208949205881033'
     );
 
-    const res = await extract({ includeMetadata: true, fullText: false });
+    const res = await extract({ fullText: false });
     expect(res.success).toBe(true);
     const doc = res.data!.body!;
     expect(doc.metadata.type).toBe('article');
@@ -497,7 +497,7 @@ describe('x-web DOM extraction (synthetic)', () => {
     const [focal] = queryPostArticles();
     expect(getTweetStatusId(focal)).toBe('2135615101432705073');
 
-    const res = await extract({ includeMetadata: true, fullText: false });
+    const res = await extract({ fullText: false });
     expect(res.success, res.success ? '' : res.error).toBe(true);
     const thread = res.data!.body!.body as ThreadNode;
     expect(thread.tweets).toHaveLength(3);
@@ -601,7 +601,7 @@ describe('x-web DOM extraction (captured logged-in HTML)', () => {
     const expected = readFileSync(resolve(fixturesDir, 'GoogleDeepMind-2039735446628925907.md'), 'utf-8');
     setPage(readFileSync(htmlPath, 'utf-8'), 'https://x.com/GoogleDeepMind/status/2039735446628925907');
 
-    const res = await extract({ includeMetadata: true, fullText: false });
+    const res = await extract({ fullText: false });
     expect(res.success, res.success ? '' : res.error).toBe(true);
     const processed = postProcess(res.data!, { includeMetadata: true, downloadImages: false });
     // x-web lowercases mention anchor text (@huggingface vs @HuggingFace);
@@ -615,7 +615,7 @@ describe('x-web DOM extraction (captured logged-in HTML)', () => {
     const expected = readFileSync(resolve(fixturesDir, 'DeRonin_-2076690611399176506.md'), 'utf-8');
     setPage(readFileSync(htmlPath, 'utf-8'), 'https://x.com/DeRonin_/status/2076690611399176506');
 
-    const res = await extract({ includeMetadata: true, fullText: false });
+    const res = await extract({ fullText: false });
     expect(res.success, res.success ? '' : res.error).toBe(true);
     const processed = postProcess(res.data!, { includeMetadata: true, downloadImages: false });
     // Normalize two upstream x-web HTML changes vs the legacy capture:
@@ -651,7 +651,7 @@ describe('x-web DOM extraction (captured logged-in HTML)', () => {
     if (!existsSync(htmlPath)) return;
     setPage(readFileSync(htmlPath, 'utf-8'), 'https://x.com/gregpr07/status/2093051617721647434');
 
-    const res = await extract({ includeMetadata: true, fullText: false });
+    const res = await extract({ fullText: false });
     expect(res.success, res.success ? '' : res.error).toBe(true);
     const doc = res.data!.body!;
     expect(doc.metadata.tweetId).toBe('2093051617721647434');
@@ -662,7 +662,7 @@ describe('x-web DOM extraction (captured logged-in HTML)', () => {
     expect(body.quotedTweet?.tweetId).toBe('2092999180780556643');
     expect(body.media.some((m) => m.kind === 'video')).toBe(true);
 
-    const single = await extract({ includeMetadata: true, fullText: false, singleTweet: true });
+    const single = await extract({ fullText: false, singleTweet: true });
     expect(single.success, single.success ? '' : single.error).toBe(true);
     expect((single.data!.body!.body as TweetNode).tweetId).toBe('2093051617721647434');
   });
@@ -672,7 +672,7 @@ describe('x-web DOM extraction (captured logged-in HTML)', () => {
     if (!existsSync(htmlPath)) return;
     setPage(readFileSync(htmlPath, 'utf-8'), 'https://x.com/neural_avb/status/2061918166566195329');
 
-    const res = await extract({ includeMetadata: true, fullText: false });
+    const res = await extract({ fullText: false });
     expect(res.success, res.success ? '' : res.error).toBe(true);
     const doc = res.data!.body!;
     expect(doc.metadata.tweetId).toBe('2061918166566195329');
@@ -684,7 +684,7 @@ describe('x-web DOM extraction (captured logged-in HTML)', () => {
     expect(body.quotedTweet?.tweetId).toBe('2061907337154367865');
     expect(body.quotedTweet?.articleCard?.title).toContain('harness for every task');
 
-    const single = await extract({ includeMetadata: true, fullText: false, singleTweet: true });
+    const single = await extract({ fullText: false, singleTweet: true });
     expect(single.success, single.success ? '' : single.error).toBe(true);
     expect((single.data!.body!.body as TweetNode).tweetId).toBe('2061918166566195329');
   });
@@ -694,7 +694,7 @@ describe('x-web DOM extraction (captured logged-in HTML)', () => {
     if (!existsSync(htmlPath)) return;
     setPage(readFileSync(htmlPath, 'utf-8'), 'https://x.com/_ArshiaGerami_/status/2135615101432705073');
 
-    const res = await extract({ includeMetadata: true, fullText: false });
+    const res = await extract({ fullText: false });
     expect(res.success, res.success ? '' : res.error).toBe(true);
     const doc = res.data!.body!;
     expect(doc.metadata.tweetId).toBe('2135615101432705073');
@@ -715,7 +715,7 @@ describe('x-web DOM extraction (captured logged-in HTML)', () => {
     if (!existsSync(htmlPath)) return;
     setPage(readFileSync(htmlPath, 'utf-8'), 'https://x.com/Loc0m0/status/2092275925123838343');
 
-    const res = await extract({ includeMetadata: true, fullText: false });
+    const res = await extract({ fullText: false });
     expect(res.success, res.success ? '' : res.error).toBe(true);
     const thread = res.data!.body!.body as ThreadNode;
     // 1st, 2nd, 4th tweets were clicked "Show original" (Persian); 3rd and 5th-8th remain English.
