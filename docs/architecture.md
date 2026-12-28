@@ -137,12 +137,15 @@ flowchart TD
 ## Orchestration & entry points
 
 Three ways into a single export, one DOM extractor. Every single-post trigger
-converges on `content.ts`; these automatic triggers are unrelated to the Auto Full
-batch engine.
+converges on `src/content/content.ts` (a thin bootstrap wiring a single
+`chrome.runtime.onMessage` listener, `popup-handoff.ts`, `auto-triggers.ts`,
+`scroll-worker.ts`, and `full-text.ts` over `extract.ts`, `pdf-export.ts`, and
+`delivery.ts`); these automatic triggers are unrelated to the Auto Full batch
+engine.
 
 ```mermaid
 flowchart LR
-  Popup["Popup buttons"] -->|"SINGLE_EXPORT port / EXPORT_PDF"| Content["content.ts<br/>extract() / runPdfExport()"]
+  Popup["Popup buttons"] -->|"SINGLE_EXPORT port / EXPORT_PDF"| Content["content.ts<br/>bootstrap → extract() / runPdfExport()"]
   Inline["Inline button (injector.ts)"] -->|"#xclipper= marker or in-page event"| Content
   Ctx["Context menu (background.ts)"] -->|"new tab + marker, or XCLIPPER_AUTOEXTRACT"| Content
   Content --> domToAst["domToAst()"]
@@ -150,14 +153,16 @@ flowchart LR
 ```
 
 The popup's Download, Copy, and Add to Obsidian go over a port that the popup
-opens to the tab (`SINGLE_EXPORT_PORT`), not through the background router.
+opens to the tab (`SINGLE_EXPORT_PORT`, handled by `src/content/popup-handoff.ts`),
+not through the background router.
 While the popup is open, it gets the post and does the last step itself,
 because a content script can't write the clipboard while the popup has the
 focus. Chrome closes the port when the popup closes. If that happens before the
 popup sends `SINGLE_EXPORT_CLAIM` (or `SINGLE_EXPORT_DOWNLOAD`), the content
-script does the last step with the popup's settings (`deliverSingleExport`)
-and shows a toast (#191). Both the popup (`src/popup/actions.ts`) and the
-content script (`src/content/content.ts`) delegate the shared single-export
+script does the last step with the popup's settings (`deliverSingleExport` in
+`src/content/delivery.ts`) and shows a toast (#191). Both the popup
+(`src/popup/actions.ts`) and the content script (`src/content/delivery.ts`)
+delegate the shared single-export
 delivery rules (local-video resolution and re-render, `postProcess`,
 `buildFormatExport` and filename swaps, the zip-only-with-media rule, and the
 clipboard-before-Obsidian guard) to `src/shared/single-export.ts` (`deliver`),
@@ -221,7 +226,7 @@ Do not re-decide any of this inside `scroll-batch.ts` or `graphql-batch.ts`
 | Single / Batch export mode | `src/popup/export-mode.ts` | `lastExportMode`; switching does not select an engine |
 | Engine selection, permission prompt, fetch mode, GraphQL progress | `src/popup/batch-engine-ui.ts` | `BatchEngine` (`scroll` \| `autoFull` \| `autoFast`), `FetchMode`; Auto Full sends `expandThreads: true`, Auto Fast sends `false` |
 | Source tabs, engine dispatch, Scroll progress | `src/popup/batch-ui.ts` | Scroll sends `SCROLL_BATCH_START`; Auto Full/Auto Fast send `GRAPHQL_BATCH_START` via `startGraphqlExport` |
-| Scroll acquisition and persisted job | `src/background/scroll-batch.ts`, `batch-state.ts`, `src/content/content.ts` | `ScrollBatch*` types, `SCROLL_BATCH_*` actions; `tests/scroll-batch.test.ts`, `tests/batch-state.test.ts` |
+| Scroll acquisition and persisted job | `src/background/scroll-batch.ts`, `batch-state.ts`, `src/content/scroll-worker.ts` | `ScrollBatch*` types, `SCROLL_BATCH_*` actions; `tests/scroll-batch.test.ts`, `tests/batch-state.test.ts`, `tests/scroll-worker.test.ts` |
 | GraphQL acquisition for Auto Full/Auto Fast | `src/background/graphql-batch.ts`, `x-graphql-client.ts`, `src/graphql/` | `GraphqlBatch*` types, `GRAPHQL_BATCH_*` actions; `tests/graphql-batch.test.ts`, `tests/x-graphql-client.test.ts`, GraphQL mapper tests |
 | Shared output and export history | `src/background/batch-sink.ts`, `src/shared/export-ledger.ts`, `src/shared/storage-keys.ts` | Every engine uses `planBatch`, `renderItem`, `itemFiles`, and the shared writers; sink/ledger tests |
 | Message routing and trust | `src/types/messages.ts`, `src/background/background.ts`, `router.ts` | `tests/message-routes.test.ts` checks the action/trust table |
