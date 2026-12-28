@@ -1,7 +1,17 @@
-import { describe, expect, it } from 'vitest';
-import { itemFiles, planBatch, renderItem } from '../src/background/batch-sink';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  INCOMPLETE_SUBFOLDER,
+  batchFolderName,
+  itemFiles,
+  openRun,
+  planBatch,
+  renderItem,
+  uniqueFilename,
+  type StoredItem,
+} from '../src/background/batch-sink';
 import type { Document } from '../src/ast/types';
 import { markdownOptions } from '../src/shared/post-process';
+import { REVIEW_KEY } from '../src/shared/review-prompt';
 import { DEFAULT_SETTINGS, type BatchFormat, type BatchOutput } from '../src/shared/settings';
 
 // One set of batch output rules for every engine (#138). Scroll, Auto Full and
@@ -110,5 +120,211 @@ describe('itemFiles', () => {
   it('puts no remote file in a zip run', () => {
     const { files } = filesFor({ ...DEFAULT_SETTINGS, batchZip: true }, 'md', 'separate');
     expect(files.every((f) => 'content' in f)).toBe(true);
+  });
+});
+
+describe('batchFolderName', () => {
+  const NOW = new Date(2026, 5, 11, 14, 30, 52);
+
+  it('derives the folder name from the start time', () => {
+    expect(batchFolderName(NOW)).toBe('xclipper-batch-20260611-143052');
+  });
+
+  it('prepends the trimmed download folder when set', () => {
+    expect(batchFolderName(NOW, '  XClipper/Saved  ')).toBe('XClipper/Saved/xclipper-batch-20260611-143052');
+  });
+});
+
+describe('uniqueFilename', () => {
+  it('returns the name unchanged when unused', () => {
+    expect(uniqueFilename([], 'foo.md')).toBe('foo.md');
+  });
+
+  it('suffixes -2, -3… case-insensitively before the extension on collision', () => {
+    expect(uniqueFilename(['foo.md'], 'Foo.md')).toBe('Foo-2.md');
+    expect(uniqueFilename(['foo.md', 'foo-2.md'], 'foo.md')).toBe('foo-3.md');
+  });
+
+  it('handles names without an extension', () => {
+    expect(uniqueFilename(['foo'], 'foo')).toBe('foo-2');
+  });
+});
+
+function simpleDoc(id: string, text: string, handle = 'jane'): Document {
+  const author = { name: handle, handle };
+  const date = '2026-01-02T10:00:00.000Z';
+  return {
+    version: 1,
+    metadata: { type: 'tweet', sourceUrl: `https://x.com/${handle}/status/${id}`, tweetId: id, author, date },
+    body: { type: 'tweet', author, date, tweetId: id, text: [{ type: 'text', value: text }], media: [] },
+  };
+}
+
+describe('openRun', () => {
+  type ChangeListener = (delta: { id: number; state: { current: string } }) => void;
+  let downloads: { filename: string; url: string }[];
+  let localStore: Record<string, unknown>;
+  let changeListeners: Set<ChangeListener>;
+  let origDownloads: unknown;
+  let origStorageLocal: unknown;
+  const origCreateObjectURL = URL.createObjectURL;
+
+  beforeEach(() => {
+    downloads = [];
+    localStore = {};
+    changeListeners = new Set();
+    const chromeGlobal = (globalThis as unknown as { chrome: Record<string, unknown> }).chrome;
+    origDownloads = chromeGlobal.downloads;
+    origStorageLocal = (chromeGlobal.storage as Record<string, unknown>).local;
+    // @ts-expect-error -- absent in a Chrome MV3 service worker
+    URL.createObjectURL = undefined;
+    chromeGlobal.downloads = {
+      download: (opts: { filename: string; url: string }, cb: (id: number) => void) => {
+        downloads.push(opts);
+        const id = downloads.length;
+        cb(id);
+        queueMicrotask(() => changeListeners.forEach((l) => l({ id, state: { current: 'complete' } })));
+      },
+      onChanged: {
+        addListener: (fn: ChangeListener) => changeListeners.add(fn),
+        removeListener: (fn: ChangeListener) => changeListeners.delete(fn),
+      },
+    };
+    (chromeGlobal.storage as Record<string, unknown>).local = {
+      get: (keys: string | string[], cb?: (r: Record<string, unknown>) => void) => {
+        const out: Record<string, unknown> = {};
+        for (const k of Array.isArray(keys) ? keys : [keys]) if (k in localStore) out[k] = localStore[k];
+        cb?.(out);
+        return Promise.resolve(out);
+      },
+      set: (items: Record<string, unknown>) => {
+        Object.assign(localStore, items);
+        return Promise.resolve();
+      },
+    };
+  });
+
+  afterEach(() => {
+    URL.createObjectURL = origCreateObjectURL;
+    const chromeGlobal = (globalThis as unknown as { chrome: Record<string, unknown> }).chrome;
+    chromeGlobal.downloads = origDownloads;
+    (chromeGlobal.storage as Record<string, unknown>).local = origStorageLocal;
+  });
+
+  const decodeDataUrl = (url: string): string => decodeURIComponent(url.slice(url.indexOf(',') + 1));
+  const decodeZipBytes = (url: string): Uint8Array => {
+    const bin = atob(url.slice(url.indexOf(',') + 1));
+    return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+  };
+  const decodeZipText = (url: string): string => new TextDecoder().decode(decodeZipBytes(url));
+
+  it('dedupes colliding filenames synchronously across concurrent writes and finalizes data.json + recordExport', async () => {
+    const plan = planBatch({ ...DEFAULT_SETTINGS, filenameTemplate: '{handle}' }, 'md', 'separate');
+    const run = openRun(plan, 'run-folder');
+
+    const [a, b] = await Promise.all([
+      run.write(simpleDoc('1', 'first')),
+      run.write(simpleDoc('2', 'second')),
+    ]);
+    expect(a.filename).toBe('jane.md');
+    expect(b.filename).toBe('jane-2.md');
+
+    const summary = await run.finalize({ jobId: 'job-1', status: 'done', failures: [] });
+    expect(summary).toEqual({ exported: 2, incomplete: 0, folder: 'run-folder' });
+
+    const paths = downloads.map((d) => d.filename);
+    expect(paths).toContain('run-folder/jane.md');
+    expect(paths).toContain('run-folder/jane-2.md');
+    expect(paths).toContain('run-folder/data.json');
+    expect(paths.some((p) => p.includes('x-compilation-'))).toBe(false);
+
+    const manifest = JSON.parse(decodeDataUrl(downloads.find((d) => d.filename === 'run-folder/data.json')!.url));
+    expect(manifest.jobId).toBe('job-1');
+    expect(manifest.completed).toBe(2);
+    expect(manifest.items.map((i: StoredItem) => i.filename)).toEqual(['jane.md', 'jane-2.md']);
+
+    await Promise.resolve();
+    expect((localStore[REVIEW_KEY] as { count: number } | undefined)?.count).toBe(1);
+  });
+
+  it('writes only data.json and Compilation in combined mode', async () => {
+    const plan = planBatch({ ...DEFAULT_SETTINGS, filenameTemplate: '{id}' }, 'md', 'combined');
+    const run = openRun(plan, 'run-combined');
+
+    await run.write(simpleDoc('1', 'first'));
+    await run.write(simpleDoc('2', 'second'));
+    expect(downloads).toHaveLength(0);
+
+    await run.finalize({ jobId: 'job-c', status: 'done', failures: [] });
+    const paths = downloads.map((d) => d.filename);
+    expect(paths).toContain('run-combined/data.json');
+    expect(paths.some((p) => p.startsWith('run-combined/x-compilation-') && p.endsWith('.md'))).toBe(true);
+    expect(paths.some((p) => p.endsWith('/1.md'))).toBe(false);
+  });
+
+  it('quarantines incomplete items into the stub subfolder without adding them to data.json, Compilation, or review count', async () => {
+    const plan = planBatch({ ...DEFAULT_SETTINGS, filenameTemplate: '{handle}' }, 'md', 'both');
+    const run = openRun(plan, 'run-q');
+
+    await run.quarantine(simpleDoc('1', 'stub one'));
+    await run.quarantine(simpleDoc('2', 'stub two'));
+    const summary = await run.finalize({ jobId: 'job-q', status: 'done', failures: [] });
+
+    expect(summary).toEqual({ exported: 0, incomplete: 2, folder: 'run-q' });
+    expect(downloads.map((d) => d.filename)).toEqual([
+      `run-q/${INCOMPLETE_SUBFOLDER}/jane.md`,
+      `run-q/${INCOMPLETE_SUBFOLDER}/jane-2.md`,
+    ]);
+    await Promise.resolve();
+    expect(localStore[REVIEW_KEY]).toBeUndefined();
+  });
+
+  it('buffers written and quarantined files into one zip archive in zip mode', async () => {
+    const plan = planBatch({ ...DEFAULT_SETTINGS, filenameTemplate: '{id}', batchZip: true }, 'md', 'separate');
+    const run = openRun(plan, 'run-zip');
+
+    await run.write(simpleDoc('1', 'good post'));
+    await run.quarantine(simpleDoc('2', 'stub post'));
+    expect(downloads).toHaveLength(0);
+
+    const summary = await run.finalize({ jobId: 'job-z', status: 'done', failures: [] });
+    expect(summary).toEqual({ exported: 1, incomplete: 1, folder: 'run-zip' });
+
+    const zipDownload = downloads.find((d) => d.filename.endsWith('.zip'));
+    expect(zipDownload).toBeDefined();
+    const zipText = decodeZipText(zipDownload!.url);
+    expect(zipText).toContain('1.md');
+    expect(zipText).toContain(`${INCOMPLETE_SUBFOLDER}/2.md`);
+
+    const manifest = JSON.parse(decodeDataUrl(downloads.find((d) => d.filename === 'run-zip/data.json')!.url));
+    expect(manifest.items.map((i: StoredItem) => i.filename)).toEqual(['1.md']);
+  });
+
+  it('reopens a run from storedItems preserving filename collisions, zip entries, Compilation, and data.json', async () => {
+    const plan = planBatch({ ...DEFAULT_SETTINGS, filenameTemplate: '{handle}', batchZip: true }, 'md', 'both');
+    const firstDoc = simpleDoc('1', 'saved before restart');
+    const stored: StoredItem[] = [{ url: firstDoc.metadata.sourceUrl, filename: 'jane.md', doc: firstDoc }];
+
+    const reopened = openRun(plan, 'run-reopen', stored);
+    const second = await reopened.write(simpleDoc('2', 'saved after restart'));
+    expect(second.filename).toBe('jane-2.md');
+
+    const summary = await reopened.finalize({ jobId: 'job-r', status: 'done', failures: [] });
+    expect(summary).toEqual({ exported: 2, incomplete: 0, folder: 'run-reopen' });
+
+    const zipDownload = downloads.find((d) => d.filename.endsWith('.zip'));
+    expect(zipDownload).toBeDefined();
+    const zipText = decodeZipText(zipDownload!.url);
+    expect(zipText).toContain('jane.md');
+    expect(zipText).toContain('jane-2.md');
+
+    const compilation = downloads.find((d) => d.filename.includes('x-compilation-'));
+    expect(compilation).toBeDefined();
+    const compilationText = decodeDataUrl(compilation!.url);
+    expect(compilationText).toContain('saved before restart');
+    expect(compilationText).toContain('saved after restart');
+
+    const manifest = JSON.parse(decodeDataUrl(downloads.find((d) => d.filename === 'run-reopen/data.json')!.url));
+    expect(manifest.items.map((i: StoredItem) => i.filename)).toEqual(['jane.md', 'jane-2.md']);
   });
 });
