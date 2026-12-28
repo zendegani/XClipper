@@ -1,6 +1,6 @@
 # ADR 0004 — Per-source, uncapped Export ledger
 
-- Status: **Accepted — ledger & engines implemented (Settings global reset UI pending under #233)**
+- Status: **Implemented**
 - Date: 2026-12-28
 - Deciders: @zendegani
 - Relates to: ADR 0002 (Batch export), ADR 0003 (Fast Batch GraphQL)
