@@ -15,54 +15,36 @@
 // and the renderers end it with a link to the post.
 
 import type { InlineNode } from '../ast/types';
+import {
+  FULL_TEXT_BG_TIMEOUT_MS,
+  filterValidFullTextPosts,
+  resolveFullTextPayloads,
+  type FullTextPost,
+} from '../shared/full-text-resolver';
 import type {
-  FullTextPost,
   FullTextResultMessage,
   ResolveFullTextRequest,
   ResolveFullTextResponse,
 } from '../types/messages';
-import { collectFullTextFromResults, extractTweetResults } from '../graphql/tweet-detail';
 import { xGraphqlClient, type XGraphqlClient } from './x-graphql-client';
 
 const log = (...args: unknown[]): void => console.log('[xclipper full-text]', ...args);
-
-// The page gives up after 8 s (content.ts); this only covers a page that never
-// answers, with room for it to load before its content script starts.
-const PAGE_TIMEOUT_MS = 12000;
 
 export async function resolveFullText(
   msg: ResolveFullTextRequest,
   client: Pick<XGraphqlClient, 'fetchTweetDetail'> = xGraphqlClient
 ): Promise<ResolveFullTextResponse> {
-  // Both go into an x.com URL below.
-  const posts = msg.posts.filter((p) => /^\d+$/.test(p.tweetId) && /^\w+$/.test(p.handle));
-  const texts = new Map<string, InlineNode[]>();
+  const posts = filterValidFullTextPosts(msg.posts);
   if (posts.length === 0) return { texts: [] };
 
-  await fromTweetDetail(msg.tweetId, posts, texts, client);
+  const texts = await resolveFullTextPayloads({
+    focalTweetId: msg.tweetId,
+    posts,
+    fetchPayload: (id) => client.fetchTweetDetail(id),
+    onError: (err) => log('TweetDetail failed, reading the posts from their pages:', err),
+  });
   await fromPostPages(posts.filter((p) => !texts.has(p.tweetId)), texts);
   return { texts: [...texts] };
-}
-
-async function fromTweetDetail(
-  tweetId: string,
-  posts: FullTextPost[],
-  texts: Map<string, InlineNode[]>,
-  client: Pick<XGraphqlClient, 'fetchTweetDetail'>
-): Promise<void> {
-  const wanted = new Set(posts.map((p) => p.tweetId));
-  const seen = new Set<string>();
-  try {
-    for (const id of [tweetId, ...wanted]) {
-      if (texts.size === wanted.size) return;
-      if (texts.has(id) || seen.has(id)) continue;
-      const json = await client.fetchTweetDetail(id);
-      if (!json) return; // no access or TweetDetail request observed yet
-      collectFullTextFromResults(extractTweetResults(json), posts, texts, seen);
-    }
-  } catch (err) {
-    log('TweetDetail failed, reading the posts from their pages:', err);
-  }
 }
 
 // Post id → the waiting fromPostPages step, settled by FULL_TEXT_RESULT.
@@ -92,7 +74,7 @@ async function fromPostPages(posts: FullTextPost[], texts: Map<string, InlineNod
           waiting.delete(post.tweetId);
           resolve(value);
         };
-        const timer = setTimeout(() => settle(undefined), PAGE_TIMEOUT_MS);
+        const timer = setTimeout(() => settle(undefined), FULL_TEXT_BG_TIMEOUT_MS);
         waiting.set(post.tweetId, settle);
       });
       // Pass &original=1 when the user was viewing the post untranslated (e.g.

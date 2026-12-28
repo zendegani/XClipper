@@ -112,60 +112,70 @@ describe('resolveFullText from post pages', () => {
     expect(windowsRemove).not.toHaveBeenCalled();
     expect(removedListeners).toEqual([]);
   });
+
+  it('drops posts with invalid ids or handles before opening any window or calling TweetDetail', async () => {
+    const fetchTweetDetail = vi.fn(async () => null);
+    const { texts } = await resolveFullText(
+      {
+        action: 'RESOLVE_FULL_TEXT',
+        tweetId: '9',
+        posts: [
+          { tweetId: 'abc', handle: 'a' },
+          { tweetId: '1', handle: '../evil' },
+        ],
+      },
+      { fetchTweetDetail }
+    );
+    expect(texts).toEqual([]);
+    expect(fetchTweetDetail).not.toHaveBeenCalled();
+    expect(windowsRemove).not.toHaveBeenCalled();
+  });
 });
 
-describe('resolveFullText from TweetDetail (auto-translated #206)', () => {
-  it('uses Grok translation only for posts flagged translated: true', async () => {
-    const tweetDetailPayload = {
-      data: {
-        threaded_conversation_with_injections_v2: {
-          instructions: [
-            {
-              __typename: 'TimelineAddEntries',
-              entries: [
-                {
-                  content: {
-                    __typename: 'TimelineTimelineItem',
-                    itemContent: {
-                      tweet_results: {
-                        result: {
-                          rest_id: '1',
-                          core: { user_results: { result: { core: { name: 'A', screen_name: 'a' } } } },
-                          note_tweet: { note_tweet_results: { result: { text: 'متن اصلی اول' } } },
-                          grok_translated_post_with_availability: {
-                            is_available: true,
-                            data: { translation: 'Translated full text one' },
-                          },
-                        },
-                      },
+describe('resolveFullText TweetDetail adapter and post-page fallback', () => {
+  const tweetDetailPayload = (
+    items: { id: string; text: string; translation?: string; translationAvailable?: boolean }[]
+  ) => ({
+    data: {
+      threaded_conversation_with_injections_v2: {
+        instructions: [
+          {
+            __typename: 'TimelineAddEntries',
+            entries: items.map((item) => ({
+              content: {
+                __typename: 'TimelineTimelineItem',
+                itemContent: {
+                  tweet_results: {
+                    result: {
+                      rest_id: item.id,
+                      core: { user_results: { result: { core: { name: 'A', screen_name: 'a' } } } },
+                      note_tweet: { note_tweet_results: { result: { text: item.text } } },
+                      ...(item.translation !== undefined || item.translationAvailable !== undefined
+                        ? {
+                            grok_translated_post_with_availability:
+                              item.translationAvailable === false
+                                ? { is_available: false }
+                                : { is_available: true, data: { translation: item.translation } },
+                          }
+                        : {}),
                     },
                   },
                 },
-                {
-                  content: {
-                    __typename: 'TimelineTimelineItem',
-                    itemContent: {
-                      tweet_results: {
-                        result: {
-                          rest_id: '2',
-                          core: { user_results: { result: { core: { name: 'A', screen_name: 'a' } } } },
-                          note_tweet: { note_tweet_results: { result: { text: 'متن اصلی دوم' } } },
-                          grok_translated_post_with_availability: {
-                            is_available: true,
-                            data: { translation: 'Translated full text two' },
-                          },
-                        },
-                      },
-                    },
-                  },
-                },
-              ],
-            },
-          ],
-        },
+              },
+            })),
+          },
+        ],
       },
-    };
-    const fetchTweetDetail = vi.fn(async () => tweetDetailPayload);
+    },
+  });
+
+  it('resolves via TweetDetail without opening a post-page window', async () => {
+    const fetchTweetDetail = vi.fn(async () =>
+      tweetDetailPayload([
+        { id: '1', text: 'متن اصلی اول', translation: 'Translated full text one' },
+        { id: '2', text: 'متن اصلی دوم', translation: 'Translated full text two' },
+      ])
+    );
 
     const { texts } = await resolveFullText(
       {
@@ -186,50 +196,13 @@ describe('resolveFullText from TweetDetail (auto-translated #206)', () => {
     expect(windowsRemove).not.toHaveBeenCalled();
   });
 
-  it('falls back to fromPostPages when TweetDetail lacks translation for a translated post', async () => {
-    const tweetDetailPayload = {
-      data: {
-        threaded_conversation_with_injections_v2: {
-          instructions: [
-            {
-              __typename: 'TimelineAddEntries',
-              entries: [
-                {
-                  content: {
-                    __typename: 'TimelineTimelineItem',
-                    itemContent: {
-                      tweet_results: {
-                        result: {
-                          rest_id: '1',
-                          core: { user_results: { result: { core: { name: 'A', screen_name: 'a' } } } },
-                          note_tweet: { note_tweet_results: { result: { text: 'متن اصلی اول' } } },
-                          grok_translated_post_with_availability: { is_available: false },
-                        },
-                      },
-                    },
-                  },
-                },
-                {
-                  content: {
-                    __typename: 'TimelineTimelineItem',
-                    itemContent: {
-                      tweet_results: {
-                        result: {
-                          rest_id: '2',
-                          core: { user_results: { result: { core: { name: 'A', screen_name: 'a' } } } },
-                          note_tweet: { note_tweet_results: { result: { text: 'متن اصلی دوم' } } },
-                        },
-                      },
-                    },
-                  },
-                },
-              ],
-            },
-          ],
-        },
-      },
-    };
-    const fetchTweetDetail = vi.fn(async () => tweetDetailPayload);
+  it('falls back to post pages only for posts left unresolved by TweetDetail', async () => {
+    const fetchTweetDetail = vi.fn(async () =>
+      tweetDetailPayload([
+        { id: '1', text: 'متن اصلی اول', translationAvailable: false },
+        { id: '2', text: 'متن اصلی دوم' },
+      ])
+    );
     answers = { '1': 'Translated text from DOM page' };
 
     const { texts } = await resolveFullText(
@@ -247,9 +220,25 @@ describe('resolveFullText from TweetDetail (auto-translated #206)', () => {
       ['2', [{ type: 'text', value: 'متن اصلی دوم' }]],
       ['1', [{ type: 'text', value: 'Translated text from DOM page' }]],
     ]);
-    // Post 1 was already seen in the first TweetDetail response without a
-    // translation, so it must not be re-fetched via TweetDetail before DOM fallback.
     expect(fetchTweetDetail).toHaveBeenCalledTimes(1);
+    expect(windowsRemove).toHaveBeenCalledWith(5);
+  });
+
+  it('keeps partial TweetDetail results and falls back to post pages when TweetDetail throws', async () => {
+    const fetchTweetDetail = vi.fn(async (id: string) => {
+      if (id === '9') return tweetDetailPayload([{ id: '1', text: 'One from TweetDetail' }]);
+      throw new Error('HTTP 429');
+    });
+    answers = { '2': 'Two from DOM page' };
+
+    const { texts } = await resolveFullText(
+      { action: 'RESOLVE_FULL_TEXT', tweetId: '9', posts },
+      { fetchTweetDetail }
+    );
+    expect(texts).toEqual([
+      ['1', [{ type: 'text', value: 'One from TweetDetail' }]],
+      ['2', [{ type: 'text', value: 'Two from DOM page' }]],
+    ]);
     expect(windowsRemove).toHaveBeenCalledWith(5);
   });
 });
