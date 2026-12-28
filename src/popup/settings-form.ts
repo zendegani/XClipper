@@ -37,7 +37,10 @@ import {
   chkZip,
   saveLocalField,
   saveLocalSelect,
-  saveLocalSingleSelect,
+  saveLocalSingleButtons,
+  saveLocalSingleCard,
+  singleMediaMdNote,
+  singleObsidianMdNote,
   chkMetadata,
   chkCloseTab,
   chkInlineCopies,
@@ -95,8 +98,18 @@ export function applySingleFormat(fmt: BatchFormat): void {
   for (const b of fmtButtons) {
     const active = b.dataset.format === fmt;
     b.setAttribute('aria-checked', String(active));
-    if (active) fmtTriggerValue.replaceChildren(...Array.from(b.children, (n) => n.cloneNode(true)));
+    b.classList.toggle('active', active);
   }
+  if (fmtTriggerValue) fmtTriggerValue.textContent = `.${fmt}`;
+  syncSingleFormatDependents(fmt);
+}
+
+function syncSingleFormatDependents(fmt: BatchFormat): void {
+  const nonMd = fmt !== 'md';
+  saveLocalSingleCard?.classList.toggle('disabled', nonMd);
+  for (const btn of saveLocalSingleButtons) btn.disabled = nonMd;
+  singleMediaMdNote?.classList.toggle('hidden', !nonMd);
+  singleObsidianMdNote?.classList.toggle('hidden', !nonMd);
 }
 
 // The form as a Settings object — what persistAll saves, and what the action
@@ -161,7 +174,11 @@ function readSaveLocal(): SaveLocal {
 
 function setSaveLocal(value: SaveLocal): void {
   saveLocalSelect.value = value;
-  if (saveLocalSingleSelect) saveLocalSingleSelect.value = value;
+  for (const btn of saveLocalSingleButtons) {
+    const active = btn.dataset.saveLocal === value;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  }
 }
 
 // CSV is metadata-only, so a per-item CSV makes no sense — force one combined
@@ -464,9 +481,11 @@ export function initSettingsForm(): void {
     persistAll();
   };
   saveLocalSelect.addEventListener('change', () => handleSaveLocalChange(readSaveLocal()));
-  saveLocalSingleSelect?.addEventListener('change', () => {
-    handleSaveLocalChange(parseSaveLocal(saveLocalSingleSelect.value));
-  });
+  for (const btn of saveLocalSingleButtons) {
+    btn.addEventListener('click', () => {
+      handleSaveLocalChange(parseSaveLocal(btn.dataset.saveLocal || 'off'));
+    });
+  }
   chkZip.addEventListener('change', () => {
     updateBatchOptionsSummary();
     updateFloodHint();

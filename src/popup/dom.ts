@@ -3,6 +3,28 @@
 // here. Both the settings form and the action flows import from this module so
 // neither owns the DOM lookups.
 
+// ─── Single Readiness Strip ──────────────────────────────────────────
+export const singleReadiness = document.getElementById('single-readiness') as HTMLDivElement;
+export const singleReadinessPill = document.getElementById('single-readiness-pill') as HTMLSpanElement;
+export const singleReadinessStatus = document.getElementById('single-readiness-status') as HTMLSpanElement;
+export const singleReadinessCounts = document.getElementById('single-readiness-counts') as HTMLSpanElement;
+export const singleReadinessSub = document.getElementById('single-readiness-sub') as HTMLSpanElement;
+export const btnSingleReadinessReload = document.getElementById('btn-single-readiness-reload') as HTMLButtonElement;
+
+// ─── Single Save locally + consent/reload + Obsidian note ────────────
+export const saveLocalSingleCard = document.getElementById('save-local-single-card') as HTMLDivElement;
+export const saveLocalSingleButtons = Array.from(
+  document.querySelectorAll<HTMLButtonElement>('#save-local-single [data-save-local]')
+);
+export const singleMediaMdNote = document.getElementById('single-media-md-note') as HTMLParagraphElement;
+export const singleMediaPermissionCard = document.getElementById('single-media-permission-card') as HTMLDivElement;
+export const btnSingleMediaAllow = document.getElementById('btn-single-media-allow') as HTMLButtonElement;
+export const btnSingleMediaCancel = document.getElementById('btn-single-media-cancel') as HTMLButtonElement;
+export const singleMediaReloadCard = document.getElementById('single-media-reload-card') as HTMLDivElement;
+export const btnSingleMediaReload = document.getElementById('btn-single-media-reload') as HTMLButtonElement;
+export const btnSingleMediaReloadDismiss = document.getElementById('btn-single-media-reload-dismiss') as HTMLButtonElement;
+export const singleObsidianMdNote = document.getElementById('single-obsidian-md-note') as HTMLParagraphElement;
+
 // ─── Action buttons + status line ────────────────────────────────────
 export const btnDownload = document.getElementById('btn-download') as HTMLButtonElement;
 export const btnCopy = document.getElementById('btn-copy') as HTMLButtonElement;
@@ -100,7 +122,6 @@ export const btnBatchCancel = document.getElementById('btn-batch-cancel') as HTM
 // ─── Settings checkboxes ─────────────────────────────────────────────
 export const saveLocalField = document.getElementById('save-local-field') as HTMLDivElement;
 export const saveLocalSelect = document.getElementById('save-local') as HTMLSelectElement;
-export const saveLocalSingleSelect = document.getElementById('save-local-single') as HTMLSelectElement;
 export const chkMetadata = document.getElementById('chk-include-metadata') as HTMLInputElement;
 export const chkCloseTab = document.getElementById('chk-close-tab') as HTMLInputElement;
 export const chkInlineCopies = document.getElementById('chk-inline-copies') as HTMLInputElement;

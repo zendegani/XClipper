@@ -14,6 +14,7 @@ import type {
   SingleExportRequest,
   SingleExportResultMessage,
   SingleExportState,
+  SingleReadinessInfo,
 } from '../types/messages';
 import { SINGLE_EXPORT_PORT } from '../types/messages';
 import {
@@ -27,6 +28,7 @@ import {
 } from '../shared/single-export';
 import { recordExport } from '../shared/review-prompt';
 import { hostMatches } from '../shared/media';
+import { isStatusUrl } from '../shared/x-routes';
 import { readSingleFormat, applySingleFormat, persistAll, readSettingsForm } from './settings-form';
 import type { BatchFormat, Settings } from '../shared/settings';
 import {
@@ -34,16 +36,52 @@ import {
   btnCopy,
   btnPdf,
   btnObsidian,
+  btnSingleReadinessReload,
   fmtButtons,
   btnFmtTrigger,
   fmtMenu,
+  singleReadinessCounts,
+  singleReadinessPill,
+  singleReadinessStatus,
+  singleReadinessSub,
   statusEl,
 } from './dom';
 
-// Every button the export flows disable while one of them is running, so a
-// second click can't race an in-flight extraction (the format selectors too,
-// so the target format can't change mid-flight).
+// Every button the export flows disable while one of them is running or while
+// the active tab is not a ready x.com status post.
 const allExportButtons = [btnDownload, btnCopy, btnPdf, btnObsidian, btnFmtTrigger, ...fmtButtons];
+
+let singleReady = false;
+let exportLoading = false;
+let probedTabId: number | undefined;
+
+function syncExportButtonsDisabled(): void {
+  const disabled = exportLoading || !singleReady;
+  for (const btn of allExportButtons) btn.disabled = disabled;
+  if (disabled) closeFormatMenu(false);
+}
+
+export function closeFormatMenu(restoreFocus: boolean): boolean {
+  if (!fmtMenu || fmtMenu.classList.contains('hidden')) return false;
+  fmtMenu.classList.add('hidden');
+  btnFmtTrigger?.setAttribute('aria-expanded', 'false');
+  if (restoreFocus && !btnFmtTrigger?.disabled) btnFmtTrigger?.focus();
+  return true;
+}
+
+function openFormatMenu(): void {
+  if (!fmtMenu || btnFmtTrigger?.disabled) return;
+  fmtMenu.classList.remove('hidden');
+  btnFmtTrigger?.setAttribute('aria-expanded', 'true');
+  const selected = fmtButtons.find((b) => b.getAttribute('aria-checked') === 'true') ?? fmtButtons[0];
+  selected?.focus();
+}
+
+function toggleFormatMenu(): void {
+  if (!fmtMenu) return;
+  if (fmtMenu.classList.contains('hidden')) openFormatMenu();
+  else closeFormatMenu(false);
+}
 
 function showStatus(
   message: string,
@@ -61,7 +99,8 @@ function showStatus(
 }
 
 function setLoading(loading: boolean, target?: 'download' | 'copy' | 'obsidian' | 'pdf'): void {
-  for (const btn of allExportButtons) btn.disabled = loading;
+  exportLoading = loading;
+  syncExportButtonsDisabled();
 
   // Only animate the button that was actually clicked
   if (target === 'download' || !target) {
@@ -175,6 +214,113 @@ async function downloadThroughTab(request: DownloadRequest): Promise<string | nu
 
 const localize = (key: string, fallback: string): string =>
   chrome.i18n.getMessage(key) || fallback;
+
+function localizeWith(key: string, fallback: string, subs: string[]): string {
+  const msg = chrome.i18n.getMessage(key, subs);
+  if (msg) return msg;
+  return subs.reduce((acc, sub, i) => acc.replace(`$${i + 1}`, sub), fallback);
+}
+
+function formatReadinessCounts(info: SingleReadinessInfo): string {
+  const parts: string[] = [];
+  if ((info.kind === 'tweet' || info.kind === 'thread') && typeof info.postCount === 'number' && info.postCount > 0) {
+    parts.push(
+      info.postCount === 1
+        ? localizeWith('single_count_post', '$1 post', [String(info.postCount)])
+        : localizeWith('single_count_posts', '$1 posts', [String(info.postCount)])
+    );
+  }
+  if (typeof info.mediaCount === 'number' && info.mediaCount > 0) {
+    parts.push(localizeWith('single_count_media', '$1 media', [String(info.mediaCount)]));
+  }
+  return parts.join(' · ');
+}
+
+function renderSingleReadiness(info: SingleReadinessInfo): void {
+  singleReady = info.ready;
+
+  singleReadinessPill?.classList.toggle('is-idle', !info.ready && !info.needsReload);
+  singleReadinessPill?.classList.toggle('is-warn', !info.ready && Boolean(info.needsReload));
+
+  if (singleReadinessStatus) {
+    if (info.ready) {
+      if (info.kind === 'thread') {
+        singleReadinessStatus.textContent = localize('single_status_thread_ready', 'Active thread · Ready');
+      } else if (info.kind === 'article') {
+        singleReadinessStatus.textContent = localize('single_status_article_ready', 'Article ready');
+      } else {
+        singleReadinessStatus.textContent = localize('single_status_post_ready', 'Post ready');
+      }
+    } else if (info.needsReload) {
+      singleReadinessStatus.textContent = localize('single_status_reload', 'Reload post needed');
+    } else {
+      singleReadinessStatus.textContent = localize('single_status_waiting', 'Waiting for X post');
+    }
+  }
+
+  if (singleReadinessCounts) {
+    const countsText = info.ready ? formatReadinessCounts(info) : '';
+    singleReadinessCounts.textContent = countsText;
+    singleReadinessCounts.classList.toggle('hidden', countsText.length === 0);
+  }
+
+  if (singleReadinessSub) {
+    if (info.ready) {
+      const subText =
+        info.handle && info.summary
+          ? `${info.handle} — ${info.summary}`
+          : info.handle || info.summary || localize('single_ready_sub_fallback', 'Ready to clip.');
+      singleReadinessSub.textContent = subText;
+      singleReadinessSub.title = subText;
+      singleReadinessSub.classList.remove('is-muted');
+    } else if (info.needsReload) {
+      singleReadinessSub.textContent = localize(
+        'single_reload_sub',
+        'Reload this post so XClipper can read it.'
+      );
+      singleReadinessSub.removeAttribute('title');
+      singleReadinessSub.classList.add('is-muted');
+    } else {
+      singleReadinessSub.textContent = localize(
+        'single_waiting_sub',
+        'Open a tweet, thread, or article on x.com to clip.'
+      );
+      singleReadinessSub.removeAttribute('title');
+      singleReadinessSub.classList.add('is-muted');
+    }
+  }
+
+  if (btnSingleReadinessReload) {
+    btnSingleReadinessReload.classList.toggle('hidden', !info.needsReload);
+    btnSingleReadinessReload.disabled = false;
+    btnSingleReadinessReload.textContent = localize('single_reload_post', 'Reload post');
+  }
+
+  syncExportButtonsDisabled();
+}
+
+async function querySingleReadiness(tabId: number): Promise<SingleReadinessInfo> {
+  try {
+    const resp = (await chrome.tabs.sendMessage(tabId, {
+      action: 'SINGLE_READINESS_PROBE',
+    })) as SingleReadinessInfo | undefined;
+    if (resp && typeof resp.ready === 'boolean') return resp;
+    return { ready: false, needsReload: true };
+  } catch {
+    return { ready: false, needsReload: true };
+  }
+}
+
+async function refreshSingleReadiness(): Promise<void> {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  probedTabId = tab?.id;
+  if (!tab?.id || !isStatusUrl(tab.url)) {
+    renderSingleReadiness({ ready: false });
+    return;
+  }
+  const info = await querySingleReadiness(tab.id);
+  renderSingleReadiness(info);
+}
 
 // Shared up-front guard + extraction: resolve the active tab, confirm it's a
 // specific X.com status page, and ask the content script for the post.
@@ -338,7 +484,16 @@ function handleExtractionError(err: unknown): void {
 
 // Wires the four export buttons. Call once on popup open.
 export function initActions(): void {
+  syncExportButtonsDisabled();
   tabPortReady = connectToTab();
+  void refreshSingleReadiness();
+
+  btnSingleReadinessReload?.addEventListener('click', () => {
+    if (probedTabId === undefined) return;
+    btnSingleReadinessReload.disabled = true;
+    btnSingleReadinessReload.textContent = localize('batch_step_reloading', 'Reloading…');
+    void chrome.tabs.reload(probedTabId);
+  });
 
   // ─── Download / Copy: dispatch on the selected format ───
   btnDownload.addEventListener('click', () => {
@@ -348,25 +503,39 @@ export function initActions(): void {
     void runSingleExport('copy', readSingleFormat());
   });
 
-  // ─── Format selector: activate + persist the clicked format ───
+  // ─── Format selector: upward popover, arrow keys, outside click ───
+  btnFmtTrigger?.addEventListener('click', () => {
+    toggleFormatMenu();
+  });
   for (const btn of fmtButtons) {
     btn.addEventListener('click', () => {
       applySingleFormat(btn.dataset.format as BatchFormat);
       persistAll();
-      fmtMenu.hidePopover();
+      closeFormatMenu(true);
     });
   }
-  fmtMenu.addEventListener('toggle', (e) => {
-    if ((e as ToggleEvent).newState === 'open') {
-      fmtButtons.find((b) => b.getAttribute('aria-checked') === 'true')?.focus();
-    }
-  });
   fmtMenu.addEventListener('keydown', (e) => {
+    if (e.key === 'Home') {
+      e.preventDefault();
+      fmtButtons[0]?.focus();
+      return;
+    }
+    if (e.key === 'End') {
+      e.preventDefault();
+      fmtButtons[fmtButtons.length - 1]?.focus();
+      return;
+    }
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
     if (!step) return;
     e.preventDefault();
     const i = fmtButtons.indexOf(document.activeElement as HTMLButtonElement);
     fmtButtons[(i + step + fmtButtons.length) % fmtButtons.length].focus();
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (!fmtMenu || fmtMenu.classList.contains('hidden')) return;
+    const target = e.target as Node | null;
+    if (target && (fmtMenu.contains(target) || btnFmtTrigger?.contains(target))) return;
+    closeFormatMenu(false);
   });
 
   // ─── PDF Export Flow ───
