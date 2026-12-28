@@ -40,6 +40,12 @@ import {
   saveLocalSingleButtons,
   saveLocalSingleCard,
   singleMediaMdNote,
+  singleMediaPermissionCard,
+  btnSingleMediaAllow,
+  btnSingleMediaCancel,
+  singleMediaReloadCard,
+  btnSingleMediaReload,
+  btnSingleMediaReloadDismiss,
   singleObsidianMdNote,
   chkMetadata,
   chkCloseTab,
@@ -110,6 +116,9 @@ function syncSingleFormatDependents(fmt: BatchFormat): void {
   for (const btn of saveLocalSingleButtons) btn.disabled = nonMd;
   singleMediaMdNote?.classList.toggle('hidden', !nonMd);
   singleObsidianMdNote?.classList.toggle('hidden', !nonMd);
+  if (nonMd) {
+    singleMediaPermissionCard?.classList.add('hidden');
+  }
 }
 
 // The form as a Settings object — what persistAll saves, and what the action
@@ -332,6 +341,18 @@ export function dismissSettingsResetConfirm(restoreFocus: boolean): boolean {
   return true;
 }
 
+export function dismissSingleMediaConsent(restoreFocus: boolean): boolean {
+  if (!singleMediaPermissionCard || singleMediaPermissionCard.classList.contains('hidden')) {
+    return false;
+  }
+  singleMediaPermissionCard.classList.add('hidden');
+  if (restoreFocus) {
+    const activeBtn = saveLocalSingleButtons.find((b) => b.getAttribute('aria-pressed') === 'true');
+    activeBtn?.focus();
+  }
+  return true;
+}
+
 function updateTagsPreview(): void {
   if (!tagsPreview) return;
   const template = txtObsidianTags.value.trim() || DEFAULT_TAGS_TEMPLATE;
@@ -351,7 +372,13 @@ function updateTagsPreview(): void {
 export function initSettingsForm(): void {
   // Restore toggle states on popup open.
   loadSettings().then((settings) => {
-    setSaveLocal(settings.downloadImages ? (settings.saveVideos ? 'media' : 'images') : 'off');
+    const initialSaveLocal: SaveLocal = settings.downloadImages
+      ? settings.saveVideos
+        ? 'media'
+        : 'images'
+      : 'off';
+    committedSaveLocal = initialSaveLocal;
+    setSaveLocal(initialSaveLocal);
     chkMetadata.checked = settings.includeMetadata;
     chkCloseTab.checked = settings.closeTabAfterExport;
     chkInlineCopies.checked = settings.inlineButtonCopies;
@@ -447,45 +474,104 @@ export function initSettingsForm(): void {
 
   // ─── Plain change/blur persistence for the remaining controls ───
   // Saving the video file needs X's own GraphQL payload — the DOM only carries
-  // the poster. Ask for the same optional permission the Auto Full/Auto Fast engines
-  // use, synchronously in the change handler: Firefox rejects request() from any
-  // async callback, so whether access already existed is checked up front instead.
-  // Declining is fine: Media still saves images, video stays a link.
+  // the poster. In Single, selecting Media without optional X access displays an
+  // inline local-first consent card; clicking Allow & continue calls
+  // chrome.permissions.request() synchronously inside the click handler (Firefox
+  // user-gesture compliance) and offers an explicit Reload post button instead
+  // of silently reloading the active tab (#237).
   let hadMediaAccess = false;
+  let committedSaveLocal: SaveLocal = readSaveLocal();
   chrome.permissions.contains(X_ACCESS_PERMISSION, (has) => (hadMediaAccess = has));
   window.addEventListener('xclipper-x-access-granted', () => {
     hadMediaAccess = true;
+    singleMediaPermissionCard?.classList.add('hidden');
   });
   chrome.permissions.onAdded?.addListener(() => {
     chrome.permissions.contains(X_ACCESS_PERMISSION, (has) => {
-      if (has) hadMediaAccess = true;
+      if (has) {
+        hadMediaAccess = true;
+        singleMediaPermissionCard?.classList.add('hidden');
+      }
     });
   });
-  const handleSaveLocalChange = (nextValue: SaveLocal): void => {
+  chrome.permissions.onRemoved?.addListener(() => {
+    chrome.permissions.contains(X_ACCESS_PERMISSION, (has) => {
+      hadMediaAccess = has;
+    });
+  });
+
+  const commitSaveLocal = (nextValue: SaveLocal): void => {
+    committedSaveLocal = nextValue;
     setSaveLocal(nextValue);
-    if (nextValue === 'media' && !hadMediaAccess) {
-      chrome.permissions.request(X_ACCESS_PERMISSION, (granted) => {
-        void chrome.runtime.lastError; // benign gesture/denial errors
-        if (!granted) return;
-        hadMediaAccess = true;
-        window.dispatchEvent(new Event('xclipper-x-access-granted'));
-        // The capture listener only arms once the permission lands, and the
-        // page fetched its TweetDetail long before that — so without a reload
-        // there is no request template to replay and the first export after
-        // granting would quietly fall back to the thumbnail. Reload the post
-        // so the very next export has what it needs.
-        void reloadActiveXTab();
-      });
-    }
     syncBatchControls();
     persistAll();
   };
-  saveLocalSelect.addEventListener('change', () => handleSaveLocalChange(readSaveLocal()));
+
+  saveLocalSelect.addEventListener('change', () => {
+    const nextValue = readSaveLocal();
+    if (nextValue === 'media' && !hadMediaAccess) {
+      const previous = committedSaveLocal;
+      setSaveLocal(previous);
+      chrome.permissions.request(X_ACCESS_PERMISSION, (granted) => {
+        void chrome.runtime.lastError;
+        if (!granted) return;
+        hadMediaAccess = true;
+        window.dispatchEvent(new Event('xclipper-x-access-granted'));
+        commitSaveLocal('media');
+      });
+      return;
+    }
+    singleMediaPermissionCard?.classList.add('hidden');
+    if (nextValue !== 'media') singleMediaReloadCard?.classList.add('hidden');
+    commitSaveLocal(nextValue);
+  });
+
   for (const btn of saveLocalSingleButtons) {
     btn.addEventListener('click', () => {
-      handleSaveLocalChange(parseSaveLocal(btn.dataset.saveLocal || 'off'));
+      const nextValue = parseSaveLocal(btn.dataset.saveLocal || 'off');
+      if (nextValue === 'media' && !hadMediaAccess) {
+        singleMediaReloadCard?.classList.add('hidden');
+        singleMediaPermissionCard?.classList.remove('hidden');
+        return;
+      }
+      singleMediaPermissionCard?.classList.add('hidden');
+      if (nextValue !== 'media') singleMediaReloadCard?.classList.add('hidden');
+      commitSaveLocal(nextValue);
     });
   }
+
+  // Firefox strictly requires chrome.permissions.request() to run synchronously
+  // inside this click handler (no await or async check before it). Once granted,
+  // show an explicit Reload post card — never call chrome.tabs.reload() silently.
+  btnSingleMediaAllow?.addEventListener('click', () => {
+    chrome.permissions.request(X_ACCESS_PERMISSION, (granted) => {
+      void chrome.runtime.lastError;
+      singleMediaPermissionCard?.classList.add('hidden');
+      if (!granted) return;
+      hadMediaAccess = true;
+      window.dispatchEvent(new Event('xclipper-x-access-granted'));
+      commitSaveLocal('media');
+      if (btnSingleMediaReload) {
+        btnSingleMediaReload.disabled = false;
+        btnSingleMediaReload.textContent = t('single_reload_post', 'Reload post');
+      }
+      singleMediaReloadCard?.classList.remove('hidden');
+    });
+  });
+
+  btnSingleMediaCancel?.addEventListener('click', () => {
+    dismissSingleMediaConsent(true);
+  });
+
+  btnSingleMediaReload?.addEventListener('click', () => {
+    btnSingleMediaReload.disabled = true;
+    btnSingleMediaReload.textContent = t('batch_step_reloading', 'Reloading…');
+    void reloadActiveXTab();
+  });
+
+  btnSingleMediaReloadDismiss?.addEventListener('click', () => {
+    singleMediaReloadCard?.classList.add('hidden');
+  });
   chkZip.addEventListener('change', () => {
     updateBatchOptionsSummary();
     updateFloodHint();

@@ -7,7 +7,11 @@
 //   - batch-ui.ts      — source tabs, Scroll progress, batch dispatch
 //   - batch-engine-ui.ts — engine selection & GraphQL progress
 import { applyI18n } from './i18n';
-import { dismissSettingsResetConfirm, initSettingsForm } from './settings-form';
+import {
+  dismissSettingsResetConfirm,
+  dismissSingleMediaConsent,
+  initSettingsForm,
+} from './settings-form';
 import { closeFormatMenu, initActions } from './actions';
 import { dismissBatchResetConfirm, initBatchUi } from './batch-ui';
 import { initExportModeTabs } from './export-mode';
@@ -74,6 +78,10 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (closeFormatMenu(true)) {
+    e.preventDefault();
+    return;
+  }
+  if (dismissSingleMediaConsent(true)) {
     e.preventDefault();
     return;
   }
