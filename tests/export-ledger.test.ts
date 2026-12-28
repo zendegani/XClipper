@@ -4,6 +4,7 @@ import {
   INCOMPLETE_CAP,
   appendToLedger,
   countExported,
+  filterScrollCatchUpUrls,
   loadAllExported,
   loadDateCursors,
   loadExported,
@@ -253,5 +254,26 @@ describe('resetSourceHistory vs resetHistory', () => {
     };
     await resetHistory();
     expect(store).toEqual({ other: 'kept' });
+  });
+});
+
+describe('filterScrollCatchUpUrls', () => {
+  const u = (id: string) => `https://x.com/user/status/${id}`;
+
+  it('walks in top-to-bottom encounter order and stops at the first ledgered status ID', () => {
+    const urls = [u('10'), u('9'), u('8'), u('7'), u('6')];
+    // 8 is in the ledger; 7 and 6 are older and un-ledgered, so Catch-up must stop before 8.
+    expect(filterScrollCatchUpUrls(urls, new Set(['8']))).toEqual([u('10'), u('9')]);
+  });
+
+  it('returns empty when the very first harvested post is already ledgered', () => {
+    expect(filterScrollCatchUpUrls([u('10'), u('9')], new Set(['10']))).toEqual([]);
+  });
+
+  it('skips IDs already queued in a running job without stopping, then stops at the first prior ledgered ID', () => {
+    // 10 finished mid-run (so it is in both queued and exportedIds), 9 is queued,
+    // 8 is newly scrolled, 7 is from a prior run, 6 is older than 7.
+    const urls = [u('10'), u('9'), u('8'), u('7'), u('6')];
+    expect(filterScrollCatchUpUrls(urls, new Set(['10', '7']), new Set(['10', '9']))).toEqual([u('8')]);
   });
 });

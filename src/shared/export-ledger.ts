@@ -17,6 +17,7 @@ import {
   type LedgerSource,
   type PerSourceExportLedger,
 } from './storage-keys';
+import { statusIdOf } from './x-routes';
 
 export {
   EXPORTED_LEDGER_KEY,
@@ -34,6 +35,29 @@ export const INCOMPLETE_CAP = 2000;
 export function appendToLedger(ledger: string[], id: string): string[] {
   if (ledger.includes(id)) return ledger;
   return [...ledger, id];
+}
+
+// Shared Scroll Catch-up helper (used by both Scroll queue creation/append and
+// the popup new-item preview): walks harvested URLs in top-to-bottom encounter
+// order and stops immediately at the first status ID already in the active
+// source's Export ledger. IDs in `skipIds` (e.g., already queued in a running
+// job) are skipped without tripping the stop rule so appending can walk past
+// items that the running job itself already completed and ledgered.
+export function filterScrollCatchUpUrls(
+  urls: readonly string[],
+  exportedIds: ReadonlySet<string>,
+  skipIds?: ReadonlySet<string>
+): string[] {
+  const fresh: string[] = [];
+  for (const url of urls) {
+    const id = statusIdOf(url);
+    if (id) {
+      if (skipIds?.has(id)) continue;
+      if (exportedIds.has(id)) break;
+    }
+    fresh.push(url);
+  }
+  return fresh;
 }
 
 function dedupeStrings(ids: readonly string[]): string[] {

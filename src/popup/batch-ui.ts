@@ -20,7 +20,13 @@ import type {
 import { hostMatches } from '../shared/media';
 import { loadSettings } from '../shared/settings';
 import { pageSourceOfPath, statusIdOf, type XPage } from '../shared/x-routes';
-import { countExported, isLedgerSource, loadExported, resetSourceHistory } from '../shared/export-ledger';
+import {
+  countExported,
+  filterScrollCatchUpUrls,
+  isLedgerSource,
+  loadExported,
+  resetSourceHistory,
+} from '../shared/export-ledger';
 import {
   batchBar,
   batchBarFill,
@@ -349,12 +355,21 @@ async function renderOnSourceButton(urls: string[], handle: string | undefined):
   appendable = onSameSourceJob;
 
   const queued = onSameSourceJob ? new Set(lastJob?.queuedIds ?? []) : undefined;
-  const ledger = isLedgerSource(activeTab) ? new Set(await loadExported(activeTab)) : undefined;
-  const fresh = urls.filter((u) => {
-    const id = statusIdOf(u);
-    return !id || (!ledger?.has(id) && !queued?.has(id));
-  });
-  const skipped = ledger ? urls.length - fresh.length : 0;
+  let fresh: string[];
+  let skipped: number;
+  if (isLedgerSource(activeTab)) {
+    const ledger = new Set(await loadExported(activeTab));
+    fresh = filterScrollCatchUpUrls(urls, ledger, queued);
+    skipped = urls.length - fresh.length;
+  } else {
+    fresh = queued
+      ? urls.filter((u) => {
+          const id = statusIdOf(u);
+          return !id || !queued.has(id);
+        })
+      : urls;
+    skipped = queued ? urls.length - fresh.length : 0;
+  }
   const base = onSameSourceJob
     ? t('btn_batch_add', 'Add to queue')
     : activeTab === 'profile'
