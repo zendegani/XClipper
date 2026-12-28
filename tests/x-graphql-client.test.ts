@@ -494,6 +494,41 @@ describe('x-graphql-client — openFeed', () => {
     ]);
   });
 
+  it('throws GraphqlRateLimitError on HTTP 200 GraphQL error envelopes with no timeline data instead of yielding an exhausted sentinel', async () => {
+    let calls = 0;
+    globalThis.fetch = vi.fn(async () => {
+      calls++;
+      if (calls === 1) {
+        return new Response(JSON.stringify(timelineJson(['1'], 'cur-2')), { status: 200 });
+      }
+      return new Response(JSON.stringify({ errors: [{ message: 'Rate limit exceeded' }] }), { status: 200 });
+    }) as unknown as typeof fetch;
+
+    const client = createXGraphqlClient();
+    const pages: FeedPage[] = [];
+    await expect(async () => {
+      for await (const page of client.openFeed('bookmarks', 'recent')) pages.push(page);
+    }).rejects.toThrow(GraphqlRateLimitError);
+    expect(pages).toEqual([{ tweetResults: [{ rest_id: '1' }], cursor: 'cur-2' }]);
+  });
+
+  it('continues normally when a valid timeline page also carries partial GraphQL warnings', async () => {
+    globalThis.fetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          ...timelineJson(['1']),
+          errors: [{ message: 'One unavailable tweet' }],
+        }),
+        { status: 200 }
+      )
+    ) as unknown as typeof fetch;
+
+    const client = createXGraphqlClient();
+    const pages: FeedPage[] = [];
+    for await (const page of client.openFeed('bookmarks', 'recent')) pages.push(page);
+    expect(pages).toEqual([{ tweetResults: [{ rest_id: '1' }], cursor: null }]);
+  });
+
   it('yields nothing when access or feed template is unavailable', async () => {
     const client = createXGraphqlClient();
     const pages: FeedPage[] = [];

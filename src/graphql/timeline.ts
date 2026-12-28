@@ -43,7 +43,7 @@ interface RawEntry {
 // The timeline lives under different data keys per source (bookmarks, profile,
 // likes…). Check the known keys, then fall back to a generic search for the
 // `instructions` array so a new source works without a hardcoded path.
-function findTimeline(raw: unknown): RawTimeline | null {
+export function findTimeline(raw: unknown): RawTimeline | null {
   const d = (raw as { data?: Record<string, unknown> } | null)?.data;
   if (!d) return null;
   const known: (RawTimeline | undefined)[] = [

@@ -457,6 +457,7 @@ function showScrollHint(src: BatchSource): void {
 function setActiveTab(tab: BatchSource): void {
   activeTab = tab;
   hideScrollHint();
+  batchResetConfirm.classList.add('hidden');
   void chrome.storage.local.set({ [LAST_TAB_KEY]: tab });
   (Object.keys(TAB_BUTTONS) as BatchSource[]).forEach((k) => {
     const isActive = k === tab;

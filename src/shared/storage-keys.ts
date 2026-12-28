@@ -57,6 +57,22 @@ export function sanitizeUniqueIds(raw: unknown): string[] {
   return ids;
 }
 
+// Reads a per-source `{ bookmarks, likes, profile }` ID map, sanitizing
+// non-strings and deduplicating. Non-object and array values fall back safely
+// to empty lists (so untagged legacy flat incomplete backlogs are never
+// triplicated across unrelated sources).
+export function resolvePerSourceIdLists(raw: unknown): Record<LedgerSource, string[]> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { bookmarks: [], likes: [], profile: [] };
+  }
+  const obj = raw as Record<string, unknown>;
+  return {
+    bookmarks: sanitizeUniqueIds(obj.bookmarks),
+    likes: sanitizeUniqueIds(obj.likes),
+    profile: sanitizeUniqueIds(obj.profile),
+  };
+}
+
 // Read-time migration (ADR 0004): converts a legacy flat string[] Export ledger
 // by sanitizing non-string values, deduplicating IDs, and seeding every archive
 // source so upgrading users never re-export. Corrupt/non-object values fall back
@@ -70,23 +86,7 @@ export function resolveStoredExportLedger(raw: unknown): PerSourceExportLedger {
       profile: [...seeded],
     };
   }
-  return resolveStoredIncompleteLedger(raw);
-}
-
-// Reads per-source incomplete backlogs. Legacy flat string[] backlogs carried
-// no source tag, so they are NOT seeded into all three active retry queues
-// (which would export unrelated posts into the wrong source's folder up to 3x);
-// those posts were never marked exported and remain acquirable by their source.
-export function resolveStoredIncompleteLedger(raw: unknown): PerSourceExportLedger {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    return { bookmarks: [], likes: [], profile: [] };
-  }
-  const obj = raw as Record<string, unknown>;
-  return {
-    bookmarks: sanitizeUniqueIds(obj.bookmarks),
-    likes: sanitizeUniqueIds(obj.likes),
-    profile: sanitizeUniqueIds(obj.profile),
-  };
+  return resolvePerSourceIdLists(raw);
 }
 
 const LEGACY_ENGINE_VALUES: Record<string, BatchEngine> = {

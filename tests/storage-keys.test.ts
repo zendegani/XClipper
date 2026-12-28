@@ -4,9 +4,9 @@ import {
   LEGACY_AUTO_FAST_FLAG_KEY,
   LEGACY_GRAPHQL_FLAG_KEY,
   isLedgerSource,
+  resolvePerSourceIdLists,
   resolveStoredBatchEngine,
   resolveStoredExportLedger,
-  resolveStoredIncompleteLedger,
 } from '../src/shared/storage-keys';
 
 describe('isLedgerSource', () => {
@@ -59,19 +59,19 @@ describe('resolveStoredExportLedger', () => {
   });
 });
 
-describe('resolveStoredIncompleteLedger', () => {
+describe('resolvePerSourceIdLists', () => {
   it('reads per-source maps safely and does not triplicate untagged legacy flat arrays across sources', () => {
-    expect(resolveStoredIncompleteLedger(['inc-1', 42, 'inc-1', 'inc-2'])).toEqual({
+    expect(resolvePerSourceIdLists(['inc-1', 42, 'inc-1', 'inc-2'])).toEqual({
       bookmarks: [],
       likes: [],
       profile: [],
     });
-    expect(resolveStoredIncompleteLedger({ bookmarks: ['b1', 'b1', 99], likes: null, profile: ['p1'] })).toEqual({
+    expect(resolvePerSourceIdLists({ bookmarks: ['b1', 'b1', 99], likes: null, profile: ['p1'] })).toEqual({
       bookmarks: ['b1'],
       likes: [],
       profile: ['p1'],
     });
-    expect(resolveStoredIncompleteLedger(false)).toEqual({ bookmarks: [], likes: [], profile: [] });
+    expect(resolvePerSourceIdLists(false)).toEqual({ bookmarks: [], likes: [], profile: [] });
   });
 });
 

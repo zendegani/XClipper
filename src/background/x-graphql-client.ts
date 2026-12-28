@@ -11,7 +11,7 @@
 // Callers depend only on `XGraphqlClient` (and tests pass a fake).
 
 import type { FetchMode, GraphqlBatchReadyResponse, GraphqlBatchSource } from '../types/messages';
-import { getVariables, paginateTimeline, setVariablesParam } from '../graphql/timeline';
+import { findTimeline, getVariables, paginateTimeline, setVariablesParam } from '../graphql/timeline';
 import { hostMatches } from '../shared/media';
 import {
   SESSION_AUTH_KEY,
@@ -451,11 +451,26 @@ export function createXGraphqlClient(): LiveXGraphqlClient {
     else delete vars.cursor;
     const initialUrl = setVariablesParam(template, JSON.stringify(vars));
 
+    // Reject HTTP 200 GraphQL error envelopes that carry no timeline payload
+    // so rate-limited/errored Backfill pages fail cleanly instead of looking
+    // like natural end-of-feed (exhausted: true). Partial warnings alongside a
+    // valid timeline payload are allowed through.
+    const fetchFeedJson = async (url: string): Promise<unknown> => {
+      const json = await authedFetchJson(url);
+      const errs = (json as { errors?: { message?: string }[] } | null)?.errors;
+      if (Array.isArray(errs) && errs.length > 0 && !findTimeline(json)) {
+        throw new GraphqlRateLimitError(
+          `X GraphQL error: ${errs.map((e) => e.message ?? 'error').join('; ')}`
+        );
+      }
+      return json;
+    };
+
     const deepCrawl = fetchMode === 'resume' || fetchMode === 'dateRange';
     const maxPages = deepCrawl ? RESUME_MAX_PAGES : RECENT_MAX_PAGES;
     let pages = 0;
     let lastCursor: string | null = null;
-    for await (const page of paginateTimeline(initialUrl, authedFetchJson, { maxPages })) {
+    for await (const page of paginateTimeline(initialUrl, fetchFeedJson, { maxPages })) {
       pages++;
       lastCursor = page.cursor;
       yield page;
