@@ -30,13 +30,14 @@ import { updateFloodHint, updateBatchOptionsSummary } from './batch-engine-ui';
 import {
   fmtButtons,
   fmtTriggerValue,
-  batchFormatControls,
   batchFormatSelect,
   batchOutputSelect,
   batchCsvLockNote,
+  batchMediaMdNote,
   chkZip,
   saveLocalField,
   saveLocalSelect,
+  saveLocalSingleSelect,
   chkMetadata,
   chkCloseTab,
   chkInlineCopies,
@@ -157,6 +158,7 @@ function readSaveLocal(): SaveLocal {
 
 function setSaveLocal(value: SaveLocal): void {
   saveLocalSelect.value = value;
+  if (saveLocalSingleSelect) saveLocalSingleSelect.value = value;
 }
 
 // CSV is metadata-only, so a per-item CSV makes no sense — force one combined
@@ -167,18 +169,17 @@ function syncOutputForFormat(): void {
   batchOutputSelect.disabled = csv;
 }
 
-// In Batch mode, gate the main-panel local media control when a non-Markdown
-// format is active and surface the CSV single-file lock note. Export defaults
-// (Zip, inline stats, metadata) live in Settings and remain editable there.
+// In Batch mode, gate the Batch local media control when a non-Markdown format
+// is active and surface the CSV single-file lock and Markdown-only media notes.
+// Export defaults (Zip, inline stats, metadata) live in Settings and remain
+// editable there.
 function syncBatchToggles(): void {
-  const inBatchMode = !batchFormatControls.classList.contains('hidden');
   const fmt = batchFormatSelect.value;
-  const saveLocalDisabled = inBatchMode && fmt !== 'md';
+  const saveLocalDisabled = fmt !== 'md';
   saveLocalSelect.disabled = saveLocalDisabled;
   saveLocalField.classList.toggle('disabled', saveLocalDisabled);
-  if (batchCsvLockNote) {
-    batchCsvLockNote.classList.toggle('hidden', !(inBatchMode && fmt === 'csv'));
-  }
+  batchCsvLockNote?.classList.toggle('hidden', fmt !== 'csv');
+  batchMediaMdNote?.classList.toggle('hidden', !saveLocalDisabled);
 }
 
 // Reconcile both batch-only control groups (output radios + format-gated
@@ -432,8 +433,9 @@ export function initSettingsForm(): void {
   // Declining is fine: Media still saves images, video stays a link.
   let hadMediaAccess = false;
   chrome.permissions.contains(X_ACCESS_PERMISSION, (has) => (hadMediaAccess = has));
-  saveLocalSelect.addEventListener('change', () => {
-    if (saveLocalSelect.value === 'media' && !hadMediaAccess) {
+  const handleSaveLocalChange = (nextValue: SaveLocal): void => {
+    setSaveLocal(nextValue);
+    if (nextValue === 'media' && !hadMediaAccess) {
       chrome.permissions.request(X_ACCESS_PERMISSION, (granted) => {
         void chrome.runtime.lastError; // benign gesture/denial errors
         if (!granted) return;
@@ -448,6 +450,11 @@ export function initSettingsForm(): void {
     }
     syncBatchControls();
     persistAll();
+  };
+  saveLocalSelect.addEventListener('change', () => handleSaveLocalChange(readSaveLocal()));
+  saveLocalSingleSelect?.addEventListener('change', () => {
+    const val = saveLocalSingleSelect.value;
+    handleSaveLocalChange(val === 'media' || val === 'images' ? val : 'off');
   });
   chkZip.addEventListener('change', () => {
     updateBatchOptionsSummary();

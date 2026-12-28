@@ -206,7 +206,12 @@ function activeMode(): 'single' | 'batch' {
 function activeBatchSource(): string | null {
   const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('#batch-tabs [role="tab"]'));
   const selected = tabs.find((b) => b.getAttribute('aria-selected') === 'true');
-  return selected?.id.replace('tab-batch-', '') ?? null;
+  if (selected) return selected.id.replace('tab-batch-', '');
+  const scrollPills = Array.from(
+    document.querySelectorAll<HTMLButtonElement>('#batch-scroll-sources button')
+  );
+  const pressed = scrollPills.find((b) => b.getAttribute('aria-pressed') === 'true');
+  return pressed?.id.replace('tab-batch-', '') ?? null;
 }
 
 beforeEach(() => {
