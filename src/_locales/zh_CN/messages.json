@@ -794,5 +794,13 @@
   },
   "single_fmt_csv_desc": {
     "message": "元数据行"
+  },
+  "single_count_media_one": {
+    "message": "$COUNT$ 个媒体",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   }
 }

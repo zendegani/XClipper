@@ -733,7 +733,7 @@
     "message": "Warte auf X-Post"
   },
   "single_status_reload": {
-    "message": "Post neu laden"
+    "message": "Neuladen erforderlich"
   },
   "single_waiting_sub": {
     "message": "Öffne einen Tweet, Thread oder Artikel auf x.com zum Speichern."
@@ -794,5 +794,13 @@
   },
   "single_fmt_csv_desc": {
     "message": "Metadaten-Zeile"
+  },
+  "single_count_media_one": {
+    "message": "$COUNT$ Medium",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   }
 }

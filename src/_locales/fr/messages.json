@@ -794,5 +794,13 @@
   },
   "single_fmt_csv_desc": {
     "message": "Ligne de métadonnées"
+  },
+  "single_count_media_one": {
+    "message": "$COUNT$ média",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   }
 }

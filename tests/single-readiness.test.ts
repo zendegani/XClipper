@@ -267,6 +267,59 @@ describe('content-script single readiness probe', () => {
     expect(sendProbe()).toEqual({ ready: false, needsReload: true });
   });
 
+  it('stays ready on a scrolled long thread when the focal root tweet has been virtualized out of DOM', () => {
+    setLocation('/karpathy/status/500');
+    document.body.innerHTML = `
+      <article role="article">
+        <div data-testid="User-Name"><a href="/karpathy"><span>@karpathy</span></a></div>
+        <a href="/karpathy/status/504"><time datetime="2026-05-01T10:04:00.000Z">May 1</time></a>
+        <div data-testid="tweetText"><span>Post 5 further down the scrolled thread</span></div>
+      </article>
+      <article role="article">
+        <div data-testid="User-Name"><a href="/karpathy"><span>@karpathy</span></a></div>
+        <a href="/karpathy/status/505"><time datetime="2026-05-01T10:05:00.000Z">May 1</time></a>
+        <div data-testid="tweetText"><span>Post 6 in the thread</span></div>
+      </article>
+    `;
+
+    expect(sendProbe()).toEqual({
+      ready: true,
+      kind: 'thread',
+      handle: '@karpathy',
+      summary: 'Post 5 further down the scrolled thread',
+      postCount: 2,
+      mediaCount: 0,
+    });
+  });
+
+  it('skips videos and images inside embedded tweets when counting article media', () => {
+    setLocation('/xwebauthor/status/891');
+    document.body.innerHTML = `
+      <article>
+        <div data-anchor-to-hovered-child="true"><a href="/xwebauthor"><span>@xwebauthor</span></a></div>
+        <div data-article-part="title">Embedded Video Article</div>
+        <div data-article-part="body">
+          <div class="x-article-body">
+            <img src="https://pbs.twimg.com/media/own-fig?format=jpg&name=large" alt="Own figure" />
+            <article>
+              <video poster="https://pbs.twimg.com/ext_tw_video_thumb/1/pu/img/embed?format=jpg&name=medium"></video>
+              <img src="https://pbs.twimg.com/media/embed-img?format=jpg&name=large" alt="Embedded" />
+            </article>
+          </div>
+        </div>
+      </article>
+    `;
+
+    expect(sendProbe()).toEqual({
+      ready: true,
+      kind: 'article',
+      handle: '@xwebauthor',
+      summary: 'Embedded Video Article',
+      postCount: 1,
+      mediaCount: 1,
+    });
+  });
+
   it('is strictly read-only: never scrolls, mutates the DOM, or sends background messages', () => {
     setLocation('/alice/status/101');
     document.body.innerHTML = `

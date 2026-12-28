@@ -49,6 +49,7 @@ function openSettings(): void {
   dismissBatchResetConfirm(false);
   collapseBatchOptions(false);
   closeFormatMenu(false);
+  dismissSingleMediaConsent(false);
   viewMain?.classList.add('hidden');
   headerMainBar?.classList.add('hidden');
   viewSettings?.classList.remove('hidden');

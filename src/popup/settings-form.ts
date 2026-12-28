@@ -23,7 +23,7 @@ import {
   FILENAME_PLACEHOLDERS,
 } from '../shared/post-process';
 import { X_ACCESS_PERMISSION } from '../shared/x-access';
-import { hostMatches } from '../shared/media';
+import { isStatusUrl } from '../shared/x-routes';
 import { resetHistory } from '../shared/export-ledger';
 import { attachPlaceholderAutocomplete } from './placeholder-autocomplete';
 import { updateFloodHint, updateBatchOptionsSummary } from './batch-engine-ui';
@@ -74,13 +74,6 @@ import {
 
 const t = (key: string, fallback: string): string => chrome.i18n.getMessage(key) || fallback;
 
-async function reloadActiveXTab(): Promise<void> {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (tab?.id && hostMatches(tab.url || '', 'x.com', 'www.x.com')) {
-    await chrome.tabs.reload(tab.id);
-  }
-}
-
 // In-memory snapshot of field selections — the source of truth that gets
 // persisted. Checkbox `checked` state mirrors whichever mode is currently
 // visible; the other mode's choices live here so toggling Obsidian doesn't
@@ -113,11 +106,15 @@ export function applySingleFormat(fmt: BatchFormat): void {
 function syncSingleFormatDependents(fmt: BatchFormat): void {
   const nonMd = fmt !== 'md';
   saveLocalSingleCard?.classList.toggle('disabled', nonMd);
+  const segGroup = document.getElementById('save-local-single');
+  if (nonMd) segGroup?.setAttribute('aria-describedby', 'single-media-md-note');
+  else segGroup?.removeAttribute('aria-describedby');
   for (const btn of saveLocalSingleButtons) btn.disabled = nonMd;
   singleMediaMdNote?.classList.toggle('hidden', !nonMd);
   singleObsidianMdNote?.classList.toggle('hidden', !nonMd);
   if (nonMd) {
     singleMediaPermissionCard?.classList.add('hidden');
+    singleMediaReloadCard?.classList.add('hidden');
   }
 }
 
@@ -541,21 +538,32 @@ export function initSettingsForm(): void {
   }
 
   // Firefox strictly requires chrome.permissions.request() to run synchronously
-  // inside this click handler (no await or async check before it). Once granted,
-  // show an explicit Reload post card — never call chrome.tabs.reload() silently.
+  // inside this click handler (no await or async check before it). Persist
+  // optimistically before requesting so if Firefox closes the popup when
+  // showing the permission doorhanger, granting still preserves Media; revert
+  // if the user declines. Once granted on a clippable status tab, show an
+  // explicit Reload post card — never call chrome.tabs.reload() silently.
   btnSingleMediaAllow?.addEventListener('click', () => {
+    const previous = committedSaveLocal;
+    commitSaveLocal('media');
     chrome.permissions.request(X_ACCESS_PERMISSION, (granted) => {
       void chrome.runtime.lastError;
       singleMediaPermissionCard?.classList.add('hidden');
-      if (!granted) return;
+      if (!granted) {
+        commitSaveLocal(previous);
+        return;
+      }
       hadMediaAccess = true;
       window.dispatchEvent(new Event('xclipper-x-access-granted'));
       commitSaveLocal('media');
-      if (btnSingleMediaReload) {
-        btnSingleMediaReload.disabled = false;
-        btnSingleMediaReload.textContent = t('single_reload_post', 'Reload post');
-      }
-      singleMediaReloadCard?.classList.remove('hidden');
+      void chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
+        if (!isStatusUrl(tab?.url)) return;
+        if (btnSingleMediaReload) {
+          btnSingleMediaReload.disabled = false;
+          btnSingleMediaReload.textContent = t('single_reload_post', 'Reload post');
+        }
+        singleMediaReloadCard?.classList.remove('hidden');
+      });
     });
   });
 
@@ -566,7 +574,22 @@ export function initSettingsForm(): void {
   btnSingleMediaReload?.addEventListener('click', () => {
     btnSingleMediaReload.disabled = true;
     btnSingleMediaReload.textContent = t('batch_step_reloading', 'Reloading…');
-    void reloadActiveXTab();
+    const req = new CustomEvent('xclipper-single-reload-request', { cancelable: true });
+    window.dispatchEvent(req);
+    if (!req.defaultPrevented) {
+      void chrome.tabs.query({ active: true, currentWindow: true }).then(async ([tab]) => {
+        if (tab?.id && isStatusUrl(tab.url)) await chrome.tabs.reload(tab.id);
+        window.dispatchEvent(new Event('xclipper-single-reload-done'));
+      });
+    }
+  });
+
+  window.addEventListener('xclipper-single-reload-done', () => {
+    if (btnSingleMediaReload) {
+      btnSingleMediaReload.disabled = false;
+      btnSingleMediaReload.textContent = t('single_reload_post', 'Reload post');
+    }
+    singleMediaReloadCard?.classList.add('hidden');
   });
 
   btnSingleMediaReloadDismiss?.addEventListener('click', () => {

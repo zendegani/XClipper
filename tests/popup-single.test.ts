@@ -38,6 +38,7 @@ interface SingleHarness {
   storageLocal: Record<string, unknown>;
   tabsSendMessage: ReturnType<typeof vi.fn>;
   tabsReload: ReturnType<typeof vi.fn>;
+  emitTabComplete: (tabId?: number) => void;
   permissionsRequest: ReturnType<typeof vi.fn>;
   ports: MockPort[];
   flush: () => Promise<void>;
@@ -159,6 +160,7 @@ async function bootSinglePopup(opts: BootSingleOptions = {}): Promise<SingleHarn
   };
 
   const tabsReload = vi.fn(async () => {});
+  const tabUpdatedListeners = new Set<(tabId: number, info: { status?: string }) => void>();
   const tabsSendMessage = vi.fn(
     (
       _tabId: number,
@@ -228,6 +230,10 @@ async function bootSinglePopup(opts: BootSingleOptions = {}): Promise<SingleHarn
     create: vi.fn(async () => ({ id: 99 })),
     update: vi.fn(async () => {}),
     reload: tabsReload,
+    onUpdated: {
+      addListener: (fn: (tabId: number, info: { status?: string }) => void) => tabUpdatedListeners.add(fn),
+      removeListener: (fn: (tabId: number, info: { status?: string }) => void) => tabUpdatedListeners.delete(fn),
+    },
   };
 
   await import('../src/popup/popup');
@@ -249,7 +255,20 @@ async function bootSinglePopup(opts: BootSingleOptions = {}): Promise<SingleHarn
     }
   };
 
-  return { storageLocal, tabsSendMessage, tabsReload, permissionsRequest, ports, flush, clickWithGesture };
+  const emitTabComplete = (tabId = 10): void => {
+    for (const fn of Array.from(tabUpdatedListeners)) fn(tabId, { status: 'complete' });
+  };
+
+  return {
+    storageLocal,
+    tabsSendMessage,
+    tabsReload,
+    emitTabComplete,
+    permissionsRequest,
+    ports,
+    flush,
+    clickWithGesture,
+  };
 }
 
 beforeEach(() => {
@@ -352,7 +371,7 @@ describe('Single export Readiness Strip and URL gating', () => {
   });
 
   it('shows reload-needed state with an explicit Reload post button when the content script does not answer on a status tab', async () => {
-    const { tabsReload } = await bootSinglePopup({
+    const { tabsReload, tabsSendMessage, emitTabComplete, flush } = await bootSinglePopup({
       activeTabUrl: 'https://x.com/alice/status/999',
       readiness: 'throw',
     });
@@ -367,8 +386,24 @@ describe('Single export Readiness Strip and URL gating', () => {
       expect((document.getElementById(id) as HTMLButtonElement).disabled).toBe(true);
     }
 
+    // After reload completes, content script answers and export buttons re-enable
+    tabsSendMessage.mockImplementationOnce(async () => ({
+      ready: true,
+      kind: 'tweet',
+      handle: '@alice',
+      summary: 'Recovered after reload',
+      postCount: 1,
+      mediaCount: 0,
+    }));
     reloadBtn.click();
+    await flush();
     expect(tabsReload).toHaveBeenCalledWith(10);
+
+    emitTabComplete(10);
+    await flush();
+    expect(document.getElementById('single-readiness-status')!.textContent).toBe('Post ready');
+    expect(reloadBtn.classList.contains('hidden')).toBe(true);
+    expect((document.getElementById('btn-download') as HTMLButtonElement).disabled).toBe(false);
   });
 });
 
@@ -428,6 +463,9 @@ describe('Single Option D dock, format popover, secondary deliveries, and Save l
     expect(triggerVal.textContent).toBe('.json');
     expect(obsidianNote.classList.contains('hidden')).toBe(false);
     expect(mediaNote.classList.contains('hidden')).toBe(false);
+    expect(document.getElementById('save-local-single')!.getAttribute('aria-describedby')).toBe(
+      'single-media-md-note'
+    );
     expect(saveLocalBtns.every((b) => b.disabled)).toBe(true);
     expect((storageLocal[SETTINGS_KEY] as { singleFormat: string }).singleFormat).toBe('json');
 
@@ -437,11 +475,23 @@ describe('Single Option D dock, format popover, secondary deliveries, and Save l
     expect(triggerVal.textContent).toBe('.md');
     expect(obsidianNote.classList.contains('hidden')).toBe(true);
     expect(mediaNote.classList.contains('hidden')).toBe(true);
+    expect(document.getElementById('save-local-single')!.hasAttribute('aria-describedby')).toBe(false);
     expect(saveLocalBtns.every((b) => !b.disabled)).toBe(true);
+
+    // Tabbing out (focusout to an outside element) closes the open format popover
+    trigger.click();
+    expect(menu.classList.contains('hidden')).toBe(false);
+    menu.dispatchEvent(
+      new FocusEvent('focusout', {
+        bubbles: true,
+        relatedTarget: document.getElementById('btn-download'),
+      })
+    );
+    expect(menu.classList.contains('hidden')).toBe(true);
   });
 
   it('syncs Save locally (Off | Images | Media) with downloadImages/saveVideos and enforces pre-permission consent + explicit Reload post with zero silent reloads', async () => {
-    const { storageLocal, permissionsRequest, tabsReload, flush, clickWithGesture } =
+    const { storageLocal, permissionsRequest, tabsReload, emitTabComplete, ports, flush, clickWithGesture } =
       await bootSinglePopup({ permissionsGranted: false, permissionUserAllows: true });
 
     const btnOff = document.getElementById('btn-save-local-off') as HTMLButtonElement;
@@ -480,16 +530,53 @@ describe('Single Option D dock, format popover, secondary deliveries, and Save l
     expect(storageLocal[SETTINGS_KEY]).toMatchObject({ downloadImages: true, saveVideos: true });
     expect(tabsReload).not.toHaveBeenCalled();
 
-    // Explicit click on Reload post reloads the active tab
+    // Explicit click on Reload post reloads the active tab, reconnects port, and hides card on completion
+    const portsBefore = ports.length;
     btnReload.click();
     await flush();
     expect(tabsReload).toHaveBeenCalledTimes(1);
     expect(tabsReload).toHaveBeenCalledWith(10);
 
+    ports[0].emitDisconnect();
+    emitTabComplete(10);
+    await flush();
+    expect(reloadCard.classList.contains('hidden')).toBe(true);
+    expect(ports.length).toBeGreaterThan(portsBefore);
+
     // Switching back to Off persists downloadImages: false, saveVideos: false
     btnOff.click();
     expect(btnOff.getAttribute('aria-pressed')).toBe('true');
     expect(storageLocal[SETTINGS_KEY]).toMatchObject({ downloadImages: false, saveVideos: false });
+  });
+
+  it('does not show Reload post card on non-status tabs and dismisses Single consent when switching to Batch so Escape is never hijacked', async () => {
+    const { flush, clickWithGesture } = await bootSinglePopup({
+      activeTabUrl: 'https://example.com/blog',
+      permissionsGranted: false,
+      permissionUserAllows: true,
+    });
+
+    const btnMedia = document.getElementById('btn-save-local-media') as HTMLButtonElement;
+    const permCard = document.getElementById('single-media-permission-card')!;
+    const reloadCard = document.getElementById('single-media-reload-card')!;
+
+    // Open Single consent, switch to Batch, open Options -> Escape must collapse Batch Options!
+    btnMedia.click();
+    expect(permCard.classList.contains('hidden')).toBe(false);
+    document.getElementById('tab-mode-batch')!.click();
+    expect(permCard.classList.contains('hidden')).toBe(true);
+
+    document.getElementById('batch-opts-trigger')!.click();
+    expect(document.getElementById('batch-opts-box')!.classList.contains('is-open')).toBe(true);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    expect(document.getElementById('batch-opts-box')!.classList.contains('is-open')).toBe(false);
+
+    // Back to Single on non-status tab: granting Media must NOT show a dead Reload post card
+    document.getElementById('tab-mode-single')!.click();
+    btnMedia.click();
+    clickWithGesture(document.getElementById('btn-single-media-allow') as HTMLButtonElement);
+    await flush();
+    expect(reloadCard.classList.contains('hidden')).toBe(true);
   });
 
   it('uses calm secondary cards, Option D concave-hug trio flexible columns, and upward viewport-safe popover in CSS', async () => {

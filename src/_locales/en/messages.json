@@ -803,5 +803,13 @@
   },
   "single_fmt_csv_desc": {
     "message": "Metadata row"
+  },
+  "single_count_media_one": {
+    "message": "$COUNT$ media",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   }
 }
