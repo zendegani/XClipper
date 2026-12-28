@@ -1,15 +1,7 @@
-// Source tabs and batch dispatch. The background owns acquisition; this module
-// polls Scroll jobs via SCROLL_BATCH_STATUS. batch-engine-ui owns engine selection and
-// GraphQL progress for Auto Full/Auto Fast. Both paths survive closing the popup.
-//
-// Layout: a Bookmarks | Profile | Likes | Timeline | Selection tab strip over one
-// action button, so every source is always discoverable without stretching
-// the popup. A tab's button activates when the current page matches its source
-// (Selection works on any x.com timeline); otherwise it's disabled with a
-// "where to go" hint. While the popup is open on a matching page, the count
-// re-polls so scrolling behind the popup updates the "(N new)" label live.
-// "N new" excludes items a previous job already exported (the background's
-// ledger); Reset clears that memory.
+// Batch source tabs (3 primary + 2 Scroll-only), Two-Line Readiness Strip,
+// per-source Reset confirmation, task-aware primary CTA, and Scroll progress.
+// batch-engine-ui owns engine selection, Fetch mode, collapsible 2x2 Options,
+// consent/recovery cards, and GraphQL progress.
 
 import type {
   BatchSource,
@@ -26,22 +18,23 @@ import {
   isLedgerSource,
   loadExported,
   resetSourceHistory,
+  type LedgerSource,
 } from '../shared/export-ledger';
 import {
   batchBar,
   batchBarFill,
-  batchDedupRow,
-  batchDedupText,
   batchProgress,
   batchProgressActions,
   batchProgressCount,
   batchProgressNote,
   batchProgressText,
+  batchReadinessCount,
+  batchReadinessPill,
+  batchReadinessStatus,
   batchRepostsRow,
   batchResetConfirm,
   batchResetConfirmText,
-  batchScrollHint,
-  batchScrollHintText,
+  batchTabs,
   btnBatch,
   btnBatchCancel,
   btnBatchLabel,
@@ -49,13 +42,11 @@ import {
   btnBatchReset,
   btnBatchResetCancel,
   btnBatchResetConfirm,
-  btnBatchResetQueue,
-  btnSwitchScrollSource,
   chkIncludeReposts,
   tabBatchBookmarks,
+  tabBatchLikes,
   tabBatchProfile,
   tabBatchSelection,
-  tabBatchLikes,
   tabBatchTimeline,
 } from './dom';
 import {
@@ -65,40 +56,47 @@ import {
 } from './export-mode';
 import {
   BATCH_ENGINE_CHANGED_EVENT,
-  usesGraphqlEngine,
-  isGraphqlRunActive,
-  hasMissingGraphqlPreconditions,
-  startGraphqlExport,
   cancelGraphqlRun,
-  setScrollJobActive,
-  selectScrollEngine,
+  clearGraphqlTerminalNotice,
+  getEffectiveFetchMode,
+  getLastGraphqlProgress,
+  hasMissingGraphqlPreconditions,
+  hasPendingPermissionConsent,
+  isGraphqlRunActive,
   resumeGraphqlRunIfActive,
+  setActiveBatchSource,
+  setScrollJobActive,
+  startGraphqlExport,
   updateGraphqlSteps,
+  usesGraphqlEngine,
 } from './batch-engine-ui';
 
 type JobSnapshot = NonNullable<ScrollBatchStatusResponse['job']>;
 
-// Hidden as a unit when idle so the bar doesn't keep a leading gap.
 const batchControls = document.querySelector('.batch-controls');
 
 const JOB_POLL_MS = 800;
 const COUNT_POLL_MS = 1000;
 const t = (key: string, fallback: string): string => chrome.i18n.getMessage(key) || fallback;
 
-const TAB_BUTTONS: Record<BatchSource, HTMLButtonElement> = {
+const PRIMARY_TABS: readonly LedgerSource[] = ['bookmarks', 'likes', 'profile'];
+const PRIMARY_TAB_BUTTONS: Record<LedgerSource, HTMLButtonElement> = {
   bookmarks: tabBatchBookmarks,
-  profile: tabBatchProfile,
-  selection: tabBatchSelection,
   likes: tabBatchLikes,
-  timeline: tabBatchTimeline,
+  profile: tabBatchProfile,
 };
+const SCROLL_PILL_BUTTONS: Record<'timeline' | 'selection', HTMLButtonElement> = {
+  timeline: tabBatchTimeline,
+  selection: tabBatchSelection,
+};
+const ALL_SOURCES: readonly BatchSource[] = [
+  'bookmarks',
+  'likes',
+  'profile',
+  'timeline',
+  'selection',
+];
 
-let pendingScrollSource: BatchSource | null = null;
-let lastExportedCount = 0;
-
-// Sources with a fixed URL we can open directly (no handle needed). Likes is
-// your own and now sits at a fixed address under History, so it qualifies too;
-// only Profile is per-account and can't be opened generically.
 const OPEN_URLS: Partial<Record<BatchSource, string>> = {
   bookmarks: 'https://x.com/i/history',
   likes: 'https://x.com/i/history/likes',
@@ -106,33 +104,99 @@ const OPEN_URLS: Partial<Record<BatchSource, string>> = {
 };
 
 let activeTab: BatchSource = 'bookmarks';
-// The last tab shown, persisted. A page that isn't a source (a tweet opened for
-// Auto Full's readiness step) keeps it, so the action button can't silently swap
-// to another ready source between steps.
+let lastPrimaryTab: LedgerSource = 'bookmarks';
 const LAST_TAB_KEY = 'batchTab';
-// One job at a time (the background enforces this — one worker window,
-// politeness throttle toward X). Tabs stay browsable mid-job; this flag
-// just keeps the start button disabled everywhere while a job runs, except
-// where it can append to that job (see `appendable`).
 let jobIsActive = false;
-// True when the action button should ADD the loaded items to the running
-// job's queue (same-source job in progress) instead of starting a new one.
 let appendable = false;
-// When the active tab's source has a canonical URL but the user isn't on it,
-// the action button becomes "Open <page>" and navigates there instead of
-// exporting. Only sources that need no handle (bookmarks, likes, timeline)
-// qualify.
 let openTarget: string | undefined;
-// Last polled snapshot, so a tab switch can re-evaluate progress visibility
-// immediately instead of waiting for the next poll.
 let lastJob: JobSnapshot | undefined;
+let lastExportedCount = 0;
+let lastLoadedCount = 0;
 let jobPollTimer: ReturnType<typeof setInterval> | undefined;
 let countPollTimer: ReturnType<typeof setInterval> | undefined;
 let pageTabId: number | undefined;
 let pageIsX = false;
-// Auto Full/Auto Fast read the profile handle from the URL without the injector; their
-// captured GraphQL requests work even when the current page wasn't reloaded.
 let pageUrl: string | undefined;
+
+function sourceLabel(src: BatchSource): string {
+  if (src === 'bookmarks') return t('batch_tab_bookmarks', 'Bookmarks');
+  if (src === 'likes') return t('batch_tab_likes', 'Likes');
+  if (src === 'profile') return t('batch_tab_profile', 'Profile');
+  if (src === 'timeline') return t('batch_tab_timeline', 'Timeline');
+  return t('batch_tab_selection', 'Selection');
+}
+
+function updateReadinessStrip(): void {
+  const gql = getLastGraphqlProgress();
+  const scrollRunning = jobIsActive && lastJob !== undefined;
+  const gqlRunning = isGraphqlRunActive() && gql !== undefined;
+  const gqlRateLimited = !gqlRunning && Boolean(gql?.rateLimited) && gql?.source === activeTab;
+  const gqlComplete =
+    !gqlRunning &&
+    !gqlRateLimited &&
+    gql?.status === 'done' &&
+    Boolean(gql?.exhausted) &&
+    gql?.source === activeTab;
+
+  let displaySource: BatchSource = activeTab;
+  let stateText: string;
+  let pillClass = '';
+
+  if (scrollRunning) {
+    displaySource = lastJob!.origin ?? activeTab;
+    const paused = lastJob!.status === 'paused';
+    stateText = paused ? t('batch_paused', 'Paused') : t('batch_state_running', 'Running');
+    pillClass = paused ? 'is-warn' : 'is-run';
+  } else if (gqlRunning) {
+    displaySource = gql!.source ?? activeTab;
+    stateText = t('batch_state_running', 'Running');
+    pillClass = 'is-run';
+  } else if (gqlRateLimited) {
+    stateText = t('batch_state_rate_limit', 'Rate limit');
+    pillClass = 'is-warn';
+  } else if (gqlComplete) {
+    stateText = t('batch_state_complete', 'Complete');
+    pillClass = '';
+  } else if (isLedgerSource(activeTab)) {
+    const effFetch = getEffectiveFetchMode(activeTab);
+    stateText =
+      effFetch === 'resume'
+        ? t('fetch_mode_resume', 'Backfill')
+        : effFetch === 'dateRange'
+          ? t('fetch_mode_date_range', 'Date range')
+          : t('fetch_mode_recent', 'Catch-up');
+  } else {
+    stateText = t('engine_scroll', 'Scroll');
+  }
+
+  batchReadinessStatus.textContent = `${sourceLabel(displaySource)} · ${stateText}`;
+  batchReadinessPill.classList.toggle('is-run', pillClass === 'is-run');
+  batchReadinessPill.classList.toggle('is-warn', pillClass === 'is-warn');
+
+  const isPrimary = isLedgerSource(activeTab);
+  if (isPrimary) {
+    batchReadinessCount.textContent =
+      chrome.i18n.getMessage('batch_archived_count', [lastExportedCount.toLocaleString()]) ||
+      `${lastExportedCount.toLocaleString()} archived`;
+    btnBatchReset.classList.remove('hidden');
+    btnBatchReset.disabled = jobIsActive || isGraphqlRunActive() || lastExportedCount === 0;
+  } else {
+    batchReadinessCount.textContent =
+      chrome.i18n.getMessage('batch_loaded_count', [lastLoadedCount.toLocaleString()]) ||
+      `${lastLoadedCount.toLocaleString()} loaded on page`;
+    btnBatchReset.classList.add('hidden');
+    batchResetConfirm.classList.add('hidden');
+  }
+}
+
+// Closes the per-source Reset confirmation dialog if open. Returns true when it
+// was open so Escape handling in popup.ts can prevent closing the popup.
+export function dismissBatchResetConfirm(restoreFocus: boolean): boolean {
+  if (!batchResetConfirm || batchResetConfirm.classList.contains('hidden')) return false;
+  batchResetConfirm.classList.add('hidden');
+  if (restoreFocus) btnBatchReset?.focus();
+  return true;
+}
 
 async function fetchJob(): Promise<JobSnapshot | undefined> {
   try {
@@ -145,8 +209,6 @@ async function fetchJob(): Promise<JobSnapshot | undefined> {
   }
 }
 
-// `unreachable` distinguishes "injector didn't respond" (page needs a reload
-// after an extension update) from "responded but this isn't a batch source".
 type HarvestResult = HarvestResponse & { unreachable?: boolean };
 
 async function harvest(): Promise<HarvestResult> {
@@ -157,16 +219,12 @@ async function harvest(): Promise<HarvestResult> {
     })) as HarvestResponse | undefined;
     return resp ?? { source: null, urls: [] };
   } catch {
-    // Injector not present (page needs a reload after extension update).
     return { source: null, urls: [], unreachable: true };
   }
 }
 
 function setButton(label: string, enabled: boolean, tooltip: string): void {
   btnBatchLabel.textContent = label;
-  // Prototype A replaces the CTA button with the progress card while running.
-  // Only show the button during a Scroll run when there are newly scrolled posts
-  // ready to append ("Add to queue (N new)").
   if (isGraphqlRunActive() || (jobIsActive && (!appendable || !enabled))) {
     btnBatch.classList.add('hidden');
     btnBatch.disabled = true;
@@ -178,164 +236,147 @@ function setButton(label: string, enabled: boolean, tooltip: string): void {
   btnBatch.setAttribute('data-tooltip', tooltip);
 }
 
-// Refresh the action button for the active tab. Counts only apply when the
-// current page matches the tab's source; otherwise the button points the
-// user at the right page.
-// Early-return branches of refreshIdleUi: no dedup info applies — hide the row
-// and grey both reset buttons together. Each branch assigns the buttons' FINAL
-// state exactly once (here, or after the main paths' awaits); a transient
-// "default disabled" at the top would get painted whenever the awaited storage
-// read is slow — e.g. right after a big export, while Chrome is still flushing
-// hundreds of downloads — making the buttons flicker every poll tick (#87).
-function hideDedupAndResets(): void {
-  batchDedupRow.classList.add('hidden');
-  batchResetConfirm.classList.add('hidden');
-  btnBatchResetQueue.disabled = true;
-  btnBatchReset.disabled = true;
+function taskCtaLabel(source: LedgerSource, handle?: string): string {
+  const mode = getEffectiveFetchMode(source);
+  const target =
+    source === 'profile' && handle ? `@${handle}` : sourceLabel(source);
+  if (mode === 'resume') {
+    return (
+      chrome.i18n.getMessage('btn_batch_cta_backfill', [target]) || `Backfill ${target}`
+    );
+  }
+  if (mode === 'dateRange') {
+    return (
+      chrome.i18n.getMessage('btn_batch_cta_daterange', [target]) || `Export ${target} range`
+    );
+  }
+  return (
+    chrome.i18n.getMessage('btn_batch_cta_catchup', [target]) || `Catch up ${target}`
+  );
 }
 
 async function refreshIdleUi(): Promise<void> {
   appendable = false;
   openTarget = undefined;
-  // Auto Full/Auto Fast override per-page gating: GraphQL acquisition doesn't need the
-  // source page loaded.
-  if (usesGraphqlEngine()) {
-    await refreshGraphqlIdle();
-    return;
+  if (isLedgerSource(activeTab)) {
+    lastExportedCount = await countExported(activeTab);
   }
-  await refreshScrollIdle();
+  if (usesGraphqlEngine(activeTab) && isLedgerSource(activeTab)) {
+    await refreshGraphqlIdle(activeTab);
+  } else {
+    await refreshScrollIdle();
+  }
+  updateReadinessStrip();
 }
 
-// Auto Full/Auto Fast support Bookmarks, Profile, and Likes. Selection and Timeline
-// point back to Scroll. The dedup row stays visible so layout is stable.
-async function refreshGraphqlIdle(): Promise<void> {
-  if (activeTab === 'selection' || activeTab === 'timeline') {
-    hideDedupAndResets();
-    setButton(
-      activeTab === 'timeline'
-        ? t('btn_batch_timeline', 'Export timeline')
-        : t('btn_batch_select', 'Select tweets…'),
-      false,
-      activeTab === 'timeline'
-        ? t('btn_batch_graphql_no_timeline', 'Timeline is only available in Scroll — switch to Scroll to export your home feed.')
-        : t('btn_batch_graphql_no_selection', 'Selection is only available in Scroll — switch to Scroll to pick tweets by hand.')
-    );
-    return;
-  }
-  // bookmarks / profile / likes — GraphQL paginates from the top via cursor (no
-  // harvested collection), so "Reset queue" is always greyed; "Reset history"
-  // greys when this source's ledger is empty.
-  const exportedCount = await countExported(activeTab);
-  lastExportedCount = exportedCount;
-  btnBatchResetQueue.classList.add('hidden');
-  btnBatchResetQueue.disabled = true;
-  btnBatchReset.disabled = exportedCount === 0;
-  batchDedupText.textContent =
-    exportedCount > 0 ? `${exportedCount} ${t('batch_already_exported', 'already exported')}` : '';
-  batchDedupRow.classList.toggle('hidden', !batchResetConfirm.classList.contains('hidden'));
+async function refreshGraphqlIdle(source: LedgerSource): Promise<void> {
   let label: string;
   let hint: string;
-  if (activeTab === 'profile') {
-    // Handle from the URL, not the injector — GraphQL doesn't need the page.
+  if (source === 'profile') {
     const handle = handleFromUrl(pageUrl);
-    label = `${t('btn_batch_profile', 'Export posts')}${handle ? ` @${handle}` : ''}`;
+    label = taskCtaLabel('profile', handle);
     hint = chkIncludeReposts.checked
       ? t(
           'btn_batch_graphql_profile_reposts_hint',
           "Fetch this profile's posts and Reposts tab through your X session. Open the Reposts tab once so that request is captured."
         )
-      : t('btn_batch_graphql_profile_hint', "Fetch this profile's own posts through your X session — much faster. Reposts are skipped.");
-  } else if (activeTab === 'likes') {
-    label = t('btn_batch_likes', 'Export likes');
-    hint = t('btn_batch_graphql_likes_hint', 'Fetch your liked posts through your X session — much faster. Expands threads & articles.');
+      : t(
+          'btn_batch_graphql_profile_hint',
+          "Fetch this profile's own posts through your X session — much faster. Reposts are skipped."
+        );
+  } else if (source === 'likes') {
+    label = taskCtaLabel('likes');
+    hint = t(
+      'btn_batch_graphql_likes_hint',
+      'Fetch your liked posts through your X session — much faster. Expands threads & articles.'
+    );
   } else {
-    label = t('btn_batch', 'Export bookmarks');
-    hint = t('btn_batch_graphql_hint', 'Fetch all your bookmarks through your X session — much faster. Expands threads & articles; stops politely if X rate-limits.');
+    label = taskCtaLabel('bookmarks');
+    hint = t(
+      'btn_batch_graphql_hint',
+      'Fetch all your bookmarks through your X session — much faster. Expands threads & articles.'
+    );
   }
+
+  const waitingConsent = hasPendingPermissionConsent();
   const missing = hasMissingGraphqlPreconditions();
   setButton(
-    missing ? t('batch_complete_steps', 'Complete steps above to export') : label,
-    !isGraphqlRunActive() && !missing,
+    waitingConsent
+      ? label
+      : missing
+        ? t('batch_complete_steps', 'Complete steps above to export')
+        : label,
+    !isGraphqlRunActive() && !waitingConsent && !missing,
     hint
   );
-  void updateGraphqlSteps(activeTab); // refresh the Page/Tweet readiness lights
+  if (!waitingConsent) void updateGraphqlSteps(source);
 }
 
-// Scroll (worker-tab) idle state: harvest the current page, then either gate
-// with a "where to go" hint or render the export/append button.
 async function refreshScrollIdle(): Promise<void> {
   const { source, handle, urls, unreachable } = await harvest();
-
-  // After an extension reload the page still runs the old/no content script
-  // (the same situation Single export reports). Every batch source needs it,
-  // so surface the same "reload the page" hint rather than a misleading state.
-  if (unreachable && pageIsX) {
-    hideDedupAndResets();
-    const label =
-      activeTab === 'bookmarks' ? t('btn_batch', 'Export bookmarks')
-        : activeTab === 'profile' ? t('btn_batch_profile', 'Export posts')
-          : activeTab === 'likes' ? t('btn_batch_likes', 'Export likes')
-            : activeTab === 'timeline' ? t('btn_batch_timeline', 'Export timeline')
-              : t('btn_batch_select', 'Select tweets…');
-    // Keep it ENABLED — a disabled button can't show its tooltip in Chrome, so
-    // the reason would be invisible. Clicking surfaces the reload hint (like
-    // Single export does), which the user found clear.
-    setButton(label, true, t('error_reload', 'Reload the page and try again.'));
-    return;
-  }
+  const waitingConsent = hasPendingPermissionConsent();
 
   if (activeTab === 'selection') {
-    hideDedupAndResets();
+    lastLoadedCount = pageIsX && !unreachable ? urls.length : 0;
     setButton(
       t('btn_batch_select', 'Select tweets…'),
       pageIsX,
       pageIsX
-        ? t('btn_batch_select_hint', 'Pick individual tweets on the current page with checkboxes, then export the selection.')
+        ? t(
+            'btn_batch_select_hint',
+            'Pick individual tweets on the current page with checkboxes, then export the selection.'
+          )
         : t('btn_batch_open_x', 'Open x.com to batch-export bookmarks, a profile, or a selection.')
     );
     return;
   }
 
-  if (gateWrongSource(source)) return;
+  if (unreachable && pageIsX) {
+    lastLoadedCount = 0;
+    const label = isLedgerSource(activeTab)
+      ? taskCtaLabel(activeTab, handleFromUrl(pageUrl))
+      : t('btn_batch_timeline', 'Export Timeline');
+    setButton(label, !waitingConsent, t('error_reload', 'Reload the page and try again.'));
+    return;
+  }
 
-  await renderOnSourceButton(urls, handle);
+  if (gateWrongSource(source, waitingConsent)) {
+    lastLoadedCount = 0;
+    return;
+  }
+
+  lastLoadedCount = urls.length;
+  await renderOnSourceButton(urls, handle, waitingConsent);
 }
 
-// When the active tab's source doesn't match the current page, show a greyed
-// button — or an "Open <page>" for the sources with a canonical URL. Returns
-// true when it rendered such a gate, so the caller stops.
-function gateWrongSource(source: HarvestResult['source']): boolean {
+function gateWrongSource(source: HarvestResult['source'], waitingConsent: boolean): boolean {
   if (activeTab === 'bookmarks' && source !== 'bookmarks') {
-    hideDedupAndResets();
     openTarget = OPEN_URLS.bookmarks;
     setButton(
       t('btn_batch_go_bookmarks', 'Open Bookmarks'),
-      true,
+      !waitingConsent,
       t('btn_batch_open_bookmarks', 'Open your Bookmarks page, then scroll to load posts and export.')
     );
     return true;
   }
   if (activeTab === 'profile' && source !== 'profile') {
-    hideDedupAndResets();
     setButton(
-      t('btn_batch_profile', 'Export posts'),
+      taskCtaLabel('profile'),
       false,
       t('btn_batch_open_profile', 'Open a profile page on x.com to export its posts. Reposts are skipped.')
     );
     return true;
   }
   if (activeTab === 'likes' && source !== 'likes') {
-    hideDedupAndResets();
     openTarget = OPEN_URLS.likes;
     setButton(
       t('btn_batch_go_likes', 'Open Likes'),
-      true,
+      !waitingConsent,
       t('btn_batch_open_likes', 'Open your Likes page on x.com to export the posts you have liked.')
     );
     return true;
   }
   if (activeTab === 'timeline' && source !== 'timeline') {
-    hideDedupAndResets();
     openTarget = OPEN_URLS.timeline;
     setButton(
       t('btn_batch_go_timeline', 'Open Timeline'),
@@ -347,11 +388,11 @@ function gateWrongSource(source: HarvestResult['source']): boolean {
   return false;
 }
 
-// On the active tab's own source: the button exports the loaded items, or APPENDS
-// them to a running same-source job (bookmarks always; a profile only when it's
-// the same handle). "N new" excludes the exported ledger and, while appending,
-// whatever the queue already holds.
-async function renderOnSourceButton(urls: string[], handle: string | undefined): Promise<void> {
+async function renderOnSourceButton(
+  urls: string[],
+  handle: string | undefined,
+  waitingConsent: boolean
+): Promise<void> {
   const onSameSourceJob =
     jobIsActive &&
     lastJob?.origin === activeTab &&
@@ -361,17 +402,11 @@ async function renderOnSourceButton(urls: string[], handle: string | undefined):
   const queued = onSameSourceJob ? new Set(lastJob?.queuedIds ?? []) : undefined;
   let fresh: string[];
   let skipped: number;
-  let alreadyExportedOnPage = 0;
-  let ledgerCount = 0;
   if (isLedgerSource(activeTab)) {
     const ledger = new Set(await loadExported(activeTab));
     fresh = filterScrollCatchUpUrls(urls, ledger, queued);
     skipped = urls.length - fresh.length;
-    ledgerCount = ledger.size;
-    for (const u of urls) {
-      const id = statusIdOf(u);
-      if (id && ledger.has(id) && !queued?.has(id)) alreadyExportedOnPage++;
-    }
+    lastExportedCount = ledger.size;
   } else {
     fresh = queued
       ? urls.filter((u) => {
@@ -381,16 +416,18 @@ async function renderOnSourceButton(urls: string[], handle: string | undefined):
       : urls;
     skipped = queued ? urls.length - fresh.length : 0;
   }
+
   const base = onSameSourceJob
     ? t('btn_batch_add', 'Add to queue')
-    : activeTab === 'profile'
-      ? `${t('btn_batch_profile', 'Export posts')}${handle ? ` @${handle}` : ''}`
-      : activeTab === 'likes'
-        ? t('btn_batch_likes', 'Export likes')
-        : activeTab === 'timeline'
-          ? t('btn_batch_timeline', 'Export timeline')
-          : t('btn_batch', 'Export bookmarks');
-  const suffix = skipped > 0 ? ` (${fresh.length} ${t('batch_new', 'new')})` : ` (${fresh.length})`;
+    : isLedgerSource(activeTab)
+      ? taskCtaLabel(activeTab, handle)
+      : t('btn_batch_timeline', 'Export Timeline');
+  const suffix =
+    onSameSourceJob || skipped > 0
+      ? ` (${fresh.length} ${t('batch_new', 'new')})`
+      : fresh.length > 0
+        ? ` (${fresh.length})`
+        : '';
   const tooltip = onSameSourceJob
     ? t('btn_batch_add_hint', 'Add the newly-loaded posts to the running batch queue.')
     : activeTab === 'profile'
@@ -399,98 +436,66 @@ async function renderOnSourceButton(urls: string[], handle: string | undefined):
             'btn_batch_profile_reposts_hint',
             "Export this profile's posts, including the Reposts tab when it is loaded. Scroll to load more."
           )
-        : t('btn_batch_profile_hint', "Export this profile's own posts loaded on the page as Markdown files into one folder. Reposts are skipped; scroll to load more.")
+        : t(
+            'btn_batch_profile_hint',
+            "Export this profile's own posts loaded on the page as Markdown files into one folder. Reposts are skipped; scroll to load more."
+          )
       : activeTab === 'likes'
-        ? t('btn_batch_likes_hint', 'Export every liked post loaded on this page as Markdown files into one folder. Scroll your Likes page to load more.')
+        ? t(
+            'btn_batch_likes_hint',
+            'Export every liked post loaded on this page as Markdown files into one folder. Scroll your Likes page to load more.'
+          )
         : activeTab === 'timeline'
-          ? t('btn_batch_timeline_hint', 'Export every post loaded in your home timeline as Markdown files into one folder. Scroll to load more.')
-          : t('btn_batch_hint', 'Export every bookmark loaded on this page as Markdown files into one folder. Scroll the bookmarks page to load more.');
-  setButton(base + suffix, fresh.length > 0, tooltip);
-  // The control row is always shown here (stable layout); the two buttons just
-  // GREY OUT when not applicable instead of disappearing:
-  //  • Reset queue — enabled when there's a gathered collection to restart.
-  //  • Reset history ("N already exported") — enabled when past runs skipped items.
-  // Both disabled while appending to a live job (its queue-exclusion handles it).
-  btnBatchResetQueue.classList.remove('hidden');
-  btnBatchResetQueue.disabled = !(urls.length > 0) || onSameSourceJob;
-  const historyEnabled = alreadyExportedOnPage > 0 && !onSameSourceJob;
-  lastExportedCount = ledgerCount;
-  btnBatchReset.disabled = !historyEnabled;
-  batchDedupText.textContent = historyEnabled
-    ? `${alreadyExportedOnPage} ${t('batch_already_exported', 'already exported')}`
-    : '';
-  batchDedupRow.classList.toggle('hidden', !batchResetConfirm.classList.contains('hidden'));
+          ? t(
+              'btn_batch_timeline_hint',
+              'Export every post loaded in your home timeline as Markdown files into one folder. Scroll to load more.'
+            )
+          : t(
+              'btn_batch_hint',
+              'Export every bookmark loaded on this page as Markdown files into one folder. Scroll the bookmarks page to load more.'
+            );
+  setButton(base + suffix, !waitingConsent && fresh.length > 0, tooltip);
 }
 
-// Auto Full/Auto Fast don't support Selection or Timeline. Keep them clickable
-// with a dashed scroll-only style so clicking reveals an inline "Switch to
-// Scroll" banner rather than a dead disabled button.
-function applyEngineSourceGating(): void {
-  const graphqlEngine = usesGraphqlEngine();
-  for (const [src, tipKey, tipFallback, label] of [
-    ['selection', 'batch_tab_selection_graphql', 'Switch to Scroll to pick tweets by hand', t('batch_tab_selection', 'Selection')],
-    ['timeline', 'batch_tab_timeline_graphql', 'Switch to Scroll to export your home feed', t('batch_tab_timeline', 'Timeline')],
-  ] as const) {
-    const tabBtn = TAB_BUTTONS[src];
-    tabBtn.disabled = false;
-    tabBtn.classList.toggle('scroll-only', graphqlEngine);
-    tabBtn.setAttribute('data-tooltip', graphqlEngine ? t(tipKey, tipFallback) : label);
-  }
-  btnBatchResetQueue.classList.toggle('hidden', graphqlEngine);
-  const runningScrollOnlyJob =
-    jobIsActive && (lastJob?.origin === 'selection' || lastJob?.origin === 'timeline');
-  if (graphqlEngine && !runningScrollOnlyJob && (activeTab === 'selection' || activeTab === 'timeline')) {
-    hideScrollHint();
-    setActiveTab('bookmarks');
-  } else if (!graphqlEngine) {
-    hideScrollHint();
-  }
-}
-
-function hideScrollHint(): void {
-  pendingScrollSource = null;
-  batchScrollHint.classList.add('hidden');
-}
-
-function showScrollHint(src: BatchSource): void {
-  pendingScrollSource = src;
-  const label = src === 'timeline' ? t('batch_tab_timeline', 'Timeline') : t('batch_tab_selection', 'Selection');
-  batchScrollHintText.textContent =
-    chrome.i18n.getMessage('batch_scroll_only_hint', [label]) || `${label} works in Scroll mode only.`;
-  batchScrollHint.classList.remove('hidden');
-}
-
-function setActiveTab(tab: BatchSource): void {
+function setActiveTab(tab: BatchSource, userInitiated = false): void {
+  const prevTab = activeTab;
   activeTab = tab;
-  hideScrollHint();
-  batchResetConfirm.classList.add('hidden');
+  if (isLedgerSource(tab)) lastPrimaryTab = tab;
+  dismissBatchResetConfirm(false);
+  if (userInitiated && prevTab !== tab) {
+    clearGraphqlTerminalNotice();
+  }
   void chrome.storage.local.set({ [LAST_TAB_KEY]: tab });
-  (Object.keys(TAB_BUTTONS) as BatchSource[]).forEach((k) => {
-    const isActive = k === tab;
-    TAB_BUTTONS[k].classList.toggle('active', isActive);
-    TAB_BUTTONS[k].setAttribute('aria-selected', String(isActive));
-  });
+
+  for (const src of PRIMARY_TABS) {
+    const isActive = src === tab;
+    const btn = PRIMARY_TAB_BUTTONS[src];
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-selected', String(isActive));
+    btn.tabIndex = isActive || (!isLedgerSource(tab) && src === lastPrimaryTab) ? 0 : -1;
+  }
+  for (const src of ['timeline', 'selection'] as const) {
+    const isActive = src === tab;
+    const btn = SCROLL_PILL_BUTTONS[src];
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-pressed', String(isActive));
+  }
+
   batchRepostsRow.classList.toggle('hidden', tab !== 'profile');
-  // A running job's progress follows the job, not the tab — keep it visible on
-  // every tab while active; only hide it once idle.
+  setActiveBatchSource(tab);
+
   if (jobIsActive && lastJob) {
     render(lastJob);
   } else if (!isGraphqlRunActive()) {
-    // An Auto Full/Auto Fast run owns the progress display via its own poller.
     batchProgress.classList.add('hidden');
   }
   void refreshIdleUi();
   startCountPolling();
 }
 
-// Short label for whose/which job is running, so progress stays meaningful even
-// when you've navigated to a different page (e.g. another profile).
 function jobWho(job: JobSnapshot): string {
   if (job.origin === 'profile' && job.handle) return `@${job.handle}`;
-  if (job.origin === 'bookmarks') return t('group_bookmarks', 'Bookmarks');
-  if (job.origin === 'likes') return t('batch_tab_likes', 'Likes');
-  if (job.origin === 'timeline') return t('batch_tab_timeline', 'Timeline');
-  if (job.origin === 'selection') return t('batch_tab_selection', 'Selection');
+  if (job.origin) return sourceLabel(job.origin);
   return '';
 }
 
@@ -501,14 +506,13 @@ function showScrollProgressMessage(text: string, isError = false): void {
   batchProgressText.textContent = text;
   batchProgressCount.classList.add('hidden');
   batchBar.classList.add('hidden');
-  batchBar.classList.remove('indeterminate');
+  batchBar.classList.remove('indeterminate', 'is-paused');
+  batchBarFill.classList.remove('is-paused');
   batchProgressActions.classList.add('hidden');
 }
 
 function render(job: JobSnapshot): void {
   lastJob = job;
-  // Always show the running job's progress — it belongs to the job, not to a
-  // tab/page, so navigating elsewhere (e.g. another profile) must not hide it.
   batchProgress.classList.remove('hidden', 'is-error');
   batchProgress.setAttribute('role', 'status');
   const processed = job.completed + job.failed;
@@ -516,35 +520,42 @@ function render(job: JobSnapshot): void {
 
   const active = job.status === 'running' || job.status === 'paused';
   jobIsActive = active;
-  setScrollJobActive(active); // lock the engine selector while Scroll runs
+  setScrollJobActive(active);
   if (active && !appendable) btnBatch.classList.add('hidden');
   else if (!active) btnBatch.classList.remove('hidden');
 
   const paused = job.status === 'paused';
   const who = jobWho(job);
-  const prefix = who ? `${who} · ` : '';
   const failedSuffix =
     job.failed > 0 ? ` · ${job.failed} ${t('batch_failed', 'failed')}` : '';
 
   if (active) {
     const reason = paused && job.pauseReason ? ` · ${job.pauseReason}` : '';
     batchProgressText.textContent = paused
-      ? `${prefix}${t('batch_paused', 'Paused')}${reason}`
-      : `${prefix}${t('batch_exporting_queue', 'Exporting queue…')}`;
+      ? `${t('batch_paused', 'Paused')}${who ? ` · ${who}` : ''}${reason}`
+      : who
+        ? chrome.i18n.getMessage('batch_exporting_source', [who]) || `Exporting ${who}…`
+        : t('batch_exporting_queue', 'Exporting queue…');
     batchProgressCount.textContent = `${processed.toLocaleString()} / ${job.total.toLocaleString()}${failedSuffix}`;
     batchProgressCount.classList.remove('hidden');
     batchBar.classList.remove('hidden', 'indeterminate');
+    batchBar.classList.toggle('is-paused', paused);
+    batchBarFill.classList.toggle('is-paused', paused);
     batchBarFill.style.transform = `scaleX(${ratio.toFixed(4)})`;
     batchProgressActions.classList.remove('hidden');
-    batchProgressNote.textContent = t('batch_scroll_to_add', 'You can scroll to add more.');
+    batchProgressNote.textContent = t('batch_stopping_keeps', 'Stopping keeps saved files.');
     batchControls?.classList.remove('hidden');
     btnBatchPause.classList.remove('hidden');
     btnBatchPause.textContent = paused ? t('batch_resume', 'Resume') : t('batch_pause', 'Pause');
     btnBatchCancel.classList.remove('hidden');
   } else {
+    const prefix = who ? `${who} · ` : '';
     const label = job.status === 'done' ? t('batch_done', 'Done') : t('batch_stopped', 'Stopped');
-    showScrollProgressMessage(`${prefix}${label} — ${job.completed.toLocaleString()} ${t('batch_exported', 'exported')}${failedSuffix}`);
+    showScrollProgressMessage(
+      `${prefix}${label} — ${job.completed.toLocaleString()} ${t('batch_exported', 'exported')}${failedSuffix}`
+    );
   }
+  updateReadinessStrip();
 }
 
 function stopJobPolling(): void {
@@ -583,11 +594,9 @@ function startCountPolling(): void {
   countPollTimer = setInterval(() => void refreshIdleUi(), COUNT_POLL_MS);
 }
 
-// Job finished/stopped: re-enable starting and resume live counts. The
-// final report stays visible until the user switches tabs.
 async function backToIdle(): Promise<void> {
   jobIsActive = false;
-  setScrollJobActive(false); // Scroll job ended — unlock the engine selector
+  setScrollJobActive(false);
   await refreshIdleUi();
   startCountPolling();
 }
@@ -603,11 +612,11 @@ async function control(controlAction: 'pause' | 'resume' | 'cancel'): Promise<vo
 }
 
 async function startExport(): Promise<void> {
-  // Auto Full/Auto Fast route supported sources through GraphQL; batch-engine-ui polls
-  // their progress. Timeline and Selection require Scroll.
-  if (usesGraphqlEngine() && activeTab !== 'selection' && activeTab !== 'timeline') {
-    // GraphQL reads the profile handle from the URL (no injector needed).
-    await startGraphqlExport(activeTab, activeTab === 'profile' ? handleFromUrl(pageUrl) : undefined);
+  if (usesGraphqlEngine(activeTab) && isLedgerSource(activeTab)) {
+    await startGraphqlExport(
+      activeTab,
+      activeTab === 'profile' ? handleFromUrl(pageUrl) : undefined
+    );
     return;
   }
 
@@ -615,19 +624,16 @@ async function startExport(): Promise<void> {
     if (pageTabId === undefined) return;
     chrome.tabs.sendMessage(pageTabId, { action: 'XCLIPPER_SELECTION', enable: true }, () => {
       if (chrome.runtime.lastError) {
-        // Injector gone (page not reloaded after the extension update).
         showScrollProgressMessage(t('error_reload', 'Reload the page and try again.'), true);
         return;
       }
-      window.close(); // hand the page over to selection mode
+      window.close();
     });
     return;
   }
 
   btnBatch.disabled = true;
   const { urls, handle, unreachable } = await harvest();
-  // Page wasn't reloaded after the extension update → injector unreachable.
-  // Show the same hint Single export gives, instead of a misleading failure.
   if (unreachable && pageIsX) {
     showScrollProgressMessage(t('error_reload', 'Reload the page and try again.'), true);
     btnBatch.disabled = false;
@@ -643,7 +649,10 @@ async function startExport(): Promise<void> {
     ...(activeTab === 'profile' && handle ? { handle } : {}),
   })) as ScrollBatchStartResponse | undefined;
   if (!resp?.success) {
-    showScrollProgressMessage(resp?.error || t('batch_start_failed', 'Could not start the batch.'), true);
+    showScrollProgressMessage(
+      resp?.error || t('batch_start_failed', 'Could not start the batch.'),
+      true
+    );
     await backToIdle();
     return;
   }
@@ -652,21 +661,15 @@ async function startExport(): Promise<void> {
   startJobPolling();
 }
 
-// Add the page's freshly-loaded items to the running same-source job. The
-// background dedupes against the queue and ledger; we then re-poll so the
-// count and progress reflect the longer queue.
 async function appendExport(): Promise<void> {
   btnBatch.disabled = true;
   const { urls } = await harvest();
   await chrome.runtime.sendMessage({ action: 'SCROLL_BATCH_APPEND', urls });
   const job = await fetchJob();
-  if (job) render(job); // refresh lastJob.queuedIds before recomputing the count
+  if (job) render(job);
   await refreshIdleUi();
 }
 
-// Take the user to a source's page (Bookmarks/Timeline) when they aren't on it:
-// navigate the current x.com tab if there is one, else open a new tab. They then
-// scroll to load posts and export (Scroll reads the loaded DOM).
 function openSourcePage(url: string): void {
   if (pageIsX && pageTabId !== undefined) {
     void chrome.tabs.update(pageTabId, { url });
@@ -676,85 +679,80 @@ function openSourcePage(url: string): void {
   window.close();
 }
 
-// Empty the injector's gathered collection so it restarts from the current
-// scroll position, then refresh the count.
-async function resetQueue(): Promise<void> {
-  if (pageTabId === undefined) return;
-  try {
-    await chrome.tabs.sendMessage(pageTabId, { action: 'XCLIPPER_HARVEST_RESET' });
-  } catch {
-    // injector gone (page needs a reload) — refreshIdleUi will surface that
-  }
-  await refreshIdleUi();
-}
-
 export async function initBatchUi(): Promise<void> {
   btnBatch.addEventListener('click', () => {
     if (openTarget) return void openSourcePage(openTarget);
     void (appendable ? appendExport() : startExport());
   });
-  btnBatchCancel.addEventListener('click', () => void (isGraphqlRunActive() ? cancelGraphqlRun() : control('cancel')));
-  // Engine changed or GraphQL run finished: re-evaluate the button and
-  // source tabs (Timeline/Selection require Scroll).
+  btnBatchCancel.addEventListener(
+    'click',
+    () => void (isGraphqlRunActive() ? cancelGraphqlRun() : control('cancel'))
+  );
   window.addEventListener(BATCH_ENGINE_CHANGED_EVENT, () => {
-    applyEngineSourceGating();
     void refreshIdleUi();
   });
   window.addEventListener('xclipper-reposts-changed', () => void refreshIdleUi());
   window.addEventListener('xclipper-ledger-reset', () => void refreshIdleUi());
+
   btnBatchPause.addEventListener('click', () => {
     const resuming = lastJob?.status === 'paused';
     void control(resuming ? 'resume' : 'pause');
     if (resuming) startJobPolling();
   });
+
   btnBatchReset.addEventListener('click', () => {
-    batchResetConfirmText.textContent = lastExportedCount > 0
-      ? chrome.i18n.getMessage('batch_reset_confirm', [String(lastExportedCount)]) || `Clear ${lastExportedCount} exported records?`
-      : t('batch_reset_confirm_generic', 'Clear exported records?');
-    batchDedupRow.classList.add('hidden');
+    batchResetConfirmText.textContent = t(
+      'batch_reset_confirm_ledger',
+      "Clear this source's Export ledger? Saved files are never deleted."
+    );
     batchResetConfirm.classList.remove('hidden');
     btnBatchResetCancel.focus();
   });
   btnBatchResetCancel.addEventListener('click', () => {
-    batchResetConfirm.classList.add('hidden');
-    batchDedupRow.classList.remove('hidden');
-    btnBatchReset.focus();
+    dismissBatchResetConfirm(true);
   });
   btnBatchResetConfirm.addEventListener('click', () => {
     batchResetConfirm.classList.add('hidden');
     if (isLedgerSource(activeTab)) {
-      void resetSourceHistory(activeTab).finally(refreshIdleUi);
+      void resetSourceHistory(activeTab).finally(async () => {
+        await refreshIdleUi();
+        btnBatchReset.focus();
+      });
     }
   });
-  btnBatchResetQueue.addEventListener('click', () => void resetQueue());
-  btnSwitchScrollSource.addEventListener('click', () => {
-    const src = pendingScrollSource;
-    hideScrollHint();
-    selectScrollEngine();
-    if (src) setActiveTab(src);
-  });
-  const tabOrder: BatchSource[] = ['bookmarks', 'profile', 'likes', 'timeline', 'selection'];
-  tabOrder.forEach((tab) => {
-    TAB_BUTTONS[tab].addEventListener('click', () => {
-      if (usesGraphqlEngine() && (tab === 'selection' || tab === 'timeline')) {
-        showScrollHint(tab);
-        return;
-      }
-      setActiveTab(tab);
-    });
-  });
-  TAB_BUTTONS.bookmarks.parentElement?.addEventListener('keydown', (e) => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-    e.preventDefault();
-    const idx = tabOrder.indexOf(activeTab);
-    const next = tabOrder[(idx + (e.key === 'ArrowRight' ? 1 : tabOrder.length - 1)) % tabOrder.length];
-    TAB_BUTTONS[next].focus();
-    if (usesGraphqlEngine() && (next === 'selection' || next === 'timeline')) {
-      showScrollHint(next);
+
+  // Primary 3-tab source bar (Bookmarks | Likes | Profile) with roving keyboard focus.
+  for (const src of PRIMARY_TABS) {
+    PRIMARY_TAB_BUTTONS[src].addEventListener('click', () => setActiveTab(src, true));
+  }
+  batchTabs?.addEventListener('keydown', (e) => {
+    if (
+      e.key !== 'ArrowLeft' &&
+      e.key !== 'ArrowRight' &&
+      e.key !== 'Home' &&
+      e.key !== 'End'
+    ) {
       return;
     }
-    setActiveTab(next);
+    e.preventDefault();
+    const curIdx = isLedgerSource(activeTab)
+      ? PRIMARY_TABS.indexOf(activeTab)
+      : PRIMARY_TABS.indexOf(lastPrimaryTab);
+    const nextIdx =
+      e.key === 'Home'
+        ? 0
+        : e.key === 'End'
+          ? PRIMARY_TABS.length - 1
+          : (curIdx + (e.key === 'ArrowRight' ? 1 : PRIMARY_TABS.length - 1)) % PRIMARY_TABS.length;
+    const next = PRIMARY_TABS[nextIdx];
+    setActiveTab(next, true);
+    PRIMARY_TAB_BUTTONS[next].focus();
   });
+
+  // Secondary Scroll-only pills (Timeline, Selection): 1-click Scroll without touching saved engine.
+  for (const src of ['timeline', 'selection'] as const) {
+    SCROLL_PILL_BUTTONS[src].addEventListener('click', () => setActiveTab(src, true));
+  }
 
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   pageIsX = !!tab?.id && hostMatches(tab.url || '', 'x.com', 'www.x.com');
@@ -769,7 +767,7 @@ export async function initBatchUi(): Promise<void> {
   const activeJob =
     job && (job.status === 'running' || job.status === 'paused') ? job : undefined;
   if (activeJob) {
-    render(activeJob); // sets jobIsActive, so tab setup below keeps Start disabled
+    render(activeJob);
     startJobPolling();
   }
 
@@ -781,20 +779,21 @@ export async function initBatchUi(): Promise<void> {
   });
   applyInitialExportMode(route.mode === 'single');
 
-  // Land on the resolved route's source (running job origin or active archive
-  // tab), else fall back to the injector's source / URL / last saved tab.
   const { source } = await harvest();
   const { [LAST_TAB_KEY]: saved } = await chrome.storage.local.get(LAST_TAB_KEY);
-  const lastTab = typeof saved === 'string' && saved in TAB_BUTTONS ? (saved as BatchSource) : null;
+  const lastTab =
+    typeof saved === 'string' && ALL_SOURCES.includes(saved as BatchSource)
+      ? (saved as BatchSource)
+      : null;
   setActiveTab(
-    route.batchSource ?? source ?? sourceFromUrl(tab?.url) ?? lastTab ?? (pageIsX ? 'selection' : 'bookmarks')
+    route.batchSource ??
+      source ??
+      sourceFromUrl(tab?.url) ??
+      lastTab ??
+      (pageIsX ? 'selection' : 'bookmarks')
   );
-  applyEngineSourceGating(); // reflect GraphQL state if it was restored armed
 }
 
-// Best-effort page type from the URL, for initial tab focus when the injector
-// hasn't reported a source yet (e.g. right after an extension reload). Shares
-// the injector's route table so the two can't drift.
 function pageFromUrl(url: string | undefined): XPage | null {
   if (!url) return null;
   try {
@@ -808,9 +807,6 @@ function sourceFromUrl(url: string | undefined): BatchSource | null {
   return pageFromUrl(url)?.source ?? null;
 }
 
-// Profile handle straight from the URL — GraphQL doesn't need the injector, so this
-// works even when the page wasn't reloaded after an extension update.
 function handleFromUrl(url: string | undefined): string | undefined {
-  const page = pageFromUrl(url);
-  return page?.source === 'profile' ? page.handle : undefined;
+  return pageFromUrl(url)?.handle;
 }

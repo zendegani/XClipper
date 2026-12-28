@@ -9,10 +9,10 @@
 import { applyI18n } from './i18n';
 import { dismissSettingsResetConfirm, initSettingsForm } from './settings-form';
 import { initActions } from './actions';
-import { initBatchUi } from './batch-ui';
+import { dismissBatchResetConfirm, initBatchUi } from './batch-ui';
 import { initExportModeTabs } from './export-mode';
 import { initReviewBanner } from './review-banner';
-import { initBatchEngineUi } from './batch-engine-ui';
+import { collapseBatchOptions, initBatchEngineUi } from './batch-engine-ui';
 import { getStoreReviewUrl } from '../shared/review-prompt';
 
 // ─── Header version badges & browser-aware store link ─────────────────
@@ -42,6 +42,8 @@ const btnSettings = document.getElementById('btn-settings') as HTMLButtonElement
 const btnBack = document.getElementById('btn-back') as HTMLButtonElement | null;
 
 function openSettings(): void {
+  dismissBatchResetConfirm(false);
+  collapseBatchOptions(false);
   viewMain?.classList.add('hidden');
   headerMainBar?.classList.add('hidden');
   viewSettings?.classList.remove('hidden');
@@ -62,12 +64,21 @@ btnSettings?.addEventListener('click', openSettings);
 btnBack?.addEventListener('click', closeSettings);
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || e.defaultPrevented) return;
-  if (!viewSettings || viewSettings.classList.contains('hidden')) return;
-  // Prevent the browser from closing the action popup on Escape while
-  // navigating back from Settings or dismissing the inline confirmation.
-  e.preventDefault();
-  if (dismissSettingsResetConfirm(true)) return;
-  closeSettings();
+  if (viewSettings && !viewSettings.classList.contains('hidden')) {
+    // Prevent the browser from closing the action popup on Escape while
+    // navigating back from Settings or dismissing the inline confirmation.
+    e.preventDefault();
+    if (dismissSettingsResetConfirm(true)) return;
+    closeSettings();
+    return;
+  }
+  if (dismissBatchResetConfirm(true)) {
+    e.preventDefault();
+    return;
+  }
+  if (collapseBatchOptions(true)) {
+    e.preventDefault();
+  }
 });
 
 // ─── Feature modules ──────────────────────────────────────────────────

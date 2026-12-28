@@ -69,51 +69,63 @@ describe('popup permission requests under Firefox rules', () => {
       inClick = false;
     }
   }
-  const isActive = (id: string): boolean => document.getElementById(id)!.classList.contains('active');
+  const selectedEngine = (): string =>
+    (document.getElementById('batch-engine') as HTMLSelectElement).value;
 
   async function initEngineUi(): Promise<void> {
     const { initBatchEngineUi } = await import('../src/popup/batch-engine-ui');
     initBatchEngineUi();
   }
 
-  it('selects Auto Full when the user allows the permission', async () => {
+  it('shows inline pre-permission consent and selects Auto Full synchronously when Allow & continue is clicked', async () => {
     await initEngineUi();
-    click('engine-auto-full');
-    await vi.waitFor(() => expect(isActive('engine-auto-full')).toBe(true));
-    expect(isActive('engine-scroll')).toBe(false);
+    await new Promise((r) => setTimeout(r));
+    select('batch-engine', 'autoFull');
+    // Consent card appears first; permission is not requested until Allow & continue.
+    expect(document.getElementById('batch-permission-card')!.classList.contains('hidden')).toBe(false);
+    expect(stored.batchMode).toBe('scroll');
+
+    click('btn-permission-allow');
+    await vi.waitFor(() =>
+      expect(document.getElementById('batch-permission-card')!.classList.contains('hidden')).toBe(true)
+    );
+    expect(selectedEngine()).toBe('autoFull');
     expect(stored.batchMode).toBe('autoFull');
   });
 
   it('falls back to Scroll when the user declines', async () => {
     userAllows = false;
     await initEngineUi();
-    click('engine-auto-fast');
+    await new Promise((r) => setTimeout(r));
+    select('batch-engine', 'autoFast');
+    click('btn-permission-allow');
     await vi.waitFor(() => expect(stored.batchMode).toBe('scroll'));
-    expect(isActive('engine-scroll')).toBe(true);
-    expect(isActive('engine-auto-fast')).toBe(false);
+    expect(selectedEngine()).toBe('scroll');
   });
 
   it('keeps the choice when the prompt closes the popup before it answers', async () => {
     popupClosesOnPrompt = true;
     await initEngineUi();
-    click('engine-auto-full');
+    await new Promise((r) => setTimeout(r));
+    select('batch-engine', 'autoFull');
+    click('btn-permission-allow');
     expect(stored.batchMode).toBe('autoFull');
   });
 
   it.each([
-    ['legacy manual value', { batchMode: 'manual' }, true, 'scroll', 'engine-scroll'],
-    ['legacy auto value with permission', { batchMode: 'auto' }, true, 'autoFull', 'engine-auto-full'],
-    ['legacy super value with permission', { batchMode: 'super' }, true, 'autoFast', 'engine-auto-fast'],
-    ['legacy fastBatchMode flag with permission', { fastBatchMode: true }, true, 'autoFull', 'engine-auto-full'],
-    ['legacy fastBatchMode + fastSuperMode flags with permission', { fastBatchMode: true, fastSuperMode: true }, true, 'autoFast', 'engine-auto-fast'],
-    ['legacy super value when permission revoked', { batchMode: 'super' }, false, 'scroll', 'engine-scroll'],
-    ['prototype key in batchMode falls back safely', { batchMode: 'toString' }, true, 'scroll', 'engine-scroll'],
-  ])('migrates %s on read', async (_label, initial, granted, expectedEngine, expectedDomId) => {
+    ['legacy manual value', { batchMode: 'manual' }, true, 'scroll'],
+    ['legacy auto value with permission', { batchMode: 'auto' }, true, 'autoFull'],
+    ['legacy super value with permission', { batchMode: 'super' }, true, 'autoFast'],
+    ['legacy fastBatchMode flag with permission', { fastBatchMode: true }, true, 'autoFull'],
+    ['legacy fastBatchMode + fastSuperMode flags with permission', { fastBatchMode: true, fastSuperMode: true }, true, 'autoFast'],
+    ['legacy super value when permission revoked', { batchMode: 'super' }, false, 'scroll'],
+    ['prototype key in batchMode falls back safely', { batchMode: 'toString' }, true, 'scroll'],
+  ])('migrates %s on read', async (_label, initial, granted, expectedEngine) => {
     alreadyGranted = granted;
     Object.assign(stored, initial);
     await initEngineUi();
     await vi.waitFor(() => expect(stored.batchMode).toBe(expectedEngine));
-    expect(isActive(expectedDomId)).toBe(true);
+    expect(selectedEngine()).toBe(expectedEngine);
   });
 
   function select(id: string, value: string): void {

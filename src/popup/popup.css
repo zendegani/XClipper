@@ -694,8 +694,9 @@ body {
 /* ─── Review prompt banner ──────────────────────────────────── */
 .review-banner {
   position: relative;
-  background: var(--accent-tint);
-  border: 1px solid var(--accent-glow);
+  margin: 12px 16px 0;
+  background: var(--xc-primary-tint);
+  border: 1px solid color-mix(in srgb, var(--xc-primary) 28%, transparent);
   border-radius: var(--radius);
   padding: 12px 14px;
   display: flex;
@@ -860,10 +861,10 @@ body {
 .popup-main {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 0;
 }
 
-.popup-body {
+.xc-single-panel {
   padding: 14px 16px 16px;
 }
 
@@ -872,27 +873,26 @@ body {
 }
 
 :is(
-  .batch-tab,
-  .mode-seg-btn,
-  .graphql-seg-btn,
+  .xc-src-btn,
+  .xc-pill-btn,
+  .xc-seg-btn,
+  .xc-opts-trigger,
+  .xc-batch-cta,
+  .xc-inline-reset,
+  .xc-link-btn,
+  .xc-select,
+  .xc-date-input,
   .btn-action,
   .btn-fmt-trigger,
   .btn-fmt,
-  .option-group-summary,
   .xc-drawer-sum,
-  .info-btn,
-  .btn-inline,
-  .btn-link,
-  .flood-fix,
   .review-rate,
   .review-later,
   .review-close,
   .fm-picker-select-all,
   .field-inline-action,
   .xc-help-toggle,
-  .xc-btn-sm,
-  .p-select,
-  .graphql-date-input
+  .xc-btn-sm
 ):focus-visible {
   outline: 2px solid var(--xc-primary);
   outline-offset: 2px;
@@ -1003,467 +1003,549 @@ body {
   transform: translateY(0);
 }
 
-/* Reset dedup sits at the popup's end edge — a centered tooltip would spill
- * off-screen, so anchor it to that edge and let it grow inward. */
-#btn-batch-reset[data-tooltip]::after {
-  left: auto;
-  right: auto;
-  inset-inline-end: 0;
-  transform: translateY(2px);
-}
-#btn-batch-reset[data-tooltip]:hover::after,
-#btn-batch-reset[data-tooltip]:focus-visible::after {
-  transform: translateY(0);
-}
-
-/* ─── Batch engine & Scope segmented tracks (Prototype A) ──── */
-.seg-track,
-:is(.batch-mode, .graphql-seg) {
-  display: grid;
-  gap: 2px;
-  padding: 2px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-}
-
-.seg-track.cols-3,
-:is(.batch-mode, .graphql-seg) {
-  grid-template-columns: repeat(3, 1fr);
-}
-
-.batch-mode.hidden {
-  display: none;
-}
-
-.seg-btn,
-:is(.mode-seg-btn, .graphql-seg-btn) {
-  position: relative;
-  height: 28px;
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 0 6px;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background var(--transition), color var(--transition), box-shadow var(--transition);
-}
-
-:is(.mode-seg-btn, .graphql-seg-btn):hover:not(.active) {
-  color: var(--text-primary);
-}
-
-:is(.mode-seg-btn, .graphql-seg-btn).active {
-  background: var(--pill-active-bg);
-  color: var(--text-primary);
-  box-shadow: var(--pill-active-shadow);
-}
-
-.mode-field {
+/* ─── Two-Line Catalog Index Readiness Strip ───────────────── */
+.xc-readiness {
+  background: var(--xc-surface);
+  border-bottom: 1px solid var(--xc-border);
+  padding: 10px 16px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
-.mode-field.hidden {
+.xc-readiness.hidden {
   display: none;
 }
 
-/* Fetch mode (Auto Full/Auto Fast only), below the engine row and its caption. */
-.fetch-mode {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 4px;
-}
-
-.fetch-mode.hidden {
-  display: none;
-}
-
-/* Info disclosure button inside the Batch options drawer (replaces the old
- * error-red warning triangle that floated in the right gutter). */
-.info-btn {
-  width: 22px;
-  height: 22px;
-  border-radius: 999px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-primary);
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background var(--transition), color var(--transition), border-color var(--transition);
-}
-
-.info-btn:hover,
-.info-btn[aria-expanded="true"] {
-  background: var(--accent-tint);
-  color: var(--accent-text);
-  border-color: var(--accent-text);
-}
-
-.info-btn.hidden {
-  display: none;
-}
-
-.info-popover {
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--text-primary);
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  padding: 8px 10px;
-}
-
-.info-popover.hidden {
-  display: none;
-}
-
-.drawer-section-label {
+.xc-readiness-line1,
+.xc-readiness-line2 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-secondary);
+  gap: 10px;
+  min-width: 0;
 }
 
-.drawer-section-label.hidden {
-  display: none;
-}
-
-.drawer-section-divider {
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.helper-line {
-  font-size: 12px;
-  line-height: 1.38;
-  color: var(--text-secondary);
-}
-
-.helper-line.hidden {
-  display: none;
-}
-
-.notice-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 9px 11px;
-  border-radius: var(--radius-sm);
-  font-size: 12px;
-  line-height: 1.4;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-card);
-  color: var(--text-primary);
-}
-
-.notice-card.hidden {
-  display: none;
-}
-
-.notice-card.info {
-  background: var(--xc-primary-tint);
-  border-color: color-mix(in srgb, var(--xc-primary) 30%, transparent);
-}
-
-.notice-card.warning {
-  background: var(--xc-warn-bg);
-  border-color: color-mix(in srgb, var(--xc-warn) 35%, transparent);
-}
-
-.notice-row {
-  display: flex;
+.xc-status-pill {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.notice-title {
+  gap: 6px;
+  font-family: var(--xc-mono);
+  font-size: 11px;
   font-weight: 700;
-  color: var(--warning);
-}
-
-.btn-inline {
-  border: 1px solid var(--border-strong);
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  font-family: var(--font);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 6px;
-  cursor: pointer;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--xc-ready);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.xc-status-pill.is-warn {
+  color: var(--xc-warn);
+}
+
+.xc-status-pill.is-run {
+  color: var(--xc-primary);
+}
+
+.xc-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
   flex-shrink: 0;
-  transition: background var(--transition), border-color var(--transition);
 }
 
-.btn-inline:hover {
-  background: var(--bg-hover);
+.xc-stamp {
+  font-family: var(--xc-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--xc-ink-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 
-.btn-inline:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-.btn-inline:disabled:hover {
-  background: var(--bg-primary);
-}
-
-.btn-inline.cta-sm {
-  background: var(--cta-bg);
-  border-color: var(--cta-bg);
-  color: var(--cta-fg);
-}
-
-.btn-inline.cta-sm:hover {
-  background: var(--cta-hover);
-}
-
-.btn-inline.danger {
-  color: var(--error);
-  border-color: var(--error);
-  background: var(--error-bg);
-}
-
-.btn-inline.hidden {
-  display: none;
-}
-
-.btn-link {
+.xc-inline-reset {
   border: 0;
   background: transparent;
-  color: var(--text-secondary);
-  font-family: var(--font);
-  font-size: 12px;
-  font-weight: 500;
-  padding: 2px 4px;
-  border-radius: 4px;
-  cursor: pointer;
+  color: var(--xc-ink-secondary);
+  font-family: var(--xc-font);
+  font-size: 11.5px;
+  font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
+  cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
-.btn-link:hover:not(:disabled) {
-  color: var(--text-primary);
+.xc-inline-reset:hover:not(:disabled) {
+  color: var(--xc-danger);
 }
 
-.btn-link.danger:hover:not(:disabled) {
-  color: var(--error);
-}
-
-.btn-link:disabled {
-  color: color-mix(in srgb, var(--text-secondary) 55%, transparent);
+.xc-inline-reset:disabled {
+  opacity: 0.45;
   text-decoration: none;
   cursor: default;
 }
 
-.btn-link.hidden {
+.xc-inline-reset.hidden {
   display: none;
 }
 
-.profile-pill-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  font-size: 12px;
+.xc-readiness-confirm {
+  margin-top: 4px;
 }
 
-.profile-pill-row.hidden {
-  display: none;
-}
-
-.profile-reposts-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  cursor: pointer;
-  font-weight: 500;
-  color: var(--text-primary);
-}
-
-.profile-reposts-label input[type="checkbox"] {
-  width: 14px;
-  height: 14px;
-  accent-color: var(--cta-bg);
-  cursor: pointer;
-}
-
-/* Flood warning: Auto Full/Auto Fast with un-zipped per-item output would drop
- * thousands of entries on the downloads shelf. One line with a button that
- * turns on Zip (or Combined), below the engine/fetch-mode rows. The extra 4px
- * above and below keeps the tinted block from crowding its neighbors. */
-.flood-hint {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 4px 0;
-  padding: 8px 10px;
-  font-size: 12px;
-  line-height: 1.35;
-  border-radius: var(--radius-sm);
-  border: 1px solid color-mix(in srgb, var(--xc-warn) 35%, transparent);
-  color: var(--xc-warn);
-  background: var(--xc-warn-bg);
-}
-
-.flood-hint.hidden {
-  display: none;
-}
-
-.flood-fix {
-  flex-shrink: 0;
-  padding: 4px 10px;
-  border: 1px solid var(--cta-bg);
-  border-radius: var(--radius-xs);
-  background: var(--cta-bg);
-  color: var(--cta-fg);
-  font: 600 12px/1.3 var(--font);
-  cursor: pointer;
-}
-
-.flood-fix:hover {
-  background: var(--cta-hover);
-}
-
-/* Auto Full/Auto Fast date-range filter (shown only when Date range is selected). */
-.graphql-date-range {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: nowrap;
-  font-size: 12px;
-  color: var(--text-secondary);
-}
-
-.graphql-date-range.hidden {
-  display: none;
-}
-
-.graphql-date-input {
-  flex: 1;
-  min-width: 0;
-  height: 28px;
-  font-family: var(--font);
-  font-size: 12px;
-  padding: 0 6px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-xs);
-  background: var(--bg-primary);
-  color: var(--text-primary);
-}
-
-.graphql-date-range .btn-inline {
-  height: 28px;
-  padding: 0 10px;
-}
-
-.graphql-date-sep {
-  font-size: 12px;
-  color: var(--text-secondary);
-  flex-shrink: 0;
-}
-
-/* Each segment carries its caption as a hover tooltip. End segments sit near
- * the popup edges: anchor their tooltips to that edge so they grow inward
- * instead of clipping off-screen. */
-:is(.mode-seg-btn, .graphql-seg-btn):first-child::after {
-  left: 0;
-  transform: translateY(2px);
-}
-
-:is(.mode-seg-btn, .graphql-seg-btn):last-child::after {
-  left: auto;
-  right: 0;
-  transform: translateY(2px);
-}
-
-:is(.mode-seg-btn, .graphql-seg-btn):is(:first-child, :last-child):is(:hover, :focus-visible)::after {
-  transform: translateY(0);
-}
-
-/* Actionable readiness checklist card (shown only when idle & missing steps). */
-.graphql-steps {
+/* ─── Batch Body, 3+2 Sources, Fetch Mode, 2x2 Options ─────── */
+.xc-body {
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  font-size: 12px;
-  color: var(--text-primary);
+  gap: 10px;
 }
 
-.graphql-steps.hidden {
-  display: none;
-}
-
-.checklist-head {
+.xc-card-row {
+  background: var(--xc-surface);
+  border: 1px solid var(--xc-border);
+  border-radius: var(--radius);
+  padding: 8px 10px 8px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
+  gap: 10px;
+}
+
+.xc-field-label {
+  font-size: 12.5px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--xc-ink);
+  white-space: nowrap;
 }
 
-.checklist-head.hidden {
-  display: none;
+.xc-select-inline {
+  width: auto;
+  min-width: 118px;
 }
 
-.graphql-step {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+.xc-src-primary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  background: var(--xc-surface);
+  border: 1px solid var(--xc-border);
+  padding: 3px;
+  border-radius: var(--radius);
 }
 
-.graphql-step.hidden {
-  display: none;
-}
-
-.graphql-step-label-wrap {
+.xc-src-btn {
+  border: 0;
+  background: transparent;
+  color: var(--xc-ink-secondary);
+  font-family: var(--xc-font);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 7px 6px;
+  border-radius: 7px;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  min-width: 0;
+  transition: background var(--transition), color var(--transition);
+}
+
+.xc-src-btn svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.xc-src-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xc-src-btn:hover:not(.active) {
+  color: var(--xc-ink);
+  background: var(--xc-surface-subtle);
+}
+
+.xc-src-btn.active {
+  background: var(--xc-primary);
+  color: var(--xc-primary-fg);
+}
+
+.xc-src-secondary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.xc-src-sec-label {
+  font-size: 11.5px;
+  color: var(--xc-ink-secondary);
+  font-weight: 500;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xc-src-sec-pills {
+  display: inline-flex;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.xc-pill-btn {
+  border: 1px solid var(--xc-border-strong);
+  background: var(--xc-surface);
+  color: var(--xc-ink-secondary);
+  font-family: var(--xc-font);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background var(--transition), color var(--transition), border-color var(--transition);
+}
+
+.xc-pill-btn svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+.xc-pill-btn:hover:not(.active) {
+  color: var(--xc-ink);
+  background: var(--xc-surface-hover);
+}
+
+.xc-pill-btn.active {
+  background: var(--xc-primary);
+  border-color: var(--xc-primary);
+  color: var(--xc-primary-fg);
+}
+
+.xc-task-box {
+  background: var(--xc-surface);
+  border: 1px solid var(--xc-border);
+  border-radius: var(--radius);
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.xc-task-box.hidden {
+  display: none;
+}
+
+.xc-seg {
+  display: inline-flex;
+  background: var(--xc-surface-subtle);
+  border: 1px solid var(--xc-border);
+  border-radius: var(--radius-sm);
+  padding: 2px;
+  gap: 2px;
+}
+
+.xc-seg.full {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+}
+
+.xc-seg-btn {
+  border: 0;
+  background: transparent;
+  color: var(--xc-ink-secondary);
+  font-family: var(--xc-font);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 6px;
+  border-radius: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background var(--transition), color var(--transition);
+}
+
+.xc-seg-btn:hover:not(.active):not(:disabled) {
+  color: var(--xc-ink);
+}
+
+.xc-seg-btn.active {
+  background: var(--xc-primary);
+  color: var(--xc-primary-fg);
+}
+
+.xc-seg-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.xc-task-caption,
+.xc-inline-note {
+  font-size: 11.5px;
+  color: var(--xc-ink-secondary);
+  line-height: 1.4;
+}
+
+.xc-inline-note.hidden {
+  display: none;
+}
+
+.xc-date-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.xc-date-row.hidden {
+  display: none;
+}
+
+.xc-date-input {
+  width: 100%;
+  min-width: 0;
+  font-family: var(--xc-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  padding: 5px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--xc-border-strong);
+  background: var(--xc-bg);
+  color: var(--xc-ink);
+}
+
+.xc-date-sep {
+  font-size: 12px;
+  color: var(--xc-ink-secondary);
+  flex-shrink: 0;
+}
+
+/* ─── Collapsible 2x2 Options Grid ─────────────────────────── */
+.xc-opts-box {
+  background: var(--xc-surface);
+  border: 1px solid var(--xc-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: border-color var(--transition);
+}
+
+.xc-opts-box.is-open {
+  border-color: var(--xc-border-strong);
+}
+
+.xc-opts-trigger {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  font-family: var(--xc-font);
+  text-align: start;
+  transition: background var(--transition);
+}
+
+.xc-opts-trigger:hover {
+  background: var(--xc-surface-hover);
+}
+
+.xc-opts-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--xc-ink);
+  white-space: nowrap;
+}
+
+.xc-opts-summary {
+  font-family: var(--xc-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: var(--xc-ink-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-inline-start: auto;
+}
+
+.xc-opts-box.is-open .xc-chev {
+  transform: rotate(180deg);
+}
+
+.xc-grid-body {
+  border-top: 1px solid var(--xc-border);
+  padding: 10px 12px 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px 10px;
+}
+
+.xc-grid-body.hidden {
+  display: none;
+}
+
+.xc-mini-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   min-width: 0;
 }
 
-.graphql-step-dot {
+.xc-mini-field.disabled {
+  opacity: 0.55;
+}
+
+.xc-mini-field label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--xc-ink-secondary);
+}
+
+.xc-select {
+  width: 100%;
+  min-width: 0;
+  font-family: var(--xc-font);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--xc-ink);
+  background: var(--xc-bg);
+  border: 1px solid var(--xc-border-strong);
+  border-radius: 6px;
+  padding: 6px 8px;
+  cursor: pointer;
+}
+
+.xc-select:disabled {
+  color: var(--xc-ink-secondary);
+  background: var(--xc-surface-subtle);
+  cursor: not-allowed;
+}
+
+.xc-grid-span {
+  grid-column: 1 / -1;
+}
+
+.xc-opts-divider {
+  padding-top: 8px;
+  border-top: 1px solid var(--xc-border);
+}
+
+.xc-opts-divider.hidden {
+  display: none;
+}
+
+/* ─── Notice, Consent, Setup & Recovery Cards ──────────────── */
+.xc-notice.is-info {
+  background: var(--xc-primary-tint);
+  border-color: color-mix(in srgb, var(--xc-primary) 30%, transparent);
+}
+
+.xc-notice.is-ready {
+  background: var(--xc-ready-bg);
+  border-color: color-mix(in srgb, var(--xc-ready) 35%, transparent);
+}
+
+.xc-notice-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--xc-ink);
+}
+
+.xc-btn-sm.is-primary {
+  background: var(--xc-primary);
+  border-color: var(--xc-primary);
+  color: var(--xc-primary-fg);
+}
+
+.xc-btn-sm.is-primary:hover:not(:disabled) {
+  background: var(--xc-primary-hover);
+  border-color: var(--xc-primary-hover);
+}
+
+.xc-btn-sm:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.xc-btn-sm.hidden {
+  display: none;
+}
+
+.xc-link-btn {
+  border: 0;
+  background: transparent;
+  color: var(--xc-ink-secondary);
+  font-family: var(--xc-font);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 3px 4px;
+  white-space: nowrap;
+}
+
+.xc-link-btn:hover {
+  color: var(--xc-ink);
+  text-decoration: underline;
+}
+
+.xc-step-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--xc-surface);
+  border: 1px solid var(--xc-border);
+}
+
+.xc-step-row.hidden {
+  display: none;
+}
+
+.xc-step-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  color: var(--xc-ink);
+  min-width: 0;
+}
+
+.xc-step-num {
   width: 18px;
   height: 18px;
-  border-radius: 999px;
-  background: var(--bg-elevated);
-  color: var(--text-secondary);
+  border-radius: 50%;
+  background: var(--xc-primary-tint);
+  color: var(--xc-primary);
+  font-family: var(--xc-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   font-weight: 700;
   display: inline-flex;
@@ -1472,139 +1554,14 @@ body {
   flex-shrink: 0;
 }
 
-/* States set on the .graphql-step container. */
-.graphql-step[data-state="ready"] .graphql-step-dot {
-  background: var(--success-bg);
-  color: var(--success);
-}
-.graphql-step[data-state="missing"] .graphql-step-dot {
-  background: var(--warning-bg);
-  color: var(--warning);
-}
-.graphql-step[data-state="missing"] .graphql-step-label {
-  color: var(--text-primary);
-  font-weight: 500;
+.graphql-step[data-state="ready"] .xc-step-num {
+  background: var(--xc-ready-bg);
+  color: var(--xc-ready);
 }
 
-.confirm-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 10px;
-  border-radius: var(--radius-sm);
-  background: var(--xc-danger-bg);
-  border: 1px solid color-mix(in srgb, var(--xc-danger) 30%, transparent);
-  font-size: 12px;
-  color: var(--text-primary);
-}
-
-.confirm-bar.hidden {
-  display: none;
-}
-
-/* ─── Options Toggles & Unified Summary Drawer ─────────────── */
-.options {
-  display: flex;
-  flex-direction: column;
-  padding: 10px 12px;
-  background: var(--bg-elevated);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
-}
-
-/* Concept A Summary Drawer (#export-settings in #view-main):
- * subtle tinted header (--bg-card) separated by a crisp hairline from a
- * white (--bg-primary) body. Keep overflow: visible so tooltips aren't clipped;
- * round the inner header/body corners instead. */
-.options.summary-drawer {
-  padding: 0;
-  background: var(--bg-card);
-  border-radius: var(--radius);
-  border: 1px solid var(--border-subtle);
-}
-
-.summary-drawer > details.option-group {
-  gap: 0;
-}
-
-.summary-drawer .summary-trigger {
-  padding: 9px 12px;
-  border-radius: calc(var(--radius) - 1px);
-  transition: background var(--transition);
-}
-
-.summary-drawer details[open] > .summary-trigger {
-  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
-}
-
-.summary-drawer .summary-trigger:hover {
-  background: var(--bg-hover);
-}
-
-.drawer-body {
-  padding: 10px 12px 12px;
-  border-top: 1px solid var(--border-subtle);
-  border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  background: var(--bg-primary);
-}
-
-.drawer-section {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.drawer-section.hidden {
-  display: none;
-}
-
-.drawer-section:not(.hidden) + .drawer-section {
-  padding-top: 8px;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.field-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-}
-
-.field-row.disabled .drawer-field-label {
-  color: var(--text-secondary);
-}
-
-.drawer-field-label {
-  color: var(--text-primary);
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.p-select {
-  height: 30px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-xs);
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  font-family: var(--font);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 0 8px;
-  cursor: pointer;
-  min-width: 0;
-}
-
-.p-select:disabled {
-  color: var(--text-secondary);
-  background: var(--bg-elevated);
-  cursor: not-allowed;
+.graphql-step[data-state="missing"] .xc-step-num {
+  background: var(--xc-warn-bg);
+  color: var(--xc-warn);
 }
 
 /* ─── Unified Toggle Switch Component ───────────────────────── */
@@ -2276,10 +2233,7 @@ details.option-group[open] .option-group-chevron {
   animation: fadeIn 0.2s ease-out;
 }
 
-/* ─── Batch export (bookmarks) ─────────────────────────────────────── */
-
-/* Tier-1 panels (Single / Batch) are borderless — the mode tabs above carry
- * the framing, so the buttons keep full width (German labels need the room). */
+/* ─── Bottom-Anchored Batch Action & Live Progress Dock ────── */
 .export-panel {
   display: flex;
   flex-direction: column;
@@ -2290,74 +2244,102 @@ details.option-group[open] .option-group-chevron {
   display: none;
 }
 
-.export-panel .batch-tabs {
-  margin-bottom: 0;
-}
-
-/* Batch controls use the popup's one accent blue; the selected Batch export
- * tab already marks the mode, so a second, near-identical blue read as a
- * mismatch beside it. */
 .batch-section {
-  --batch: var(--accent);
-  --batch-glow: var(--accent-glow);
+  gap: 0;
 }
 
 .batch-section.hidden {
   display: none;
 }
 
-.btn-batch {
-  width: 100%;
-  height: 40px;
-  background: var(--cta-bg);
-  color: var(--cta-fg);
-  border: 1px solid transparent;
-  font-weight: 600;
-}
-
-.btn-batch:hover:not(:disabled) {
-  background: var(--cta-hover);
-  color: var(--cta-fg);
-  box-shadow: none;
-}
-.btn-batch:active:not(:disabled) {
-  transform: translateY(1px);
-  box-shadow: none;
-}
-
-/* Progress Card (Prototype A — compositor scaleX, zero layout transitions) */
-.progress-card {
+.xc-dock {
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--xc-border);
+  background: var(--xc-bg);
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
 }
 
-.progress-card.is-error {
+.xc-batch-cta {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--xc-primary);
+  color: var(--xc-primary-fg);
+  font-family: var(--xc-font);
+  font-size: 13.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background var(--transition);
+}
+
+.xc-batch-cta svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.xc-batch-cta .btn-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xc-batch-cta:hover:not(:disabled) {
+  background: var(--xc-primary-hover);
+}
+
+.xc-batch-cta:disabled {
+  background: var(--xc-surface-subtle);
+  color: var(--xc-ink-secondary);
+  border: 1px solid var(--xc-border);
+  cursor: not-allowed;
+}
+
+.xc-batch-cta.hidden {
+  display: none;
+}
+
+.xc-progress-card {
+  background: var(--xc-surface);
+  border: 1px solid var(--xc-border-strong);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.xc-progress-card.hidden {
+  display: none;
+}
+
+.xc-progress-card.is-error {
   background: var(--xc-danger-bg);
   border-color: color-mix(in srgb, var(--xc-danger) 30%, transparent);
 }
 
-.progress-card.is-error .progress-label {
-  color: var(--error);
+.xc-progress-card.is-error .progress-label {
+  color: var(--xc-danger);
   font-weight: 500;
 }
 
-.batch-progress.hidden {
-  display: none;
-}
-
-.progress-top {
+.xc-progress-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   font-size: 12.5px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--xc-ink);
 }
 
 .progress-label {
@@ -2365,42 +2347,52 @@ details.option-group[open] .option-group-chevron {
   overflow-wrap: anywhere;
 }
 
-.progress-count {
+.xc-progress-count {
   white-space: nowrap;
   flex-shrink: 0;
   font-family: var(--xc-mono);
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
+  color: var(--xc-primary);
 }
 
-.progress-count.hidden {
+.xc-progress-count.hidden {
   display: none;
 }
 
-.batch-bar {
+.xc-progress-track {
   width: 100%;
   height: 7px;
   border-radius: 999px;
-  background: var(--bg-hover);
+  background: var(--xc-surface-subtle);
   overflow: hidden;
 }
 
-.batch-bar.hidden {
+.xc-progress-track.hidden {
   display: none;
 }
 
-.batch-bar-fill {
+.xc-progress-fill {
   height: 100%;
   width: 100%;
   border-radius: 999px;
-  background: var(--cta-bg);
+  background: var(--xc-primary);
   transform-origin: left center;
   transform: scaleX(0);
   transition: transform 250ms ease;
 }
 
-/* Open-ended Fetching phase (total unknown): honest indeterminate sweep instead
- * of faking a percentage. Uses compositor transform only. */
-.batch-bar.indeterminate .batch-bar-fill {
+.xc-progress-fill.is-paused {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--xc-warn),
+    var(--xc-warn) 6px,
+    color-mix(in srgb, var(--xc-warn) 50%, transparent) 6px,
+    color-mix(in srgb, var(--xc-warn) 50%, transparent) 12px
+  );
+}
+
+.xc-progress-track.indeterminate .xc-progress-fill {
   transition: none;
   animation: progress-sweep 1.4s ease-in-out infinite;
 }
@@ -2417,193 +2409,41 @@ details.option-group[open] .option-group-chevron {
   }
 }
 
-.progress-actions {
+@media (prefers-reduced-motion: reduce) {
+  .xc-progress-track.indeterminate .xc-progress-fill {
+    animation: none;
+    transform: scaleX(1);
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--xc-primary),
+      var(--xc-primary) 6px,
+      color-mix(in srgb, var(--xc-primary) 38%, transparent) 6px,
+      color-mix(in srgb, var(--xc-primary) 38%, transparent) 12px
+    );
+  }
+}
+
+.xc-progress-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12px;
-  color: var(--text-secondary);
 }
 
-.progress-actions.hidden {
+.xc-progress-foot.hidden {
   display: none;
 }
 
-.progress-note {
+.xc-progress-note {
+  font-size: 11.5px;
+  color: var(--xc-ink-secondary);
   min-width: 0;
-}
-
-.batch-controls {
-  display: inline-flex;
-  gap: 6px;
-  flex-shrink: 0;
 }
 
 .batch-controls.hidden {
   display: none;
 }
 
-.btn-batch.hidden {
-  display: none;
-}
-
-.batch-dedup-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--text-secondary);
-  padding: 0 2px;
-  min-height: 24px;
-}
-
-#batch-dedup-text {
-  font-family: var(--xc-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.batch-dedup-row.hidden {
-  display: none;
-}
-
-.batch-ctl-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-/* Dim only the disabled button's children — NOT the button itself. A
- * parent-level opacity cascades into the [data-tooltip]::after
- * pseudo-element and renders the hint semi-transparent (same rule as the
- * issue #38 fix for toggle labels). The batch button is the one action
- * button that sits disabled WITH a tooltip (off the bookmarks page). */
-.btn-batch:disabled {
-  background: var(--bg-elevated);
-  color: var(--text-secondary);
-  border-color: var(--border-subtle);
-  cursor: not-allowed;
-}
-.btn-batch:disabled:hover {
-  background: var(--bg-elevated);
-  box-shadow: none;
-}
-
-.batch-tabs {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 3px;
-  margin-bottom: 0;
-  padding: 3px;
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius);
-}
-
-.batch-tabs.hidden {
-  display: none;
-}
-
-.batch-tab {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  padding: 6px 2px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: background var(--transition), color var(--transition), box-shadow var(--transition);
-}
-
-.batch-tab-icon {
-  width: 15px;
-  height: 15px;
-  flex-shrink: 0;
-}
-
-.batch-tab-label {
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.15;
-  max-width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.batch-tab:hover:not(.active) {
-  color: var(--text-primary);
-  background: var(--bg-hover);
-}
-
-.batch-tab.active {
-  background: var(--pill-active-bg);
-  color: var(--text-primary);
-  box-shadow: var(--pill-active-shadow);
-}
-
-.batch-tab.active .batch-tab-label {
-  font-weight: 600;
-}
-
-.batch-tab.scroll-only {
-  border-style: dashed;
-  border-color: var(--border-strong);
-  color: var(--text-secondary);
-}
-
-/* Icon tabs lean on tooltips for their names; the first/last sit at the
- * popup edges, so anchor those to the logical edge to grow inward instead
- * of spilling off-screen (same pattern as .action-row / .format-row). */
-.batch-tabs .batch-tab:first-child[data-tooltip]::after {
-  left: auto;
-  right: auto;
-  inset-inline-start: 0;
-  transform: translateY(2px);
-}
-
-.batch-tabs .batch-tab:last-child[data-tooltip]::after {
-  left: auto;
-  right: auto;
-  inset-inline-end: 0;
-  transform: translateY(2px);
-}
-
-.batch-tabs .batch-tab:first-child[data-tooltip]:hover::after,
-.batch-tabs .batch-tab:first-child[data-tooltip]:focus-visible::after,
-.batch-tabs .batch-tab:last-child[data-tooltip]:hover::after,
-.batch-tabs .batch-tab:last-child[data-tooltip]:focus-visible::after {
-  transform: translateY(0);
-}
-
-/* Long profile handles: keep the label on one line and ellipsize. */
-.btn-batch .btn-label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .btn-icon.hidden {
-  display: none;
-}
-
-/* ─── Batch format + output (in the Output section of #export-settings) ─── */
-.batch-format-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-/* Batch-only — hidden in Single mode (export-mode.ts toggles `.hidden`). Needs an
- * explicit override since `.batch-format-controls` sets its own display. */
-.batch-format-controls.hidden {
   display: none;
 }
