@@ -673,9 +673,13 @@ function render(p: GraphqlBatchProgress): void {
 }
 
 // On popup (re)open, resume showing a GraphQL run that's still going in the
-// background — the popup is a fresh page, so its state was lost. Returns true if
-// a run is in progress (caller forces Batch mode so the bar is visible).
-export async function resumeGraphqlRunIfActive(): Promise<boolean> {
+// background — the popup is a fresh page, so its state was lost. Returns the
+// running job's source if a run is in progress (caller forces Batch mode on
+// that source so its progress is visible).
+export async function resumeGraphqlRunIfActive(): Promise<{
+  active: boolean;
+  source?: GraphqlBatchSource;
+}> {
   let p: GraphqlBatchProgress | undefined;
   try {
     const resp = (await chrome.runtime.sendMessage({
@@ -683,11 +687,11 @@ export async function resumeGraphqlRunIfActive(): Promise<boolean> {
     })) as GraphqlBatchStatusResponse | undefined;
     p = resp?.progress;
   } catch {
-    return false;
+    return { active: false };
   }
-  if (p?.status !== 'running') return false;
+  if (p?.status !== 'running') return { active: false };
   graphqlRunActive = true;
   applyBatchView();
   startPolling();
-  return true;
+  return { active: true, source: p.source };
 }

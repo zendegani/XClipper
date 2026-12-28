@@ -58,7 +58,11 @@ import {
   tabBatchLikes,
   tabBatchTimeline,
 } from './dom';
-import { setExportMode } from './export-mode';
+import {
+  applyInitialExportMode,
+  loadSavedExportMode,
+  resolveInitialPopupRoute,
+} from './export-mode';
 import {
   BATCH_ENGINE_CHANGED_EVENT,
   usesGraphqlEngine,
@@ -433,7 +437,9 @@ function applyEngineSourceGating(): void {
     tabBtn.setAttribute('data-tooltip', graphqlEngine ? t(tipKey, tipFallback) : label);
   }
   btnBatchResetQueue.classList.toggle('hidden', graphqlEngine);
-  if (graphqlEngine && (activeTab === 'selection' || activeTab === 'timeline')) {
+  const runningScrollOnlyJob =
+    jobIsActive && (lastJob?.origin === 'selection' || lastJob?.origin === 'timeline');
+  if (graphqlEngine && !runningScrollOnlyJob && (activeTab === 'selection' || activeTab === 'timeline')) {
     hideScrollHint();
     setActiveTab('bookmarks');
   } else if (!graphqlEngine) {
@@ -754,29 +760,33 @@ export async function initBatchUi(): Promise<void> {
   if (pageIsX) pageTabId = tab!.id;
   pageUrl = tab?.url;
 
-  const job = await fetchJob();
+  const [job, activeGraphqlRun, savedExportMode] = await Promise.all([
+    fetchJob(),
+    resumeGraphqlRunIfActive(),
+    loadSavedExportMode(),
+  ]);
   const activeJob =
     job && (job.status === 'running' || job.status === 'paused') ? job : undefined;
   if (activeJob) {
-    setExportMode(false, false); // reopening mid-job lands on Batch, not Single
     render(activeJob); // sets jobIsActive, so tab setup below keeps Start disabled
     startJobPolling();
-  } else if (await resumeGraphqlRunIfActive()) {
-    // An Auto Full/Auto Fast run is still going in the background — land on Batch so its
-    // progress (with whose export) is visible; batch-engine-ui owns the polling.
-    setExportMode(false, false);
   }
 
-  // Land on the running job's origin tab (so its progress is visible), else the
-  // tab matching the current page. The injector reports the source; if it can't
-  // (page not reloaded after an extension update), fall back to the URL so we
-  // still focus e.g. Bookmarks. Any other page (a tweet, say) keeps the last
-  // tab; Selection is the first-run default on x.com.
+  const route = resolveInitialPopupRoute({
+    activeScrollOrigin: activeJob?.origin,
+    activeGraphqlRun,
+    activeTabUrl: tab?.url,
+    savedExportMode,
+  });
+  applyInitialExportMode(route.mode === 'single');
+
+  // Land on the resolved route's source (running job origin or active archive
+  // tab), else fall back to the injector's source / URL / last saved tab.
   const { source } = await harvest();
   const { [LAST_TAB_KEY]: saved } = await chrome.storage.local.get(LAST_TAB_KEY);
   const lastTab = typeof saved === 'string' && saved in TAB_BUTTONS ? (saved as BatchSource) : null;
   setActiveTab(
-    activeJob?.origin ?? source ?? sourceFromUrl(tab?.url) ?? lastTab ?? (pageIsX ? 'selection' : 'bookmarks')
+    route.batchSource ?? source ?? sourceFromUrl(tab?.url) ?? lastTab ?? (pageIsX ? 'selection' : 'bookmarks')
   );
   applyEngineSourceGating(); // reflect GraphQL state if it was restored armed
 }
