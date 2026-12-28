@@ -289,6 +289,159 @@ describe('createFeedMergePlanner', () => {
     const res = runSync({ bookmarks: [page1, trailingEmpty] }, { bookmarks: null }, { ...baseFilter(), maxItems: 10 });
     expect(res.items.map((i) => i.feedId)).toEqual(['1']);
     expect(res.frontiers).toEqual({ bookmarks: 'cur-2' });
+    expect(res.exhausted).toBe(true);
+  });
+
+  it('stops a stream immediately on the first ledgered post in Catch-up mode without reading older items or pages', () => {
+    const page1: FeedPage = {
+      tweetResults: [makeTweet('10'), makeTweet('9'), makeTweet('8'), makeTweet('7')],
+      cursor: 'cur-2',
+    };
+    const page2: FeedPage = {
+      tweetResults: [makeTweet('6')],
+      cursor: null,
+    };
+
+    const queues = { bookmarks: [page1, page2] };
+    const planner = createFeedMergePlanner([{ key: 'bookmarks', startCursor: null }], {
+      ...baseFilter({ exportedIds: new Set(['8']), stopOnExported: true }),
+      maxItems: 10,
+    });
+
+    let fetches = 0;
+    while (!planner.isFull) {
+      let need = planner.nextNeed();
+      while (need !== null) {
+        fetches++;
+        planner.pushPage(need, queues.bookmarks.shift() ?? null);
+        need = planner.nextNeed();
+      }
+      if (planner.step().done) break;
+    }
+
+    const res = planner.result();
+    expect(res.items.map((i) => i.feedId)).toEqual(['10', '9']);
+    expect(res.skipped).toBe(1);
+    expect(fetches).toBe(1); // page 2 was never requested
+    expect(res.exhausted).toBe(false);
+  });
+
+  it('stops Profile own-posts and Profile reposts streams independently in Catch-up mode', () => {
+    const pNew = makeTweet('p-new', { createdAt: 'Wed Oct 10 14:00:00 +0000 2024' });
+    const pExported = makeTweet('p-exp', { createdAt: 'Wed Oct 10 12:00:00 +0000 2024' });
+    const pOlder = makeTweet('p-old', { createdAt: 'Wed Oct 10 08:00:00 +0000 2024' });
+    const pPage2 = makeTweet('p-page2', { createdAt: 'Wed Oct 10 06:00:00 +0000 2024' });
+
+    const orig = (id: string) => makeTweet(id, { handle: 'bob', createdAt: 'Wed Jan 01 00:00:00 +0000 2020' });
+    const rtNew1 = makeRepost('rt-new1', 'Wed Oct 10 13:00:00 +0000 2024', orig('o1'));
+    const rtNew2 = makeRepost('rt-new2', 'Wed Oct 10 11:00:00 +0000 2024', orig('o2'));
+    const rtNewPage2 = makeRepost('rt-new3', 'Wed Oct 10 10:00:00 +0000 2024', orig('o3'));
+    const rtExported = makeRepost('rt-exp', 'Wed Oct 10 09:00:00 +0000 2024', orig('o4'));
+    const rtOlder = makeRepost('rt-old', 'Wed Oct 10 07:00:00 +0000 2024', orig('o5'));
+
+    const queues: Record<string, FeedPage[]> = {
+      profile: [
+        { tweetResults: [pNew, pExported, pOlder], cursor: 'p-c2' },
+        { tweetResults: [pPage2], cursor: null },
+      ],
+      [PROFILE_REPOSTS_CURSOR]: [
+        { tweetResults: [rtNew1, rtNew2], cursor: 'r-c2' },
+        { tweetResults: [rtNewPage2, rtExported, rtOlder], cursor: 'r-c3' },
+      ],
+    };
+    const fetchCounts: Record<string, number> = { profile: 0, [PROFILE_REPOSTS_CURSOR]: 0 };
+    const planner = createFeedMergePlanner(
+      [
+        { key: 'profile', startCursor: null },
+        { key: PROFILE_REPOSTS_CURSOR, startCursor: null },
+      ],
+      {
+        ...baseFilter({
+          repostMode: 'unwrap',
+          exportedIds: new Set(['p-exp', 'rt-exp']),
+          stopOnExported: true,
+        }),
+        maxItems: 20,
+      }
+    );
+
+    while (!planner.isFull) {
+      let need = planner.nextNeed();
+      while (need !== null) {
+        fetchCounts[need]++;
+        planner.pushPage(need, queues[need].shift() ?? null);
+        need = planner.nextNeed();
+      }
+      if (planner.step().done) break;
+    }
+
+    const res = planner.result();
+    expect(res.items.map((i) => i.feedId)).toEqual(['p-new', 'rt-new1', 'rt-new2', 'rt-new3']);
+    expect(res.skipped).toBe(2);
+    expect(fetchCounts.profile).toBe(1); // stopped on page 1
+    expect(fetchCounts[PROFILE_REPOSTS_CURSOR]).toBe(2); // continued to page 2 independently
+  });
+
+  it('reports exhausted only when every active stream reaches its end with no further cursor', () => {
+    // Reached end with cursor: null and all items consumed → exhausted: true
+    const finished = runSync(
+      { bookmarks: [{ tweetResults: [makeTweet('1'), makeTweet('2')], cursor: null }] },
+      {},
+      { ...baseFilter(), maxItems: 10 }
+    );
+    expect(finished.exhausted).toBe(true);
+
+    // Hit maxItems before finishing the final page → exhausted: false
+    const hitCap = runSync(
+      { bookmarks: [{ tweetResults: [makeTweet('1'), makeTweet('2')], cursor: null }] },
+      {},
+      { ...baseFilter(), maxItems: 1 }
+    );
+    expect(hitCap.exhausted).toBe(false);
+
+    // Stream stopped with a live cursor still present (e.g. maxPages) → exhausted: false
+    const liveCursor = runSync(
+      { bookmarks: [{ tweetResults: [makeTweet('1')], cursor: 'cur-2' }] },
+      {},
+      { ...baseFilter(), maxItems: 10 }
+    );
+    expect(liveCursor.exhausted).toBe(false);
+
+    // Multi-stream: only one stream reaches end → exhausted: false
+    const oneDone = runSync(
+      {
+        profile: [{ tweetResults: [makeTweet('p1', { createdAt: 'Wed Oct 10 12:00:00 +0000 2024' })], cursor: null }],
+        [PROFILE_REPOSTS_CURSOR]: [
+          {
+            tweetResults: [
+              makeRepost('rt1', 'Wed Oct 10 11:00:00 +0000 2024', makeTweet('o1', { handle: 'bob' })),
+            ],
+            cursor: 'r-next',
+          },
+        ],
+      },
+      {},
+      { ...baseFilter({ repostMode: 'unwrap' }), maxItems: 10 }
+    );
+    expect(oneDone.exhausted).toBe(false);
+
+    // Multi-stream: both streams reach end with cursor: null → exhausted: true
+    const bothDone = runSync(
+      {
+        profile: [{ tweetResults: [makeTweet('p1', { createdAt: 'Wed Oct 10 12:00:00 +0000 2024' })], cursor: null }],
+        [PROFILE_REPOSTS_CURSOR]: [
+          {
+            tweetResults: [
+              makeRepost('rt1', 'Wed Oct 10 11:00:00 +0000 2024', makeTweet('o1', { handle: 'bob' })),
+            ],
+            cursor: null,
+          },
+        ],
+      },
+      {},
+      { ...baseFilter({ repostMode: 'unwrap' }), maxItems: 10 }
+    );
+    expect(bothDone.exhausted).toBe(true);
   });
 });
 
@@ -319,6 +472,19 @@ describe('collectFeedPages', () => {
     expect(streamed).toEqual(['1', '2']);
     expect(feedErrors).toEqual(['bookmarks']);
     expect(res.frontiers).toEqual({ bookmarks: 'c1' });
+    expect(res.exhausted).toBe(false);
+  });
+
+  it('does not mark exhausted when a feed errors on its very first page', async () => {
+    const planner = createFeedMergePlanner([{ key: 'bookmarks', startCursor: null }], {
+      ...baseFilter(),
+      maxItems: 10,
+    });
+    async function* immediateError(): AsyncGenerator<FeedPage> {
+      throw new Error('429');
+    }
+    const res = await collectFeedPages(planner, { bookmarks: immediateError() });
+    expect(res.exhausted).toBe(false);
   });
 
   it('does not step or stream an item when cancelled while awaiting a page fetch', async () => {

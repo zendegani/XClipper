@@ -453,11 +453,22 @@ export function createXGraphqlClient(): LiveXGraphqlClient {
 
     const deepCrawl = fetchMode === 'resume' || fetchMode === 'dateRange';
     const maxPages = deepCrawl ? RESUME_MAX_PAGES : RECENT_MAX_PAGES;
+    let pages = 0;
+    let lastCursor: string | null = null;
     for await (const page of paginateTimeline(initialUrl, authedFetchJson, { maxPages })) {
+      pages++;
+      lastCursor = page.cursor;
       yield page;
       // Space out a deep crawl so many back-to-back feed pages don't trip X's
-      // rate limit. Recent's short window skips the delay.
+      // rate limit. Catch-up's short window skips the delay.
       if (deepCrawl && page.cursor) await sleep(RESUME_PAGE_DELAY_MS);
+    }
+    // When pagination ended naturally before maxPages (X served an empty
+    // trailing page after a non-null cursor, or 0 tweets from an already-ended
+    // cursor), emit an empty cursor:null page so the planner can distinguish
+    // natural end-of-feed from hitting maxPages.
+    if (pages < maxPages && (pages === 0 || lastCursor !== null)) {
+      yield { tweetResults: [], cursor: null };
     }
   }
 

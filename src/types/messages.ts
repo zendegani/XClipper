@@ -378,6 +378,9 @@ export interface GraphqlBatchProgress {
   folder?: string;
   // Stopped early because X throttled TweetDetail — some items kept as stubs.
   rateLimited?: boolean;
+  // Backfill ('resume') only: all active feed streams reached their end with
+  // no further cursor.
+  exhausted?: boolean;
   // Could not start: no TweetDetail request observed yet (open a tweet once).
   needTweetDetail?: boolean;
   error?: string;

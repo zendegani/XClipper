@@ -181,6 +181,7 @@ async function exportGraphqlBatch(
     skipped: 0,
     folder: undefined,
     rateLimited: false,
+    exhausted: false,
     needTweetDetail: false,
     error: undefined,
   });
@@ -295,6 +296,7 @@ async function exportGraphqlBatch(
       expandThreads,
       exportedIds: ledger,
       incompleteIds: prevIncomplete,
+      stopOnExported: fetchMode === 'recent',
       maxItems,
     });
 
@@ -398,6 +400,7 @@ async function exportGraphqlBatch(
     await saveProgress();
 
     const cancelled = cancelRequested;
+    const exhausted = !cancelled && fetchMode === 'resume' && collected.exhausted;
     const cursorUpdate = planNextCursors(fetchMode, collected.frontiers, savedCursors, dateWindow, cancelled);
     if (cursorUpdate?.kind === 'resume') await saveResumeCursors(cursorUpdate.cursors);
     else if (cursorUpdate?.kind === 'dateRange') await saveDateCursors(cursorUpdate.cursors);
@@ -414,6 +417,7 @@ async function exportGraphqlBatch(
       skipped: collected.skipped,
       folder: summary.folder,
       rateLimited,
+      exhausted,
       total: toWrite.length,
       done: toWrite.length,
     });
