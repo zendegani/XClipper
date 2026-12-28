@@ -1,64 +1,111 @@
-// The export ledger: which posts past batch runs already exported, persisted in
-// chrome.storage.local. All three batch engines read and write it, and the popup
-// reads it for the "(N new)" count — so the ledger's stored format lives here
-// once, with the two Auto Full/Auto Fast cursors: every key Reset history clears. No
-// chrome.* at import time, so the popup can import it.
+// The Export ledger: per-source record of posts past batch runs already
+// exported, persisted in chrome.storage.local with no truncation cap (ADR 0004).
+// All three batch engines read and write only the active archive source
+// (bookmarks | likes | profile), and the popup reads it for per-source counts
+// and Catch-up previews. No chrome.* at import time, so the popup can import it.
 
 import {
   DATE_CURSOR_KEY,
+  EXPORTED_LEDGER_KEY,
   INCOMPLETE_LEDGER_KEY,
+  LEDGER_SOURCES,
+  PROFILE_REPOSTS_CURSOR,
   RESUME_CURSOR_KEY,
+  isLedgerSource,
+  resolveStoredExportLedger,
+  resolveStoredIncompleteLedger,
+  type LedgerSource,
+  type PerSourceExportLedger,
 } from './storage-keys';
 
-// Status ids already exported. Batch runs skip these so re-running on a longer
-// scroll of the same bookmarks doesn't duplicate files.
-export const EXPORTED_LEDGER_KEY = 'xclipper_batch_exported';
-export const LEDGER_CAP = 5000;
+export {
+  EXPORTED_LEDGER_KEY,
+  LEDGER_SOURCES,
+  isLedgerSource,
+  type LedgerSource,
+  type PerSourceExportLedger,
+};
 
 // The incomplete ledger drains as items complete, so this cap only guards
-// against a pathological run of rate limits growing it unbounded.
+// against a pathological run of rate limits growing one source's backlog
+// unbounded. The Export ledger itself has NO cap (ADR 0004).
 export const INCOMPLETE_CAP = 2000;
 
 export function appendToLedger(ledger: string[], id: string): string[] {
   if (ledger.includes(id)) return ledger;
-  const next = [...ledger, id];
-  return next.length > LEDGER_CAP ? next.slice(next.length - LEDGER_CAP) : next;
+  return [...ledger, id];
 }
 
-async function loadIds(key: string): Promise<string[]> {
-  const raw = (await chrome.storage.local.get(key))[key];
-  return Array.isArray(raw) ? raw.filter((v): v is string => typeof v === 'string') : [];
+function dedupeStrings(ids: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const id of ids) {
+    if (typeof id !== 'string' || seen.has(id)) continue;
+    seen.add(id);
+    out.push(id);
+  }
+  return out;
 }
 
-export function loadExported(): Promise<string[]> {
-  return loadIds(EXPORTED_LEDGER_KEY);
+export async function loadAllExported(): Promise<PerSourceExportLedger> {
+  const raw = (await chrome.storage.local.get(EXPORTED_LEDGER_KEY))[EXPORTED_LEDGER_KEY];
+  return resolveStoredExportLedger(raw);
 }
 
-export function loadIncomplete(): Promise<string[]> {
-  return loadIds(INCOMPLETE_LEDGER_KEY);
+export async function loadExported(source: LedgerSource): Promise<string[]> {
+  return (await loadAllExported())[source];
 }
 
-// Scroll batch: one post at a time, so read-append-write per post.
-export async function recordExported(id: string): Promise<void> {
-  await chrome.storage.local.set({ [EXPORTED_LEDGER_KEY]: appendToLedger(await loadExported(), id) });
+export async function countExported(source: LedgerSource): Promise<number> {
+  return (await loadExported(source)).length;
 }
 
-// Auto Full/Auto Fast: holds both lists in memory for the run and saves them whole.
-export async function saveLedgers(exported: string[], incomplete: string[]): Promise<void> {
+export async function loadAllIncomplete(): Promise<PerSourceExportLedger> {
+  const raw = (await chrome.storage.local.get(INCOMPLETE_LEDGER_KEY))[INCOMPLETE_LEDGER_KEY];
+  return resolveStoredIncompleteLedger(raw);
+}
+
+export async function loadIncomplete(source: LedgerSource): Promise<string[]> {
+  return (await loadAllIncomplete())[source];
+}
+
+// Scroll batch: one post at a time, so read-append-write per post for the active
+// archive source without disturbing other sources.
+export async function recordExported(source: LedgerSource, id: string): Promise<void> {
+  const all = await loadAllExported();
+  const next = appendToLedger(all[source], id);
   await chrome.storage.local.set({
-    [EXPORTED_LEDGER_KEY]: exported.slice(-LEDGER_CAP),
-    [INCOMPLETE_LEDGER_KEY]: incomplete.slice(-INCOMPLETE_CAP),
+    [EXPORTED_LEDGER_KEY]: { ...all, [source]: next },
   });
 }
 
-// Keyed by Auto Full/Auto Fast source ('bookmarks' | 'profile' | 'likes'). The keys stay
-// plain strings so this shared module needs nothing from src/background/.
+// Auto Full/Auto Fast: holds the active source's lists in memory for the run
+// and saves them whole without disturbing other sources.
+export async function saveLedgers(
+  source: LedgerSource,
+  exported: string[],
+  incomplete: string[]
+): Promise<void> {
+  const [allExported, allIncomplete] = await Promise.all([loadAllExported(), loadAllIncomplete()]);
+  const dedupedIncomplete = dedupeStrings(incomplete);
+  await chrome.storage.local.set({
+    [EXPORTED_LEDGER_KEY]: { ...allExported, [source]: dedupeStrings(exported) },
+    [INCOMPLETE_LEDGER_KEY]: {
+      ...allIncomplete,
+      [source]: dedupedIncomplete.slice(-INCOMPLETE_CAP),
+    },
+  });
+}
+
+// Keyed by Auto Full/Auto Fast source ('bookmarks' | 'profile' | 'likes', plus
+// 'profileReposts'). Plain string keys keep this shared module decoupled from
+// src/background/.
 export type ResumeCursors = Partial<Record<string, string>>;
 type DateCursor = { cursor: string; from: string; to: string };
 export type DateCursors = Partial<Record<string, DateCursor>>;
 
 // Storage holds whatever an older build or a manual edit left there, so keep
-// only the entries with the right shape, as loadIds does for the ledgers.
+// only the entries with the right shape.
 async function loadCursors<T>(key: string, keep: (v: unknown) => v is T): Promise<Record<string, T>> {
   const raw = (await chrome.storage.local.get(key))[key];
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
@@ -90,6 +137,34 @@ export async function saveDateCursors(cursors: DateCursors): Promise<void> {
   await chrome.storage.local.set({ [DATE_CURSOR_KEY]: cursors });
 }
 
+// Per-source reset for Batch: clears only `source`'s exported IDs, incomplete
+// backlog, and Backfill/Date range cursors (including the profile reposts
+// cursor when resetting `profile`). Other sources stay intact.
+export async function resetSourceHistory(source: LedgerSource): Promise<void> {
+  const [allExported, allIncomplete, resume, date] = await Promise.all([
+    loadAllExported(),
+    loadAllIncomplete(),
+    loadResumeCursors(),
+    loadDateCursors(),
+  ]);
+  allExported[source] = [];
+  allIncomplete[source] = [];
+  delete resume[source];
+  delete date[source];
+  if (source === 'profile') {
+    delete resume[PROFILE_REPOSTS_CURSOR];
+    delete date[PROFILE_REPOSTS_CURSOR];
+  }
+  await chrome.storage.local.set({
+    [EXPORTED_LEDGER_KEY]: allExported,
+    [INCOMPLETE_LEDGER_KEY]: allIncomplete,
+    [RESUME_CURSOR_KEY]: resume,
+    [DATE_CURSOR_KEY]: date,
+  });
+}
+
+// Global reset-all for Settings: clears every source's ledger, incomplete
+// backlog, and continuation cursors.
 export async function resetHistory(): Promise<void> {
   await chrome.storage.local.remove([
     EXPORTED_LEDGER_KEY,
