@@ -150,10 +150,13 @@ function setBatchOutput(value: BatchOutput): void {
 // image, and one control beats two.
 type SaveLocal = 'off' | 'images' | 'media';
 
-function readSaveLocal(): SaveLocal {
-  const val = saveLocalSelect.value;
+function parseSaveLocal(val: string): SaveLocal {
   if (val === 'media' || val === 'images') return val;
   return 'off';
+}
+
+function readSaveLocal(): SaveLocal {
+  return parseSaveLocal(saveLocalSelect.value);
 }
 
 function setSaveLocal(value: SaveLocal): void {
@@ -433,6 +436,14 @@ export function initSettingsForm(): void {
   // Declining is fine: Media still saves images, video stays a link.
   let hadMediaAccess = false;
   chrome.permissions.contains(X_ACCESS_PERMISSION, (has) => (hadMediaAccess = has));
+  window.addEventListener('xclipper-x-access-granted', () => {
+    hadMediaAccess = true;
+  });
+  chrome.permissions.onAdded?.addListener(() => {
+    chrome.permissions.contains(X_ACCESS_PERMISSION, (has) => {
+      if (has) hadMediaAccess = true;
+    });
+  });
   const handleSaveLocalChange = (nextValue: SaveLocal): void => {
     setSaveLocal(nextValue);
     if (nextValue === 'media' && !hadMediaAccess) {
@@ -440,6 +451,7 @@ export function initSettingsForm(): void {
         void chrome.runtime.lastError; // benign gesture/denial errors
         if (!granted) return;
         hadMediaAccess = true;
+        window.dispatchEvent(new Event('xclipper-x-access-granted'));
         // The capture listener only arms once the permission lands, and the
         // page fetched its TweetDetail long before that — so without a reload
         // there is no request template to replay and the first export after
@@ -453,8 +465,7 @@ export function initSettingsForm(): void {
   };
   saveLocalSelect.addEventListener('change', () => handleSaveLocalChange(readSaveLocal()));
   saveLocalSingleSelect?.addEventListener('change', () => {
-    const val = saveLocalSingleSelect.value;
-    handleSaveLocalChange(val === 'media' || val === 'images' ? val : 'off');
+    handleSaveLocalChange(parseSaveLocal(saveLocalSingleSelect.value));
   });
   chkZip.addEventListener('change', () => {
     updateBatchOptionsSummary();

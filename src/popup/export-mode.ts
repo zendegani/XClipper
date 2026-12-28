@@ -13,14 +13,13 @@ import {
   syncBatchEngineVisibility,
   updateBatchOptionsSummary,
 } from './batch-engine-ui';
-import { batchReadiness, batchResetConfirm } from './dom';
+import { batchReadiness, batchResetConfirm, batchSection } from './dom';
 
 export const EXPORT_MODE_KEY = 'lastExportMode';
 
 const tabSingle = document.getElementById('tab-mode-single') as HTMLButtonElement | null;
 const tabBatch = document.getElementById('tab-mode-batch') as HTMLButtonElement | null;
 const panelSingle = document.getElementById('panel-single');
-const panelBatch = document.getElementById('batch-section');
 let currentSingle = true;
 let userChoseMode = false;
 
@@ -76,7 +75,7 @@ export function setExportMode(single: boolean, persist = true): void {
   if (tabSingle) tabSingle.tabIndex = single ? 0 : -1;
   if (tabBatch) tabBatch.tabIndex = single ? -1 : 0;
   panelSingle?.classList.toggle('hidden', !single);
-  panelBatch?.classList.toggle('hidden', single);
+  batchSection?.classList.toggle('hidden', single);
   batchReadiness?.classList.toggle('hidden', single);
   if (single) {
     batchResetConfirm?.classList.add('hidden');

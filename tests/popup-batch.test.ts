@@ -953,3 +953,153 @@ describe('Bottom-anchored task-aware CTAs & live Progress dock', () => {
     );
   });
 });
+
+describe('Batch review-fix regressions', () => {
+  it('keeps missing Auto setup checklist visible after switching Batch -> Single -> Batch', async () => {
+    const { flush } = await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: { [BATCH_ENGINE_KEY]: 'autoFull' },
+      graphqlReady: { bookmarks: { feed: false, tweetDetail: true } },
+    });
+
+    const steps = document.getElementById('graphql-steps')!;
+    expect(steps.classList.contains('hidden')).toBe(false);
+
+    document.getElementById('tab-mode-single')!.click();
+    await flush();
+    document.getElementById('tab-mode-batch')!.click();
+    await flush();
+
+    expect(steps.classList.contains('hidden')).toBe(false);
+    expect(document.getElementById('graphql-step-page')!.classList.contains('hidden')).toBe(false);
+  });
+
+  it('auto-collapses Options when selecting ungranted Auto engine and avoids swallowing clicks on buttons below Options', async () => {
+    const { flush } = await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      permissionsGranted: false,
+      permissionRequestAllows: true,
+      storageLocal: {
+        [BATCH_ENGINE_KEY]: 'scroll',
+        [SETTINGS_KEY]: { batchZip: false, batchOutput: 'separate', batchFormat: 'md' },
+      },
+    });
+
+    const optsBox = document.getElementById('batch-opts-box')!;
+    const trigger = document.getElementById('batch-opts-trigger') as HTMLButtonElement;
+
+    // Open Options and pick ungranted Auto Full -> Options auto-collapses so consent card is in view
+    trigger.click();
+    expect(optsBox.classList.contains('is-open')).toBe(true);
+    selectOption('batch-engine', 'autoFull');
+    await flush();
+    expect(optsBox.classList.contains('is-open')).toBe(false);
+    expect(document.getElementById('batch-permission-card')!.classList.contains('hidden')).toBe(false);
+    expect(document.getElementById('batch-options-summary')!.textContent).toContain('Auto Full');
+
+    // Grant access -> flood guard appears below Options; open Options and click Turn on Zip below it
+    document.getElementById('btn-permission-allow')!.click();
+    await flush();
+    expect(document.getElementById('flood-hint')!.classList.contains('hidden')).toBe(false);
+
+    trigger.click();
+    expect(optsBox.classList.contains('is-open')).toBe(true);
+    const floodBtn = document.getElementById('flood-fix') as HTMLButtonElement;
+    // pointerdown on button below Options must NOT collapse mid-click before click lands
+    floodBtn.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect(optsBox.classList.contains('is-open')).toBe(true);
+    floodBtn.click();
+    await flush();
+    expect(optsBox.classList.contains('is-open')).toBe(false);
+    expect((document.getElementById('chk-zip') as HTMLInputElement).checked).toBe(true);
+  });
+
+  it('syncs granted X access between Allow & continue and Save locally -> Media, disables Date inputs mid-run, and restores focus after per-source Reset', async () => {
+    const { permissionsRequestMock, tabsReloadMock, flush } = await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      permissionsGranted: false,
+      permissionRequestAllows: true,
+      storageLocal: {
+        [BATCH_ENGINE_KEY]: 'scroll',
+        [EXPORTED_LEDGER_KEY]: { bookmarks: ['1'], likes: [], profile: [] },
+      },
+    });
+
+    // Grant via Allow & continue -> Save locally -> Media must NOT re-prompt or reload tab
+    selectOption('batch-engine', 'autoFull');
+    await flush();
+    document.getElementById('btn-permission-allow')!.click();
+    await flush();
+    expect(permissionsRequestMock).toHaveBeenCalledTimes(1);
+
+    selectOption('save-local', 'media');
+    await flush();
+    expect(permissionsRequestMock).toHaveBeenCalledTimes(1);
+    expect(tabsReloadMock).not.toHaveBeenCalled();
+
+    // Confirming per-source Reset when count drops to 0 focuses active source tab (not disabled Reset / body)
+    document.getElementById('btn-batch-reset')!.click();
+    document.getElementById('btn-batch-reset-confirm')!.click();
+    await flush();
+    expect(document.activeElement).toBe(document.getElementById('tab-batch-bookmarks'));
+
+    // Running GraphQL Date range job disables Date inputs & Clear
+    await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: {
+        [BATCH_ENGINE_KEY]: 'autoFull',
+        [FETCH_MODE_KEY]: 'dateRange',
+      },
+      graphqlProgress: {
+        status: 'running',
+        source: 'bookmarks',
+        phase: 'Fetching…',
+        done: 5,
+        total: 10,
+        exported: 5,
+        skipped: 0,
+      },
+    });
+    expect((document.getElementById('graphql-date-from') as HTMLInputElement).disabled).toBe(true);
+    expect((document.getElementById('graphql-date-to') as HTMLInputElement).disabled).toBe(true);
+    expect((document.getElementById('graphql-date-clear') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('does not snap Options shut on 800ms Scroll job poll ticks and keeps Line 1 & Line 2 on the running source', async () => {
+    const { flush } = await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: {
+        [BATCH_ENGINE_KEY]: 'scroll',
+        [EXPORTED_LEDGER_KEY]: { bookmarks: ['1', '2', '3'], likes: ['9'], profile: [] },
+      },
+      scrollJob: {
+        id: 'scroll-poll',
+        status: 'running',
+        origin: 'bookmarks',
+        total: 10,
+        completed: 2,
+        failed: 0,
+        folder: 'xclipper',
+        queuedIds: ['1'],
+      },
+      harvest: { source: 'bookmarks', urls: ['https://x.com/a/status/1'] },
+    });
+
+    // Open Options while Scroll job runs and advance past 800ms poll tick
+    document.getElementById('batch-opts-trigger')!.click();
+    expect(document.getElementById('batch-opts-box')!.classList.contains('is-open')).toBe(true);
+    await vi.advanceTimersByTimeAsync(900);
+    await flush();
+    expect(document.getElementById('batch-opts-box')!.classList.contains('is-open')).toBe(true);
+
+    // Switch tab to Likes while Bookmarks is running -> Line 1 and Line 2 stay aligned on Bookmarks (3 archived)
+    document.getElementById('tab-batch-likes')!.click();
+    await flush();
+    expect(document.getElementById('batch-readiness-status')!.textContent?.trim()).toBe(
+      'Bookmarks · Running'
+    );
+    expect(document.getElementById('batch-readiness-count')!.textContent?.trim()).toBe(
+      '3 archived'
+    );
+  });
+});
