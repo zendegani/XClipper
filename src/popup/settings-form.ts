@@ -8,7 +8,6 @@ import {
   loadSettings,
   saveSettings,
   DEFAULT_SETTINGS,
-  SECTION_MAX_OPEN,
   type FieldMap,
   type Settings,
   type BatchFormat,
@@ -75,9 +74,8 @@ async function reloadActiveXTab(): Promise<void> {
 let frontmatterFields: FieldMap = { ...DEFAULT_SETTINGS.frontmatterFields };
 let frontmatterFieldsObsidian: FieldMap = { ...DEFAULT_SETTINGS.frontmatterFieldsObsidian };
 
-// MRU list of expanded section ids. Mutated by handleSectionToggle below; read
-// by persistAll. Trailing items are the most recently opened — when length
-// would exceed SECTION_MAX_OPEN we evict from the head.
+// List of expanded section ids. Mutated by handleSectionToggle below; read
+// by persistAll. Users can open any combination with no eviction cap.
 let settingsSectionsOpen: string[] = [...DEFAULT_SETTINGS.settingsSectionsOpen];
 
 // ─── Single-export format selector (md + html / json / txt / csv) ──
@@ -225,7 +223,7 @@ function updateInlineCopiesEnabled(): void {
   chkInlineCopies.closest('.toggle-label')?.classList.toggle('disabled', !enabled);
 }
 
-// ─── Collapsible settings sections (LRU cap = SECTION_MAX_OPEN) ────
+// ─── Collapsible settings sections (unlimited — no eviction cap) ───
 
 const sectionDetailsById = new Map<string, HTMLDetailsElement>();
 document.querySelectorAll<HTMLDetailsElement>('details.option-group[data-section-id]').forEach((el) => {
@@ -233,9 +231,7 @@ document.querySelectorAll<HTMLDetailsElement>('details.option-group[data-section
   if (id) sectionDetailsById.set(id, el);
 });
 
-// Suppress the `toggle` listener while we programmatically open/close to
-// reconcile state — without this flag, evicting a section would re-enter the
-// listener and corrupt the MRU list.
+// Suppress the `toggle` listener while we programmatically open/close on load.
 let sectionsSyncing = false;
 
 function syncSectionDom(): void {
@@ -247,43 +243,18 @@ function syncSectionDom(): void {
 }
 
 function applySettingsSections(): void {
-  reconcileSections();
   syncSectionDom();
-}
-
-// Enforce two invariants on the open-list:
-//   1. Frontmatter requires Obsidian (its toggle picks which Frontmatter mode
-//      is visible — orphaning Frontmatter would hide that choice).
-//   2. Length ≤ SECTION_MAX_OPEN. Evict from the head (oldest), but never
-//      evict Obsidian while Frontmatter is still open.
-function reconcileSections(): void {
-  if (settingsSectionsOpen.includes('frontmatter') && !settingsSectionsOpen.includes('obsidian')) {
-    const fmIdx = settingsSectionsOpen.indexOf('frontmatter');
-    settingsSectionsOpen.splice(fmIdx, 0, 'obsidian');
-  }
-  while (settingsSectionsOpen.length > SECTION_MAX_OPEN) {
-    const fmOpen = settingsSectionsOpen.includes('frontmatter');
-    const evictIdx = fmOpen && settingsSectionsOpen[0] === 'obsidian' ? 1 : 0;
-    settingsSectionsOpen.splice(evictIdx, 1);
-  }
 }
 
 function handleSectionToggle(id: string, opened: boolean): void {
   if (sectionsSyncing) return;
   if (opened) {
-    // Move-to-end on re-open.
-    settingsSectionsOpen = settingsSectionsOpen.filter((x) => x !== id);
-    settingsSectionsOpen.push(id);
+    if (!settingsSectionsOpen.includes(id)) {
+      settingsSectionsOpen = [...settingsSectionsOpen, id];
+    }
   } else {
     settingsSectionsOpen = settingsSectionsOpen.filter((x) => x !== id);
-    // Closing Obsidian implicitly closes Frontmatter — Frontmatter can't
-    // stand alone (see invariant 1 in reconcileSections).
-    if (id === 'obsidian') {
-      settingsSectionsOpen = settingsSectionsOpen.filter((x) => x !== 'frontmatter');
-    }
   }
-  reconcileSections();
-  syncSectionDom();
   persistAll();
 }
 
