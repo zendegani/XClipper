@@ -15,35 +15,27 @@ import type {
   SingleExportRequest,
   SingleExportResultMessage,
   SingleExportState,
-  SingleExportTarget,
 } from '../types/messages';
 import { SINGLE_EXPORT_PORT } from '../types/messages';
-import { postProcess, markdownOptions, buildFilename, type PostProcessResult } from '../shared/post-process';
-import { buildFormatExport, type ExportFormat } from '../shared/export-formats';
+import {
+  deliver,
+  type Delivery,
+  type DeliveryHost,
+  type DeliveryResult,
+} from '../shared/single-export';
 import { recordExport } from '../shared/review-prompt';
-import { buildObsidianUrl } from '../shared/obsidian';
 import { hostMatches } from '../shared/media';
-import { renderMarkdown } from '../ast/render-markdown';
-import { resolveLocalVideo, type VideoAttachment } from '../shared/local-video';
-import { currentFrontmatterFields, readSingleFormat, applySingleFormat, persistAll, readSettingsForm, saveLocalMediaEnabled } from './settings-form';
-import type { BatchFormat } from '../shared/settings';
+import { readSingleFormat, applySingleFormat, persistAll, readSettingsForm } from './settings-form';
+import type { BatchFormat, Settings } from '../shared/settings';
 import {
   btnDownload,
   btnCopy,
-  chkZip,
   btnPdf,
   btnObsidian,
   fmtButtons,
   btnFmtTrigger,
   fmtMenu,
   statusEl,
-  chkMetadata,
-  chkInlineStats,
-  chkObsidianFriendly,
-  txtFilenameTemplate,
-  txtObsidianTags,
-  txtObsidianVault,
-  txtObsidianFolder,
 } from './dom';
 
 // Every button the export flows disable while one of them is running, so a
@@ -180,10 +172,12 @@ async function downloadThroughTab(request: DownloadRequest): Promise<string | nu
 }
 
 // Shared up-front guard + extraction: resolve the active tab, confirm it's a
-// specific X.com status page, and ask the content script for the post. Both
-// the Markdown flows and the alternate-format exports build on the
-// ExtractedContent it returns.
-async function extractContent(target: SingleExportTarget, format: BatchFormat): Promise<ExtractedContent> {
+// specific X.com status page, and ask the content script for the post.
+async function extractContent(
+  target: Delivery,
+  format: BatchFormat,
+  settings: Settings
+): Promise<ExtractedContent> {
   const [tab] = await chrome.tabs.query({
     active: true,
     currentWindow: true,
@@ -209,7 +203,7 @@ async function extractContent(target: SingleExportTarget, format: BatchFormat): 
   const response = port
     ? await new Promise<ExtractResponse | 'busy' | undefined>((resolve) => {
         onExtractResult = resolve;
-        const request: SingleExportRequest = { action: 'SINGLE_EXPORT', target, format, settings: readSettingsForm() };
+        const request: SingleExportRequest = { action: 'SINGLE_EXPORT', target, format, settings };
         port.postMessage(request);
       })
     : undefined;
@@ -228,51 +222,113 @@ async function extractContent(target: SingleExportTarget, format: BatchFormat): 
   return response.data;
 }
 
-async function extractMarkdown(
-  forAction: 'download' | 'copy' | 'obsidian' = 'download',
-): Promise<PostProcessResult> {
-  const opts = markdownOptions(readSettingsForm(), forAction);
-
-  const data = await extractContent(forAction, 'md');
-
-  return postProcess(data, {
-    ...opts,
-    videoAttachments: opts.downloadImages ? await localVideoAttachments(data) : undefined,
-  });
-}
-
-// Turn this post's videos into local files, when the user asked for Media.
-//
-// The Markdown is re-rendered from the filled-in AST so its [▶ Video] link
-// points at the file we're about to save. Re-rendering is safe because the
-// content script renders with no options — includeVideoLinks is the only
-// difference between the two passes.
-//
-// A post that HAS video and still didn't resolve says so, because silently
-// shipping the thumbnail is the one outcome the user can't tell apart from
-// success until they open the folder.
-async function localVideoAttachments(data: ExtractedContent): Promise<VideoAttachment[] | undefined> {
-  if (!saveLocalMediaEnabled() || !data.body) return undefined;
-
-  const result = await resolveLocalVideo(data.body, data.tweetId, async (tweetId) => {
+const popupDeliveryHost: DeliveryHost = {
+  async resolveVideoUrls(tweetId) {
     const response: ResolveVideoUrlsResponse | undefined = await chrome.runtime.sendMessage({
       action: 'RESOLVE_VIDEO_URLS',
       tweetId,
     });
     return response?.urls ?? [];
-  });
-  if (result.status === 'none') return undefined;
-  if (result.status === 'unresolved') {
+  },
+  async copy(text) {
+    // Claim immediately before writing to the clipboard while the popup still
+    // has focus (#191), so the content script won't repeat the step on close.
+    claimExport();
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  download: downloadThroughTab,
+  openObsidian(url) {
+    // Navigate the popup itself to the obsidian:// URL. The OS handler picks
+    // it up; the popup closes either way, so we don't leave a blank tab.
+    window.location.href = url;
+  },
+};
+
+function showDeliveryStatus(result: DeliveryResult): void {
+  if (!result.ok) {
+    if (result.reason === 'obsidian-copy-failed') {
+      showStatus(
+        chrome.i18n.getMessage('obsidian_copy_failed') ||
+          'Couldn’t copy the note to the clipboard, so Obsidian wasn’t opened. Try again.',
+        'error'
+      );
+    } else if (result.reason === 'copy-failed') {
+      showStatus(
+        chrome.i18n.getMessage('copy_failed') || 'Couldn’t copy to the clipboard. Try again.',
+        'error'
+      );
+    } else {
+      showStatus(
+        result.error || chrome.i18n.getMessage('download_failed') || 'Download failed.',
+        'error'
+      );
+    }
+    return;
+  }
+
+  if (result.videoUnresolved) {
     showStatus(
       chrome.i18n.getMessage('video_unresolved') ||
         'Video kept as a link — reload the post once, then export again.',
       'info'
     );
-    return undefined;
+    return;
   }
 
-  data.markdown = renderMarkdown(data.body, { includeVideoLinks: true });
-  return result.attachments;
+  if (result.delivery === 'obsidian') {
+    showStatus(
+      `✓ ${chrome.i18n.getMessage('obsidian_opened') || 'Note copied to clipboard. Opening Obsidian…'}`,
+      'success'
+    );
+    return;
+  }
+
+  if (result.format === 'md') {
+    const labels: Record<ExtractedContent['type'], [string, string]> =
+      result.delivery === 'copy'
+        ? {
+            article: ['article_copied', 'Article copied!'],
+            thread: ['thread_copied', 'Thread copied!'],
+            tweet: ['tweet_copied', 'Tweet copied!'],
+          }
+        : {
+            article: ['article_downloaded', 'Article downloaded!'],
+            thread: ['thread_downloaded', 'Thread downloaded!'],
+            tweet: ['tweet_downloaded', 'Tweet downloaded!'],
+          };
+    const [key, fallback] =
+      labels[result.type] ??
+      (result.delivery === 'copy' ? ['copied', 'Copied!'] : ['downloaded', 'Downloaded!']);
+    showStatus(`✓ ${chrome.i18n.getMessage(key) || fallback}`, 'success');
+    return;
+  }
+
+  const key = result.delivery === 'copy' ? 'copied' : 'downloaded';
+  const fallback = result.delivery === 'copy' ? 'Copied!' : 'Downloaded!';
+  showStatus(`✓ .${result.ext} ${chrome.i18n.getMessage(key) || fallback}`, 'success');
+}
+
+async function runSingleExport(delivery: Delivery, format: BatchFormat): Promise<void> {
+  setLoading(true, delivery);
+  statusEl.className = 'status hidden';
+
+  try {
+    const settings = readSettingsForm();
+    const data = await extractContent(delivery, format, settings);
+    const result = await deliver(data, { delivery, format }, settings, popupDeliveryHost);
+    showDeliveryStatus(result);
+    if (result.ok && (result.delivery !== 'copy' || result.format !== 'md')) {
+      void recordExport();
+    }
+    setLoading(false);
+  } catch (err) {
+    handleExtractionError(err);
+  }
 }
 
 // Another export still runs in this tab, and the popup already shows it as
@@ -300,17 +356,11 @@ export function initActions(): void {
   tabPortReady = connectToTab();
 
   // ─── Download / Copy: dispatch on the selected format ───
-  // '.md' runs the full Markdown pipeline (frontmatter, local images, filename
-  // template); the other four go through buildFormatExport.
   btnDownload.addEventListener('click', () => {
-    const fmt = readSingleFormat();
-    if (fmt === 'md') void runMarkdownDownload();
-    else void runFormatExport(fmt, 'download');
+    void runSingleExport('download', readSingleFormat());
   });
   btnCopy.addEventListener('click', () => {
-    const fmt = readSingleFormat();
-    if (fmt === 'md') void runMarkdownCopy();
-    else void runFormatExport(fmt, 'copy');
+    void runSingleExport('copy', readSingleFormat());
   });
 
   // ─── Format selector: activate + persist the clicked format ───
@@ -392,145 +442,7 @@ export function initActions(): void {
   });
 
   // ─── Add to Obsidian Flow ───
-  btnObsidian.addEventListener('click', async () => {
-    setLoading(true, 'obsidian');
-    statusEl.className = 'status hidden';
-
-    try {
-      const result = await extractMarkdown('obsidian');
-      claimExport();
-      const vault = txtObsidianVault.value.trim();
-      const folder = txtObsidianFolder.value.trim();
-      const url = buildObsidianUrl(result.filename, vault, folder);
-      // Obsidian reads the note from the clipboard. If the copy failed,
-      // opening it would make a note out of whatever the clipboard held before.
-      try {
-        await navigator.clipboard.writeText(result.markdown);
-      } catch {
-        throw new Error(chrome.i18n.getMessage('obsidian_copy_failed') || 'Couldn’t copy the note to the clipboard, so Obsidian wasn’t opened. Try again.');
-      }
-      void recordExport();
-
-      // Navigate the popup itself to the obsidian:// URL. The OS handler picks
-      // it up; the popup closes either way, so we don't leave a blank tab.
-      window.location.href = url;
-
-      showStatus(`✓ ${chrome.i18n.getMessage('obsidian_opened') || 'Note copied to clipboard. Opening Obsidian…'}`, 'success');
-      setLoading(false);
-    } catch (err) {
-      handleExtractionError(err);
-    }
+  btnObsidian.addEventListener('click', () => {
+    void runSingleExport('obsidian', 'md');
   });
-
-}
-
-// ─── Markdown Download (.md) ───
-async function runMarkdownDownload(): Promise<void> {
-  setLoading(true, 'download');
-  statusEl.className = 'status hidden';
-
-  try {
-    const result = await extractMarkdown();
-
-    // Zip only earns its keep when there is media to keep together with the
-    // Markdown — a lone .md in an archive is just an extra step for the user.
-    const downloadMsg: DownloadRequest = {
-      action: 'DOWNLOAD_MD',
-      content: result.markdown,
-      filename: result.filename,
-      images: result.images.length > 0 ? result.images : undefined,
-      zip: chkZip.checked && result.images.length > 0,
-    };
-
-    const error = await downloadThroughTab(downloadMsg);
-    if (error) {
-      showStatus(error, 'error');
-    } else {
-      const typeLabels: Record<string, string> = {
-        article: chrome.i18n.getMessage('article_downloaded') || 'Article downloaded!',
-        thread: chrome.i18n.getMessage('thread_downloaded') || 'Thread downloaded!',
-        tweet: chrome.i18n.getMessage('tweet_downloaded') || 'Tweet downloaded!',
-      };
-      const label = typeLabels[result.type] || chrome.i18n.getMessage('downloaded') || 'Downloaded!';
-      showStatus(`✓ ${label}`, 'success');
-      void recordExport();
-    }
-    setLoading(false);
-  } catch (err) {
-    handleExtractionError(err);
-  }
-}
-
-// ─── Markdown Copy (.md) ───
-async function runMarkdownCopy(): Promise<void> {
-  setLoading(true, 'copy');
-  statusEl.className = 'status hidden';
-
-  try {
-    const result = await extractMarkdown('copy');
-    claimExport();
-
-    await navigator.clipboard.writeText(result.markdown);
-
-    const typeLabels: Record<string, string> = {
-      article: chrome.i18n.getMessage('article_copied') || 'Article copied!',
-      thread: chrome.i18n.getMessage('thread_copied') || 'Thread copied!',
-      tweet: chrome.i18n.getMessage('tweet_copied') || 'Tweet copied!',
-    };
-    const label = typeLabels[result.type] || chrome.i18n.getMessage('copied') || 'Copied!';
-    showStatus(`✓ ${label}`, 'success');
-    setLoading(false);
-  } catch (err) {
-    handleExtractionError(err);
-  }
-}
-
-// Build one of the alternate formats (HTML / JSON / TXT / CSV) from the current
-// page and either download it or copy it to the clipboard. Metadata is always
-// requested so CSV/JSON/HTML have engagement counts available regardless of the
-// popup toggles.
-async function runFormatExport(format: ExportFormat, action: 'download' | 'copy'): Promise<void> {
-  setLoading(true, action);
-  statusEl.className = 'status hidden';
-
-  try {
-    const data = await extractContent(action, format);
-    const obsidianFriendly = chkObsidianFriendly.checked;
-    const exported = buildFormatExport(format, data, {
-      includeEngagement: chkInlineStats.checked,
-      obsidianFriendly,
-      frontmatterFields: currentFrontmatterFields(obsidianFriendly),
-      obsidianTagsTemplate: txtObsidianTags.value.trim(),
-      includeMetadata: chkMetadata.checked,
-    });
-
-    if (action === 'copy') {
-      claimExport();
-      await navigator.clipboard.writeText(exported.content);
-      showStatus(`✓ .${exported.ext} ${chrome.i18n.getMessage('copied') || 'Copied!'}`, 'success');
-      void recordExport();
-      setLoading(false);
-      return;
-    }
-
-    const filename = buildFilename(data, txtFilenameTemplate.value.trim()).replace(/\.md$/i, `.${exported.ext}`);
-
-    const downloadMsg: DownloadRequest = {
-      action: 'DOWNLOAD_MD',
-      content: exported.content,
-      filename,
-      mime: exported.mime,
-    };
-
-    const error = await downloadThroughTab(downloadMsg);
-    if (error) {
-      showStatus(error, 'error');
-    } else {
-      showStatus(`✓ .${exported.ext} ${chrome.i18n.getMessage('downloaded') || 'Downloaded!'}`, 'success');
-      void recordExport();
-    }
-    setLoading(false);
-  } catch (err) {
-    handleExtractionError(err);
-  }
 }

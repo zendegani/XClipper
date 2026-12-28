@@ -1,8 +1,8 @@
 // Settings view controller: restores persisted settings into the form, wires
 // every control back to storage, and owns the in-memory frontmatter-field maps
 // (the one piece of settings state that doesn't live on a DOM element). The
-// action flows read those maps via currentFrontmatterFields(); everything else
-// here is self-contained UI behavior.
+// action flows snapshot the form via readSettingsForm(); everything else here
+// is self-contained UI behavior.
 
 import {
   loadSettings,
@@ -80,11 +80,6 @@ let frontmatterFieldsObsidian: FieldMap = { ...DEFAULT_SETTINGS.frontmatterField
 // would exceed SECTION_MAX_OPEN we evict from the head.
 let settingsSectionsOpen: string[] = [...DEFAULT_SETTINGS.settingsSectionsOpen];
 
-// The frontmatter map the extraction flow should use for the current mode.
-export function currentFrontmatterFields(obsidianFriendly: boolean): FieldMap {
-  return obsidianFriendly ? frontmatterFieldsObsidian : frontmatterFields;
-}
-
 // ─── Single-export format selector (md + html / json / txt / csv) ──
 // The active button (aria-checked) is the source of truth read back into the
 // persisted settings; the action flows read it the same way at click time.
@@ -156,13 +151,6 @@ function readSaveLocal(): SaveLocal {
   const val = saveLocalSelect.value;
   if (val === 'media' || val === 'images') return val;
   return 'off';
-}
-
-// Media is the tier that also wants the video file itself. Single export can
-// only honour that once the X session is captured, which is why picking Media
-// asks for the same permission the Auto Full/Auto Fast engines do.
-export function saveLocalMediaEnabled(): boolean {
-  return readSaveLocal() === 'media';
 }
 
 function setSaveLocal(value: SaveLocal): void {
