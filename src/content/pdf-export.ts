@@ -1,6 +1,10 @@
 import type { Document } from '../ast/types';
 import type { PdfPrintResponse } from '../types/messages';
 import { renderPdfFragment } from '../ast/render-pdf-html';
+import { buildFilename } from '../shared/post-process';
+import { loadSettings } from '../shared/settings';
+import { extract } from './extract';
+import { waitForArticle } from './wait';
 
 export interface ExportPdfOptions {
   includeEngagement?: boolean;
@@ -22,4 +26,16 @@ export async function exportPdf(doc: Document, filenameBase: string, opts: Expor
   if (!resp?.success) {
     throw new Error(resp?.error || 'PDF print failed');
   }
+}
+
+export async function runPdfExport(): Promise<void> {
+  await waitForArticle();
+  const settings = await loadSettings();
+  const includeEngagement = settings.inlineStats;
+  const response = await extract({ includeMetadata: includeEngagement });
+  if (!response.success || !response.data || !response.data.body) {
+    throw new Error(response.error || 'PDF export: extraction failed');
+  }
+  const filename = buildFilename(response.data).replace(/\.md$/i, '');
+  await exportPdf(response.data.body, filename, { includeEngagement });
 }

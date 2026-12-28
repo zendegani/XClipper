@@ -1,10 +1,7 @@
 import type {
   ScrollBatchItemResultMessage,
   DownloadRequest,
-  DownloadResponse,
   ExtractedContent,
-  ExtractResponse,
-  ResolveVideoUrlsResponse,
   SingleExportClaimMessage,
   SingleExportDownloadMessage,
   SingleExportDownloadedMessage,
@@ -13,62 +10,22 @@ import type {
   SingleExportState,
 } from '../types/messages';
 import { SINGLE_EXPORT_PORT } from '../types/messages';
-import { buildFilename } from '../shared/post-process';
-import { docToExtracted } from '../shared/extracted-content';
-import { loadSettings, type Settings } from '../shared/settings';
-import {
-  deliver,
-  formatDeliveryFailure,
-  shouldRecordDelivery,
-  VIDEO_UNRESOLVED_NOTICE,
-  type Delivery,
-  type DeliveryHost,
-  type DeliverySpec,
-} from '../shared/single-export';
+import { loadSettings } from '../shared/settings';
+import type { Delivery, DeliverySpec } from '../shared/single-export';
 import { recordExport } from '../shared/review-prompt';
-import {
-  delay,
-  detectInterstitial,
-  isArticlePage,
-} from './dom';
-import { domToAstWithHints } from './dom-to-ast';
-import { fillTruncatedText, runFullTextExtract } from './full-text';
-import { extractTweetWithHints } from './tweet';
+import { detectInterstitial } from './dom';
+import { runFullTextExtract } from './full-text';
 import { waitForArticle } from './wait';
-import { exportPdf } from './pdf-export';
+import { extract } from './extract';
+import { runPdfExport } from './pdf-export';
+import {
+  deliverSingleExport,
+  localize,
+  sendDownload,
+  showInPlaceToast,
+} from './delivery';
 
-// ─── Main Extraction Entry Point ────────────────────────────────────
-
-export async function extract(options?: {
-  includeMetadata?: boolean;
-  singleTweet?: boolean;
-  // Fill in the posts X cut off at "Show more" (issue #184). Single export
-  // only: Scroll batch passes false.
-  fullText?: boolean;
-}): Promise<ExtractResponse> {
-  try {
-    if (!window.location.pathname.includes('/status/')) {
-      return {
-        success: false,
-        error: 'Not on an X.com status page. Navigate to a tweet or article first.',
-      };
-    }
-
-    const isArticle = isArticlePage();
-    const { doc, translatedIds } = isArticle
-      ? domToAstWithHints()
-      : await extractTweetWithHints({ singleTweet: options?.singleTweet });
-    const data = docToExtracted(doc);
-    if (options?.fullText !== false) await fillTruncatedText(data, translatedIds);
-
-    return { success: true, data };
-  } catch (err) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : String(err),
-    };
-  }
-}
+export { extract } from './extract';
 
 // ─── Message Listener ───────────────────────────────────────────────
 
@@ -82,18 +39,6 @@ chrome.runtime.onMessage.addListener((_message, _sender, sendResponse) => {
   }
   return false;
 });
-
-async function runPdfExport(): Promise<void> {
-  await waitForArticle();
-  const settings = await loadSettings();
-  const includeEngagement = settings.inlineStats;
-  const response = await extract({ includeMetadata: includeEngagement });
-  if (!response.success || !response.data || !response.data.body) {
-    throw new Error(response.error || 'PDF export: extraction failed');
-  }
-  const filename = buildFilename(response.data).replace(/\.md$/i, '');
-  await exportPdf(response.data.body, filename, { includeEngagement });
-}
 
 // ─── Auto-extract bootstrap (#xclipper=download | #xclipper=copy) ───
 // Triggered when the page is opened from the inline button or context menu.
@@ -112,68 +57,6 @@ function stripAutoMarker(): void {
   } catch {
     // history API may be unavailable in some contexts; ignore
   }
-}
-
-// Clipboard write with a hidden-textarea fallback for when the Clipboard API is
-// blocked (e.g. the tab isn't focused).
-// Returns whether the text reached the clipboard.
-async function copyText(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    let copied = false;
-    try { copied = document.execCommand('copy'); } catch { /* ignore */ }
-    ta.remove();
-    return copied;
-  }
-}
-
-// Returns the error to show, or null when Chrome started the download.
-async function sendDownload(msg: DownloadRequest): Promise<string | null> {
-  const response = await new Promise<DownloadResponse | undefined>((resolve) => {
-    chrome.runtime.sendMessage(msg, (r?: DownloadResponse) => {
-      resolve(chrome.runtime.lastError ? undefined : r);
-    });
-  });
-  if (response?.success) return null;
-  return response?.error || chrome.i18n.getMessage('download_failed') || 'Download failed.';
-}
-
-const localize = (key: string, fallback: string): string =>
-  chrome.i18n.getMessage(key) || fallback;
-
-function contentDeliveryHost(allowClose: boolean): DeliveryHost {
-  return {
-    resolveVideoUrls(tweetId) {
-      return new Promise((resolve) => {
-        chrome.runtime.sendMessage(
-          { action: 'RESOLVE_VIDEO_URLS', tweetId },
-          (r?: ResolveVideoUrlsResponse) => resolve(chrome.runtime.lastError ? [] : r?.urls ?? [])
-        );
-      });
-    },
-    copy: copyText,
-    download: sendDownload,
-    openObsidian(url) {
-      if (allowClose) {
-        // New-tab flow: navigate the tab itself so the OS protocol handler
-        // picks it up.
-        window.location.href = url;
-      } else {
-        // In-place flow (already on the tweet's permalink): don't navigate the
-        // user away from x.com. Pop a throwaway tab whose only job is to hand
-        // the URL off to the OS, then show a confirmation toast.
-        window.open(url, '_blank', 'noopener');
-      }
-    },
-  };
 }
 
 let autoExtractInFlight = false;
@@ -221,61 +104,6 @@ async function runAutoExtract(
   }
 
   await deliverSingleExport(response.data, spec, settings, { allowClose });
-}
-
-// The last step of a single export: delegate formatting and side effects to
-// shared single-export.deliver(), then show a toast and (when opened in a new
-// tab) close the tab. In-page flows and a popup export whose popup closed both
-// end here. `allowZip` is true only for the closed-popup handoff — in-page
-// flows don't offer a Zip control.
-async function deliverSingleExport(
-  data: ExtractedContent,
-  spec: DeliverySpec,
-  settings: Settings,
-  opts: { allowClose: boolean; allowZip?: boolean }
-): Promise<void> {
-  const { allowClose } = opts;
-  const deliverySettings = opts.allowZip ? settings : { ...settings, batchZip: false };
-  const result = await deliver(data, spec, deliverySettings, contentDeliveryHost(allowClose));
-
-  if (!result.ok) {
-    // On failure, keep the tab open so the user can read the error.
-    showInPlaceToast(formatDeliveryFailure(result, localize));
-    return;
-  }
-
-  if (shouldRecordDelivery(result)) {
-    void recordExport();
-  }
-
-  // In-place runs (inline button / context menu on the current page) get a
-  // brief toast since there's no popup UI or new tab to provide feedback.
-  // Obsidian gets it in a new tab too: that tab stays open, and the toast is
-  // the only sign the note replaced the user's clipboard.
-  // A video that stays a link gets a toast in both flows, and the tab stays
-  // open so the user can read it.
-  if (result.videoUnresolved) {
-    showInPlaceToast(localize(...VIDEO_UNRESOLVED_NOTICE));
-  } else if (!allowClose || result.delivery === 'obsidian') {
-    const key =
-      result.delivery === 'copy' ? 'copied'
-      : result.delivery === 'obsidian' ? 'obsidian_opened'
-      : 'downloaded';
-    const fallback =
-      result.delivery === 'copy' ? 'Copied!'
-      : result.delivery === 'obsidian' ? 'Note copied to clipboard. Opening Obsidian…'
-      : 'Downloaded!';
-    showInPlaceToast(localize(key, fallback));
-  }
-
-  // The Obsidian flow navigates the tab to an `obsidian://` URL, which triggers
-  // an OS-level "Open Obsidian.app?" prompt that the user must confirm. Closing
-  // the tab here would dismiss that prompt before they can answer it, so the
-  // close-after-export toggle is intentionally skipped for this action.
-  if (allowClose && settings.closeTabAfterExport && result.delivery !== 'obsidian' && !result.videoUnresolved) {
-    await delay(400);
-    window.close();
-  }
 }
 
 // Alternate single-export formats (TXT/HTML/JSON/CSV) for the context menu.
@@ -386,39 +214,6 @@ if (BATCH_MARKER_RE.test(window.location.hash)) {
 // ─── Full-text window (#xclipper=fulltext) ──────────────────────────
 if (/[#&]xclipper=fulltext/.test(window.location.hash)) {
   void runFullTextExtract(/[#&]original=1(?:&|$)/.test(window.location.hash));
-}
-
-// ─── In-place toast ─────────────────────────────────────────────────
-
-function showInPlaceToast(text: string): void {
-  const t = document.createElement('div');
-  t.textContent = text;
-  t.style.cssText = [
-    'position:fixed',
-    'top:24px',
-    'left:50%',
-    'transform:translateX(-50%) translateY(-8px)',
-    'background:rgba(15,20,25,0.92)',
-    'color:#fff',
-    'padding:10px 16px',
-    'border-radius:9999px',
-    'font:500 14px/1.2 system-ui,-apple-system,Segoe UI,sans-serif',
-    'box-shadow:0 4px 16px rgba(0,0,0,0.25)',
-    'z-index:2147483647',
-    'pointer-events:none',
-    'opacity:0',
-    'transition:opacity 180ms ease,transform 180ms ease',
-  ].join(';');
-  document.body.appendChild(t);
-  requestAnimationFrame(() => {
-    t.style.opacity = '1';
-    t.style.transform = 'translateX(-50%) translateY(0)';
-  });
-  setTimeout(() => {
-    t.style.opacity = '0';
-    t.style.transform = 'translateX(-50%) translateY(-8px)';
-    setTimeout(() => t.remove(), 220);
-  }, 2000);
 }
 
 // ─── In-place triggers (same-tab extraction) ────────────────────────
