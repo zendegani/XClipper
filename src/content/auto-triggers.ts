@@ -12,11 +12,12 @@ import { extract } from './extract';
 import { runPdfExport } from './pdf-export';
 import { waitForArticle } from './wait';
 
-// `copy-txt` precedes `copy` in the alternations so the longer token isn't
+// `copy-txt` precedes `copy` in the alternation so the longer token isn't
 // captured/stripped as a bare `copy`.
-const AUTO_MARKER_RE = /[#&]xclipper=(copy-txt|download|copy|obsidian|pdf|txt|html|json|csv|1)/;
+const AUTO_MARKER_TOKENS = 'copy-txt|download|copy|obsidian|pdf|txt|html|json|csv|1';
+const AUTO_MARKER_RE = new RegExp(`[#&]xclipper=(${AUTO_MARKER_TOKENS})`);
 const AUTO_SINGLE_MARKER_RE = /[#&]xclipper_single=1/;
-const AUTO_MARKER_STRIP_RE = /[#&]xclipper(?:_single)?=(?:copy-txt|download|copy|obsidian|pdf|txt|html|json|csv|1)/g;
+const AUTO_MARKER_STRIP_RE = new RegExp(`[#&]xclipper(?:_single)?=(?:${AUTO_MARKER_TOKENS})`, 'g');
 
 // Strip the marker from the URL so refreshes don't re-trigger the export.
 function stripAutoMarker(): void {
@@ -28,21 +29,22 @@ function stripAutoMarker(): void {
   }
 }
 
-// Alternate single-export formats (TXT/HTML/JSON/CSV) for the context menu.
-// `copy-txt` puts plain text on the clipboard; the rest download a file.
-function formatActionParams(raw: unknown): DeliverySpec | null {
+function coerceDelivery(raw: unknown): Delivery {
+  return raw === 'copy' ? 'copy' : raw === 'obsidian' ? 'obsidian' : 'download';
+}
+
+// Map a non-PDF trigger token (`subAction` or `#xclipper=` value) to its
+// Delivery + format. `copy-txt` puts plain text on the clipboard; alternate
+// formats download a file; everything else uses Markdown.
+function parseTriggerSpec(raw: unknown): DeliverySpec {
   switch (raw) {
     case 'copy-txt': return { delivery: 'copy', format: 'txt' };
     case 'txt': return { delivery: 'download', format: 'txt' };
     case 'html': return { delivery: 'download', format: 'html' };
     case 'json': return { delivery: 'download', format: 'json' };
     case 'csv': return { delivery: 'download', format: 'csv' };
-    default: return null;
+    default: return { delivery: coerceDelivery(raw), format: 'md' };
   }
-}
-
-function coerceDelivery(raw: unknown): Delivery {
-  return raw === 'copy' ? 'copy' : raw === 'obsidian' ? 'obsidian' : 'download';
 }
 
 export interface AutoTriggers {
@@ -55,9 +57,9 @@ export interface AutoTriggers {
 }
 
 export function createAutoTriggers(): AutoTriggers {
-  let autoExtractInFlight = false;
+  let triggerInFlight = false;
 
-  async function runAutoExtract(
+  async function runSingleExportTrigger(
     spec: DeliverySpec,
     opts: { allowClose?: boolean; singleTweet?: boolean }
   ): Promise<void> {
@@ -89,16 +91,16 @@ export function createAutoTriggers(): AutoTriggers {
     await deliverSingleExport(response.data, spec, settings, { allowClose });
   }
 
-  async function autoExtract(
+  async function triggerSingleExport(
     spec: DeliverySpec,
     opts: { allowClose?: boolean; singleTweet?: boolean } = {}
   ): Promise<void> {
-    if (autoExtractInFlight) return;
-    autoExtractInFlight = true;
+    if (triggerInFlight) return;
+    triggerInFlight = true;
     try {
-      await runAutoExtract(spec, opts);
+      await runSingleExportTrigger(spec, opts);
     } finally {
-      autoExtractInFlight = false;
+      triggerInFlight = false;
     }
   }
 
@@ -107,7 +109,6 @@ export function createAutoTriggers(): AutoTriggers {
     if (!autoMatch) return false;
 
     const raw = autoMatch[1];
-    const fmt = formatActionParams(raw);
     if (raw === 'pdf') {
       // PDF runs its own pipeline (AST → HTML → print) without the
       // markdown/postProcess flow that the other actions share.
@@ -115,12 +116,9 @@ export function createAutoTriggers(): AutoTriggers {
       runPdfExport()
         .then(() => void recordExport())
         .catch((err) => console.error('XClipper PDF export failed:', err));
-    } else if (fmt) {
-      const singleTweet = AUTO_SINGLE_MARKER_RE.test(hash);
-      void autoExtract(fmt, { singleTweet });
     } else {
       const singleTweet = AUTO_SINGLE_MARKER_RE.test(hash);
-      void autoExtract({ delivery: coerceDelivery(raw), format: 'md' }, { singleTweet });
+      void triggerSingleExport(parseTriggerSpec(raw), { singleTweet });
     }
     return true;
   }
@@ -131,7 +129,7 @@ export function createAutoTriggers(): AutoTriggers {
     const detail = (event as CustomEvent).detail as
       | { action?: string; single?: boolean }
       | undefined;
-    void autoExtract(
+    void triggerSingleExport(
       { delivery: coerceDelivery(detail?.action), format: 'md' },
       {
         allowClose: false,
@@ -144,7 +142,6 @@ export function createAutoTriggers(): AutoTriggers {
     msg: AutoExtractRequest,
     sendResponse: (response: { ok: boolean; error?: string }) => void
   ): void {
-    const fmt = formatActionParams(msg.subAction);
     if (msg.subAction === 'pdf') {
       // PDF uses its own AST → HTML → print pipeline, not the markdown flow.
       runPdfExport()
@@ -152,19 +149,11 @@ export function createAutoTriggers(): AutoTriggers {
         .catch((err: unknown) =>
           sendResponse({ ok: false, error: err instanceof Error ? err.message : String(err) }),
         );
-    } else if (fmt) {
-      void autoExtract(fmt, {
+    } else {
+      void triggerSingleExport(parseTriggerSpec(msg.subAction), {
         allowClose: false,
         singleTweet: msg.single === true,
       }).then(() => sendResponse({ ok: true }));
-    } else {
-      void autoExtract(
-        { delivery: coerceDelivery(msg.subAction), format: 'md' },
-        {
-          allowClose: false,
-          singleTweet: msg.single === true,
-        }
-      ).then(() => sendResponse({ ok: true }));
     }
   }
 

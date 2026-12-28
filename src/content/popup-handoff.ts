@@ -74,8 +74,8 @@ export function createPopupHandoff(): (port: chrome.runtime.Port) => void {
     const job: PopupExport = { request, owner: port };
     popupExport = job;
     const { settings, target, format } = request;
-    // Same metadata choice as runAutoExtract: Markdown needs it only if a
-    // renderer wants it; the other formats always get it.
+    // Markdown needs engagement data only if a renderer wants it; the other
+    // formats (CSV/JSON/HTML) always get it regardless of the toggles.
     const isMarkdown = target === 'obsidian' || format === 'md';
     const response = await extract({
       includeMetadata: isMarkdown ? settings.includeMetadata || settings.inlineStats : true,
