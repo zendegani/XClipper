@@ -60,7 +60,7 @@
     "message": "Motor de exportación por lotes"
   },
   "engine_scroll": {
-    "message": "Desplazar"
+    "message": "Scroll"
   },
   "engine_auto_full": {
     "message": "Auto Completo"
@@ -633,7 +633,7 @@
     "message": "Se borraron todos los registros de fuentes."
   },
   "batch_scroll_catchup_caption": {
-    "message": "Exporta las publicaciones recientes cargadas hasta tu registro de exportación. Completar y Rango de fechas requieren Auto Full o Auto Fast."
+    "message": "Exporta las publicaciones recientes cargadas hasta tu registro de exportación. Completar y Rango de fechas requieren Auto Completo o Auto Rápido."
   },
   "batch_on_this_page_scroll": {
     "message": "En esta página (Scroll):"
@@ -651,7 +651,7 @@
     "message": "Permiso opcional del navegador"
   },
   "batch_perm_body": {
-    "message": "Auto Full y Auto Fast usan tu sesión iniciada de X localmente en este navegador — sin clave API, sin servidor, nada sale de tu dispositivo."
+    "message": "Auto Completo y Auto Rápido usan tu sesión iniciada de X localmente en este navegador — sin clave API, sin servidor, nada sale de tu dispositivo."
   },
   "batch_perm_allow": {
     "message": "Permitir y continuar"

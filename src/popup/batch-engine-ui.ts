@@ -33,6 +33,7 @@ import type {
 import {
   batchBar,
   batchBarFill,
+  batchControls,
   batchEngineSelect,
   batchExhausted,
   batchExhaustedBody,
@@ -93,7 +94,6 @@ function setStep(el: HTMLElement | undefined, state: StepState, tooltip = ''): v
 
 const GRAPHQL_POLL_MS = 800;
 const RELOAD_TIMEOUT_MS = 10_000;
-const batchControls = document.querySelector('.batch-controls');
 
 const t = (key: string, fallback: string): string => chrome.i18n.getMessage(key) || fallback;
 
@@ -149,7 +149,7 @@ function clearReloadingState(): void {
   }
 }
 
-export function getEffectiveEngine(source: BatchSource = activeSource): BatchEngine {
+function getEffectiveEngine(source: BatchSource = activeSource): BatchEngine {
   return isLedgerSource(source) ? preferredEngine : 'scroll';
 }
 
@@ -177,6 +177,14 @@ export function getLastGraphqlProgress(): GraphqlBatchProgress | undefined {
   return lastGraphqlProgress;
 }
 
+export function getGraphqlTerminalState(source: BatchSource): 'rateLimit' | 'exhausted' | null {
+  const p = lastGraphqlProgress;
+  if (graphqlRunActive || !p || p.source !== source) return null;
+  if (p.rateLimited) return 'rateLimit';
+  if (p.status === 'done' && p.exhausted) return 'exhausted';
+  return null;
+}
+
 export function clearGraphqlTerminalNotice(): void {
   if (graphqlRunActive) return;
   lastGraphqlProgress = undefined;
@@ -184,7 +192,7 @@ export function clearGraphqlTerminalNotice(): void {
   batchExhausted?.classList.add('hidden');
 }
 
-export function selectScrollEngine(): void {
+function selectScrollEngine(): void {
   pendingConsentEngine = null;
   batchPermissionCard?.classList.add('hidden');
   setBatchEngine('scroll');
@@ -214,7 +222,10 @@ export function collapseBatchOptions(restoreFocus: boolean): boolean {
 
 export function updateBatchOptionsSummary(): void {
   if (!batchOptionsSummary) return;
-  const effEngine = getEffectiveEngine();
+  const effEngine =
+    isLedgerSource(activeSource) && pendingConsentEngine
+      ? pendingConsentEngine
+      : getEffectiveEngine();
   const engineLabel = t(ENGINE_LABEL[effEngine].key, ENGINE_LABEL[effEngine].text);
   const fmt = batchFormatSelect?.value || 'md';
   const outVal = fmt === 'csv' ? 'combined' : (batchOutputSelect?.value || 'separate');
@@ -266,15 +277,15 @@ function syncFetchModeUi(): void {
       : t(FETCH_MODE_CAPTION[effFetch].key, FETCH_MODE_CAPTION[effFetch].text);
   }
   fetchDateRange?.classList.toggle('hidden', isScroll || effFetch !== 'dateRange');
+  if (fetchDateFrom) fetchDateFrom.disabled = running;
+  if (fetchDateTo) fetchDateTo.disabled = running;
+  if (fetchDateClear) fetchDateClear.disabled = running;
 }
 
 function syncTerminalNotices(): void {
-  const p = lastGraphqlProgress;
-  const matchesSource = !graphqlRunActive && p !== undefined && p.source === activeSource;
-  const showRateLimit = matchesSource && Boolean(p.rateLimited);
-  const showExhausted = matchesSource && !showRateLimit && p.status === 'done' && Boolean(p.exhausted);
-  batchRateLimit?.classList.toggle('hidden', !showRateLimit);
-  batchExhausted?.classList.toggle('hidden', !showExhausted);
+  const terminal = getGraphqlTerminalState(activeSource);
+  batchRateLimit?.classList.toggle('hidden', terminal !== 'rateLimit');
+  batchExhausted?.classList.toggle('hidden', terminal !== 'exhausted');
 }
 
 // Reconciles Batch Options, Fetch mode, consent card, checklist, and flood guard.
@@ -301,6 +312,8 @@ function applyBatchView(): void {
   if (!showGraphqlExtras) {
     graphqlSteps?.classList.add('hidden');
     if (!usesGraphqlEngine()) graphqlPreconditionsMissing = false;
+  } else if (graphqlPreconditionsMissing) {
+    graphqlSteps?.classList.remove('hidden');
   }
 
   syncTerminalNotices();
@@ -478,6 +491,7 @@ export async function updateGraphqlSteps(source: GraphqlBatchSource): Promise<vo
 }
 
 export function setScrollJobActive(active: boolean): void {
+  if (scrollJobActive === active) return;
   scrollJobActive = active;
   applyBatchView();
 }
@@ -485,6 +499,9 @@ export function setScrollJobActive(active: boolean): void {
 export function syncBatchEngineVisibility(single: boolean): void {
   inBatchMode = !single;
   applyBatchView();
+  if (!single && !graphqlRunActive && !scrollJobActive && isLedgerSource(activeSource) && usesGraphqlEngine(activeSource)) {
+    void updateGraphqlSteps(activeSource);
+  }
 }
 
 export function initBatchEngineUi(): void {
@@ -506,14 +523,52 @@ export function initBatchEngineUi(): void {
     }
   );
 
+  // Keep permission cache synchronized if Save locally grants X access.
+  window.addEventListener('xclipper-x-access-granted', () => {
+    hasXAccessPermission = true;
+  });
+  chrome.permissions.onAdded?.addListener(() => {
+    chrome.permissions.contains(X_ACCESS_PERMISSION, (granted) => {
+      if (granted) hasXAccessPermission = true;
+    });
+  });
+
   // Collapsible 2x2 Options trigger + outside-click auto-collapse.
+  // When clicking an interactive element positioned *below* #batch-opts-box
+  // (e.g. Allow & continue, Reload, Turn on Zip, primary CTA), defer collapse
+  // until after click so shrinking Options never shifts the target button out
+  // from under the pointer mid-click.
   batchOptsTrigger?.addEventListener('click', () => {
     setBatchOptionsOpen(!optionsOpen);
   });
+  let collapseOnNextPointerUp = false;
   document.addEventListener('pointerdown', (e) => {
     if (!optionsOpen || !batchOptsBox) return;
     if (e.target instanceof Node && batchOptsBox.contains(e.target)) return;
+    const isInteractiveBelow =
+      e.target instanceof Element &&
+      Boolean(e.target.closest('button, a, input, select, label')) &&
+      (batchOptsBox.compareDocumentPosition(e.target) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    if (isInteractiveBelow) {
+      collapseOnNextPointerUp = true;
+      return;
+    }
     setBatchOptionsOpen(false);
+  });
+  document.addEventListener('click', (e) => {
+    if (!collapseOnNextPointerUp) return;
+    collapseOnNextPointerUp = false;
+    if (!optionsOpen || !batchOptsBox) return;
+    if (e.target instanceof Node && batchOptsBox.contains(e.target)) return;
+    setBatchOptionsOpen(false);
+  });
+  document.addEventListener('pointerup', () => {
+    if (!collapseOnNextPointerUp) return;
+    setTimeout(() => {
+      if (!collapseOnNextPointerUp) return;
+      collapseOnNextPointerUp = false;
+      if (optionsOpen) setBatchOptionsOpen(false);
+    }, 0);
   });
 
   // Batch engine <select> inside Options grid.
@@ -532,8 +587,10 @@ export function initBatchEngineUi(): void {
       setBatchEngine(val);
       return;
     }
-    // Permission missing: show local-first consent card; request synchronously on Allow click.
+    // Permission missing: collapse Options so the inline local-first consent
+    // card appears cleanly in view; request synchronously on Allow click.
     pendingConsentEngine = val;
+    setBatchOptionsOpen(false);
     applyBatchView();
     notifyChanged();
   });
@@ -547,6 +604,7 @@ export function initBatchEngineUi(): void {
     chrome.permissions.request(X_ACCESS_PERMISSION, (granted) => {
       void chrome.runtime.lastError;
       hasXAccessPermission = Boolean(granted);
+      if (granted) window.dispatchEvent(new Event('xclipper-x-access-granted'));
       pendingConsentEngine = null;
       batchPermissionCard?.classList.add('hidden');
       setBatchEngine(granted ? targetEngine : 'scroll');
@@ -686,8 +744,9 @@ export async function startGraphqlExport(
   if (!resp?.success) {
     btnBatch.disabled = false;
     btnBatch.classList.remove('hidden');
-    showProgressError(
-      resp?.error || t('batch_auto_start_failed', 'Could not start Auto Full/Auto Fast export.')
+    showProgressMessage(
+      resp?.error || t('batch_auto_start_failed', 'Could not start Auto Full/Auto Fast export.'),
+      true
     );
     return;
   }
@@ -704,10 +763,10 @@ export async function cancelGraphqlRun(): Promise<void> {
   }
 }
 
-function showProgressError(text: string): void {
+export function showProgressMessage(text: string, isError = false): void {
   batchProgress.classList.remove('hidden');
-  batchProgress.classList.add('is-error');
-  batchProgress.setAttribute('role', 'alert');
+  batchProgress.classList.toggle('is-error', isError);
+  batchProgress.setAttribute('role', isError ? 'alert' : 'status');
   batchProgressText.textContent = text;
   batchProgressCount.classList.add('hidden');
   batchBar.classList.add('hidden');
@@ -826,19 +885,15 @@ function render(p: GraphqlBatchProgress): void {
   } else if (showRateLimit || showExhausted) {
     batchProgress.classList.add('hidden');
   } else if (p.status === 'done' || p.status === 'cancelled') {
-    batchProgress.classList.remove('hidden');
     const prefix = who ? `${who} · ` : '';
     const label =
       p.status === 'cancelled' ? t('batch_cancelled', 'Cancelled') : t('batch_done', 'Done');
     const skipped = p.skipped ? ` · ${p.skipped.toLocaleString()} ${skippedWord}` : '';
-    batchProgressText.textContent = `${prefix}${label} — ${p.exported.toLocaleString()} ${exportedWord}${skipped}`;
-    batchProgressCount.classList.add('hidden');
-    batchBar.classList.add('hidden');
-    batchBar.classList.remove('indeterminate', 'is-paused');
-    batchBarFill.classList.remove('is-paused');
-    batchProgressActions.classList.add('hidden');
+    showProgressMessage(
+      `${prefix}${label} — ${p.exported.toLocaleString()} ${exportedWord}${skipped}`
+    );
   } else if (p.status === 'error') {
-    showProgressError(p.error || t('batch_auto_failed', 'Auto Full/Auto Fast export failed'));
+    showProgressMessage(p.error || t('batch_auto_failed', 'Auto Full/Auto Fast export failed'), true);
   }
 }
 

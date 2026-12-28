@@ -23,6 +23,7 @@ import {
 import {
   batchBar,
   batchBarFill,
+  batchControls,
   batchProgress,
   batchProgressActions,
   batchProgressCount,
@@ -59,6 +60,7 @@ import {
   cancelGraphqlRun,
   clearGraphqlTerminalNotice,
   getEffectiveFetchMode,
+  getGraphqlTerminalState,
   getLastGraphqlProgress,
   hasMissingGraphqlPreconditions,
   hasPendingPermissionConsent,
@@ -66,14 +68,13 @@ import {
   resumeGraphqlRunIfActive,
   setActiveBatchSource,
   setScrollJobActive,
+  showProgressMessage,
   startGraphqlExport,
   updateGraphqlSteps,
   usesGraphqlEngine,
 } from './batch-engine-ui';
 
 type JobSnapshot = NonNullable<ScrollBatchStatusResponse['job']>;
-
-const batchControls = document.querySelector('.batch-controls');
 
 const JOB_POLL_MS = 800;
 const COUNT_POLL_MS = 1000;
@@ -112,6 +113,8 @@ let openTarget: string | undefined;
 let lastJob: JobSnapshot | undefined;
 let lastExportedCount = 0;
 let lastLoadedCount = 0;
+let runningSourceExportedCount: number | undefined;
+let runningSourceTracked: LedgerSource | undefined;
 let jobPollTimer: ReturnType<typeof setInterval> | undefined;
 let countPollTimer: ReturnType<typeof setInterval> | undefined;
 let pageTabId: number | undefined;
@@ -130,33 +133,26 @@ function updateReadinessStrip(): void {
   const gql = getLastGraphqlProgress();
   const scrollRunning = jobIsActive && lastJob !== undefined;
   const gqlRunning = isGraphqlRunActive() && gql !== undefined;
-  const gqlRateLimited = !gqlRunning && Boolean(gql?.rateLimited) && gql?.source === activeTab;
-  const gqlComplete =
-    !gqlRunning &&
-    !gqlRateLimited &&
-    gql?.status === 'done' &&
-    Boolean(gql?.exhausted) &&
-    gql?.source === activeTab;
+  const terminalState = getGraphqlTerminalState(activeTab);
 
   let displaySource: BatchSource = activeTab;
   let stateText: string;
-  let pillClass = '';
+  let pillState: 'ready' | 'run' | 'warn' = 'ready';
 
   if (scrollRunning) {
     displaySource = lastJob!.origin ?? activeTab;
     const paused = lastJob!.status === 'paused';
     stateText = paused ? t('batch_paused', 'Paused') : t('batch_state_running', 'Running');
-    pillClass = paused ? 'is-warn' : 'is-run';
+    pillState = paused ? 'warn' : 'run';
   } else if (gqlRunning) {
     displaySource = gql!.source ?? activeTab;
     stateText = t('batch_state_running', 'Running');
-    pillClass = 'is-run';
-  } else if (gqlRateLimited) {
+    pillState = 'run';
+  } else if (terminalState === 'rateLimit') {
     stateText = t('batch_state_rate_limit', 'Rate limit');
-    pillClass = 'is-warn';
-  } else if (gqlComplete) {
+    pillState = 'warn';
+  } else if (terminalState === 'exhausted') {
     stateText = t('batch_state_complete', 'Complete');
-    pillClass = '';
   } else if (isLedgerSource(activeTab)) {
     const effFetch = getEffectiveFetchMode(activeTab);
     stateText =
@@ -170,20 +166,27 @@ function updateReadinessStrip(): void {
   }
 
   batchReadinessStatus.textContent = `${sourceLabel(displaySource)} · ${stateText}`;
-  batchReadinessPill.classList.toggle('is-run', pillClass === 'is-run');
-  batchReadinessPill.classList.toggle('is-warn', pillClass === 'is-warn');
+  batchReadinessPill.classList.toggle('is-run', pillState === 'run');
+  batchReadinessPill.classList.toggle('is-warn', pillState === 'warn');
 
-  const isPrimary = isLedgerSource(activeTab);
-  if (isPrimary) {
+  const isDisplayPrimary = isLedgerSource(displaySource);
+  if (isDisplayPrimary) {
+    const count =
+      displaySource === activeTab
+        ? lastExportedCount
+        : runningSourceTracked === displaySource && runningSourceExportedCount !== undefined
+          ? runningSourceExportedCount
+          : lastExportedCount;
     batchReadinessCount.textContent =
-      chrome.i18n.getMessage('batch_archived_count', [lastExportedCount.toLocaleString()]) ||
-      `${lastExportedCount.toLocaleString()} archived`;
+      chrome.i18n.getMessage('batch_archived_count', [count.toLocaleString()]) ||
+      `${count.toLocaleString()} archived`;
     btnBatchReset.classList.remove('hidden');
-    btnBatchReset.disabled = jobIsActive || isGraphqlRunActive() || lastExportedCount === 0;
+    btnBatchReset.disabled = jobIsActive || isGraphqlRunActive() || count === 0;
   } else {
+    const count = displaySource === activeTab ? lastLoadedCount : (lastJob?.total ?? 0);
     batchReadinessCount.textContent =
-      chrome.i18n.getMessage('batch_loaded_count', [lastLoadedCount.toLocaleString()]) ||
-      `${lastLoadedCount.toLocaleString()} loaded on page`;
+      chrome.i18n.getMessage('batch_loaded_count', [count.toLocaleString()]) ||
+      `${count.toLocaleString()} loaded on page`;
     btnBatchReset.classList.add('hidden');
     batchResetConfirm.classList.add('hidden');
   }
@@ -260,6 +263,18 @@ async function refreshIdleUi(): Promise<void> {
   openTarget = undefined;
   if (isLedgerSource(activeTab)) {
     lastExportedCount = await countExported(activeTab);
+  }
+  const runningSource = jobIsActive
+    ? lastJob?.origin
+    : isGraphqlRunActive()
+      ? getLastGraphqlProgress()?.source
+      : undefined;
+  if (runningSource && runningSource !== activeTab && isLedgerSource(runningSource)) {
+    runningSourceTracked = runningSource;
+    runningSourceExportedCount = await countExported(runningSource);
+  } else {
+    runningSourceTracked = undefined;
+    runningSourceExportedCount = undefined;
   }
   if (!jobIsActive && usesGraphqlEngine(activeTab) && isLedgerSource(activeTab)) {
     await refreshGraphqlIdle(activeTab);
@@ -499,18 +514,6 @@ function jobWho(job: JobSnapshot): string {
   return '';
 }
 
-function showScrollProgressMessage(text: string, isError = false): void {
-  batchProgress.classList.remove('hidden');
-  batchProgress.classList.toggle('is-error', isError);
-  batchProgress.setAttribute('role', isError ? 'alert' : 'status');
-  batchProgressText.textContent = text;
-  batchProgressCount.classList.add('hidden');
-  batchBar.classList.add('hidden');
-  batchBar.classList.remove('indeterminate', 'is-paused');
-  batchBarFill.classList.remove('is-paused');
-  batchProgressActions.classList.add('hidden');
-}
-
 function render(job: JobSnapshot): void {
   lastJob = job;
   batchProgress.classList.remove('hidden', 'is-error');
@@ -551,7 +554,7 @@ function render(job: JobSnapshot): void {
   } else {
     const prefix = who ? `${who} · ` : '';
     const label = job.status === 'done' ? t('batch_done', 'Done') : t('batch_stopped', 'Stopped');
-    showScrollProgressMessage(
+    showProgressMessage(
       `${prefix}${label} — ${job.completed.toLocaleString()} ${t('batch_exported', 'exported')}${failedSuffix}`
     );
   }
@@ -624,7 +627,7 @@ async function startExport(): Promise<void> {
     if (pageTabId === undefined) return;
     chrome.tabs.sendMessage(pageTabId, { action: 'XCLIPPER_SELECTION', enable: true }, () => {
       if (chrome.runtime.lastError) {
-        showScrollProgressMessage(t('error_reload', 'Reload the page and try again.'), true);
+        showProgressMessage(t('error_reload', 'Reload the page and try again.'), true);
         return;
       }
       window.close();
@@ -635,7 +638,7 @@ async function startExport(): Promise<void> {
   btnBatch.disabled = true;
   const { urls, handle, unreachable } = await harvest();
   if (unreachable && pageIsX) {
-    showScrollProgressMessage(t('error_reload', 'Reload the page and try again.'), true);
+    showProgressMessage(t('error_reload', 'Reload the page and try again.'), true);
     btnBatch.disabled = false;
     return;
   }
@@ -649,7 +652,7 @@ async function startExport(): Promise<void> {
     ...(activeTab === 'profile' && handle ? { handle } : {}),
   })) as ScrollBatchStartResponse | undefined;
   if (!resp?.success) {
-    showScrollProgressMessage(
+    showProgressMessage(
       resp?.error || t('batch_start_failed', 'Could not start the batch.'),
       true
     );
@@ -714,9 +717,13 @@ export async function initBatchUi(): Promise<void> {
   btnBatchResetConfirm.addEventListener('click', () => {
     batchResetConfirm.classList.add('hidden');
     if (isLedgerSource(activeTab)) {
-      void resetSourceHistory(activeTab).finally(async () => {
+      const targetTab = activeTab;
+      void resetSourceHistory(targetTab).finally(async () => {
         await refreshIdleUi();
-        btnBatchReset.focus();
+        // Reset is now disabled at 0 archived; move focus to the active primary
+        // source tab instead of letting focus drop to document.body.
+        if (!btnBatchReset.disabled) btnBatchReset.focus();
+        else PRIMARY_TAB_BUTTONS[targetTab].focus();
       });
     }
   });

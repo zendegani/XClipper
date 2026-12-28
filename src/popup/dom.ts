@@ -41,7 +41,6 @@ export const tabBatchTimeline = document.getElementById('tab-batch-timeline') as
 export const tabBatchSelection = document.getElementById('tab-batch-selection') as HTMLButtonElement;
 export const batchTaskBox = document.getElementById('batch-task-box') as HTMLDivElement;
 export const batchOneOffNote = document.getElementById('batch-one-off-note') as HTMLParagraphElement;
-export const fetchModeSelector = document.getElementById('fetch-mode') as HTMLDivElement;
 export const fetchRecent = document.getElementById('fetch-mode-recent') as HTMLButtonElement;
 export const fetchResume = document.getElementById('fetch-mode-resume') as HTMLButtonElement;
 export const fetchDateRangeButton = document.getElementById('fetch-mode-daterange') as HTMLButtonElement;
@@ -94,6 +93,7 @@ export const batchProgressText = document.getElementById('batch-progress-text') 
 export const batchProgressCount = document.getElementById('batch-progress-count') as HTMLSpanElement;
 export const batchProgressActions = document.getElementById('batch-progress-actions') as HTMLDivElement;
 export const batchProgressNote = document.getElementById('batch-progress-note') as HTMLSpanElement;
+export const batchControls = document.querySelector<HTMLElement>('.batch-controls');
 export const btnBatchPause = document.getElementById('btn-batch-pause') as HTMLButtonElement;
 export const btnBatchCancel = document.getElementById('btn-batch-cancel') as HTMLButtonElement;
 

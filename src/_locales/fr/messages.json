@@ -60,7 +60,7 @@
     "message": "Moteur Batch"
   },
   "engine_scroll": {
-    "message": "Défiler"
+    "message": "Scroll"
   },
   "engine_auto_full": {
     "message": "Auto complet"
@@ -633,7 +633,7 @@
     "message": "Tous les registres de sources ont été effacés."
   },
   "batch_scroll_catchup_caption": {
-    "message": "Exporte les nouveaux posts chargés jusqu’au registre d’export. Archivage et Plage de dates nécessitent Auto Full ou Auto Fast."
+    "message": "Exporte les nouveaux posts chargés jusqu’au registre d’export. Archivage et Plage de dates nécessitent Auto complet ou Auto rapide."
   },
   "batch_on_this_page_scroll": {
     "message": "Sur cette page (Scroll) :"
@@ -651,7 +651,7 @@
     "message": "Autorisation facultative requise"
   },
   "batch_perm_body": {
-    "message": "Auto Full et Auto Fast utilisent votre session X connectée localement dans ce navigateur — sans clé API, sans serveur, rien ne quitte votre appareil."
+    "message": "Auto complet et Auto rapide utilisent votre session X connectée localement dans ce navigateur — sans clé API, sans serveur, rien ne quitte votre appareil."
   },
   "batch_perm_allow": {
     "message": "Autoriser et continuer"
