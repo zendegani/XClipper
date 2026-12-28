@@ -154,6 +154,23 @@ export interface ExportPdfRequest {
   action: 'EXPORT_PDF';
 }
 
+// Popup → content: lightweight, strictly read-only probe of the active status
+// page for the Single Readiness Strip (#237). Does not scroll, mutate the DOM,
+// or trigger extraction.
+export interface SingleReadinessProbeRequest {
+  action: 'SINGLE_READINESS_PROBE';
+}
+
+export interface SingleReadinessInfo {
+  ready: boolean;
+  kind?: 'tweet' | 'thread' | 'article';
+  handle?: string;
+  summary?: string;
+  postCount?: number;
+  mediaCount?: number;
+  needsReload?: boolean;
+}
+
 // Content → background: open the print-preview tab so Chrome's native print
 // engine can render and save the PDF. The browser handles selectable text,
 // clickable links, Unicode, and pagination — see ADR 0001 "Renderer
@@ -395,6 +412,7 @@ export type MessageRequest =
   | ResolveFullTextRequest
   | FullTextResultMessage
   | ExportPdfRequest
+  | SingleReadinessProbeRequest
   | PdfPrintRequest
   | AutoExtractRequest
   | ContextUrlRequest
