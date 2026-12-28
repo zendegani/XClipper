@@ -267,12 +267,21 @@ Auto Full expands self-threads; Auto Fast skips them to allow a larger collectio
 Both still fetch articles and replies to other authors, and both stop when X
 rate-limits expansion. Incomplete items remain available for a later run.
 
-Recent starts at the top of the feed. Resume uses a saved per-source backfill
-cursor. Date range uses a separate continuation cursor keyed by its date window;
-it does not move Resume's cursor. All fetch modes and engines share export
-history through `src/shared/export-ledger.ts`; Reset history clears it and the
-continuation cursors. See [`ADR 0003`](./adr/0003-fast-batch-graphql.md) for the
-decisions and amendments.
+Catch-up (`'recent'`) starts at the top of the feed and stops each active stream
+at its first post already in that source's Export ledger (stopping Profile
+own-posts and Profile reposts independently without moving the Backfill cursor).
+Backfill (`'resume'`) uses a saved per-source backfill cursor and reports
+`exhausted: true` on `GraphqlBatchProgress` when all active streams reach their
+end with no further cursor. Date range uses a separate continuation cursor keyed
+by its date window; it does not move Backfill's cursor. Archive sources
+(`bookmarks`, `likes`, `profile`) share uncapped per-source Export ledgers
+through `src/shared/export-ledger.ts` (with legacy flat-array migration isolated
+in `src/shared/storage-keys.ts`, per-source `resetSourceHistory` for Batch, and
+global `resetHistory` for Settings); Timeline and Selection remain one-off
+Scroll exports that do not read or write archive ledgers. See
+[`ADR 0003`](./adr/0003-fast-batch-graphql.md) and
+[`ADR 0004`](./adr/0004-per-source-uncapped-export-ledger.md) for the decisions
+and amendments.
 
 ### Compatibility names and historical terms
 
@@ -286,8 +295,10 @@ their prior names so existing users' history and workflows continue uninterrupte
   `batchMode` (read-time migration converts legacy `'manual' | 'auto' | 'super'`
   values and the older `fastBatchMode` / `fastSuperMode` booleans to
   `'scroll' | 'autoFull' | 'autoFast'`), `fastPaginateMode`, `fastDateFrom`,
-  `fastDateTo`, `xclipper_fast_incomplete`, `xclipper_fast_resume`, and
-  `xclipper_fast_date`. `lastExportMode` and `xclipper_batch_exported` are unchanged.
+  `fastDateTo`, `xclipper_batch_exported` (read-time migration converts legacy
+  flat `string[]` ledgers into per-source `{ bookmarks, likes, profile }` lists
+  with no cap), `xclipper_fast_incomplete` (migrated per source on read),
+  `xclipper_fast_resume`, and `xclipper_fast_date`. `lastExportMode` is unchanged.
 - `xclipper_batch_job`, `xclipper_batch_doc_*`, `xclipper-batch-watchdog`,
   `#xclipper=batch` and the single-export URL markers, output folder names, and
   manifest permissions remain unchanged. Session-only GraphQL capture now uses
