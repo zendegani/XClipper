@@ -1,12 +1,11 @@
 // Scroll batch worker (#xclipper=batch).
 // The unfocused worker tab opened by the background Scroll orchestrator
-// (ADR 0002) lands here. Extract the Content AST with the user's saved
-// settings and report back — the background owns the queue, the throttle,
-// and the batch sink. Errors and interstitials are reported too so the
-// orchestrator can pause or skip-and-record instead of waiting for its timeout.
+// (ADR 0002) lands here. Extract the Content AST and report back — the
+// background owns the queue, the throttle, and the batch sink. Errors and
+// interstitials are reported too so the orchestrator can pause or
+// skip-and-record instead of waiting for its timeout.
 
 import type { ScrollBatchItemResultMessage } from '../types/messages';
-import { loadSettings } from '../shared/settings';
 import { detectInterstitial } from './dom';
 import { extract } from './extract';
 import { waitForArticle } from './wait';
@@ -38,12 +37,8 @@ export async function runScrollWorker(opts?: { waitTimeoutMs?: number }): Promis
       throw new Error('Timed out waiting for tweet content');
     }
 
-    const settings = await loadSettings();
     const tEx0 = performance.now();
-    const response = await extract({
-      includeMetadata: settings.includeMetadata || settings.inlineStats,
-      fullText: false,
-    });
+    const response = await extract({ fullText: false });
     const extractMs = Math.round(performance.now() - tEx0);
     if (!response.success || !response.data) {
       throw new Error(response.error || 'Extraction failed');

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DownloadResponse, PdfPrintResponse } from '../src/types/messages';
+import type { PdfPrintResponse } from '../src/types/messages';
 
 const runtime = (globalThis as unknown as { chrome: { runtime: Record<string, unknown> } }).chrome
   .runtime;
@@ -9,11 +9,9 @@ const messageListeners: MessageListener[] = [];
 runtime.onMessage = { addListener: (fn: MessageListener) => messageListeners.push(fn) };
 
 let pdfAnswer: PdfPrintResponse = { success: true };
-let downloadAnswer: DownloadResponse = { success: true, downloadId: 1 };
 const sendMessage = vi.fn((msg: { action: string }, cb?: (r: unknown) => void) => {
   if (msg.action === 'PDF_PRINT_REQUEST') return Promise.resolve(pdfAnswer);
-  if (msg.action === 'DOWNLOAD_MD') cb?.(downloadAnswer);
-  else cb?.(undefined);
+  cb?.(undefined);
   return undefined;
 });
 runtime.sendMessage = sendMessage;
@@ -53,7 +51,6 @@ describe('content bootstrap', () => {
     sendMessage.mockClear();
     writeText.mockReset().mockResolvedValue(undefined);
     pdfAnswer = { success: true };
-    downloadAnswer = { success: true, downloadId: 1 };
   });
 
   it('registers a single merged chrome.runtime.onMessage listener', () => {

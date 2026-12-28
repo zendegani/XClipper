@@ -75,14 +75,7 @@ export function createAutoTriggers(): AutoTriggers {
     }
 
     const settings = await loadSettings();
-    const isMarkdown = spec.delivery === 'obsidian' || spec.format === 'md';
-
-    // Markdown needs engagement data only if a renderer wants it; the other
-    // formats (CSV/JSON/HTML) always get it regardless of the toggles.
-    const response = await extract({
-      includeMetadata: isMarkdown ? settings.includeMetadata || settings.inlineStats : true,
-      singleTweet,
-    });
+    const response = await extract({ singleTweet });
     if (!response.success || !response.data) {
       showInPlaceToast(response.error || localize('error_unexpected', 'An unexpected error occurred.'));
       return;
