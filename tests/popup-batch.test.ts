@@ -776,3 +776,180 @@ describe('Missing-only Auto setup checklist & conditional recovery cards', () =>
     expect(flood.classList.contains('hidden')).toBe(true);
   });
 });
+
+describe('Bottom-anchored task-aware CTAs & live Progress dock', () => {
+  it('displays task-aware idle CTAs across Catch-up, Backfill, Date range, Timeline, Selection, Open Bookmarks, and same-source Add to queue', async () => {
+    const { flush } = await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: {
+        [BATCH_ENGINE_KEY]: 'autoFull',
+        [FETCH_MODE_KEY]: 'recent',
+      },
+      harvest: { source: 'bookmarks', urls: [] },
+    });
+
+    const ctaLabel = (): string => document.getElementById('btn-batch-label')!.textContent!.trim();
+
+    expect(ctaLabel()).toBe('Catch up Bookmarks');
+
+    document.getElementById('fetch-mode-resume')!.click();
+    await flush();
+    expect(ctaLabel()).toBe('Backfill Bookmarks');
+
+    document.getElementById('fetch-mode-daterange')!.click();
+    await flush();
+    expect(ctaLabel()).toBe('Export Bookmarks range');
+
+    // Selection -> Select tweets…
+    document.getElementById('tab-batch-selection')!.click();
+    await flush();
+    expect(ctaLabel()).toBe('Select tweets…');
+
+    // Timeline on /home with loaded posts -> Export Timeline (2)
+    await bootBatchPopup({
+      activeTabUrl: 'https://x.com/home',
+      storageLocal: {
+        [BATCH_ENGINE_KEY]: 'scroll',
+        batchTab: 'timeline',
+      },
+      harvest: {
+        source: 'timeline',
+        urls: ['https://x.com/a/status/1', 'https://x.com/b/status/2'],
+      },
+    });
+    expect(ctaLabel()).toBe('Export Timeline (2)');
+
+    // Scroll + Bookmarks while on /home -> Open Bookmarks
+    document.getElementById('tab-batch-bookmarks')!.click();
+    await flush();
+    expect(ctaLabel()).toBe('Open Bookmarks');
+
+    // Active same-source Scroll job on Bookmarks (even when Auto Full is saved) -> Add to queue (2 new)
+    await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: {
+        [BATCH_ENGINE_KEY]: 'autoFull',
+      },
+      scrollJob: {
+        id: 'scroll-1',
+        status: 'running',
+        origin: 'bookmarks',
+        total: 5,
+        completed: 2,
+        failed: 0,
+        folder: 'xclipper',
+        queuedIds: ['100'],
+      },
+      harvest: {
+        source: 'bookmarks',
+        urls: [
+          'https://x.com/a/status/100',
+          'https://x.com/b/status/101',
+          'https://x.com/c/status/102',
+        ],
+      },
+    });
+    const btnBatch = document.getElementById('btn-batch') as HTMLButtonElement;
+    expect(btnBatch.classList.contains('hidden')).toBe(false);
+    expect(btnBatch.disabled).toBe(false);
+    expect(ctaLabel()).toBe('Add to queue (2 new)');
+  });
+
+  it('transforms dock in place into live Progress Card for Scroll running/paused and Auto running with Stopping keeps saved files and reduced-motion striped bar CSS', async () => {
+    // 1. Scroll running (no newly scrolled items to append -> CTA hidden, Progress Card visible)
+    await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: { [BATCH_ENGINE_KEY]: 'scroll' },
+      scrollJob: {
+        id: 'scroll-run',
+        status: 'running',
+        origin: 'bookmarks',
+        total: 10,
+        completed: 4,
+        failed: 0,
+        folder: 'xclipper',
+        queuedIds: ['1'],
+      },
+      harvest: { source: 'bookmarks', urls: ['https://x.com/a/status/1'] },
+    });
+
+    expect(document.getElementById('batch-readiness-status')!.textContent?.trim()).toBe(
+      'Bookmarks · Running'
+    );
+    expect(document.getElementById('btn-batch')!.classList.contains('hidden')).toBe(true);
+    expect(document.getElementById('batch-progress')!.classList.contains('hidden')).toBe(false);
+    expect(document.getElementById('batch-progress-text')!.textContent).toBe(
+      'Exporting Bookmarks…'
+    );
+    expect(document.getElementById('batch-progress-count')!.textContent).toBe('4 / 10');
+    expect(document.getElementById('batch-progress-note')!.textContent).toBe(
+      'Stopping keeps saved files.'
+    );
+    expect(document.getElementById('btn-batch-pause')!.classList.contains('hidden')).toBe(false);
+    expect(document.getElementById('btn-batch-pause')!.textContent).toBe('Pause');
+    expect(document.getElementById('btn-batch-cancel')!.classList.contains('hidden')).toBe(false);
+
+    // 2. Scroll paused -> Paused badge, Resume button, striped .is-paused fill, Stopping keeps saved files
+    await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: { [BATCH_ENGINE_KEY]: 'scroll' },
+      scrollJob: {
+        id: 'scroll-pause',
+        status: 'paused',
+        origin: 'bookmarks',
+        total: 10,
+        completed: 4,
+        failed: 0,
+        folder: 'xclipper',
+        queuedIds: ['1'],
+      },
+      harvest: { source: 'bookmarks', urls: ['https://x.com/a/status/1'] },
+    });
+
+    expect(document.getElementById('batch-readiness-status')!.textContent?.trim()).toBe(
+      'Bookmarks · Paused'
+    );
+    expect(document.getElementById('btn-batch-pause')!.textContent).toBe('Resume');
+    expect(document.getElementById('batch-bar-fill')!.classList.contains('is-paused')).toBe(true);
+    expect(document.getElementById('batch-progress-note')!.textContent).toBe(
+      'Stopping keeps saved files.'
+    );
+
+    // 3. Auto Full running (indeterminate fetching phase) -> Pause hidden, Stop visible, Stopping keeps saved files
+    await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: { [BATCH_ENGINE_KEY]: 'autoFull' },
+      graphqlProgress: {
+        status: 'running',
+        source: 'bookmarks',
+        phase: 'Fetching bookmarks…',
+        done: 20,
+        total: 0,
+        exported: 0,
+        skipped: 0,
+      },
+    });
+
+    expect(document.getElementById('batch-readiness-status')!.textContent?.trim()).toBe(
+      'Bookmarks · Running'
+    );
+    expect(document.getElementById('btn-batch')!.classList.contains('hidden')).toBe(true);
+    expect(document.getElementById('batch-progress')!.classList.contains('hidden')).toBe(false);
+    expect(document.getElementById('batch-progress-text')!.textContent).toBe(
+      'Exporting Bookmarks…'
+    );
+    expect(document.getElementById('batch-bar')!.classList.contains('indeterminate')).toBe(true);
+    expect(document.getElementById('batch-progress-note')!.textContent).toBe(
+      'Stopping keeps saved files.'
+    );
+    expect(document.getElementById('btn-batch-pause')!.classList.contains('hidden')).toBe(true);
+    expect(document.getElementById('btn-batch-cancel')!.classList.contains('hidden')).toBe(false);
+
+    // 4. Static striped/patterned paused & indeterminate bar styling under prefers-reduced-motion: reduce
+    const css = readFileSync(resolve(__dirname, '../src/popup/popup.css'), 'utf8');
+    expect(css).toMatch(/\.xc-progress-fill\.is-paused\s*\{[^}]*repeating-linear-gradient/s);
+    expect(css).toMatch(
+      /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^}]*\.xc-progress-track\.indeterminate\s+\.xc-progress-fill\s*\{[^}]*animation:\s*none[^}]*repeating-linear-gradient/s
+    );
+  });
+});

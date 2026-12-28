@@ -261,7 +261,7 @@ async function refreshIdleUi(): Promise<void> {
   if (isLedgerSource(activeTab)) {
     lastExportedCount = await countExported(activeTab);
   }
-  if (usesGraphqlEngine(activeTab) && isLedgerSource(activeTab)) {
+  if (!jobIsActive && usesGraphqlEngine(activeTab) && isLedgerSource(activeTab)) {
     await refreshGraphqlIdle(activeTab);
   } else {
     await refreshScrollIdle();
