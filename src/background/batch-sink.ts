@@ -1,18 +1,20 @@
 // Shared batch output (ADR 0002 #11, generalized for ADR 0003): the rules,
-// the render, and the writers for every engine — only acquisition differs.
+// the render, and the per-run sink for every engine — only acquisition differs.
 //
-// planBatch decides what a run writes, renderItem and itemFiles turn one
-// post's AST into its files (pure, so the rules are testable without chrome),
-// and the write* functions are the only side effects: the per-item files, the
-// per-job data.json, and the one combined file. They take a `folder`, not a
-// ScrollBatchJob, so Scroll (scroll-batch.ts) and Auto Full/Auto Fast (graphql-batch.ts)
-// share them unchanged.
+// planBatch decides what a run writes; renderItem and itemFiles turn one
+// post's AST into its files (pure, so the rules are testable without chrome);
+// openRun(plan, folder, storedItems?) creates a per-run sink owning folder
+// naming, filename collisions, the zip buffer, the incomplete-stub folder,
+// data.json, the Compilation, and recordExport(). Scroll (scroll-batch.ts) and
+// Auto Full/Auto Fast (graphql-batch.ts) share it unchanged; Scroll reopens a
+// run after a service-worker restart by passing in its stored items.
 
 import type { Document } from '../ast/types';
 import { renderDigest } from '../ast/render-digest';
 import { renderMarkdown } from '../ast/render-markdown';
 import { docToExtracted } from '../shared/extracted-content';
 import { renderPdfHtmlMany } from '../ast/render-pdf-html';
+import { recordExport } from '../shared/review-prompt';
 import type { BatchFormat, BatchOutput, Settings } from '../shared/settings';
 import {
   buildFormatExport,
@@ -289,4 +291,125 @@ export async function writeCombined(folder: string, plan: BatchPlan, docs: Docum
   const stamp =
     `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}` + String(d.getDate()).padStart(2, '0');
   await downloadData(folder, `x-compilation-${stamp}.${built.ext}`, built.content, built.mime);
+}
+
+// Subfolder for items whose thread/article expansion was cut short by X's rate
+// limit — written as root-only stubs, un-ledgered, and kept out of data.json
+// and the Compilation so a re-run completes them (issue #81).
+export const INCOMPLETE_SUBFOLDER = '_incomplete_rerun_to_complete';
+
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+// Per-run Downloads subfolder name, optionally under the user's downloadFolder.
+export function batchFolderName(now: Date, downloadFolder = ''): string {
+  const base =
+    `xclipper-batch-${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}` +
+    `-${pad2(now.getHours())}${pad2(now.getMinutes())}${pad2(now.getSeconds())}`;
+  const prefix = downloadFolder.trim();
+  return prefix ? `${prefix}/${base}` : base;
+}
+
+// foo.md → foo-2.md, foo-3.md… until unused. `used` entries are lowercased;
+// comparison is case-insensitive so "Foo.md" and "foo.md" collide (the
+// downloads folder may sit on a case-insensitive filesystem).
+export function uniqueFilename(used: readonly string[], filename: string): string {
+  const taken = new Set(used);
+  if (!taken.has(filename.toLowerCase())) return filename;
+  const dot = filename.lastIndexOf('.');
+  const stem = dot > 0 ? filename.slice(0, dot) : filename;
+  const ext = dot > 0 ? filename.slice(dot) : '';
+  for (let i = 2; ; i++) {
+    const candidate = `${stem}-${i}${ext}`;
+    if (!taken.has(candidate.toLowerCase())) return candidate;
+  }
+}
+
+export interface FinalizeMeta {
+  jobId: string;
+  status: string;
+  completed?: number;
+  failures?: BatchFailure[];
+}
+
+export interface BatchRunSummary {
+  exported: number;
+  incomplete: number;
+  folder: string;
+}
+
+export interface BatchRunSink {
+  readonly folder: string;
+  write(doc: Document, sourceUrl?: string): Promise<StoredItem>;
+  quarantine(doc: Document): Promise<void>;
+  finalize(meta: FinalizeMeta): Promise<BatchRunSummary>;
+}
+
+// Per-run stateful batch sink shared by Scroll and GraphQL batch. Owns filename
+// collision suffixes, the zip buffer, the incomplete-stub folder, data.json,
+// the Compilation, and recordExport(). Scroll reopens a run after an MV3
+// service-worker restart by passing in its previously stored items (ADR 0002).
+export function openRun(
+  plan: BatchPlan,
+  folder: string,
+  storedItems: readonly StoredItem[] = []
+): BatchRunSink {
+  const items: StoredItem[] = [...storedItems];
+  const usedFilenames: string[] = storedItems.map((i) => i.filename.toLowerCase());
+  const stubFilenames: string[] = [];
+  const zipFiles: OutFile[] = plan.zip
+    ? storedItems.flatMap((i) => itemFiles(i.doc, renderItem(i.doc, plan), i.filename, plan))
+    : [];
+  let incomplete = 0;
+
+  // Render, filename dedup, and items/zip bookkeeping execute synchronously
+  // before the first await so concurrent streamed writes cannot race on them.
+  async function write(doc: Document, sourceUrl?: string): Promise<StoredItem> {
+    const result = renderItem(doc, plan);
+    const filename = uniqueFilename(usedFilenames, result.filename);
+    usedFilenames.push(filename.toLowerCase());
+    const item: StoredItem = { url: sourceUrl ?? doc.metadata.sourceUrl, filename, doc };
+    items.push(item);
+    if (plan.output !== 'combined') {
+      const files = itemFiles(doc, result, filename, plan);
+      if (plan.zip) {
+        zipFiles.push(...files);
+      } else {
+        await writeFiles(folder, files);
+      }
+    }
+    return item;
+  }
+
+  async function quarantine(doc: Document): Promise<void> {
+    const result = renderItem(doc, plan);
+    const filename = uniqueFilename(stubFilenames, result.filename);
+    stubFilenames.push(filename.toLowerCase());
+    incomplete++;
+    if (plan.output === 'combined') return;
+    const files = itemFiles(doc, result, filename, plan);
+    if (plan.zip) {
+      zipFiles.push(...files.map((f) => ({ ...f, path: `${INCOMPLETE_SUBFOLDER}/${f.path}` })));
+      return;
+    }
+    await writeFiles(`${folder}/${INCOMPLETE_SUBFOLDER}`, files);
+  }
+
+  async function finalize(meta: FinalizeMeta): Promise<BatchRunSummary> {
+    if (plan.zip) await downloadZipArchive(folder, zipFiles);
+    const completed = meta.completed ?? items.length;
+    const failures = meta.failures ?? [];
+    if (items.length > 0) {
+      await writeJsonManifest(folder, { jobId: meta.jobId, status: meta.status, completed, failures }, items);
+      if (plan.output === 'both' || plan.output === 'combined') {
+        await writeCombined(folder, plan, items.map((i) => i.doc));
+      }
+    }
+    // A whole batch counts as one export toward the review prompt (not per file).
+    if (items.length > 0 || completed > 0) void recordExport();
+    return { exported: items.length, incomplete, folder };
+  }
+
+  return { folder, write, quarantine, finalize };
 }
