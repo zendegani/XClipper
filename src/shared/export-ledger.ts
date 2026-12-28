@@ -11,8 +11,8 @@ import {
   PROFILE_REPOSTS_CURSOR,
   RESUME_CURSOR_KEY,
   isLedgerSource,
+  resolvePerSourceIdLists,
   resolveStoredExportLedger,
-  resolveStoredIncompleteLedger,
   sanitizeUniqueIds,
   type LedgerSource,
   type PerSourceExportLedger,
@@ -72,9 +72,9 @@ export async function countExported(source: LedgerSource): Promise<number> {
   return (await loadExported(source)).length;
 }
 
-async function loadAllIncomplete(): Promise<PerSourceExportLedger> {
+async function loadAllIncomplete(): Promise<Record<LedgerSource, string[]>> {
   const raw = (await chrome.storage.local.get(INCOMPLETE_LEDGER_KEY))[INCOMPLETE_LEDGER_KEY];
-  return resolveStoredIncompleteLedger(raw);
+  return resolvePerSourceIdLists(raw);
 }
 
 export async function loadIncomplete(source: LedgerSource): Promise<string[]> {
@@ -109,9 +109,8 @@ export async function saveLedgers(
   });
 }
 
-// Keyed by Auto Full/Auto Fast source ('bookmarks' | 'profile' | 'likes', plus
-// 'profileReposts'). Plain string keys keep this shared module decoupled from
-// src/background/.
+// Keyed by GraphQL feed cursor key ('bookmarks' | 'profile' | 'likes' |
+// PROFILE_REPOSTS_CURSOR).
 export type ResumeCursors = Partial<Record<string, string>>;
 type DateCursor = { cursor: string; from: string; to: string };
 export type DateCursors = Partial<Record<string, DateCursor>>;
