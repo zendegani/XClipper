@@ -20,7 +20,7 @@ import type {
 import { hostMatches } from '../shared/media';
 import { loadSettings } from '../shared/settings';
 import { pageSourceOfPath, statusIdOf, type XPage } from '../shared/x-routes';
-import { loadExported, resetHistory } from '../shared/export-ledger';
+import { countExported, isLedgerSource, loadExported, resetSourceHistory } from '../shared/export-ledger';
 import {
   batchBar,
   batchBarFill,
@@ -214,14 +214,14 @@ async function refreshGraphqlIdle(): Promise<void> {
   }
   // bookmarks / profile / likes — GraphQL paginates from the top via cursor (no
   // harvested collection), so "Reset queue" is always greyed; "Reset history"
-  // greys when the ledger is empty.
-  const ledger = new Set(await loadExported());
-  lastExportedCount = ledger.size;
+  // greys when this source's ledger is empty.
+  const exportedCount = await countExported(activeTab);
+  lastExportedCount = exportedCount;
   btnBatchResetQueue.classList.add('hidden');
   btnBatchResetQueue.disabled = true;
-  btnBatchReset.disabled = ledger.size === 0;
+  btnBatchReset.disabled = exportedCount === 0;
   batchDedupText.textContent =
-    ledger.size > 0 ? `${ledger.size} ${t('batch_already_exported', 'already exported')}` : '';
+    exportedCount > 0 ? `${exportedCount} ${t('batch_already_exported', 'already exported')}` : '';
   batchDedupRow.classList.toggle('hidden', !batchResetConfirm.classList.contains('hidden'));
   let label: string;
   let hint: string;
@@ -349,12 +349,12 @@ async function renderOnSourceButton(urls: string[], handle: string | undefined):
   appendable = onSameSourceJob;
 
   const queued = onSameSourceJob ? new Set(lastJob?.queuedIds ?? []) : undefined;
-  const ledger = new Set(await loadExported());
+  const ledger = isLedgerSource(activeTab) ? new Set(await loadExported(activeTab)) : undefined;
   const fresh = urls.filter((u) => {
     const id = statusIdOf(u);
-    return !id || (!ledger.has(id) && !queued?.has(id));
+    return !id || (!ledger?.has(id) && !queued?.has(id));
   });
-  const skipped = urls.length - fresh.length;
+  const skipped = ledger ? urls.length - fresh.length : 0;
   const base = onSameSourceJob
     ? t('btn_batch_add', 'Add to queue')
     : activeTab === 'profile'
@@ -690,7 +690,9 @@ export async function initBatchUi(): Promise<void> {
   });
   btnBatchResetConfirm.addEventListener('click', () => {
     batchResetConfirm.classList.add('hidden');
-    void resetHistory().finally(refreshIdleUi);
+    if (isLedgerSource(activeTab)) {
+      void resetSourceHistory(activeTab).finally(refreshIdleUi);
+    }
   });
   btnBatchResetQueue.addEventListener('click', () => void resetQueue());
   btnSwitchScrollSource.addEventListener('click', () => {

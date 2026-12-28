@@ -39,7 +39,7 @@ import {
   resumeJob,
 } from './batch-state';
 import { statusIdOf } from '../shared/x-routes';
-import { loadExported, recordExported } from '../shared/export-ledger';
+import { isLedgerSource, loadExported, recordExported } from '../shared/export-ledger';
 
 const JOB_KEY = 'xclipper_batch_job';
 // Per-item AST payloads for the JSON sink, keyed by item index. Stored
@@ -127,18 +127,21 @@ export async function startScrollBatch(
   if (job.urls.length === 0) {
     return { success: false, error: 'No valid x.com status URLs given' };
   }
-  // Skip anything a previous job already exported, so re-running on a longer
-  // scroll of the same list only picks up the new items.
-  const ledger = new Set(await loadExported());
-  const fresh = job.urls.filter((u) => {
-    const id = statusIdOf(u);
-    return !id || !ledger.has(id);
-  });
-  if (fresh.length === 0) {
-    return { success: false, error: 'Everything loaded was already exported — use Reset to export again' };
-  }
-  if (fresh.length < job.urls.length) {
-    log(`${job.urls.length - fresh.length} already-exported item(s) skipped`);
+  // Archive sources (bookmarks | likes | profile) dedup against only their own
+  // Export ledger; Timeline and Selection remain one-off exports.
+  let fresh = job.urls;
+  if (isLedgerSource(origin)) {
+    const ledger = new Set(await loadExported(origin));
+    fresh = job.urls.filter((u) => {
+      const id = statusIdOf(u);
+      return !id || !ledger.has(id);
+    });
+    if (fresh.length === 0) {
+      return { success: false, error: 'Everything loaded was already exported — use Reset to export again' };
+    }
+    if (fresh.length < job.urls.length) {
+      log(`${job.urls.length - fresh.length} already-exported item(s) skipped`);
+    }
   }
   job = {
     ...job,
@@ -166,7 +169,7 @@ export async function appendScrollBatch(rawUrls: unknown): Promise<ScrollBatchSt
     return { success: false, error: 'urls must be an array of status permalinks' };
   }
   const urls = rawUrls.filter((u): u is string => typeof u === 'string');
-  const exportedIds = new Set(await loadExported());
+  const exportedIds = isLedgerSource(job.origin) ? new Set(await loadExported(job.origin)) : new Set<string>();
   const { job: next, added } = appendUrls(job, urls, exportedIds);
   if (added === 0) return { success: false, error: 'Nothing new to add' };
   await saveJob(next);
@@ -305,9 +308,9 @@ async function handleItemResult(
   const outcome = written ? { success: true as const } : { success: false as const, error };
 
   const advanced = recordResult(job, outcome);
-  if (written) {
+  if (written && isLedgerSource(job.origin)) {
     const id = statusIdOf(expected);
-    if (id) await recordExported(id);
+    if (id) await recordExported(job.origin, id);
   } else if (!outcome.success) {
     log(`item failed: ${expected} — ${outcome.error}`);
   }

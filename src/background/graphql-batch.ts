@@ -40,7 +40,6 @@ import {
   type BatchRunSink,
 } from './batch-sink';
 import {
-  appendToLedger,
   loadDateCursors,
   loadExported,
   loadIncomplete,
@@ -221,14 +220,14 @@ async function exportGraphqlBatch(
   const folder = batchFolderName(now, settings.downloadFolder);
   const run = openBatchRun(plan, folder);
 
-  const ledger = new Set(await loadExported());
-  let ledgerArr = [...ledger];
-  const prevIncomplete = new Set(await loadIncomplete());
+  const ledger = new Set(await loadExported(source));
+  const ledgerArr = [...ledger];
+  const prevIncomplete = new Set(await loadIncomplete(source));
   const nextIncomplete = new Set(prevIncomplete);
 
   // Save the ledger mid-run so a worker teardown doesn't lose already-written
   // posts (#148). Zip and Combined put nothing on disk until finalize.
-  const saveProgress = (): Promise<void> => saveLedgers(ledgerArr, [...nextIncomplete]);
+  const saveProgress = (): Promise<void> => saveLedgers(source, ledgerArr, [...nextIncomplete]);
   const saveAsWeGo = writesLooseFiles(plan);
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   const scheduleSave = (): void => {
@@ -236,6 +235,12 @@ async function exportGraphqlBatch(
       saveTimer = undefined;
       void saveProgress();
     }, PROGRESS_SAVE_MS);
+  };
+
+  const recordId = (id: string | undefined): void => {
+    if (!id || ledger.has(id)) return;
+    ledger.add(id);
+    ledgerArr.push(id);
   };
 
   const deliverItem = (s: CollectedItem): Promise<void> => {
@@ -249,9 +254,9 @@ async function exportGraphqlBatch(
       // Ledger both ids the post can appear under (ADR 0003 #14), except a
       // profile repost which ledgers only the repost event (#110).
       const repostSave = !!doc.metadata.repost;
-      if (feedId) ledgerArr = appendToLedger(ledgerArr, feedId);
+      recordId(feedId);
       if (!repostSave && expandedId && expandedId !== feedId) {
-        ledgerArr = appendToLedger(ledgerArr, expandedId);
+        recordId(expandedId);
       }
       if (feedId) nextIncomplete.delete(feedId);
       if (!repostSave && expandedId) nextIncomplete.delete(expandedId);

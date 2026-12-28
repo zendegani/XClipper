@@ -312,22 +312,22 @@ describe('runGraphqlBatchExport — profile reposts', () => {
     expect(out).toContain('elonmusk-repost-orig1.md');
     expect(out).not.toContain('RT @');
     expect(out).not.toContain('my post');
-    expect(store[EXPORTED_LEDGER_KEY]).toEqual(['wrap1']);
+    expect(store[EXPORTED_LEDGER_KEY]).toEqual({ bookmarks: [], likes: [], profile: ['wrap1'] });
     expect(client.openedFeeds.some((f) => f.source === 'profileReposts')).toBe(true);
 
     const { result: again } = await exportProfile(true, 1, makeProfileClient(), sink);
     expect(again?.skipped).toBe(1);
     expect(again?.exported).toBe(1);
-    expect(store[EXPORTED_LEDGER_KEY]).toEqual(['wrap1', 'own1']);
+    expect(store[EXPORTED_LEDGER_KEY]).toEqual({ bookmarks: [], likes: [], profile: ['wrap1', 'own1'] });
     expect(renderedText(sink.runs).split('elonmusk-repost-orig1.md').length - 1).toBe(1);
   });
 
   it('saves a repost even when the original post was already exported', async () => {
-    store[EXPORTED_LEDGER_KEY] = ['orig1'];
+    store[EXPORTED_LEDGER_KEY] = { bookmarks: [], likes: [], profile: ['orig1'] };
     const { result } = await exportProfile(true, 1);
     expect(result?.exported).toBe(1);
     expect(result?.skipped).toBe(0);
-    expect(store[EXPORTED_LEDGER_KEY]).toEqual(['orig1', 'wrap1']);
+    expect(store[EXPORTED_LEDGER_KEY]).toEqual({ bookmarks: [], likes: [], profile: ['orig1', 'wrap1'] });
   });
 
   it('does not read the Reposts tab when Include reposts is off', async () => {
@@ -368,7 +368,7 @@ describe('runGraphqlBatchExport — a run cut off mid-write', () => {
     await sink.started;
 
     await vi.advanceTimersByTimeAsync(10_000);
-    expect(store[EXPORTED_LEDGER_KEY]).toEqual(['1', '2']);
+    expect(store[EXPORTED_LEDGER_KEY]).toEqual({ bookmarks: ['1', '2'], likes: [], profile: [] });
   });
 });
 
@@ -452,8 +452,8 @@ describe('runGraphqlBatchExport — rate-limit handling, backlog retry, cancel, 
     expect(res?.exported).toBe(0);
     expect(sink.runs[0].written).toHaveLength(0);
     expect(sink.runs[0].quarantined.map((d) => d.metadata.tweetId)).toEqual(['1', '2', '3']);
-    expect(store[EXPORTED_LEDGER_KEY]).toEqual([]);
-    expect(store[INCOMPLETE_LEDGER_KEY]).toEqual(['1', '2', '3']);
+    expect(store[EXPORTED_LEDGER_KEY]).toEqual({ bookmarks: [], likes: [], profile: [] });
+    expect(store[INCOMPLETE_LEDGER_KEY]).toEqual({ bookmarks: ['1', '2', '3'], likes: [], profile: [] });
     const status = (await graphqlBatchRoutes.GRAPHQL_BATCH_STATUS!.handle(
       { action: 'GRAPHQL_BATCH_STATUS' },
       {} as chrome.runtime.MessageSender
@@ -462,7 +462,7 @@ describe('runGraphqlBatchExport — rate-limit handling, backlog retry, cancel, 
   });
 
   it('completes prior incomplete backlog items before fresh feed items and drops permanently gone ids', async () => {
-    store[INCOMPLETE_LEDGER_KEY] = ['prev-1', 'prev-gone'];
+    store[INCOMPLETE_LEDGER_KEY] = { bookmarks: ['prev-1', 'prev-gone'], likes: ['keep-like'], profile: [] };
     const sink = makeFakeOpenRun();
     const prevTweet = tweet('prev-1');
     const client = makeFakeClient({
@@ -479,8 +479,8 @@ describe('runGraphqlBatchExport — rate-limit handling, backlog retry, cancel, 
     );
     expect(res?.exported).toBe(2);
     expect(sink.runs[0].written.map((d) => d.metadata.tweetId)).toEqual(['fresh-1', 'prev-1']);
-    expect(store[EXPORTED_LEDGER_KEY]).toEqual(['fresh-1', 'prev-1']);
-    expect(store[INCOMPLETE_LEDGER_KEY]).toEqual([]);
+    expect(store[EXPORTED_LEDGER_KEY]).toEqual({ bookmarks: ['fresh-1', 'prev-1'], likes: [], profile: [] });
+    expect(store[INCOMPLETE_LEDGER_KEY]).toEqual({ bookmarks: [], likes: ['keep-like'], profile: [] });
   });
 
   it('does not save the Resume cursor when a run is cancelled mid-flight', async () => {

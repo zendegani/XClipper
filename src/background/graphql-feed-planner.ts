@@ -17,10 +17,12 @@ import {
 } from '../graphql/json-to-ast';
 import type { FeedPage } from './x-graphql-client';
 
-// Not a user-facing source. Resume and Date range keep a second frontier for
+import { PROFILE_REPOSTS_CURSOR } from '../shared/storage-keys';
+
+// Not a user-facing source. Backfill and Date range keep a second frontier for
 // the profile Reposts tab so a later run does not re-read reposts already
-// passed (#110).
-export const PROFILE_REPOSTS_CURSOR = 'profileReposts';
+// passed (#110). Re-exported here from storage-keys.ts for callers.
+export { PROFILE_REPOSTS_CURSOR };
 
 export interface DateWindow {
   from: string;
