@@ -1,5 +1,5 @@
 import type { ExtractedContent } from '../types/messages';
-import { domToAst } from './dom-to-ast';
+import { domToAstWithHints, type DomToAstResult } from './dom-to-ast';
 import { docToExtracted } from '../shared/extracted-content';
 import {
   FOCAL_NOT_FOUND,
@@ -40,6 +40,13 @@ import {
 export async function extractTweetAsync(
   opts: { singleTweet?: boolean } = {}
 ): Promise<ExtractedContent> {
+  const { doc } = await extractTweetWithHints(opts);
+  return docToExtracted(doc);
+}
+
+export async function extractTweetWithHints(
+  opts: { singleTweet?: boolean } = {}
+): Promise<DomToAstResult> {
   let rehydrateHost: Element | null = null;
   if (opts.singleTweet) {
     if (!(await findFocalArticle(extractTweetId()))) throw new Error(FOCAL_NOT_FOUND);
@@ -47,7 +54,7 @@ export async function extractTweetAsync(
     rehydrateHost = await loadThreadIntoDom();
   }
   try {
-    return docToExtracted(domToAst({ singleTweet: opts.singleTweet }));
+    return domToAstWithHints({ singleTweet: opts.singleTweet });
   } finally {
     // Always tear down the off-screen rehydration host so the live page
     // returns to a clean state, even if extraction throws.

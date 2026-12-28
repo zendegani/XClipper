@@ -3,12 +3,12 @@ import {
   SELECTORS,
   extractAuthorFromArticle,
   findOwnTweetText,
+  isAutoTranslatedTextEl,
 } from '../dom';
 import {
   stripHandlePrefix,
   extractDateFromArticle,
   isTextTruncated,
-  markIfAutoTranslated,
 } from './shared';
 import { extractInline } from './inline';
 import { extractArticleCard } from './cards';
@@ -60,7 +60,10 @@ function findStatusIdIn(container: Element): string {
   return '';
 }
 
-export function extractQuotedTweet(article: Element): TweetNode | undefined {
+export function extractQuotedTweet(
+  article: Element,
+  translatedIds?: Set<string>
+): TweetNode | undefined {
   const container = quotedTweetContainer(article);
   if (!container) return undefined;
 
@@ -90,7 +93,9 @@ export function extractQuotedTweet(article: Element): TweetNode | undefined {
   if (articleCard) node.articleCard = articleCard;
   if (quoteTextEl && isTextTruncated(quoteTextEl)) {
     node.truncated = true;
-    markIfAutoTranslated(node, quoteTextEl);
+    if (node.tweetId && isAutoTranslatedTextEl(quoteTextEl)) {
+      translatedIds?.add(node.tweetId);
+    }
   }
   return node;
 }

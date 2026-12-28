@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { extract } from '../src/content/content';
+import { domToAst, domToAstWithHints } from '../src/content/dom-to-ast';
 import { extractSsrGraphqlPayloads, resolveFullTextFromSsr } from '../src/content/ssr-full-text';
 import { truncatedTweets } from '../src/ast/full-text';
 import { renderPdfHtml } from '../src/ast/render-pdf-html';
@@ -606,5 +607,109 @@ describe('truncatedTweets', () => {
       body: post('9', { truncated: true }),
     };
     expect(renderPdfHtml(doc)).toContain('x… <a href="https://x.com/a/status/9">Show more</a>');
+  });
+});
+
+describe('domToAstWithHints', () => {
+  it('returns translatedIds for truncated auto-translated tweets and quotes while keeping domToAst identical and JSON-serializable', () => {
+    document.body.innerHTML = `
+      <main>
+        <div role="article" data-href="/bob/status/111">
+          <article role="none">
+            <div data-anchor-to-hovered-child="">
+              <a href="/bob"><div dir="auto">Bob</div></a>
+              <a href="/bob"><span dir="ltr">@bob</span></a>
+            </div>
+            <div class="whitespace-pre-wrap letterforms-chirp" dir="auto">
+              <span>Translated preview</span> <button type="button">Show more</button>
+            </div>
+            <div role="link" data-href="/dave/status/113">
+              <article>
+                <div data-anchor-to-hovered-child="">
+                  <a href="/dave"><div dir="auto">Dave</div></a>
+                  <a href="/dave"><span dir="ltr">@dave</span></a>
+                </div>
+                <div class="whitespace-pre-wrap letterforms-chirp" dir="auto">
+                  <span>Translated quote preview</span> <button type="button">Show more</button>
+                </div>
+              </article>
+            </div>
+            <a id="_r_1_-time" href="/bob/status/111">Dec 23</a>
+          </article>
+        </div>
+        <div role="article" data-href="/carol/status/112">
+          <article role="none">
+            <div data-anchor-to-hovered-child="">
+              <a href="/carol"><div dir="auto">Carol</div></a>
+              <a href="/carol"><span dir="ltr">@carol</span></a>
+            </div>
+            <div class="whitespace-pre-wrap letterforms-chirp" dir="auto" lang="fa">
+              <span>پیش‌نمایش فارسی</span> <button type="button">Show more</button>
+            </div>
+            <a id="_r_2_-time" href="/carol/status/112">Dec 23</a>
+          </article>
+        </div>
+        <article class="flex flex-col gap-1">
+          <div data-anchor-to-hovered-child="">
+            <a href="/alice"><div dir="auto">Alice</div></a>
+            <a href="/alice"><span dir="ltr">@alice</span></a>
+          </div>
+          <div class="whitespace-pre-wrap letterforms-chirp" dir="auto">
+            <span>Full auto-translated focal post (not truncated)</span>
+          </div>
+          <a href="/alice/status/222">Dec 23</a>
+        </article>
+      </main>`;
+    Object.defineProperty(window, 'location', {
+      value: { ...window.location, pathname: '/alice/status/222', href: 'https://x.com/alice/status/222', hash: '' },
+      writable: true,
+      configurable: true,
+    });
+
+    const { doc, translatedIds } = domToAstWithHints({ singleTweet: true });
+    expect([...translatedIds].sort()).toEqual(['111', '113']);
+    expect(doc).toEqual(domToAst({ singleTweet: true }));
+    expect(JSON.parse(JSON.stringify(doc))).toEqual(doc);
+  });
+
+  it('collects translatedIds for truncated auto-translated tweets embedded inside articles', () => {
+    document.body.innerHTML = `
+      <main>
+        <article class="flex flex-col gap-1">
+          <div data-anchor-to-hovered-child="">
+            <a href="/alice"><div dir="auto">Alice</div></a>
+            <a href="/alice"><span dir="ltr">@alice</span></a>
+          </div>
+          <h1 data-article-part="title">Article Title</h1>
+          <div data-article-part="body">
+            <div class="x-article-body">
+              <div class="my-6">
+                <div role="link" data-href="/i/web/status/333">
+                  <article>
+                    <div data-anchor-to-hovered-child="">
+                      <a href="/bob"><div dir="auto">Bob</div></a>
+                      <a href="/bob"><span dir="ltr">@bob</span></a>
+                    </div>
+                    <div class="whitespace-pre-wrap letterforms-chirp" dir="auto">
+                      <span>Embedded translated preview</span> <button type="button">Show more</button>
+                    </div>
+                    <a href="/bob/status/333">Dec 23</a>
+                  </article>
+                </div>
+              </div>
+            </div>
+          </div>
+          <a href="/alice/status/444"><time datetime="2026-12-23T00:00:00.000Z">Dec 23</time></a>
+        </article>
+      </main>`;
+    Object.defineProperty(window, 'location', {
+      value: { ...window.location, pathname: '/alice/status/444', href: 'https://x.com/alice/status/444', hash: '' },
+      writable: true,
+      configurable: true,
+    });
+
+    const { doc, translatedIds } = domToAstWithHints();
+    expect([...translatedIds]).toEqual(['333']);
+    expect(doc).toEqual(domToAst());
   });
 });

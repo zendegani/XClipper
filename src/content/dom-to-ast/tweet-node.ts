@@ -4,12 +4,12 @@ import {
   extractEngagementMetadata,
   findOwnTweetText,
   getTweetStatusId,
+  isAutoTranslatedTextEl,
 } from '../dom';
 import {
   stripHandlePrefix,
   extractDateFromArticle,
   isTextTruncated,
-  markIfAutoTranslated,
 } from './shared';
 import { extractQuotedTweet, quotedTweetContainer } from './quote';
 import { extractInline } from './inline';
@@ -17,12 +17,15 @@ import { extractLinkCard, linkCardContainer } from './cards';
 import { extractMedia } from './media';
 import { extractPoll } from './poll';
 
-export function articleToTweetNode(article: Element): TweetNode {
+export function articleToTweetNode(
+  article: Element,
+  translatedIds?: Set<string>
+): TweetNode {
   const author = stripHandlePrefix(extractAuthorFromArticle(article));
   const date = extractDateFromArticle(article);
   const tweetId = getTweetStatusId(article);
   const engagement = extractEngagementMetadata(article);
-  const quotedTweet = extractQuotedTweet(article);
+  const quotedTweet = extractQuotedTweet(article, translatedIds);
   const quoteContainer = quotedTweetContainer(article);
   const mainTextEl = findOwnTweetText(article);
   const text = mainTextEl ? extractInline(mainTextEl, quoteContainer) : [];
@@ -50,7 +53,9 @@ export function articleToTweetNode(article: Element): TweetNode {
     isTextTruncated(mainTextEl)
   ) {
     node.truncated = true;
-    markIfAutoTranslated(node, mainTextEl);
+    if (node.tweetId && isAutoTranslatedTextEl(mainTextEl)) {
+      translatedIds?.add(node.tweetId);
+    }
   }
   return node;
 }

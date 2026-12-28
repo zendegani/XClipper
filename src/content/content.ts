@@ -37,9 +37,9 @@ import {
   isAutoTranslatedTextEl,
   queryPostArticles,
 } from './dom';
-import { domToAst, isAutoTranslatedNode } from './dom-to-ast';
+import { domToAstWithHints } from './dom-to-ast';
 import { resolveFullTextFromSsr } from './ssr-full-text';
-import { extractTweetAsync } from './tweet';
+import { extractTweetWithHints } from './tweet';
 import { waitForArticle } from './wait';
 import { exportPdf } from './pdf-export';
 
@@ -63,10 +63,11 @@ export async function extract(options?: {
     }
 
     const isArticle = isArticlePage();
-    const data = isArticle
-      ? docToExtracted(domToAst())
-      : await extractTweetAsync({ singleTweet: options?.singleTweet });
-    if (options?.fullText !== false) await fillTruncatedText(data);
+    const { doc, translatedIds } = isArticle
+      ? domToAstWithHints()
+      : await extractTweetWithHints({ singleTweet: options?.singleTweet });
+    const data = docToExtracted(doc);
+    if (options?.fullText !== false) await fillTruncatedText(data, translatedIds);
 
     return { success: true, data };
   } catch (err) {
@@ -80,7 +81,10 @@ export async function extract(options?: {
 // Resolve the full text of every cut-off post (same-origin x-web SSR first,
 // then background TweetDetail / post-page fallback) and re-render Markdown.
 // A post neither path can fill keeps its preview and "Show more" link.
-async function fillTruncatedText(data: ExtractedContent): Promise<void> {
+async function fillTruncatedText(
+  data: ExtractedContent,
+  translatedIds: ReadonlySet<string>
+): Promise<void> {
   if (!data.body) return;
   const truncated = truncatedTweets(data.body).filter((t) => t.tweetId);
   if (truncated.length === 0) return;
@@ -91,7 +95,7 @@ async function fillTruncatedText(data: ExtractedContent): Promise<void> {
       {
         tweetId: t.tweetId,
         handle: t.author.handle,
-        ...(isAutoTranslatedNode(t) ? { translated: true } : {}),
+        ...(translatedIds.has(t.tweetId) ? { translated: true } : {}),
       },
     ])
   );
