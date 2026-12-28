@@ -51,19 +51,13 @@
     "message": "Descartar"
   },
   "btn_batch": {
-    "message": "Exportar marcadores"
+    "message": "Poner al día Guardados"
   },
   "btn_batch_hint": {
     "message": "Exporta todos los marcadores cargados en esta página como archivos Markdown en una carpeta. Desplázate por la página de marcadores para cargar más."
   },
   "batch_mode": {
     "message": "Motor de exportación por lotes"
-  },
-  "batch_mode_hint": {
-    "message": "Auto Completo y Auto Rápido obtienen contenido mediante tu sesión iniciada de X — sin clave API, sin contraseña y sin que nada salga de tu navegador; las ejecuciones grandes pueden alcanzar el límite de frecuencia flexible de X, pero se detienen correctamente y dejan el resto pendiente — espera unos 15 minutos y vuelve a ejecutarlas para continuar desde donde se detuvieron."
-  },
-  "batch_mode_info_label": {
-    "message": "Sobre Auto Completo y Auto Rápido"
   },
   "engine_scroll": {
     "message": "Desplazar"
@@ -74,15 +68,6 @@
   "engine_auto_fast": {
     "message": "Auto Rápido"
   },
-  "engine_caption_scroll": {
-    "message": "Tú te desplazas y eliges qué cargar. Guarda hilos y artículos completos."
-  },
-  "engine_caption_auto_full": {
-    "message": "Sin desplazarte. Obtiene publicaciones con hilos y artículos completos."
-  },
-  "engine_caption_auto_fast": {
-    "message": "Sin desplazarte. Omite la ampliación de hilos para exportar más y más rápido. Sigue ampliando artículos y respuestas a otros autores."
-  },
   "btn_batch_graphql_hint": {
     "message": "Obtén todos tus marcadores mediante tu sesión de X, mucho más rápido. Expande hilos y artículos."
   },
@@ -91,18 +76,6 @@
   },
   "btn_batch_graphql_likes_hint": {
     "message": "Obtén tus publicaciones con like mediante tu sesión de X, mucho más rápido. Expande hilos y artículos."
-  },
-  "btn_batch_graphql_no_selection": {
-    "message": "La selección solo está disponible en Desplazar; cambia a Desplazar para elegir tweets a mano."
-  },
-  "btn_batch_graphql_no_timeline": {
-    "message": "La cronología solo está disponible en Desplazar; cambia a Desplazar para exportar tu feed de inicio."
-  },
-  "batch_tab_selection_graphql": {
-    "message": "Cambia a Desplazar para elegir tweets a mano"
-  },
-  "batch_tab_timeline_graphql": {
-    "message": "Cambia a Desplazar para exportar tu feed de inicio"
   },
   "fetch_mode_date_range": {
     "message": "Rango de fechas"
@@ -120,43 +93,40 @@
     "message": "Modo de carga"
   },
   "fetch_mode_recent": {
-    "message": "Recientes"
+    "message": "Al día"
   },
   "fetch_mode_resume": {
-    "message": "Reanudar"
+    "message": "Completar"
   },
   "graphql_caption_recent": {
-    "message": "Escanea la parte superior del feed — publicaciones añadidas desde la última ejecución."
+    "message": "Exporta las publicaciones más recientes hasta la primera ya registrada en tu registro de exportación."
   },
   "graphql_caption_resume": {
-    "message": "Continúa la recopilación histórica desde donde se detuvo la última ejecución de «Reanudar»."
+    "message": "Continúa con publicaciones anteriores desde donde terminó el último respaldo hasta agotar la fuente."
   },
   "graphql_caption_daterange": {
-    "message": "Solo publicaciones tuiteadas en el rango inferior; escanea en profundidad sin mover la posición de «Reanudar»."
+    "message": "Exporta publicaciones dentro del rango de fechas sin mover la posición de Completar."
   },
   "graphql_step_page_bookmarks": {
-    "message": "Recargar marcadores"
+    "message": "Recargar pestaña de guardados"
   },
   "graphql_step_page_likes": {
-    "message": "Recargar likes"
+    "message": "Recargar pestaña de Me gusta"
   },
   "graphql_step_page_profile": {
-    "message": "Recargar perfil"
+    "message": "Recargar pestaña de perfil"
   },
   "graphql_step_page_profile_reposts": {
-    "message": "Perfil y reposts"
+    "message": "Recargar pestaña de perfil y reposts"
   },
   "graphql_step_page_profile_and_reposts": {
     "message": "Recarga este perfil, abre su pestaña Reposts y recárgala también."
   },
   "graphql_step_tweet": {
-    "message": "Abrir un tweet"
+    "message": "Abrir un tweet en esta sesión"
   },
   "batch_exporting_queue": {
     "message": "Exportando cola…"
-  },
-  "batch_scroll_to_add": {
-    "message": "Puedes desplazarte para añadir más."
   },
   "batch_pause": {
     "message": "Pausar"
@@ -185,20 +155,8 @@
   "batch_new": {
     "message": "nuevos"
   },
-  "batch_already_exported": {
-    "message": "ya exportados"
-  },
   "batch_reset": {
-    "message": "Restablecer historial"
-  },
-  "batch_reset_hint": {
-    "message": "Olvida qué publicaciones ya se exportaron en ejecuciones anteriores, para que el siguiente lote vuelva a exportar todo lo cargado."
-  },
-  "batch_reset_queue": {
-    "message": "Restablecer cola"
-  },
-  "batch_reset_queue_hint": {
-    "message": "Vacía las publicaciones reunidas y reinicia la recopilación desde donde te hayas desplazado, para empezar en una publicación concreta en lugar de arriba."
+    "message": "Restablecer"
   },
   "btn_batch_open_x": {
     "message": "Abre x.com para exportar en lote marcadores, un perfil o una selección."
@@ -209,14 +167,8 @@
   "btn_batch_open_profile": {
     "message": "Abre una página de perfil en x.com para exportar sus publicaciones. Se omiten los reposts."
   },
-  "btn_batch_profile": {
-    "message": "Exportar publicaciones"
-  },
   "btn_batch_profile_hint": {
     "message": "Exporta las publicaciones propias de este perfil cargadas en la página como archivos Markdown en una carpeta. Se omiten los reposts; desplázate para cargar más."
-  },
-  "btn_batch_likes": {
-    "message": "Exportar likes"
   },
   "btn_batch_likes_hint": {
     "message": "Exporta todas las publicaciones con like cargadas en esta página como archivos Markdown en una carpeta. Desplázate por tu página de Likes para cargar más."
@@ -225,7 +177,7 @@
     "message": "Abre tu página de Likes en x.com para exportar las publicaciones que te gustaron."
   },
   "btn_batch_timeline": {
-    "message": "Exportar cronología"
+    "message": "Exportar Cronología"
   },
   "btn_batch_timeline_hint": {
     "message": "Exporta cada publicación cargada en tu cronología de inicio como archivos Markdown en una carpeta. Desplázate para cargar más."
@@ -278,9 +230,6 @@
   "batch_output": {
     "message": "Archivos"
   },
-  "batch_output_hint": {
-    "message": "Uno por publicación: un archivo para cada publicación. Todo en uno: todas las publicaciones en un solo archivo. Ambos: un archivo por publicación más un archivo con todas las publicaciones."
-  },
   "batch_out_separate": {
     "message": "Uno por publicación"
   },
@@ -297,7 +246,7 @@
     "message": "Empaqueta la exportación en un solo .zip: en Lote, una descarga en vez de miles; en Individual, un archivo en vez de un archivo Markdown y una carpeta de multimedia."
   },
   "flood_hint": {
-    "message": "Hasta miles de descargas. En un solo archivo:"
+    "message": "Exportar muchos archivos individuales puede iniciar cientos de descargas."
   },
   "flood_fix_zip": {
     "message": "Activar ZIP"
@@ -334,9 +283,6 @@
   },
   "extracting": {
     "message": "Extrayendo…"
-  },
-  "group_export": {
-    "message": "Ajustes de exportación"
   },
   "group_single": {
     "message": "Exportación individual"
@@ -459,16 +405,16 @@
     "message": "Desactivado: mantener los archivos multimedia como enlaces a X. Imágenes: descargar las imágenes en una carpeta junto al archivo Markdown. Multimedia: guardar también los vídeos como archivos .mp4; estos ocupan mucho más espacio."
   },
   "opt_save_local": {
-    "message": "Guardar medios localmente"
+    "message": "Guardar en local"
   },
   "opt_save_local_off": {
-    "message": "Desactivado (enlace a X)"
+    "message": "Desactivado"
   },
   "opt_save_local_images": {
     "message": "Imágenes"
   },
   "opt_save_local_media": {
-    "message": "Imágenes + vídeo"
+    "message": "Multimedia"
   },
   "opt_metadata_title": {
     "message": "Añade me gusta, reposts y vistas como frontmatter YAML"
@@ -483,10 +429,7 @@
     "message": "Mostrar estadísticas de interacción en línea"
   },
   "opt_include_reposts": {
-    "message": "Incluir reposts (perfiles)"
-  },
-  "opt_include_reposts_title": {
-    "message": "Al exportar un perfil en lote, incluye también la pestaña Reposts. Desactivado = solo publicaciones propias del dueño del perfil. Para Auto Full o Auto Fast, abre esa pestaña una vez antes de exportar."
+    "message": "Incluir reposts"
   },
   "opt_close_tab_title": {
     "message": "Cierra automáticamente la pestaña después de exportar desde el botón integrado o el menú contextual de un tweet."
@@ -593,34 +536,11 @@
   "video_unresolved": {
     "message": "El vídeo se mantiene como enlace — recarga la publicación una vez y vuelve a exportarla."
   },
-  "group_batch_options": {
-    "message": "Opciones de lote"
-  },
-  "batch_fetch_engine": {
-    "message": "Motor de descarga"
-  },
-  "batch_scope": {
-    "message": "Alcance"
-  },
-  "batch_output_section": {
-    "message": "Salida"
-  },
-  "batch_scroll_only_hint": {
-    "message": "$SOURCE$ solo funciona en modo Scroll.",
-    "placeholders": {
-      "source": {
-        "content": "$1"
-      }
-    }
-  },
-  "batch_switch_scroll": {
-    "message": "Cambiar a Scroll"
-  },
   "batch_use_scroll_instead": {
     "message": "Usar Scroll"
   },
   "batch_checklist_one": {
-    "message": "1 paso rápido para iniciar $ENGINE$",
+    "message": "1 paso rápido para $ENGINE$",
     "placeholders": {
       "engine": {
         "content": "$1"
@@ -628,7 +548,7 @@
     }
   },
   "batch_checklist_two": {
-    "message": "2 pasos rápidos para iniciar $ENGINE$",
+    "message": "2 pasos rápidos para $ENGINE$",
     "placeholders": {
       "engine": {
         "content": "$1"
@@ -645,10 +565,10 @@
     "message": "Listo"
   },
   "batch_step_how": {
-    "message": "¿Cómo?"
+    "message": "¿Por qué?"
   },
   "batch_step_tweet_help": {
-    "message": "Abre cualquier publicación individual en x.com una vez para poder expandir hilos y artículos."
+    "message": "Captura tu consulta local de sesión para poder expandir hilos completos y artículos."
   },
   "batch_complete_steps": {
     "message": "Completa los pasos anteriores"
@@ -657,7 +577,7 @@
     "message": "Detener conserva los archivos guardados."
   },
   "batch_rate_limit_title": {
-    "message": "Pausado por límite de X — $COUNT$ exportados",
+    "message": "Detenido por límite de X — $COUNT$ exportadas",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -665,24 +585,10 @@
     }
   },
   "batch_rate_limit_body": {
-    "message": "El límite temporal de X se restablece en ~15 minutos. Espera y continúa en modo Reanudar sin repetir lo anterior."
-  },
-  "batch_rate_limit_resume": {
-    "message": "Continuar en Reanudar"
+    "message": "XClipper se detuvo para proteger tu sesión de X. Las publicaciones pendientes se obtendrán en la próxima ejecución — espera unos 15 minutos antes de reintentar."
   },
   "batch_rate_limit_dismiss": {
-    "message": "Cerrar"
-  },
-  "batch_reset_confirm": {
-    "message": "¿Borrar $COUNT$ registros exportados?",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "batch_reset_confirm_generic": {
-    "message": "¿Borrar los registros exportados?"
+    "message": "Entendido"
   },
   "batch_reset_confirm_btn": {
     "message": "Borrar"
@@ -725,5 +631,117 @@
   },
   "settings_reset_done": {
     "message": "Se borraron todos los registros de fuentes."
+  },
+  "batch_scroll_catchup_caption": {
+    "message": "Exporta las publicaciones recientes cargadas hasta tu registro de exportación. Completar y Rango de fechas requieren Auto Full o Auto Fast."
+  },
+  "batch_on_this_page_scroll": {
+    "message": "En esta página (Scroll):"
+  },
+  "batch_one_off_note": {
+    "message": "Exportación puntual de publicaciones cargadas o elegidas en esta página con Scroll."
+  },
+  "batch_options_title": {
+    "message": "Opciones"
+  },
+  "batch_media_md_note": {
+    "message": "Guardar archivos multimedia en local solo está disponible para Markdown (.md)."
+  },
+  "batch_perm_title": {
+    "message": "Permiso opcional del navegador"
+  },
+  "batch_perm_body": {
+    "message": "Auto Full y Auto Fast usan tu sesión iniciada de X localmente en este navegador — sin clave API, sin servidor, nada sale de tu dispositivo."
+  },
+  "batch_perm_allow": {
+    "message": "Permitir y continuar"
+  },
+  "batch_reset_confirm_aria": {
+    "message": "Confirmar restablecimiento del registro"
+  },
+  "batch_reset_confirm_ledger": {
+    "message": "¿Vaciar el registro de exportación de esta fuente? Los archivos guardados nunca se eliminan."
+  },
+  "batch_archived_count": {
+    "message": "$COUNT$ archivadas",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "batch_loaded_count": {
+    "message": "$COUNT$ cargadas en la página",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "batch_state_running": {
+    "message": "En curso"
+  },
+  "batch_state_rate_limit": {
+    "message": "Límite de X"
+  },
+  "batch_state_complete": {
+    "message": "Completo"
+  },
+  "batch_exporting_source": {
+    "message": "Exportando $SOURCE$…",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "batch_rate_limit_title_zero": {
+    "message": "Detenido por límite de X"
+  },
+  "batch_exhausted_title": {
+    "message": "Todo archivado"
+  },
+  "batch_exhausted_body_exported": {
+    "message": "Se llegó al final de $SOURCE$. Se exportaron $COUNT$ publicaciones; no quedan más antiguas.",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "batch_exhausted_body_empty": {
+    "message": "Se llegó al final de $SOURCE$. No quedan publicaciones más antiguas por respaldar.",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "btn_batch_cta_catchup": {
+    "message": "Poner al día $SOURCE$",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "btn_batch_cta_backfill": {
+    "message": "Completar $SOURCE$",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "btn_batch_cta_daterange": {
+    "message": "Exportar $SOURCE$ (fechas)",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
   }
 }

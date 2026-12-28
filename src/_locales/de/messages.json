@@ -51,19 +51,13 @@
     "message": "Ausblenden"
   },
   "btn_batch": {
-    "message": "Lesezeichen exportieren"
+    "message": "Lesezeichen aufholen"
   },
   "btn_batch_hint": {
     "message": "Exportiert alle auf dieser Seite geladenen Lesezeichen als Markdown-Dateien in einen Ordner. Scrolle auf der Lesezeichen-Seite, um mehr zu laden."
   },
   "batch_mode": {
     "message": "Batch-Engine"
-  },
-  "batch_mode_hint": {
-    "message": "Auto Voll und Auto Schnell rufen über deine angemeldete X-Sitzung ab - kein API-Key, kein Passwort, nichts verlässt deinen Browser. Große Läufe können Xs Soft-Rate-Limit erreichen; der Export stoppt sauber und lässt den Rest ausstehend - warte etwa 15 Minuten und starte ihn erneut, um fortzufahren."
-  },
-  "batch_mode_info_label": {
-    "message": "Zu Auto Voll & Auto Schnell"
   },
   "engine_scroll": {
     "message": "Scrollen"
@@ -74,15 +68,6 @@
   "engine_auto_fast": {
     "message": "Auto Schnell"
   },
-  "engine_caption_scroll": {
-    "message": "Du scrollst und bestimmst, was geladen wird. Speichert vollständige Threads und Artikel."
-  },
-  "engine_caption_auto_full": {
-    "message": "Ohne Scrollen. Ruft Posts mit vollständigen Threads und Artikeln ab."
-  },
-  "engine_caption_auto_fast": {
-    "message": "Ohne Scrollen. Überspringt Thread-Erweiterungen für größere, schnellere Exporte. Artikel und Antworten an andere werden weiterhin erweitert."
-  },
   "btn_batch_graphql_hint": {
     "message": "Ruft alle deine Lesezeichen über deine X-Sitzung ab - viel schneller. Erweitert Threads & Artikel."
   },
@@ -91,18 +76,6 @@
   },
   "btn_batch_graphql_likes_hint": {
     "message": "Ruft deine gelikten Posts über deine X-Sitzung ab - viel schneller. Erweitert Threads & Artikel."
-  },
-  "btn_batch_graphql_no_selection": {
-    "message": "Auswahl ist nur im Modus „Scrollen“ verfügbar - wechsle zu „Scrollen“, um Tweets von Hand auszuwählen."
-  },
-  "btn_batch_graphql_no_timeline": {
-    "message": "Timeline ist nur im Modus „Scrollen“ verfügbar - wechsle zu „Scrollen“, um deinen Home-Feed zu exportieren."
-  },
-  "batch_tab_selection_graphql": {
-    "message": "Zu „Scrollen“ wechseln, um Tweets von Hand auszuwählen"
-  },
-  "batch_tab_timeline_graphql": {
-    "message": "Zu „Scrollen“ wechseln, um deinen Home-Feed zu exportieren"
   },
   "fetch_mode_date_range": {
     "message": "Datumsbereich"
@@ -120,43 +93,40 @@
     "message": "Abrufmodus"
   },
   "fetch_mode_recent": {
-    "message": "Neu"
+    "message": "Aufholen"
   },
   "fetch_mode_resume": {
-    "message": "Weiter"
+    "message": "Nachholen"
   },
   "graphql_caption_recent": {
-    "message": "Durchsucht den Anfang des Feeds nach neuen Posts seit deinem letzten Lauf."
+    "message": "Exportiert neue Posts bis zum ersten bereits erfassten Eintrag im Export-Verzeichnis."
   },
   "graphql_caption_resume": {
-    "message": "Setzt den Abruf älterer Posts dort fort, wo der letzte „Weiter“-Lauf gestoppt hat."
+    "message": "Setzt ältere Posts ab dem letzten Nachholen-Stopp fort, bis alles gesichert ist."
   },
   "graphql_caption_daterange": {
-    "message": "Nur Posts aus dem Zeitraum unten; durchsucht ältere Posts, ohne die Weiter-Position zu ändern."
+    "message": "Exportiert Posts innerhalb des Zeitraums, ohne die Nachholen-Position zu verschieben."
   },
   "graphql_step_page_bookmarks": {
-    "message": "Lesezeichen neu laden"
+    "message": "Lesezeichen-Tab neu laden"
   },
   "graphql_step_page_likes": {
-    "message": "Likes neu laden"
+    "message": "Likes-Tab neu laden"
   },
   "graphql_step_page_profile": {
-    "message": "Profil neu laden"
+    "message": "Profil-Tab neu laden"
   },
   "graphql_step_page_profile_reposts": {
-    "message": "Profil & Reposts"
+    "message": "Profil- & Reposts-Tab neu laden"
   },
   "graphql_step_page_profile_and_reposts": {
     "message": "Laden Sie dieses Profil neu. Öffnen Sie dann den Tab Reposts und laden Sie ihn neu."
   },
   "graphql_step_tweet": {
-    "message": "Tweet öffnen"
+    "message": "Einen einzelnen Tweet in dieser Sitzung öffnen"
   },
   "batch_exporting_queue": {
     "message": "Warteschlange wird exportiert…"
-  },
-  "batch_scroll_to_add": {
-    "message": "Scrolle, um weitere hinzuzufügen."
   },
   "batch_pause": {
     "message": "Pause"
@@ -185,20 +155,8 @@
   "batch_new": {
     "message": "neu"
   },
-  "batch_already_exported": {
-    "message": "bereits exportiert"
-  },
   "batch_reset": {
-    "message": "Verlauf zurücksetzen"
-  },
-  "batch_reset_hint": {
-    "message": "Vergisst, welche Posts in früheren Läufen bereits exportiert wurden, damit der nächste Batch alles Geladene erneut exportiert."
-  },
-  "batch_reset_queue": {
-    "message": "Queue zurücksetzen"
-  },
-  "batch_reset_queue_hint": {
-    "message": "Leert die gesammelten Posts und beginnt das Sammeln dort neu, wohin du gescrollt hast - so kannst du bei einem bestimmten Post statt ganz oben starten."
+    "message": "Zurücksetzen"
   },
   "btn_batch_open_x": {
     "message": "Öffne x.com, um Lesezeichen, ein Profil oder eine Auswahl im Batch zu exportieren."
@@ -209,14 +167,8 @@
   "btn_batch_open_profile": {
     "message": "Öffne eine Profilseite auf x.com, um dessen Posts zu exportieren. Reposts werden übersprungen."
   },
-  "btn_batch_profile": {
-    "message": "Posts exportieren"
-  },
   "btn_batch_profile_hint": {
     "message": "Exportiert die eigenen auf der Seite geladenen Posts dieses Profils als Markdown-Dateien in einen Ordner. Reposts werden übersprungen; scrolle, um mehr zu laden."
-  },
-  "btn_batch_likes": {
-    "message": "Likes exportieren"
   },
   "btn_batch_likes_hint": {
     "message": "Exportiert alle auf dieser Seite geladenen gelikten Posts als Markdown-Dateien in einen Ordner. Scrolle auf deiner Likes-Seite, um mehr zu laden."
@@ -278,9 +230,6 @@
   "batch_output": {
     "message": "Dateien"
   },
-  "batch_output_hint": {
-    "message": "Eine pro Post: eine Datei für jeden Post. Eine für alle: alle Posts in einer Datei. Beides: eine Datei pro Post plus die Gesamtdatei."
-  },
   "batch_out_separate": {
     "message": "Eine pro Post"
   },
@@ -297,7 +246,7 @@
     "message": "Packt den Export in eine einzige .zip. Im Batch erhältst du einen statt Tausender Downloads; beim Einzelexport ein Archiv statt einer Markdown-Datei plus Medienordner."
   },
   "flood_hint": {
-    "message": "Tausende Downloads möglich. Als eine Datei:"
+    "message": "Viele einzelne Dateien können hunderte Downloads auslösen."
   },
   "flood_fix_zip": {
     "message": "ZIP aktivieren"
@@ -334,9 +283,6 @@
   },
   "extracting": {
     "message": "Wird extrahiert…"
-  },
-  "group_export": {
-    "message": "Exporteinstellungen"
   },
   "group_single": {
     "message": "Einzelexport"
@@ -459,16 +405,16 @@
     "message": "Aus: Medien als Links zu X behalten. Bilder: Bilder in einem Ordner neben der Markdown-Datei speichern. Medien: zusätzlich Videos als .mp4 speichern — diese sind deutlich größer."
   },
   "opt_save_local": {
-    "message": "Medien lokal speichern"
+    "message": "Lokal speichern"
   },
   "opt_save_local_off": {
-    "message": "Aus (Link zu X)"
+    "message": "Aus"
   },
   "opt_save_local_images": {
     "message": "Bilder"
   },
   "opt_save_local_media": {
-    "message": "Bilder + Video"
+    "message": "Medien"
   },
   "opt_metadata_title": {
     "message": "Likes, Reposts, Aufrufe als YAML-Frontmatter hinzufügen"
@@ -483,10 +429,7 @@
     "message": "Engagement-Statistiken inline anzeigen"
   },
   "opt_include_reposts": {
-    "message": "Reposts einschließen (Profile)"
-  },
-  "opt_include_reposts_title": {
-    "message": "Beim Batch-Export eines Profils auch den Reposts-Tab einschließen. Aus = nur eigene Posts des Profilinhabers. Für Auto Full oder Auto Fast diesen Tab einmal öffnen, bevor du exportierst."
+    "message": "Reposts einschließen"
   },
   "opt_close_tab_title": {
     "message": "Tab nach dem Export über Inline-Button oder Kontextmenü automatisch schließen"
@@ -593,29 +536,6 @@
   "video_unresolved": {
     "message": "Video bleibt als Link erhalten - lade den Post einmal neu und exportiere erneut."
   },
-  "group_batch_options": {
-    "message": "Batch-Optionen"
-  },
-  "batch_fetch_engine": {
-    "message": "Abruf-Engine"
-  },
-  "batch_scope": {
-    "message": "Bereich"
-  },
-  "batch_output_section": {
-    "message": "Ausgabe"
-  },
-  "batch_scroll_only_hint": {
-    "message": "$SOURCE$ funktioniert nur im Scroll-Modus.",
-    "placeholders": {
-      "source": {
-        "content": "$1"
-      }
-    }
-  },
-  "batch_switch_scroll": {
-    "message": "Zu Scroll wechseln"
-  },
   "batch_use_scroll_instead": {
     "message": "Stattdessen Scroll nutzen"
   },
@@ -645,10 +565,10 @@
     "message": "Bereit"
   },
   "batch_step_how": {
-    "message": "Wie?"
+    "message": "Warum?"
   },
   "batch_step_tweet_help": {
-    "message": "Öffne einmal einen beliebigen einzelnen Tweet auf x.com, damit Threads und Artikel erweitert werden können."
+    "message": "Erfasst deine lokale Sitzungsanfrage, damit vollständige Threads und Artikel erweitert werden können."
   },
   "batch_complete_steps": {
     "message": "Obige Schritte abschließen"
@@ -657,7 +577,7 @@
     "message": "Stoppen behält gespeicherte Dateien."
   },
   "batch_rate_limit_title": {
-    "message": "Durch X-Rate-Limit pausiert — $COUNT$ exportiert",
+    "message": "Wegen X-Rate-Limit gestoppt — $COUNT$ exportiert",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -665,24 +585,10 @@
     }
   },
   "batch_rate_limit_body": {
-    "message": "Das weiche Limit von X wird nach ca. 15 Minuten zurückgesetzt. Warte kurz und fahre dann im Fortsetzen-Modus fort."
-  },
-  "batch_rate_limit_resume": {
-    "message": "Im Fortsetzen-Modus weiter"
+    "message": "XClipper hat zum Schutz deiner X-Sitzung gestoppt. Offene Posts werden beim nächsten Lauf geholt — warte ca. 15 Minuten vor dem nächsten Versuch."
   },
   "batch_rate_limit_dismiss": {
-    "message": "Schließen"
-  },
-  "batch_reset_confirm": {
-    "message": "$COUNT$ exportierte Einträge löschen?",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "batch_reset_confirm_generic": {
-    "message": "Exportierte Einträge löschen?"
+    "message": "Verstanden"
   },
   "batch_reset_confirm_btn": {
     "message": "Löschen"
@@ -725,5 +631,117 @@
   },
   "settings_reset_done": {
     "message": "Alle Quellen-Verzeichnisse geleert."
+  },
+  "batch_scroll_catchup_caption": {
+    "message": "Exportiert geladene neue Posts bis zum Export-Verzeichnis. Nachholen und Zeitraum erfordern Auto Voll oder Auto Schnell."
+  },
+  "batch_on_this_page_scroll": {
+    "message": "Diese Seite (Scroll):"
+  },
+  "batch_one_off_note": {
+    "message": "Einmaliger Export geladener oder ausgewählter Posts auf dieser Seite per Scroll."
+  },
+  "batch_options_title": {
+    "message": "Optionen"
+  },
+  "batch_media_md_note": {
+    "message": "Lokales Speichern von Medien ist nur für Markdown (.md) verfügbar."
+  },
+  "batch_perm_title": {
+    "message": "Optionale Browser-Berechtigung nötig"
+  },
+  "batch_perm_body": {
+    "message": "Auto Voll und Auto Schnell nutzen deine angemeldete X-Sitzung lokal im Browser — kein API-Key, kein Server, nichts verlässt dein Gerät."
+  },
+  "batch_perm_allow": {
+    "message": "Erlauben & weiter"
+  },
+  "batch_reset_confirm_aria": {
+    "message": "Export-Verzeichnis zurücksetzen bestätigen"
+  },
+  "batch_reset_confirm_ledger": {
+    "message": "Export-Verzeichnis dieser Quelle leeren? Gespeicherte Dateien werden nie gelöscht."
+  },
+  "batch_archived_count": {
+    "message": "$COUNT$ archiviert",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "batch_loaded_count": {
+    "message": "$COUNT$ auf Seite geladen",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "batch_state_running": {
+    "message": "Läuft"
+  },
+  "batch_state_rate_limit": {
+    "message": "Rate-Limit"
+  },
+  "batch_state_complete": {
+    "message": "Vollständig"
+  },
+  "batch_exporting_source": {
+    "message": "Exportiere $SOURCE$…",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "batch_rate_limit_title_zero": {
+    "message": "Wegen X-Rate-Limit gestoppt"
+  },
+  "batch_exhausted_title": {
+    "message": "Alle Posts archiviert"
+  },
+  "batch_exhausted_body_exported": {
+    "message": "Ende von $SOURCE$ erreicht. $COUNT$ Posts exportiert; keine älteren Posts mehr vorhanden.",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "batch_exhausted_body_empty": {
+    "message": "Ende von $SOURCE$ erreicht. Keine älteren Posts mehr zum Nachholen.",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "btn_batch_cta_catchup": {
+    "message": "$SOURCE$ aufholen",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "btn_batch_cta_backfill": {
+    "message": "$SOURCE$ nachholen",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "btn_batch_cta_daterange": {
+    "message": "$SOURCE$ (Zeitraum)",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
   }
 }

@@ -51,19 +51,13 @@
     "message": "Dismiss"
   },
   "btn_batch": {
-    "message": "Export bookmarks"
+    "message": "Catch up Bookmarks"
   },
   "btn_batch_hint": {
     "message": "Export every bookmark loaded on this page as Markdown files into one folder. Scroll the bookmarks page to load more."
   },
   "batch_mode": {
     "message": "Batch engine"
-  },
-  "batch_mode_hint": {
-    "message": "Auto Full and Auto Fast fetch through your logged-in X session — no API key, no password, nothing leaves your browser. Large runs can hit X's soft rate limit; it stops politely and leaves the rest pending — wait ~15 minutes, then re-run to continue where it left off."
-  },
-  "batch_mode_info_label": {
-    "message": "About Auto Full & Auto Fast"
   },
   "engine_scroll": {
     "message": "Scroll"
@@ -73,15 +67,6 @@
   },
   "engine_auto_fast": {
     "message": "Auto Fast"
-  },
-  "engine_caption_scroll": {
-    "message": "You scroll and choose what loads. Saves full threads and articles."
-  },
-  "engine_caption_auto_full": {
-    "message": "No scrolling. Fetches posts with full threads and articles."
-  },
-  "engine_caption_auto_fast": {
-    "message": "No scrolling. Skips thread expansion for larger, faster exports. Articles and replies to others still expand."
   },
   "btn_batch_graphql_hint": {
     "message": "Fetch all your bookmarks through your X session — much faster. Expands threads & articles."
@@ -94,18 +79,6 @@
   },
   "btn_batch_graphql_likes_hint": {
     "message": "Fetch your liked posts through your X session — much faster. Expands threads & articles."
-  },
-  "btn_batch_graphql_no_selection": {
-    "message": "Selection is only available in Scroll — switch to Scroll to pick tweets by hand."
-  },
-  "btn_batch_graphql_no_timeline": {
-    "message": "Timeline is only available in Scroll — switch to Scroll to export your home feed."
-  },
-  "batch_tab_selection_graphql": {
-    "message": "Switch to Scroll to pick tweets by hand"
-  },
-  "batch_tab_timeline_graphql": {
-    "message": "Switch to Scroll to export your home feed"
   },
   "fetch_mode_date_range": {
     "message": "Date range"
@@ -123,31 +96,31 @@
     "message": "Fetch mode"
   },
   "fetch_mode_recent": {
-    "message": "Recent"
+    "message": "Catch-up"
   },
   "fetch_mode_resume": {
-    "message": "Resume"
+    "message": "Backfill"
   },
   "graphql_caption_recent": {
-    "message": "Scans the top of the feed — newly-added posts since your last run."
+    "message": "Exports newest posts down to the first one already in your Export ledger."
   },
   "graphql_caption_resume": {
-    "message": "Continues a deep backfill from where the last Resume run stopped."
+    "message": "Continues through older posts where your last Backfill stopped until exhausted."
   },
   "graphql_caption_daterange": {
-    "message": "Only posts tweeted in the window below; scans deep without moving Resume's position."
+    "message": "Exports posts published inside the date window below without moving Backfill."
   },
   "graphql_step_page_bookmarks": {
-    "message": "Reload bookmarks"
+    "message": "Reload bookmarks tab"
   },
   "graphql_step_page_likes": {
-    "message": "Reload likes"
+    "message": "Reload likes tab"
   },
   "graphql_step_page_profile": {
-    "message": "Reload profile"
+    "message": "Reload profile tab"
   },
   "graphql_step_page_profile_reposts": {
-    "message": "Profile & reposts"
+    "message": "Reload profile & reposts tab"
   },
   "graphql_step_page_profile_and_reposts": {
     "message": "Reload this profile, then open its Reposts tab and reload that page too"
@@ -156,13 +129,10 @@
     "message": "Open the profile's Reposts tab and reload it so its feed request is captured"
   },
   "graphql_step_tweet": {
-    "message": "Open a tweet"
+    "message": "Open any single tweet once this session"
   },
   "batch_exporting_queue": {
     "message": "Exporting queue…"
-  },
-  "batch_scroll_to_add": {
-    "message": "You can scroll to add more."
   },
   "batch_pause": {
     "message": "Pause"
@@ -191,20 +161,8 @@
   "batch_new": {
     "message": "new"
   },
-  "batch_already_exported": {
-    "message": "already exported"
-  },
   "batch_reset": {
-    "message": "Reset history"
-  },
-  "batch_reset_hint": {
-    "message": "Forget which posts were already exported in past runs, so the next batch exports everything loaded again."
-  },
-  "batch_reset_queue": {
-    "message": "Reset queue"
-  },
-  "batch_reset_queue_hint": {
-    "message": "Empty the gathered posts and restart collecting from where you've scrolled to — so you can begin at a specific post instead of the top."
+    "message": "Reset"
   },
   "btn_batch_open_x": {
     "message": "Open x.com to batch-export bookmarks, a profile, or a selection."
@@ -215,17 +173,11 @@
   "btn_batch_open_profile": {
     "message": "Open a profile page on x.com to export its posts. Reposts are skipped."
   },
-  "btn_batch_profile": {
-    "message": "Export posts"
-  },
   "btn_batch_profile_hint": {
     "message": "Export this profile's own posts loaded on the page as Markdown files into one folder. Reposts are skipped; scroll to load more."
   },
   "btn_batch_profile_reposts_hint": {
     "message": "Export this profile's posts, including the Reposts tab when it is loaded. Scroll to load more."
-  },
-  "btn_batch_likes": {
-    "message": "Export likes"
   },
   "btn_batch_likes_hint": {
     "message": "Export every liked post loaded on this page as Markdown files into one folder. Scroll your Likes page to load more."
@@ -234,7 +186,7 @@
     "message": "Open your Likes page on x.com to export the posts you have liked."
   },
   "btn_batch_timeline": {
-    "message": "Export timeline"
+    "message": "Export Timeline"
   },
   "btn_batch_timeline_hint": {
     "message": "Export every post loaded in your home timeline as Markdown files into one folder. Scroll to load more."
@@ -287,9 +239,6 @@
   "batch_output": {
     "message": "Files"
   },
-  "batch_output_hint": {
-    "message": "One per post: a file for each post. One for all: every post in a single file. Both: a file for each post plus the single file."
-  },
   "batch_out_separate": {
     "message": "One per post"
   },
@@ -306,7 +255,7 @@
     "message": "Pack the export into a single .zip. In Batch, one download instead of thousands; in Single, one archive instead of a Markdown file plus a media folder."
   },
   "flood_hint": {
-    "message": "May start thousands of downloads. Save as one:"
+    "message": "Exporting many separate files may trigger hundreds of downloads."
   },
   "flood_fix_zip": {
     "message": "Turn on Zip"
@@ -343,9 +292,6 @@
   },
   "extracting": {
     "message": "Extracting…"
-  },
-  "group_export": {
-    "message": "Export settings"
   },
   "group_single": {
     "message": "Single export"
@@ -468,16 +414,16 @@
     "message": "Off: keep media as links to X. Images: download images to a folder next to the Markdown file. Media: save videos as .mp4 too — these are far larger."
   },
   "opt_save_local": {
-    "message": "Save media locally"
+    "message": "Save locally"
   },
   "opt_save_local_off": {
-    "message": "Off (link to X)"
+    "message": "Off"
   },
   "opt_save_local_images": {
     "message": "Images"
   },
   "opt_save_local_media": {
-    "message": "Images + video"
+    "message": "Media"
   },
   "opt_metadata_title": {
     "message": "Add likes, reposts, views as YAML frontmatter"
@@ -492,10 +438,7 @@
     "message": "Show engagement stats inline"
   },
   "opt_include_reposts": {
-    "message": "Include reposts (profiles)"
-  },
-  "opt_include_reposts_title": {
-    "message": "When batch-exporting a profile, also include the Reposts tab. Off = the profile owner's own posts only. For Auto Full or Auto Fast, open that tab once before you export."
+    "message": "Include reposts"
   },
   "opt_close_tab_title": {
     "message": "Close the tab automatically after exporting from a tweet's inline button or right-click menu"
@@ -602,34 +545,11 @@
   "video_unresolved": {
     "message": "Video kept as a link — reload the post once, then export again."
   },
-  "group_batch_options": {
-    "message": "Batch options"
-  },
-  "batch_fetch_engine": {
-    "message": "Fetch engine"
-  },
-  "batch_scope": {
-    "message": "Scope"
-  },
-  "batch_output_section": {
-    "message": "Output"
-  },
-  "batch_scroll_only_hint": {
-    "message": "$SOURCE$ works in Scroll mode only.",
-    "placeholders": {
-      "source": {
-        "content": "$1"
-      }
-    }
-  },
-  "batch_switch_scroll": {
-    "message": "Switch to Scroll"
-  },
   "batch_use_scroll_instead": {
     "message": "Use Scroll instead"
   },
   "batch_checklist_one": {
-    "message": "1 quick step to start $ENGINE$",
+    "message": "1 quick step for $ENGINE$",
     "placeholders": {
       "engine": {
         "content": "$1"
@@ -637,7 +557,7 @@
     }
   },
   "batch_checklist_two": {
-    "message": "2 quick steps to start $ENGINE$",
+    "message": "2 quick steps for $ENGINE$",
     "placeholders": {
       "engine": {
         "content": "$1"
@@ -654,10 +574,10 @@
     "message": "Ready"
   },
   "batch_step_how": {
-    "message": "How?"
+    "message": "Why?"
   },
   "batch_step_tweet_help": {
-    "message": "Open any single tweet on x.com once so threads and articles can be expanded."
+    "message": "Captures your local session query so threads and articles can be expanded."
   },
   "batch_complete_steps": {
     "message": "Complete steps above to export"
@@ -666,7 +586,7 @@
     "message": "Stopping keeps saved files."
   },
   "batch_rate_limit_title": {
-    "message": "Paused by X rate limit — $COUNT$ exported",
+    "message": "Stopped for X rate limit — $COUNT$ exported",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -674,24 +594,10 @@
     }
   },
   "batch_rate_limit_body": {
-    "message": "X's soft limit clears in ~15 minutes. Wait, then continue in Resume mode without re-exporting earlier posts."
-  },
-  "batch_rate_limit_resume": {
-    "message": "Continue in Resume mode"
+    "message": "XClipper stopped to protect your X session. Unfinished posts will be fetched on your next run — wait roughly 15 minutes before retrying."
   },
   "batch_rate_limit_dismiss": {
-    "message": "Dismiss"
-  },
-  "batch_reset_confirm": {
-    "message": "Clear $COUNT$ exported records?",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "batch_reset_confirm_generic": {
-    "message": "Clear exported records?"
+    "message": "Got it"
   },
   "batch_reset_confirm_btn": {
     "message": "Clear"
@@ -734,5 +640,117 @@
   },
   "settings_reset_done": {
     "message": "All source ledgers cleared."
+  },
+  "batch_scroll_catchup_caption": {
+    "message": "Exports newest loaded posts down to your Export ledger. Backfill and Date range require Auto Full or Auto Fast."
+  },
+  "batch_on_this_page_scroll": {
+    "message": "On this page (Scroll):"
+  },
+  "batch_one_off_note": {
+    "message": "One-off export of loaded or picked posts on this page using Scroll."
+  },
+  "batch_options_title": {
+    "message": "Options"
+  },
+  "batch_media_md_note": {
+    "message": "Local media saving is available for Markdown (.md) exports only."
+  },
+  "batch_perm_title": {
+    "message": "Optional browser permission needed"
+  },
+  "batch_perm_body": {
+    "message": "Auto Full and Auto Fast use your logged-in X session locally in this browser — no API key, no server, nothing leaves your device."
+  },
+  "batch_perm_allow": {
+    "message": "Allow & continue"
+  },
+  "batch_reset_confirm_aria": {
+    "message": "Confirm reset Export ledger"
+  },
+  "batch_reset_confirm_ledger": {
+    "message": "Clear this source's Export ledger? Saved files are never deleted."
+  },
+  "batch_archived_count": {
+    "message": "$COUNT$ archived",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "batch_loaded_count": {
+    "message": "$COUNT$ loaded on page",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "batch_state_running": {
+    "message": "Running"
+  },
+  "batch_state_rate_limit": {
+    "message": "Rate limit"
+  },
+  "batch_state_complete": {
+    "message": "Complete"
+  },
+  "batch_exporting_source": {
+    "message": "Exporting $SOURCE$…",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "batch_rate_limit_title_zero": {
+    "message": "Stopped for X rate limit"
+  },
+  "batch_exhausted_title": {
+    "message": "All posts archived"
+  },
+  "batch_exhausted_body_exported": {
+    "message": "Reached the end of $SOURCE$. Exported $COUNT$ posts; no older posts remain.",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "batch_exhausted_body_empty": {
+    "message": "Reached the end of $SOURCE$. No older posts remain to backfill.",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "btn_batch_cta_catchup": {
+    "message": "Catch up $SOURCE$",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "btn_batch_cta_backfill": {
+    "message": "Backfill $SOURCE$",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "btn_batch_cta_daterange": {
+    "message": "Export $SOURCE$ range",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
   }
 }

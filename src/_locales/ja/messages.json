@@ -51,19 +51,13 @@
     "message": "閉じる"
   },
   "btn_batch": {
-    "message": "ブックマークをエクスポート"
+    "message": "ブックマークを差分取得"
   },
   "btn_batch_hint": {
     "message": "このページに読み込まれたすべてのブックマークをMarkdownファイルとして1つのフォルダにエクスポートします。さらに読み込むにはブックマークページをスクロールしてください。"
   },
   "batch_mode": {
     "message": "一括処理方式"
-  },
-  "batch_mode_hint": {
-    "message": "自動（全文）と自動（高速）はログイン済みのXセッション経由で取得します—APIキーもパスワードも不要で、データはブラウザの外へ出ません。大量実行ではXのソフトレート制限に達することがありますが、穏やかに停止して残りを保留します—約15分待ってから再実行すれば、中断地点から続行できます。"
-  },
-  "batch_mode_info_label": {
-    "message": "自動（全文）と自動（高速）について"
   },
   "engine_scroll": {
     "message": "スクロール"
@@ -74,15 +68,6 @@
   "engine_auto_fast": {
     "message": "自動（高速）"
   },
-  "engine_caption_scroll": {
-    "message": "自分でスクロールして読み込む投稿を選びます。スレッドと記事も全文保存します。"
-  },
-  "engine_caption_auto_full": {
-    "message": "スクロール不要。投稿とスレッド、記事を全文取得します。"
-  },
-  "engine_caption_auto_fast": {
-    "message": "スクロール不要。スレッドの展開を省き、より多くの投稿を高速に保存します。記事と他の投稿者への返信は引き続き展開します。"
-  },
   "btn_batch_graphql_hint": {
     "message": "Xセッション経由ですべてのブックマークを取得します。大幅に高速で、スレッドと記事を展開します。"
   },
@@ -91,18 +76,6 @@
   },
   "btn_batch_graphql_likes_hint": {
     "message": "Xセッション経由でいいねした投稿を取得します。大幅に高速で、スレッドと記事を展開します。"
-  },
-  "btn_batch_graphql_no_selection": {
-    "message": "選択はスクロールモードでのみ利用できます。ツイートを手動で選ぶにはスクロールに切り替えてください。"
-  },
-  "btn_batch_graphql_no_timeline": {
-    "message": "タイムラインはスクロールモードでのみ利用できます。ホームフィードをエクスポートするにはスクロールに切り替えてください。"
-  },
-  "batch_tab_selection_graphql": {
-    "message": "手動でツイートを選ぶにはスクロールに切り替える"
-  },
-  "batch_tab_timeline_graphql": {
-    "message": "ホームフィードをエクスポートするにはスクロールに切り替える"
   },
   "fetch_mode_date_range": {
     "message": "日付範囲"
@@ -120,43 +93,40 @@
     "message": "取得モード"
   },
   "fetch_mode_recent": {
-    "message": "最新"
+    "message": "差分取得"
   },
   "fetch_mode_resume": {
-    "message": "再開"
+    "message": "過去分取得"
   },
   "graphql_caption_recent": {
-    "message": "フィード上部をスキャンし、前回の実行後に追加された新しい投稿を取得します。"
+    "message": "前回以降の新着投稿だけを書き出し、取得済み地点で停止します。"
   },
   "graphql_caption_resume": {
-    "message": "前回の「再開」が停止した位置から、過去分をさらにさかのぼって取得します。"
+    "message": "前回の続きから古い投稿を順に遡ってアーカイブします。"
   },
   "graphql_caption_daterange": {
-    "message": "下の期間内に投稿されたものだけを対象に、「再開」の位置を動かさず深くスキャンします。"
+    "message": "過去分取得の位置を動かさずに、指定期間内の投稿を書き出します。"
   },
   "graphql_step_page_bookmarks": {
-    "message": "ブックマーク再読込"
+    "message": "ブックマークタブを再読込"
   },
   "graphql_step_page_likes": {
-    "message": "いいね再読込"
+    "message": "いいねタブを再読込"
   },
   "graphql_step_page_profile": {
-    "message": "プロフィール再読込"
+    "message": "プロフィールタブを再読込"
   },
   "graphql_step_page_profile_reposts": {
-    "message": "プロフィールとリポスト"
+    "message": "プロフィールとリポストを再読込"
   },
   "graphql_step_page_profile_and_reposts": {
     "message": "このプロフィールを再読み込みし、リポストタブを開いてそれも再読み込みしてください。"
   },
   "graphql_step_tweet": {
-    "message": "ツイートを開く"
+    "message": "このセッションでツイートを1件開く"
   },
   "batch_exporting_queue": {
     "message": "キューをエクスポート中…"
-  },
-  "batch_scroll_to_add": {
-    "message": "スクロールしてさらに追加できます。"
   },
   "batch_pause": {
     "message": "一時停止"
@@ -185,20 +155,8 @@
   "batch_new": {
     "message": "新規"
   },
-  "batch_already_exported": {
-    "message": "エクスポート済み"
-  },
   "batch_reset": {
-    "message": "履歴をリセット"
-  },
-  "batch_reset_hint": {
-    "message": "過去の実行でエクスポート済みだった投稿を忘れ、次の一括処理で読み込まれたものをすべて再エクスポートします。"
-  },
-  "batch_reset_queue": {
-    "message": "キューをリセット"
-  },
-  "batch_reset_queue_hint": {
-    "message": "収集済みの投稿を空にし、スクロールした位置から収集をやり直します。先頭ではなく特定の投稿から始められます。"
+    "message": "リセット"
   },
   "btn_batch_open_x": {
     "message": "x.comを開いて、ブックマーク、プロフィール、選択項目を一括エクスポートします。"
@@ -209,14 +167,8 @@
   "btn_batch_open_profile": {
     "message": "x.comのプロフィールページを開いて投稿をエクスポートします。リポストはスキップされます。"
   },
-  "btn_batch_profile": {
-    "message": "投稿をエクスポート"
-  },
   "btn_batch_profile_hint": {
     "message": "このプロフィール自身の読み込み済み投稿をMarkdownファイルとして1つのフォルダにエクスポートします。リポストはスキップされます。さらに読み込むにはスクロールしてください。"
-  },
-  "btn_batch_likes": {
-    "message": "いいねをエクスポート"
   },
   "btn_batch_likes_hint": {
     "message": "このページに読み込まれたいいね済み投稿をすべてMarkdownファイルとして1つのフォルダにエクスポートします。さらに読み込むには「いいね」ページをスクロールしてください。"
@@ -225,7 +177,7 @@
     "message": "x.comの「いいね」ページを開いて、いいねした投稿をエクスポートします。"
   },
   "btn_batch_timeline": {
-    "message": "タイムラインをエクスポート"
+    "message": "タイムラインを書き出し"
   },
   "btn_batch_timeline_hint": {
     "message": "ホームタイムラインに読み込まれた各投稿をMarkdownファイルとして1つのフォルダにエクスポートします。さらに読み込むにはスクロールしてください。"
@@ -278,9 +230,6 @@
   "batch_output": {
     "message": "ファイル"
   },
-  "batch_output_hint": {
-    "message": "投稿ごとに1つ：投稿ごとに1ファイル。まとめて1つ：全投稿を1ファイルに。両方：投稿ごとのファイルとまとめたファイル。"
-  },
   "batch_out_separate": {
     "message": "投稿ごとに1つ"
   },
@@ -297,7 +246,7 @@
     "message": "エクスポートを1つの.zipにまとめます。一括処理では数千回の代わりに1回のダウンロード、単体ではMarkdownファイルとメディアフォルダの代わりに1つのアーカイブになります。"
   },
   "flood_hint": {
-    "message": "ダウンロードが数千件になることも。1つに："
+    "message": "多数の個別ファイル書き出しは大量のダウンロードを発生させます。"
   },
   "flood_fix_zip": {
     "message": "ZIPをオン"
@@ -334,9 +283,6 @@
   },
   "extracting": {
     "message": "抽出中…"
-  },
-  "group_export": {
-    "message": "エクスポート設定"
   },
   "group_single": {
     "message": "単体エクスポート"
@@ -459,16 +405,16 @@
     "message": "オフ：メディアは X へのリンクのままにします。画像：Markdown ファイルと同じ階層のフォルダに画像をダウンロードします。メディア：動画も .mp4 形式で保存します（ファイルサイズは大幅に大きくなります）。"
   },
   "opt_save_local": {
-    "message": "メディアをローカル保存"
+    "message": "ローカル保存"
   },
   "opt_save_local_off": {
-    "message": "オフ（Xへのリンク）"
+    "message": "オフ"
   },
   "opt_save_local_images": {
     "message": "画像"
   },
   "opt_save_local_media": {
-    "message": "画像＋動画"
+    "message": "メディア"
   },
   "opt_metadata_title": {
     "message": "いいね、リポスト、閲覧数をYAMLフロントマターとして追加"
@@ -483,10 +429,7 @@
     "message": "エンゲージメント数を本文に表示"
   },
   "opt_include_reposts": {
-    "message": "リポストを含める（プロフィール）"
-  },
-  "opt_include_reposts_title": {
-    "message": "プロフィールを一括エクスポートするとき、リポストタブも含めます。オフ = プロフィール所有者自身の投稿のみ。Auto Full または Auto Fast では、書き出す前にそのタブを一度開いてください。"
+    "message": "リポストを含める"
   },
   "opt_close_tab_title": {
     "message": "ツイートのインラインボタンまたは右クリックメニューからエクスポートした後、タブを自動的に閉じます。"
@@ -593,34 +536,11 @@
   "video_unresolved": {
     "message": "動画はリンクのままです—投稿を一度再読み込みしてから、もう一度エクスポートしてください。"
   },
-  "group_batch_options": {
-    "message": "バッチ設定"
-  },
-  "batch_fetch_engine": {
-    "message": "取得エンジン"
-  },
-  "batch_scope": {
-    "message": "対象範囲"
-  },
-  "batch_output_section": {
-    "message": "出力"
-  },
-  "batch_scroll_only_hint": {
-    "message": "$SOURCE$ はスクロールモード専用です。",
-    "placeholders": {
-      "source": {
-        "content": "$1"
-      }
-    }
-  },
-  "batch_switch_scroll": {
-    "message": "スクロールに切替"
-  },
   "batch_use_scroll_instead": {
     "message": "スクロールを使う"
   },
   "batch_checklist_one": {
-    "message": "$ENGINE$ 開始前の確認（1件）",
+    "message": "$ENGINE$の準備（1ステップ）",
     "placeholders": {
       "engine": {
         "content": "$1"
@@ -628,7 +548,7 @@
     }
   },
   "batch_checklist_two": {
-    "message": "$ENGINE$ 開始前の確認（2件）",
+    "message": "$ENGINE$の準備（2ステップ）",
     "placeholders": {
       "engine": {
         "content": "$1"
@@ -645,10 +565,10 @@
     "message": "準備完了"
   },
   "batch_step_how": {
-    "message": "手順"
+    "message": "理由"
   },
   "batch_step_tweet_help": {
-    "message": "スレッドや記事を展開できるように、x.com で任意の投稿を 1 件だけ開いてください。"
+    "message": "スレッドや記事の全文展開に必要なローカルセッション情報を取得します。"
   },
   "batch_complete_steps": {
     "message": "上の手順を完了してください"
@@ -657,7 +577,7 @@
     "message": "停止しても保存済みファイルは残ります。"
   },
   "batch_rate_limit_title": {
-    "message": "X のレート制限で一時停止 — $COUNT$ 件エクスポート済み",
+    "message": "Xのレート制限で停止 — $COUNT$件 書き出し済",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -665,24 +585,10 @@
     }
   },
   "batch_rate_limit_body": {
-    "message": "X の一時制限は約 15 分で解除されます。待機後、「続きから」モードで再開できます。"
-  },
-  "batch_rate_limit_resume": {
-    "message": "続きからモードで再開"
+    "message": "Xセッション保護のため停止しました。未取得の投稿は次回取得されます（目安として約15分後に再試行してください）。"
   },
   "batch_rate_limit_dismiss": {
-    "message": "閉じる"
-  },
-  "batch_reset_confirm": {
-    "message": "$COUNT$ 件の履歴を消去しますか？",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "batch_reset_confirm_generic": {
-    "message": "エクスポート履歴を消去しますか？"
+    "message": "了解"
   },
   "batch_reset_confirm_btn": {
     "message": "消去"
@@ -725,5 +631,117 @@
   },
   "settings_reset_done": {
     "message": "すべてのソース台帳をクリアしました。"
+  },
+  "batch_scroll_catchup_caption": {
+    "message": "読み込んだ新着投稿を記録済み地点まで書き出します。過去分取得と日付範囲には自動（全文）または自動（高速）が必要です。"
+  },
+  "batch_on_this_page_scroll": {
+    "message": "このページ (スクロール):"
+  },
+  "batch_one_off_note": {
+    "message": "このページで読み込んだ投稿または選択した投稿をスクロール方式で1回書き出します。"
+  },
+  "batch_options_title": {
+    "message": "オプション"
+  },
+  "batch_media_md_note": {
+    "message": "メディアのローカル保存は Markdown (.md) 書き出しでのみ利用できます。"
+  },
+  "batch_perm_title": {
+    "message": "追加のブラウザ権限が必要です"
+  },
+  "batch_perm_body": {
+    "message": "自動取得はログイン中のXセッションをブラウザ内だけで利用します。APIキーも外部サーバーも不要です。"
+  },
+  "batch_perm_allow": {
+    "message": "許可して続行"
+  },
+  "batch_reset_confirm_aria": {
+    "message": "書き出し台帳のリセットを確認"
+  },
+  "batch_reset_confirm_ledger": {
+    "message": "このソースの書き出し台帳をクリアしますか？保存済みファイルは削除されません。"
+  },
+  "batch_archived_count": {
+    "message": "$COUNT$件 記録済",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "batch_loaded_count": {
+    "message": "$COUNT$件 読込済",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "batch_state_running": {
+    "message": "実行中"
+  },
+  "batch_state_rate_limit": {
+    "message": "レート制限"
+  },
+  "batch_state_complete": {
+    "message": "完了"
+  },
+  "batch_exporting_source": {
+    "message": "$SOURCE$を書き出し中…",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "batch_rate_limit_title_zero": {
+    "message": "Xのレート制限で停止しました"
+  },
+  "batch_exhausted_title": {
+    "message": "すべてアーカイブ完了"
+  },
+  "batch_exhausted_body_exported": {
+    "message": "$SOURCE$の末尾に到達しました。$COUNT$件を書き出し、古い投稿は残っていません。",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "batch_exhausted_body_empty": {
+    "message": "$SOURCE$の末尾に到達しました。これ以上古い投稿はありません。",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "btn_batch_cta_catchup": {
+    "message": "$SOURCE$を差分取得",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "btn_batch_cta_backfill": {
+    "message": "$SOURCE$の過去分を取得",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
+  },
+  "btn_batch_cta_daterange": {
+    "message": "$SOURCE$を期間指定で書き出し",
+    "placeholders": {
+      "source": {
+        "content": "$1"
+      }
+    }
   }
 }
