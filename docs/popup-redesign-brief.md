@@ -9,7 +9,12 @@
   - `PRODUCT.md` — product truth, target popup/Settings split, planned behavior changes, brand commitments
   - `GLOSSARY.md` — canonical domain vocabulary (and retired terms to purge)
   - `docs/adr/0004-per-source-uncapped-export-ledger.md` — per-source uncapped Export ledger & migration
-  - Local (gitignored) visual references: `.impeccable/mocks/decision/model-pick.png`, `.impeccable/mocks/decision/layout-b-trio-top.png`, `.impeccable/mocks/decision/layout-d-trio-bottom.png`, `.impeccable/shape/popup-prototype.html`, and `.impeccable/critique/2026-12-28T15-19-12Z__src-popup-popup-html.md`
+  - Local (gitignored) authoritative visual references:
+    - `.impeccable/shape/popup-prototype.html` — final approved interactive HTML prototype (Single Option D, Batch refined B2, Settings, Light/Dark, EN/DE/JA, all states)
+    - `.impeccable/shape/approved-batch-collapsed.jpg` — approved Batch view (collapsed `Options` summary bar)
+    - `.impeccable/shape/approved-batch-expanded.png` — approved Batch view (expanded 2×2 `Options` grid + review banner)
+    - `.impeccable/critique/2026-12-28T15-19-12Z__src-popup-popup-html.md` — baseline heuristic critique
+    - *(Earlier exploratory comps under `.impeccable/mocks/decision/` are superseded and must not override the final prototype above.)*
 
 > **Note on `DESIGN.md`:** `DESIGN.md` is intentionally written at the end of the build from the shipped implementation (not pre-authored during shaping) so it documents actual shipped tokens, typography, and components rather than an unbuilt draft.
 
