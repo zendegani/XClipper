@@ -120,6 +120,7 @@ export function attachPlaceholderAutocomplete(opts: {
         break;
       case 'Escape':
         e.preventDefault();
+        e.stopPropagation();
         close();
         break;
     }

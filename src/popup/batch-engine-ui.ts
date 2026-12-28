@@ -67,6 +67,7 @@ import {
   floodFix,
   chkZip,
   chkIncludeReposts,
+  saveLocalSelect,
   fetchDateRange,
   fetchDateFrom,
   fetchDateTo,
@@ -176,7 +177,8 @@ export function updateBatchOptionsSummary(): void {
       ? t('batch_out_both', 'Both')
       : t('batch_out_separate', 'One per post');
   parts.push(outLabel);
-  if (chkZip?.checked && !chkZip.disabled) parts.push('Zip');
+  const zipUnavailable = saveLocalSelect?.value !== 'off' && fmt === 'md';
+  if (chkZip?.checked && !zipUnavailable && outVal !== 'combined') parts.push('Zip');
   batchOptionsSummary.textContent = parts.join(' · ');
 }
 
@@ -216,11 +218,13 @@ function applyBatchView(): void {
 // output/zip/format changes in settings-form. Its button applies the fix in
 // place: Zip when available, otherwise Combined (local media blocks Zip).
 export function updateFloodHint(): void {
-  const zipOn = chkZip.checked && !chkZip.disabled;
+  const fmt = batchFormatSelect?.value || 'md';
+  const zipUnavailable = saveLocalSelect?.value !== 'off' && fmt === 'md';
+  const zipOn = Boolean(chkZip?.checked) && !zipUnavailable;
   const running = scrollJobActive || graphqlRunActive;
   const show = inBatchMode && !running && batchEngine !== 'scroll' && batchOutputSelect.value !== 'combined' && !zipOn;
   floodHint?.classList.toggle('hidden', !show);
-  floodFix.textContent = chkZip.disabled
+  floodFix.textContent = zipUnavailable
     ? t('flood_fix_combined', 'Use One for all')
     : t('flood_fix_zip', 'Turn on Zip');
 }
@@ -508,7 +512,8 @@ export function initBatchEngineUi(): void {
   // The change event runs settings-form's own handler: persist, re-sync the
   // batch toggles, and re-evaluate (and so hide) this hint.
   floodFix.addEventListener('click', () => {
-    if (chkZip.disabled) {
+    const zipUnavailable = saveLocalSelect?.value !== 'off' && (batchFormatSelect?.value || 'md') === 'md';
+    if (zipUnavailable) {
       batchOutputSelect.value = 'combined';
       batchOutputSelect.dispatchEvent(new Event('change'));
     } else {

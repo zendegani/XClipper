@@ -1,81 +1,123 @@
-/* ─── Design Tokens ─────────────────────────────────────────── */
+/* ─── Design Tokens (Archival Index Slip) ───────────────────── */
 :root {
   color-scheme: light dark;
-  --bg-primary: #ffffff;
-  --bg-elevated: #f0f3f5;
-  --bg-hover: #e4e8eb;
-  --bg-card: #f7f9fa;
-  --accent: #1d9bf0;
-  --accent-text: #0f74bc;
-  --cta-bg: #0f74bc;
-  --cta-hover: #0c629f;
-  --cta-fg: #ffffff;
-  --accent-glow: rgba(29, 155, 240, 0.25);
-  --accent-tint: rgba(15, 116, 188, 0.10);
-  --accent-hover: #1a8cd8;
-  --text-primary: #0f1419;
-  --text-secondary: #536471;
-  --success: #00875a;
-  --success-bg: rgba(0, 135, 90, 0.11);
-  --error: #c81e2b;
-  --error-bg: rgba(244, 33, 46, 0.10);
-  --warning: #8a5a00;
-  --warning-bg: rgba(212, 167, 44, 0.16);
-  --border-subtle: rgba(15, 20, 25, 0.10);
-  --border-strong: rgba(15, 20, 25, 0.16);
-  --pill-active-bg: #ffffff;
-  --pill-active-shadow: 0 1px 2px rgba(15, 20, 25, 0.10), 0 0 0 1px rgba(15, 20, 25, 0.05);
-  --toggle-off-bg: rgba(0, 0, 0, 0.12);
-  --toggle-off-knob: #536471;
-  --obsidian: #7c3aed;
-  --obsidian-glow: rgba(124, 58, 237, 0.18);
-  --pdf: #dc2626;
-  --pdf-glow: rgba(220, 38, 38, 0.18);
-  --radius: 12px;
-  --radius-sm: 8px;
+
+  /* Archival Index Slip — Light (default) */
+  --xc-header-bg: #1A3256;
+  --xc-header-track: #122440;
+  --xc-header-ink: #F6F8FB;
+  --xc-header-muted: #B6CAE6;
+  --xc-header-border: rgba(182, 202, 230, 0.16);
+
+  --xc-bg: #F6F7F5;
+  --xc-surface: #FFFFFF;
+  --xc-surface-subtle: #EFF2EE;
+  --xc-surface-hover: #EAEFF5;
+  --xc-border: #DCE0D9;
+  --xc-border-strong: #C4CBC4;
+
+  --xc-ink: #172233;
+  --xc-ink-secondary: #4E5D70;
+
+  --xc-primary: #2B4C7E;
+  --xc-primary-hover: #223E68;
+  --xc-primary-fg: #FFFFFF;
+  --xc-primary-tint: rgba(43, 76, 126, 0.10);
+
+  --xc-ready: #047857;
+  --xc-ready-bg: rgba(4, 120, 87, 0.09);
+  --xc-warn: #B45309;
+  --xc-warn-bg: rgba(180, 83, 9, 0.10);
+  --xc-danger: #B91C1C;
+  --xc-danger-bg: rgba(185, 28, 28, 0.10);
+  --xc-obsidian: #6D4AFF;
+  --xc-pdf: #BE123C;
+
+  --xc-switch-off: #CFD5CE;
+  --xc-switch-knob: #FFFFFF;
+  --xc-font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --xc-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  /* Legacy aliases for Single/Batch controls until #236/#237 land */
+  --bg-primary: var(--xc-surface);
+  --bg-elevated: var(--xc-surface-subtle);
+  --bg-hover: var(--xc-surface-hover);
+  --bg-card: var(--xc-surface);
+  --accent: var(--xc-primary);
+  --accent-text: var(--xc-primary);
+  --cta-bg: var(--xc-primary);
+  --cta-hover: var(--xc-primary-hover);
+  --cta-fg: var(--xc-primary-fg);
+  --accent-glow: rgba(43, 76, 126, 0.22);
+  --accent-tint: var(--xc-primary-tint);
+  --accent-hover: var(--xc-primary-hover);
+  --text-primary: var(--xc-ink);
+  --text-secondary: var(--xc-ink-secondary);
+  --success: var(--xc-ready);
+  --success-bg: var(--xc-ready-bg);
+  --error: var(--xc-danger);
+  --error-bg: var(--xc-danger-bg);
+  --warning: var(--xc-warn);
+  --warning-bg: var(--xc-warn-bg);
+  --border-subtle: var(--xc-border);
+  --border-strong: var(--xc-border-strong);
+  --pill-active-bg: var(--xc-surface);
+  --pill-active-shadow: 0 1px 2px rgba(23, 34, 51, 0.08), 0 0 0 1px rgba(23, 34, 51, 0.05);
+  --obsidian: var(--xc-obsidian);
+  --obsidian-glow: rgba(109, 74, 255, 0.16);
+  --pdf: var(--xc-pdf);
+  --pdf-glow: rgba(190, 18, 60, 0.15);
+  --radius: 10px;
+  --radius-sm: 7px;
   --radius-xs: 6px;
-  /* Shared outer height of the stacked full-width rows: export mode tabs,
-   * Export settings (closed), source tabs, engine + fetch-mode tracks, and
-   * the Export button. */
-  --row-height: 38px;
-  --transition: 200ms cubic-bezier(0.25, 0.1, 0.25, 1);
-  /* How long the tooltip waits before appearing on hover (mirrors native
-   * title= behavior). Reverts to 0 on mouse-leave so the tooltip
-   * disappears immediately rather than lingering. */
+  --row-height: 36px;
+  --transition: 160ms cubic-bezier(0.25, 0.1, 0.25, 1);
   --tooltip-delay: 500ms;
   --tooltip-fade: 120ms;
-  --font: "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font: var(--xc-font);
+  --font-mono: var(--xc-mono);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg-primary: #0f1419;
-    --bg-elevated: #1a2734;
-    --bg-hover: #223447;
-    --bg-card: #15202b;
-    --accent-text: #5cb8ff;
-    --cta-bg: #0f74bc;
-    --cta-hover: #0c629f;
-    --cta-fg: #ffffff;
-    --accent-tint: rgba(92, 184, 255, 0.14);
-    --text-primary: #e7e9ea;
-    --text-secondary: #8b98a5;
-    --border-subtle: rgba(255, 255, 255, 0.10);
-    --border-strong: rgba(255, 255, 255, 0.18);
-    --pill-active-bg: #273849;
-    --pill-active-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.08);
-    --toggle-off-bg: rgba(255, 255, 255, 0.16);
-    --toggle-off-knob: var(--text-secondary);
-    --success: #2dd49c;
-    --success-bg: rgba(45, 212, 156, 0.13);
-    --error: #f87171;
-    --error-bg: rgba(248, 113, 113, 0.14);
-    --warning: #eab308;
-    --warning-bg: rgba(234, 179, 8, 0.14);
-    --obsidian: #a78bfa;
+    --xc-header-bg: #152744;
+    --xc-header-track: #0E1C33;
+    --xc-header-ink: #F0F4FA;
+    --xc-header-muted: #9BB6DC;
+    --xc-header-border: rgba(155, 182, 220, 0.15);
+
+    --xc-bg: #121823;
+    --xc-surface: #192231;
+    --xc-surface-subtle: #202B3D;
+    --xc-surface-hover: #27344A;
+    --xc-border: rgba(203, 219, 242, 0.11);
+    --xc-border-strong: rgba(203, 219, 242, 0.19);
+
+    --xc-ink: #EEF2F8;
+    --xc-ink-secondary: #A2B2C8;
+
+    --xc-primary: #4B7BC7;
+    --xc-primary-hover: #5B8AD6;
+    --xc-primary-fg: #FFFFFF;
+    --xc-primary-tint: rgba(75, 123, 199, 0.18);
+
+    --xc-ready: #34D399;
+    --xc-ready-bg: rgba(52, 211, 153, 0.12);
+    --xc-warn: #F59E0B;
+    --xc-warn-bg: rgba(245, 158, 11, 0.14);
+    --xc-danger: #F87171;
+    --xc-danger-bg: rgba(248, 113, 113, 0.14);
+    --xc-obsidian: #A78BFA;
+    --xc-pdf: #FB7185;
+
+    --xc-switch-off: rgba(203, 219, 242, 0.20);
+    --xc-switch-knob: #EEF2F8;
+
+    --accent-glow: rgba(75, 123, 199, 0.28);
+    --pill-active-bg: var(--xc-surface-hover);
+    --pill-active-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(203, 219, 242, 0.08);
     --obsidian-glow: rgba(167, 139, 250, 0.18);
-    --pdf: #f87171;
-    --pdf-glow: rgba(248, 113, 113, 0.18);
+    --pdf-glow: rgba(251, 113, 133, 0.18);
   }
 }
 
@@ -98,23 +140,32 @@
   box-sizing: border-box;
 }
 
-/* Hide the document scrollbar visual entirely. The popup width must stay
- * constant when content crosses the scroll threshold (e.g. switching the
- * field picker from default → Obsidian mode), and an actual scrollbar is
- * rarely useful at the popup's narrow width — wheel/trackpad still scrolls. */
 html {
   overflow-y: auto;
-  scrollbar-width: none; /* Firefox */
+  scrollbar-width: thin;
+  scrollbar-color: var(--xc-border-strong) transparent;
 }
 
-html::-webkit-scrollbar {
-  display: none; /* Chromium, Safari */
+html::-webkit-scrollbar,
+.xc-settings-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+html::-webkit-scrollbar-track,
+.xc-settings-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html::-webkit-scrollbar-thumb,
+.xc-settings-body::-webkit-scrollbar-thumb {
+  background: var(--xc-border-strong);
+  border-radius: 999px;
 }
 
 body {
-  font-family: var(--font);
-  background: var(--bg-primary);
-  color: var(--text-primary);
+  font-family: var(--xc-font);
+  background: var(--xc-bg);
+  color: var(--xc-ink);
   width: 416px;
   min-height: 200px;
   -webkit-font-smoothing: antialiased;
@@ -125,66 +176,198 @@ body {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 20px;
+  min-height: 200px;
+  background: var(--xc-bg);
 }
 
-/* ─── Header ────────────────────────────────────────────────── */
-.popup-header {
-  text-align: center;
+/* ─── Shared Deep Archival-Blue Header ──────────────────────── */
+.xc-header {
+  background: var(--xc-header-bg);
+  color: var(--xc-header-ink);
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
 }
 
-.logo-row {
+.xc-header-main {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.xc-header-main.hidden,
+.xc-settings-bar.hidden {
+  display: none;
+}
+
+.xc-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.xc-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.xc-brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--xc-header-ink);
+  border-radius: var(--radius-xs);
+}
+
+.xc-brand-link:hover {
+  opacity: 0.9;
+}
+
+.xc-mark {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+
+.xc-wordmark {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--xc-header-ink);
+}
+
+.xc-version {
+  font-family: var(--xc-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--xc-header-muted);
+  background: rgba(182, 202, 230, 0.13);
+  padding: 2px 6px;
+  border-radius: 4px;
+  text-decoration: none;
+  transition: background var(--transition), color var(--transition);
+}
+
+.xc-version:hover {
+  background: rgba(182, 202, 230, 0.22);
+  color: var(--xc-header-ink);
+}
+
+.xc-header-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.xc-icon-btn {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--xc-header-muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  margin-bottom: 6px;
   text-decoration: none;
-  color: inherit;
-  border-radius: var(--radius-sm);
-  transition: opacity var(--transition);
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition);
 }
 
-.logo-row:hover {
-  opacity: 0.85;
+.xc-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--xc-header-ink);
 }
 
-.logo-row:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 4px;
+.xc-icon-btn svg {
+  width: 15px;
+  height: 15px;
 }
 
-.logo-icon {
-  width: 32px;
-  height: 32px;
+.xc-mode-track {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  background: var(--xc-header-track);
+  border: 1px solid var(--xc-header-border);
+  padding: 3px;
   border-radius: 8px;
-  object-fit: contain;
+  height: auto;
 }
 
-.logo-text {
-  font-size: 20px;
+.xc-mode-tab {
+  border: 0;
+  background: transparent;
+  color: var(--xc-header-muted);
+  font-family: var(--xc-font);
+  font-size: 13px;
+  font-weight: 600;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition);
+}
+
+.xc-mode-tab:hover:not(.active) {
+  color: var(--xc-header-ink);
+}
+
+.xc-mode-tab.active {
+  background: var(--xc-surface);
+  color: var(--xc-ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+
+/* Settings Header Bar */
+.xc-settings-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.xc-back-btn {
+  border: 0;
+  background: rgba(255, 255, 255, 0.11);
+  color: var(--xc-header-ink);
+  font-family: var(--xc-font);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 5px 10px 5px 8px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: background var(--transition);
+}
+
+.xc-back-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.xc-back-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.xc-settings-title {
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
+  color: var(--xc-header-ink);
+  margin-inline-end: auto;
 }
 
-.logo-text .accent {
-  color: var(--accent);
-}
-
-.tagline {
-  font-size: 12px;
-  color: var(--text-secondary);
-  letter-spacing: 0.02em;
-}
-
-/* Settings view is a focused config panel — drop the intro copy AND the
-   header logo so the box stays compact. `:has()` is fine for an extension
-   targeting modern Chrome. */
-.popup-container:has(#view-settings:not(.hidden)) .popup-header,
-.popup-container:has(#view-settings:not(.hidden)) .popup-footer {
-  display: none;
+.xc-header :is(a, button):focus-visible {
+  outline: 2px solid var(--xc-header-ink);
+  outline-offset: 2px;
 }
 
 /* ─── Button Group ─────────────────────────────────────────── */
@@ -673,203 +856,30 @@ body {
   border: 1px solid rgba(29, 155, 240, 0.2);
 }
 
-/* ─── Footer ────────────────────────────────────────────────── */
-.popup-footer {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding-top: 4px;
-  border-top: 1px solid var(--border-subtle);
-}
-
-/* Pulled out of the flex flow so the centered "Issues…" cluster stays
- * actually centered relative to the popup width. */
-.footer-meta {
-  position: absolute;
-  inset-inline-start: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.footer-github {
-  color: var(--text-secondary);
-  opacity: 0.5;
-  transition: opacity var(--transition), color var(--transition);
-  display: flex;
-  align-items: center;
-}
-
-.footer-github:hover {
-  opacity: 1;
-  color: var(--accent);
-}
-
-.footer-github-icon {
-  width: 14px;
-  height: 14px;
-}
-
-.footer-version {
-  font-size: 12px;
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-  text-decoration: none;
-  transition: color var(--transition);
-}
-
-.footer-version:hover {
-  color: var(--accent-text);
-  text-decoration: underline;
-}
-
-.footer-feedback {
-  font-size: 12px;
-}
-
-.footer-support {
-  color: var(--text-secondary);
-  transition: color var(--transition);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  text-decoration: none;
-}
-
-.footer-support:hover {
-  color: var(--accent-text);
-}
-
-.footer-support-icon {
-  width: 14px;
-  height: 14px;
-}
-
-/* Mirror of .footer-meta on the right edge: a one-tap link to the Web Store
- * review page (same target as the post-30-export review banner). */
-.footer-review {
-  position: absolute;
-  inset-inline-end: 0;
-  color: var(--text-secondary);
-  transition: color var(--transition);
-  display: flex;
-  align-items: center;
-}
-
-.footer-review:hover {
-  color: var(--accent-text);
-}
-
-.footer-review-icon {
-  width: 14px;
-  height: 14px;
-}
-
-.hint {
-  font-size: 12px;
-  color: var(--text-secondary);
-  margin-top: 4px;
-}
-
-.hint.hidden {
-  display: none;
-}
-
-/* ─── View Switching ────────────────────────────────────────── */
+/* ─── View Switching & Body Padding ─────────────────────────── */
 .popup-main {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+}
+
+.popup-body {
+  padding: 14px 16px 16px;
 }
 
 .popup-main.hidden {
   display: none;
 }
 
-/* ─── Settings gear (top end corner) ───────────────────────── */
-.btn-settings-icon {
-  position: absolute;
-  top: 14px;
-  inset-inline-end: 14px;
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  background: transparent;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  color: var(--text-secondary);
-  opacity: 0.7;
-  transition: background var(--transition), color var(--transition), opacity var(--transition);
-  z-index: 1;
-}
-
-.btn-settings-icon:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-  opacity: 1;
-}
-
-.btn-settings-icon.hidden {
-  display: none;
-}
-
-.btn-settings-icon svg {
-  width: 18px;
-  height: 18px;
-}
-
-/* ─── Settings topbar: Back on the left, help-icon on the right ── */
-.settings-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.settings-help-wrap {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-
-.settings-help-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--text-secondary);
-  opacity: 0.55;
-  cursor: help;
-  border-radius: 50%;
-  transition: opacity var(--transition), color var(--transition), background var(--transition);
-}
-
-.settings-help-icon:hover,
-.settings-help-icon:focus-visible {
-  opacity: 1;
-  color: var(--accent-text);
-  background: var(--bg-hover);
-}
-
 :is(
-  .export-tab,
   .batch-tab,
   .mode-seg-btn,
   .graphql-seg-btn,
   .btn-action,
   .btn-fmt-trigger,
   .btn-fmt,
-  .btn-settings-icon,
   .option-group-summary,
+  .xc-drawer-sum,
   .info-btn,
   .btn-inline,
   .btn-link,
@@ -877,66 +887,20 @@ body {
   .review-rate,
   .review-later,
   .review-close,
-  .footer-github,
-  .footer-version,
-  .footer-support,
-  .footer-review,
   .fm-picker-select-all,
   .field-inline-action,
-  .nav-link,
+  .xc-help-toggle,
+  .xc-btn-sm,
   .p-select,
   .graphql-date-input
 ):focus-visible {
-  outline: 2px solid var(--accent-text);
+  outline: 2px solid var(--xc-primary);
   outline-offset: 2px;
 }
 
-.toggle-input:focus-visible + .toggle-switch,
-.toggle-input:focus-visible + .switch-ui,
-.fm-field-input:focus-visible + .toggle-switch-mini {
-  outline: 2px solid var(--accent-text);
+.xc-switch input:focus-visible + .xc-switch-track {
+  outline: 2px solid var(--xc-primary);
   outline-offset: 2px;
-}
-
-.settings-help-icon svg {
-  width: 14px;
-  height: 14px;
-}
-
-/* CSS tooltip: instant, contained inside the popup. Native title tooltips
- * have a ~500ms delay and render via the OS, which lets them spill outside
- * the Chrome extension popup window. */
-.settings-help-hint {
-  position: absolute;
-  top: 28px;
-  inset-inline-end: 0;
-  z-index: 20;
-  width: max-content;
-  max-width: 240px;
-  padding: 8px 10px;
-  background: var(--bg-primary);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
-  font-size: 11.5px;
-  line-height: 1.4;
-  color: var(--text-primary);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-2px);
-  /* No delay on the hide side — when the user moves away the tooltip
-   * disappears without a hangover. The 500ms delay only kicks in when
-   * we transition INTO the hover state. */
-  transition: opacity var(--tooltip-fade), transform var(--tooltip-fade), visibility 0s linear var(--tooltip-fade);
-  pointer-events: none;
-}
-
-.settings-help-wrap:hover .settings-help-hint,
-.settings-help-icon:focus-visible + .settings-help-hint {
-  opacity: 1;
-  visibility: visible;
-  transform: translateY(0);
-  transition: opacity var(--tooltip-fade) var(--tooltip-delay), transform var(--tooltip-fade) var(--tooltip-delay), visibility 0s linear var(--tooltip-delay);
 }
 
 /* ─── Generic in-popup tooltip ([data-tooltip]) ─────────────── */
@@ -984,9 +948,6 @@ body {
   transition: opacity var(--tooltip-fade) var(--tooltip-delay), transform var(--tooltip-fade) var(--tooltip-delay), visibility 0s linear var(--tooltip-delay);
 }
 
-/* Gear button sits at the top-right with top:14px — its tooltip would be
- * clipped above the popup. Anchor below and to the right edge so the
- * label extends leftward into the popup instead of off-screen. */
 /* Field-label tooltips sit close to the popup's start edge — anchor them to
  * the host's start (not centered) so long messages don't overflow off-screen. */
 .field-text-label[data-tooltip]::after {
@@ -996,26 +957,6 @@ body {
 .field-text-label[data-tooltip]:hover::after,
 .field-text-label[data-tooltip]:focus-visible::after {
   transform: translateX(0) translateY(0);
-}
-
-.btn-settings-icon[data-tooltip] {
-  /* Re-assert the gear's own positioning — the generic [data-tooltip]
-   * rule above sets position:relative, which would otherwise win on
-   * source order and drop the gear into normal flow. */
-  position: absolute;
-}
-
-.btn-settings-icon[data-tooltip]::after {
-  bottom: auto;
-  top: calc(100% + 4px);
-  inset-inline-start: auto;
-  inset-inline-end: 0;
-  transform: translateY(-2px);
-}
-
-.btn-settings-icon[data-tooltip]:hover::after,
-.btn-settings-icon[data-tooltip]:focus-visible::after {
-  transform: translateY(0);
 }
 
 /* Action-row buttons sit near opposite popup edges. Anchor their tooltips to
@@ -1751,64 +1692,340 @@ body {
   color: var(--text-secondary);
 }
 
-.switch-ui {
-  width: 34px;
-  height: 20px;
-  border-radius: 999px;
-  background: var(--toggle-off-bg);
+/* ─── Unified Toggle Switch Component ───────────────────────── */
+.xc-switch {
   position: relative;
+  display: inline-block;
+  width: 34px;
+  height: 19px;
   flex-shrink: 0;
+}
+
+.xc-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+
+.xc-switch input:disabled {
+  cursor: not-allowed;
+}
+
+.xc-switch-track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--xc-switch-off);
   transition: background var(--transition);
 }
 
-.switch-ui::after {
+.xc-switch-track::after {
   content: "";
   position: absolute;
-  top: 3px;
-  left: 3px;
+  top: 2.5px;
+  /* Physical left anchor keeps ON=right across LTR and RTL locales. */
+  left: 2.5px;
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: var(--toggle-off-knob);
-  transition: transform var(--transition), background var(--transition);
+  background: var(--xc-switch-knob);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+  transition: transform var(--transition);
 }
 
-.toggle-row input:checked + .switch-ui {
-  background: var(--cta-bg);
+.xc-switch input:checked + .xc-switch-track {
+  background: var(--xc-primary);
 }
 
-.toggle-row input:checked + .switch-ui::after {
-  background: #ffffff;
-  transform: translateX(14px);
+.xc-switch input:checked + .xc-switch-track::after {
+  transform: translateX(15px);
 }
 
-.toggle-row input:disabled + .switch-ui {
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-subtle);
+.xc-switch input:disabled + .xc-switch-track {
+  opacity: 0.45;
 }
 
-.toggle-row input:disabled + .switch-ui::after {
-  top: 2px;
-  left: 2px;
+/* Obsidian-friendly toggle accent: uses the contrast-safe --xc-obsidian token
+ * (#6D4AFF light / #A78BFA dark) so dark mode stays legible. */
+.toggle-obsidian .xc-obsidian-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  color: var(--xc-obsidian);
+}
+
+.toggle-obsidian .xc-switch input:checked + .xc-switch-track {
+  background: var(--xc-obsidian);
+}
+
+/* ─── Redesigned Settings View ──────────────────────────────── */
+.xc-settings-body {
+  padding: 12px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 500px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--xc-border-strong) transparent;
+}
+
+.xc-drawer {
+  background: var(--xc-surface);
+  border: 1px solid var(--xc-border);
+  border-radius: var(--radius);
+}
+
+.xc-drawer-sum {
+  list-style: none;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  border-radius: calc(var(--radius) - 1px);
+  transition: background var(--transition);
+}
+
+.xc-drawer[open] > .xc-drawer-sum {
+  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
+}
+
+.xc-drawer-sum:hover {
+  background: var(--xc-surface-hover);
+}
+
+.xc-drawer-sum::-webkit-details-marker {
+  display: none;
+}
+
+.xc-drawer-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--xc-ink);
+}
+
+.xc-chev {
+  width: 14px;
+  height: 14px;
+  color: var(--xc-ink-secondary);
+  transition: transform var(--transition);
+  flex-shrink: 0;
+}
+
+details[open] > .xc-drawer-sum .xc-chev {
+  transform: rotate(180deg);
+}
+
+.xc-drawer-body {
+  border-top: 1px solid var(--xc-border);
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.xc-setting-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.xc-setting-item.disabled {
+  opacity: 0.55;
+}
+
+.xc-setting-item.disabled .xc-input,
+.xc-setting-item.disabled .field-inline-action {
+  cursor: not-allowed;
+}
+
+.xc-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--xc-ink);
+  cursor: pointer;
+  user-select: none;
+}
+
+.xc-toggle-row.disabled {
   opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.xc-toggle-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.xc-setting-help {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--xc-ink-secondary);
+}
+
+.xc-field-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.xc-field-head {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--xc-ink);
+}
+
+.xc-field-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.xc-field-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.xc-input {
+  width: 100%;
+  font-family: var(--xc-font);
+  font-size: 12.5px;
+  padding: 6px 9px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--xc-border-strong);
+  background: var(--xc-bg);
+  color: var(--xc-ink);
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.xc-input:focus {
+  outline: none;
+  border-color: var(--xc-primary);
+  box-shadow: 0 0 0 2px var(--xc-primary-tint);
+}
+
+.xc-help-toggle {
+  border: 1px solid var(--xc-border-strong);
+  background: transparent;
+  color: var(--xc-ink-secondary);
+  font-family: var(--xc-font);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: var(--radius-xs);
+  cursor: pointer;
+  transition: background var(--transition), color var(--transition), border-color var(--transition);
+}
+
+.xc-help-toggle:hover,
+.xc-help-toggle[aria-expanded="true"] {
+  background: var(--xc-primary-tint);
+  color: var(--xc-primary);
+  border-color: var(--xc-primary);
+}
+
+.xc-inline-placeholders {
+  margin-top: 2px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--xc-surface-subtle);
+  border: 1px solid var(--xc-border);
+  font-size: 11.5px;
+}
+
+.xc-inline-placeholders[hidden] {
+  display: none;
+}
+
+.xc-ledger-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.xc-setting-status {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--xc-ready);
+}
+
+.xc-setting-status.hidden {
+  display: none;
+}
+
+.xc-notice {
+  background: var(--xc-surface);
+  border: 1px solid var(--xc-border-strong);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--xc-ink);
+}
+
+.xc-notice.hidden {
+  display: none;
+}
+
+.xc-notice.is-warn {
+  background: var(--xc-warn-bg);
+  border-color: color-mix(in srgb, var(--xc-warn) 35%, transparent);
+}
+
+.xc-notice-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.xc-btn-sm {
+  border: 1px solid var(--xc-border-strong);
+  background: var(--xc-surface);
+  color: var(--xc-ink);
+  font-family: var(--xc-font);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background var(--transition), border-color var(--transition);
+}
+
+.xc-btn-sm:hover {
+  background: var(--xc-surface-hover);
+}
+
+.xc-btn-sm.is-danger {
+  color: var(--xc-danger);
+  border-color: color-mix(in srgb, var(--xc-danger) 40%, transparent);
+}
+
+.xc-btn-sm.is-danger:hover {
+  background: var(--xc-danger-bg);
 }
 
 .option-group {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-}
-
-.option-group + .option-group {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border-subtle);
-}
-
-/* When the group is a <details>, collapse the inter-row gap when closed so
- * the summary sits flush against the next section's top border. */
-details.option-group:not([open]) {
-  gap: 0;
 }
 
 .option-group-summary {
@@ -1834,8 +2051,10 @@ details.option-group:not([open]) {
 }
 
 .options-summary-chips {
-  font-size: 12px;
-  font-weight: 400;
+  font-family: var(--xc-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 500;
   color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;
@@ -1875,128 +2094,12 @@ details.option-group[open] .option-group-chevron {
   margin-bottom: 2px;
 }
 
-.toggle-label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  cursor: pointer;
-  padding: 4px 0;
-  user-select: none;
-  transition: opacity var(--transition);
-}
-
-.toggle-label.hidden {
-  display: none;
-}
-
-.toggle-label:hover {
-  opacity: 0.9;
-}
-
-.toggle-label.disabled {
-  cursor: not-allowed;
-}
-
-/* Dim only the label's visible children — NOT the container itself.
- * A parent-level opacity would cascade into the [data-tooltip]::after
- * pseudo-element, making the tooltip text unreadable (issue #38). */
-.toggle-label.disabled .toggle-text,
-.toggle-label.disabled .toggle-switch {
-  opacity: 0.4;
-}
-
-.toggle-label.disabled:hover .toggle-text,
-.toggle-label.disabled:hover .toggle-switch {
-  opacity: 0.4;
-}
-
-.toggle-text {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--text-secondary);
-  transition: color var(--transition);
-}
-
-.toggle-label:has(.toggle-input:checked) .toggle-text {
-  color: var(--text-primary);
-}
-
-.toggle-icon {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-  opacity: 0.6;
-  transition: opacity var(--transition);
-}
-
-.toggle-label:has(.toggle-input:checked) .toggle-icon {
-  opacity: 1;
-  stroke: var(--accent);
-}
-
 .toggle-input {
   position: absolute;
   opacity: 0;
   width: 0;
   height: 0;
   pointer-events: none;
-}
-
-.toggle-switch {
-  position: relative;
-  width: 36px;
-  height: 20px;
-  background: var(--toggle-off-bg);
-  border-radius: 10px;
-  flex-shrink: 0;
-  transition:
-    background var(--transition),
-    box-shadow var(--transition);
-}
-
-.toggle-switch::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  /* Anchor to physical left (not inset-inline-start) so the thumb's OFF→ON
-   * travel is always physical left→right, regardless of document direction.
-   * Toggle semantics (right = ON) stay consistent across LTR and RTL locales. */
-  left: 2px;
-  width: 16px;
-  height: 16px;
-  background: var(--toggle-off-knob);
-  border-radius: 50%;
-  transition:
-    transform var(--transition),
-    background var(--transition);
-}
-
-.toggle-input:checked + .toggle-switch {
-  background: var(--cta-bg);
-}
-
-.toggle-input:checked + .toggle-switch::after {
-  transform: translateX(16px);
-  background: #ffffff;
-}
-
-/* Obsidian-friendly toggle: paint icon + switch in Obsidian purple when
- * checked so the toggle, its icon, and the Add-to-Obsidian button share
- * one visual identity. */
-.toggle-obsidian:has(.toggle-input:checked) .toggle-icon {
-  color: #7c3aed;
-  stroke: #7c3aed;
-}
-
-.toggle-obsidian .toggle-input:checked + .toggle-switch {
-  background: #7c3aed;
-}
-
-.toggle-obsidian .toggle-input:checked + .toggle-switch::after {
-  background: #ffffff;
 }
 
 /* ─── Text-field option (Obsidian vault, etc.) ──────────────── */
@@ -2086,11 +2189,12 @@ details.option-group[open] .option-group-chevron {
 .tag-chip {
   display: inline-flex;
   align-items: center;
-  font-size: 10.5px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--accent-glow);
-  color: var(--accent);
+  font-family: var(--xc-mono);
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--xc-surface-subtle);
+  color: var(--xc-ink-secondary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2148,82 +2252,6 @@ details.option-group[open] .option-group-chevron {
   cursor: not-allowed;
 }
 
-.field-info-wrap {
-  display: inline-flex;
-  align-items: center;
-}
-
-.field-info {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--text-secondary);
-  opacity: 0.6;
-  cursor: help;
-  border-radius: 50%;
-  transition: opacity var(--transition), color var(--transition);
-}
-
-.field-info:hover,
-.field-info:focus-visible,
-.field-info[aria-expanded="true"] {
-  opacity: 1;
-  color: var(--accent);
-  outline: none;
-}
-
-.field-info svg {
-  width: 14px;
-  height: 14px;
-}
-
-.field-hint {
-  position: absolute;
-  top: 22px;
-  inset-inline-end: 0;
-  inset-inline-start: auto;
-  z-index: 10;
-  width: max-content;
-  max-width: 100%;
-  padding: 10px 12px;
-  background: var(--bg-primary);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
-  font-size: 11.5px;
-  color: var(--text-primary);
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-2px);
-  transition: opacity var(--tooltip-fade), transform var(--tooltip-fade), visibility 0s linear var(--tooltip-fade);
-  pointer-events: none;
-}
-
-.field-hint[data-show="true"] {
-  /* Visibility is toggled in JS via mouseenter/mouseleave/focus/blur on the
-   * adjacent ⓘ button. CSS `:hover` could leak in subtle ways depending on
-   * layout/flex sizing of the icon's hit box; explicit listeners guarantee
-   * the popover only appears while the cursor is on the ⓘ itself. */
-  opacity: 1;
-  visibility: visible;
-  transform: translateY(0);
-  transition: opacity var(--tooltip-fade) var(--tooltip-delay), transform var(--tooltip-fade) var(--tooltip-delay), visibility 0s linear var(--tooltip-delay);
-}
-
-.field-hint-title {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-  margin-bottom: 6px;
-}
-
 .field-hint-list {
   list-style: none;
   padding: 0;
@@ -2242,12 +2270,14 @@ details.option-group[open] .option-group-chevron {
 
 .field-hint-list code {
   flex-shrink: 0;
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--xc-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
   padding: 1px 5px;
-  background: var(--bg-hover, var(--bg-secondary, rgba(0, 0, 0, 0.06)));
-  border-radius: var(--radius-sm);
-  color: var(--accent);
+  background: var(--xc-surface);
+  border: 1px solid var(--xc-border);
+  border-radius: 4px;
+  color: var(--xc-primary);
 }
 
 .field-hint-list span {
@@ -2269,13 +2299,14 @@ details.option-group[open] .option-group-chevron {
 }
 
 .field-preview-value {
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--xc-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
-  color: var(--text-primary);
-  background: var(--bg-primary);
-  padding: 1px 6px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
+  color: var(--xc-ink-secondary);
+  background: var(--xc-surface-subtle);
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--xc-border);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2283,38 +2314,13 @@ details.option-group[open] .option-group-chevron {
 }
 
 /* ─── Frontmatter field picker ──────────────────────────────── */
-.fm-picker.disabled {
+.fm-picker.disabled .fm-picker-list {
   opacity: 0.45;
 }
 
 .fm-picker.disabled .fm-field,
 .fm-picker.disabled .fm-picker-select-all {
   cursor: not-allowed;
-}
-
-.option-group-help {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  color: var(--text-secondary);
-  opacity: 0.5;
-  cursor: help;
-  transition: opacity var(--transition);
-  /* The summary is space-between-flex; the auto end-margin claims all the
-   * leftover horizontal space so the help icon hugs the label and the chevron
-   * still sits at the row's end edge. */
-  margin-inline-end: auto;
-}
-
-.option-group-summary:hover .option-group-help {
-  opacity: 1;
-}
-
-.option-group-help svg {
-  width: 13px;
-  height: 13px;
 }
 
 .fm-picker-mode-header {
@@ -2382,7 +2388,7 @@ details.option-group[open] .option-group-chevron {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 2px 0;
+  padding: 3px 0;
   font-size: 12px;
   color: var(--text-secondary);
   cursor: pointer;
@@ -2394,57 +2400,12 @@ details.option-group[open] .option-group-chevron {
 }
 
 .fm-field-name {
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--xc-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 11.5px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-/* The checkbox itself is hidden — clicks land on the label, the visual
- * .toggle-switch-mini reflects the state. */
-.fm-field-input {
-  position: absolute;
-  opacity: 0;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-
-.toggle-switch-mini {
-  position: relative;
-  width: 22px;
-  height: 12px;
-  background: var(--toggle-off-bg);
-  border-radius: 7px;
-  flex-shrink: 0;
-  transition: background var(--transition), box-shadow var(--transition);
-}
-
-.toggle-switch-mini::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  /* See .toggle-switch::after — physical anchor keeps ON=right everywhere. */
-  left: 2px;
-  width: 8px;
-  height: 8px;
-  background: var(--toggle-off-knob);
-  border-radius: 50%;
-  transition: transform var(--transition), background var(--transition);
-}
-
-.fm-field-input:checked + .toggle-switch-mini {
-  background: var(--cta-bg);
-}
-
-.fm-field-input:checked + .toggle-switch-mini::after {
-  transform: translateX(10px);
-  background: #ffffff;
-}
-
-.fm-field-input:disabled + .toggle-switch-mini {
-  cursor: not-allowed;
 }
 
 /* Include reposts off: only these two fields lock. The rest of the picker stays live. */
@@ -2466,45 +2427,10 @@ details.option-group[open] .option-group-chevron {
 }
 
 .popup-container {
-  animation: fadeIn 0.3s ease-out;
+  animation: fadeIn 0.2s ease-out;
 }
 
 /* ─── Batch export (bookmarks) ─────────────────────────────────────── */
-
-/* ─── Tier-1 export mode tabs (Single | Batch) ──────────────── */
-.export-tabs {
-  display: flex;
-  height: var(--row-height);
-  gap: 4px;
-  padding: 3px;
-  background: var(--bg-elevated);
-  border-radius: var(--radius);
-}
-
-.export-tab {
-  flex: 1;
-  font: 700 13px/1 var(--font);
-  padding: 9px 0;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition:
-    background var(--transition),
-    color var(--transition),
-    box-shadow var(--transition);
-}
-
-.export-tab:hover:not(.active) {
-  color: var(--text-primary);
-}
-
-.export-tab.active {
-  background: var(--pill-active-bg);
-  color: var(--text-primary);
-  box-shadow: var(--pill-active-shadow);
-}
 
 /* Tier-1 panels (Single / Batch) are borderless — the mode tabs above carry
  * the framing, so the buttons keep full width (German labels need the room). */
@@ -2596,6 +2522,7 @@ details.option-group[open] .option-group-chevron {
 .progress-count {
   white-space: nowrap;
   flex-shrink: 0;
+  font-family: var(--xc-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2684,6 +2611,11 @@ details.option-group[open] .option-group-chevron {
   color: var(--text-secondary);
   padding: 0 2px;
   min-height: 24px;
+}
+
+#batch-dedup-text {
+  font-family: var(--xc-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .batch-dedup-row.hidden {

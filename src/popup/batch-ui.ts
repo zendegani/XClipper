@@ -701,6 +701,7 @@ export async function initBatchUi(): Promise<void> {
     void refreshIdleUi();
   });
   window.addEventListener('xclipper-reposts-changed', () => void refreshIdleUi());
+  window.addEventListener('xclipper-ledger-reset', () => void refreshIdleUi());
   btnBatchPause.addEventListener('click', () => {
     const resuming = lastJob?.status === 'paused';
     void control(resuming ? 'resume' : 'pause');
