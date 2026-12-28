@@ -44,18 +44,19 @@ import {
 import { loadSettings } from '../shared/settings';
 import { recordExport } from '../shared/review-prompt';
 import {
+  batchFolderName,
   downloadZipArchive,
   itemFiles,
   planBatch,
   renderItem,
   startFileDownload,
+  uniqueFilename,
   writeCombined,
   writeFiles,
   writeJsonManifest,
   type OutFile,
   type StoredItem,
 } from './batch-sink';
-import { batchFolderName, uniqueFilename } from './batch-state';
 import {
   appendToLedger,
   loadDateCursors,

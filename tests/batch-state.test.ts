@@ -8,7 +8,6 @@ import {
   pauseJob,
   recordResult,
   resumeJob,
-  uniqueFilename,
   type ScrollBatchJob,
 } from '../src/background/batch-state';
 import { planBatch } from '../src/background/batch-sink';
@@ -46,8 +45,9 @@ describe('createJob', () => {
     expect(job.urls).toHaveLength(SCROLL_BATCH_MAX_ITEMS);
   });
 
-  it('derives the folder name from the start time', () => {
+  it('derives the folder name from the start time and optional download folder', () => {
     expect(createJob([], NOW, PLAN).folder).toBe('xclipper-batch-20260611-143052');
+    expect(createJob([], NOW, PLAN, 'XClipper').folder).toBe('XClipper/xclipper-batch-20260611-143052');
   });
 });
 
@@ -55,26 +55,16 @@ describe('recordResult', () => {
   const twoItemJob = (): ScrollBatchJob =>
     createJob(['https://x.com/a/status/1', 'https://x.com/b/status/2'], NOW, PLAN);
 
-  it('advances on success and returns the filename to write', () => {
-    const { job, filename } = recordResult(twoItemJob(), {
-      success: true,
-      filename: 'a-1.md',
-    });
-    expect(filename).toBe('a-1.md');
+  it('advances on success', () => {
+    const job = recordResult(twoItemJob(), { success: true });
     expect(job.completed).toBe(1);
     expect(job.nextIndex).toBe(1);
     expect(job.status).toBe('running');
     expect(currentUrl(job)).toBe('https://x.com/b/status/2');
   });
 
-  it('dedupes colliding filenames case-insensitively', () => {
-    const first = recordResult(twoItemJob(), { success: true, filename: 'Same.md' });
-    const second = recordResult(first.job, { success: true, filename: 'same.md' });
-    expect(second.filename).toBe('same-2.md');
-  });
-
   it('records failures against the current URL and continues', () => {
-    const { job } = recordResult(twoItemJob(), { success: false, error: 'Timed out' });
+    const job = recordResult(twoItemJob(), { success: false, error: 'Timed out' });
     expect(job.failures).toEqual([{ url: 'https://x.com/a/status/1', error: 'Timed out' }]);
     expect(job.completed).toBe(0);
     expect(job.nextIndex).toBe(1);
@@ -82,19 +72,18 @@ describe('recordResult', () => {
   });
 
   it('marks the job done after the last item and clears timers', () => {
-    const first = recordResult(twoItemJob(), { success: true, filename: 'a.md' });
-    const second = recordResult(first.job, { success: true, filename: 'b.md' });
-    expect(second.job.status).toBe('done');
-    expect(second.job.deadline).toBeUndefined();
-    expect(second.job.nextDispatchAt).toBeUndefined();
-    expect(currentUrl(second.job)).toBeUndefined();
+    const first = recordResult(twoItemJob(), { success: true });
+    const second = recordResult(first, { success: true });
+    expect(second.status).toBe('done');
+    expect(second.deadline).toBeUndefined();
+    expect(second.nextDispatchAt).toBeUndefined();
+    expect(currentUrl(second)).toBeUndefined();
   });
 
   it('is a no-op on a non-running job', () => {
     const cancelled = cancelJob(twoItemJob());
-    const { job, filename } = recordResult(cancelled, { success: true, filename: 'a.md' });
+    const job = recordResult(cancelled, { success: true });
     expect(job).toBe(cancelled);
-    expect(filename).toBeUndefined();
   });
 
   it('counts consecutive failures and resets the run on success', () => {
@@ -104,11 +93,11 @@ describe('recordResult', () => {
       PLAN
     );
     const f1 = recordResult(job, { success: false, error: 'Timed out' });
-    expect(f1.job.consecutiveFailures).toBe(1);
-    const f2 = recordResult(f1.job, { success: false, error: 'Timed out' });
-    expect(f2.job.consecutiveFailures).toBe(2);
-    const ok = recordResult(f2.job, { success: true, filename: 'c.md' });
-    expect(ok.job.consecutiveFailures).toBe(0);
+    expect(f1.consecutiveFailures).toBe(1);
+    const f2 = recordResult(f1, { success: false, error: 'Timed out' });
+    expect(f2.consecutiveFailures).toBe(2);
+    const ok = recordResult(f2, { success: true });
+    expect(ok.consecutiveFailures).toBe(0);
   });
 });
 
@@ -166,21 +155,6 @@ describe('pauseJob / resumeJob', () => {
     expect(resumeJob(done)).toBe(done);
     const running = createJob(['https://x.com/a/status/1'], NOW, PLAN);
     expect(resumeJob(running)).toBe(running);
-  });
-});
-
-describe('uniqueFilename', () => {
-  it('returns the name unchanged when unused', () => {
-    expect(uniqueFilename([], 'foo.md')).toBe('foo.md');
-  });
-
-  it('suffixes -2, -3… before the extension on collision', () => {
-    expect(uniqueFilename(['foo.md'], 'foo.md')).toBe('foo-2.md');
-    expect(uniqueFilename(['foo.md', 'foo-2.md'], 'foo.md')).toBe('foo-3.md');
-  });
-
-  it('handles names without an extension', () => {
-    expect(uniqueFilename(['foo'], 'foo')).toBe('foo-2');
   });
 });
 
