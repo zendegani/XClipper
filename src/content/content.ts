@@ -1,5 +1,4 @@
 import type {
-  ScrollBatchItemResultMessage,
   DownloadRequest,
   ExtractedContent,
   SingleExportClaimMessage,
@@ -13,7 +12,6 @@ import { SINGLE_EXPORT_PORT } from '../types/messages';
 import { loadSettings } from '../shared/settings';
 import type { Delivery, DeliverySpec } from '../shared/single-export';
 import { recordExport } from '../shared/review-prompt';
-import { detectInterstitial } from './dom';
 import { runFullTextExtract } from './full-text';
 import { waitForArticle } from './wait';
 import { extract } from './extract';
@@ -24,6 +22,7 @@ import {
   sendDownload,
   showInPlaceToast,
 } from './delivery';
+import { isScrollWorkerHash, runScrollWorker } from './scroll-worker';
 
 export { extract } from './extract';
 
@@ -141,74 +140,9 @@ if (autoMatch) {
   }
 }
 
-// ─── Batch extraction (#xclipper=batch) ─────────────────────────────
-// The hidden worker tab opened by the background batch orchestrator
-// (ADR 0002) lands here. Extract with the user's saved settings, finalize the
-// markdown locally, and report back — the background owns the queue, the
-// throttle, and the folder sink. Errors are reported too, so the orchestrator
-// can skip-and-record instead of waiting for its timeout.
-
-const BATCH_MARKER_RE = /[#&]xclipper=batch/;
-
-async function runBatchExtract(): Promise<void> {
-  let msg: ScrollBatchItemResultMessage;
-  try {
-    const tWait0 = performance.now();
-    const article = await waitForArticle();
-    const waitMs = Math.round(performance.now() - tWait0);
-    if (!article) {
-      const interstitial = detectInterstitial();
-      if (interstitial) {
-        msg = {
-          action: 'SCROLL_BATCH_ITEM_RESULT',
-          url: window.location.href,
-          success: false,
-          interstitial,
-        };
-        chrome.runtime.sendMessage(msg);
-        return;
-      }
-      throw new Error('Timed out waiting for tweet content');
-    }
-
-    const settings = await loadSettings();
-    const tEx0 = performance.now();
-    const response = await extract({
-      includeMetadata: settings.includeMetadata || settings.inlineStats,
-      fullText: false,
-    });
-    const extractMs = Math.round(performance.now() - tEx0);
-    if (!response.success || !response.data) {
-      throw new Error(response.error || 'Extraction failed');
-    }
-    msg = {
-      action: 'SCROLL_BATCH_ITEM_RESULT',
-      url: window.location.href,
-      success: true,
-      doc: response.data.body,
-      timings: { waitMs, extractMs },
-    };
-  } catch (err) {
-    msg = {
-      action: 'SCROLL_BATCH_ITEM_RESULT',
-      url: window.location.href,
-      success: false,
-      error: err instanceof Error ? err.message : String(err),
-    };
-  }
-  // Stop loading below-the-fold recommendations/ads while the orchestrator's
-  // throttle runs (ADR 0002 #9). Only safe *after* extraction — stopping
-  // earlier can abort the fetches that hydrate the rest of a thread.
-  try {
-    window.stop();
-  } catch {
-    // ignore
-  }
-  chrome.runtime.sendMessage(msg);
-}
-
-if (BATCH_MARKER_RE.test(window.location.hash)) {
-  runBatchExtract();
+// ─── Scroll batch worker (#xclipper=batch) ──────────────────────────
+if (isScrollWorkerHash(window.location.hash)) {
+  void runScrollWorker();
 }
 
 // ─── Full-text window (#xclipper=fulltext) ──────────────────────────
