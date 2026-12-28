@@ -83,3 +83,18 @@ export function normalizeStatusUrl(url: string): string | null {
   const m = url.match(/^(https?:\/\/(?:www\.)?x\.com\/[^/]+\/status\/\d+)/);
   return m ? m[1] : null;
 }
+
+// True when `url` is a clippable x.com status permalink (including /i/web/status/<id>),
+// resolved purely from the URL without messaging any tab.
+export function isStatusUrl(url: string | undefined): boolean {
+  if (!url) return false;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+    const host = parsed.hostname.toLowerCase();
+    if (host !== 'x.com' && host !== 'www.x.com') return false;
+    return /^\/(?:[^/]+|i\/web)\/status\/\d+(?:\/|$)/.test(parsed.pathname);
+  } catch {
+    return false;
+  }
+}

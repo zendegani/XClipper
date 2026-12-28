@@ -7,6 +7,7 @@ import { createAutoTriggers } from './auto-triggers';
 import { runFullTextExtract } from './full-text';
 import { runPdfExport } from './pdf-export';
 import { createPopupHandoff } from './popup-handoff';
+import { probeSingleReadiness } from './readiness';
 import { isScrollWorkerHash, runScrollWorker } from './scroll-worker';
 
 export { extract } from './extract';
@@ -17,6 +18,11 @@ const autoTriggers = createAutoTriggers();
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (!message || typeof message !== 'object') return false;
+
+  if (message.action === 'SINGLE_READINESS_PROBE') {
+    sendResponse(probeSingleReadiness());
+    return false;
+  }
 
   if (message.action === 'EXPORT_PDF') {
     runPdfExport().then(

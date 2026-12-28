@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeStatusUrl, pageSourceOfPath, statusIdOf } from '../src/shared/x-routes';
+import { isStatusUrl, normalizeStatusUrl, pageSourceOfPath, statusIdOf } from '../src/shared/x-routes';
 
 // The route table these cover is the one X broke when it moved Bookmarks and
 // Likes under the History hub: both batch sources went quiet, with no error to
@@ -137,5 +137,23 @@ describe('normalizeStatusUrl', () => {
     expect(normalizeStatusUrl('https://x.com/user')).toBeNull();
     expect(normalizeStatusUrl('https://example.com/user/status/123')).toBeNull();
     expect(normalizeStatusUrl('not a url')).toBeNull();
+  });
+});
+
+describe('isStatusUrl', () => {
+  it('accepts clippable x.com status URLs including /i/web/status/', () => {
+    expect(isStatusUrl('https://x.com/karpathy/status/12345')).toBe(true);
+    expect(isStatusUrl('https://www.x.com/karpathy/status/12345/photo/1')).toBe(true);
+    expect(isStatusUrl('https://x.com/i/web/status/12345')).toBe(true);
+  });
+
+  it('rejects non-status pages, query spoofs, and non-x.com hosts', () => {
+    expect(isStatusUrl(undefined)).toBe(false);
+    expect(isStatusUrl('')).toBe(false);
+    expect(isStatusUrl('https://x.com/home')).toBe(false);
+    expect(isStatusUrl('https://x.com/i/history')).toBe(false);
+    expect(isStatusUrl('https://x.com/search?q=/status/123')).toBe(false);
+    expect(isStatusUrl('https://example.com/alice/status/123')).toBe(false);
+    expect(isStatusUrl('chrome://extensions/')).toBe(false);
   });
 });
