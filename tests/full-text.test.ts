@@ -354,6 +354,42 @@ describe('x-web SSR full-text resolution (#206)', () => {
     expect(extractSsrGraphqlPayloads(raw)).toEqual([{ data: { msg: "it's <b>ok</b>" } }]);
   });
 
+  it('extracts GraphQL payloads from strict-JSON x-web SSR stream format (nested objects)', async () => {
+    const tweetPayload = {
+      data: {
+        tweet_result_by_rest_id: {
+          result: {
+            rest_id: '222',
+            core: { user_results: { result: { core: { name: 'A', screen_name: 'alice' } } } },
+            note_tweet: {
+              note_tweet_results: {
+                result: { text: 'Braces {inside} "quoted" string and trailing backslash \\' },
+              },
+            },
+          },
+        },
+      },
+    };
+    const streamHtml =
+      '<script data-relay-stream="">[{"kind":1,"result":{"kind":0,"value":{"data":bad}}}]</script>' +
+      `<script data-relay-stream="">${JSON.stringify([
+        { kind: 1, requestId: 1, key: 'k1{}', result: { kind: 0, value: { data: { ok: true } } } },
+        { kind: 1, requestId: 2, key: 'k2{}', result: { kind: 0, value: tweetPayload } },
+      ])}</script>`;
+
+    expect(extractSsrGraphqlPayloads(streamHtml)).toEqual([{ data: { ok: true } }, tweetPayload]);
+
+    const fetchSpy = vi.fn(async () => new Response(streamHtml, { status: 200 }));
+    globalThis.fetch = fetchSpy as unknown as typeof fetch;
+
+    const texts = await resolveFullTextFromSsr('/alice/status/222', [
+      { tweetId: '222', handle: 'alice' },
+    ]);
+    expect(texts.get('222')).toEqual([
+      { type: 'text', value: 'Braces {inside} "quoted" string and trailing backslash \\' },
+    ]);
+  });
+
   it('adapts focal and per-post SSR status paths into the shared resolver', async () => {
     const focalPayload = {
       data: {

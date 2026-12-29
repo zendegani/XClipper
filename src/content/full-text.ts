@@ -42,11 +42,54 @@ import { extractTweetWithHints } from './tweet';
 // ─── x-web SSR adapter ──────────────────────────────────────────────
 // x-web embeds full GraphQL responses (`TweetDetail` / `TweetResultByRestId`,
 // carrying both `note_tweet` original text and `grok_translated_post_with_availability`)
-// as JSON strings inside its SSR HTML stream (`result:$R[...]={kind:0,value:"{\"data\":...}"}`).
+// inside its SSR HTML stream, either as nested JSON objects in the strict-JSON
+// stream (`"result":{"kind":0,"value":{"data":...}}`) or as JSON strings in the
+// older seroval stream (`result:$R[...]={kind:0,value:"{\"data\":...}"}`).
 
-const SSR_PAYLOAD_PREFIX = 'value:';
-const SSR_PAYLOAD_MARKER = `${SSR_PAYLOAD_PREFIX}"{\\"data\\":`;
+const SSR_STRING_PREFIX = '"{\\"data\\":';
+const SSR_STRING_MARKERS = [`value:${SSR_STRING_PREFIX}`, `"value":${SSR_STRING_PREFIX}`] as const;
+const SSR_OBJECT_PREFIX = '{"data":';
+const SSR_OBJECT_MARKERS = [`"value":${SSR_OBJECT_PREFIX}`, `value:${SSR_OBJECT_PREFIX}`] as const;
 const SSR_FETCH_TIMEOUT_MS = 8_000;
+
+function hasSsrPayloadMarker(html: string): boolean {
+  return (
+    SSR_OBJECT_MARKERS.some((marker) => html.includes(marker)) ||
+    SSR_STRING_MARKERS.some((marker) => html.includes(marker))
+  );
+}
+
+function extractJsonObject(
+  src: string,
+  openBrace: number
+): { value: string; endIndex: number } | null {
+  if (src[openBrace] !== '{') return null;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = openBrace; i < src.length; i++) {
+    const ch = src[i];
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === '{') {
+      depth++;
+    } else if (ch === '}') {
+      depth--;
+      if (depth === 0) return { value: src.slice(openBrace, i + 1), endIndex: i };
+    }
+  }
+  return null;
+}
 
 function decodeJsStringLiteral(
   src: string,
@@ -128,17 +171,39 @@ export function extractSsrGraphqlPayloads(html: string): unknown[] {
   const payloads: unknown[] = [];
   let pos = 0;
   for (;;) {
-    pos = html.indexOf(SSR_PAYLOAD_MARKER, pos);
-    if (pos === -1) break;
-    const openQuote = pos + SSR_PAYLOAD_PREFIX.length;
-    const decoded = decodeJsStringLiteral(html, openQuote);
-    if (!decoded) {
-      pos = openQuote + 1;
+    let nextIdx = -1;
+    let kind: 'string' | 'object' = 'string';
+    let valueOffset = 0;
+
+    for (const marker of SSR_OBJECT_MARKERS) {
+      const idx = html.indexOf(marker, pos);
+      if (idx !== -1 && (nextIdx === -1 || idx < nextIdx)) {
+        nextIdx = idx;
+        kind = 'object';
+        valueOffset = idx + marker.indexOf(SSR_OBJECT_PREFIX);
+      }
+    }
+    for (const marker of SSR_STRING_MARKERS) {
+      const idx = html.indexOf(marker, pos);
+      if (idx !== -1 && (nextIdx === -1 || idx < nextIdx)) {
+        nextIdx = idx;
+        kind = 'string';
+        valueOffset = idx + marker.indexOf(SSR_STRING_PREFIX);
+      }
+    }
+    if (nextIdx === -1) break;
+
+    const extracted =
+      kind === 'object'
+        ? extractJsonObject(html, valueOffset)
+        : decodeJsStringLiteral(html, valueOffset);
+    if (!extracted) {
+      pos = valueOffset + 1;
       continue;
     }
-    pos = decoded.endIndex + 1;
+    pos = extracted.endIndex + 1;
     try {
-      const parsed: unknown = JSON.parse(decoded.value);
+      const parsed: unknown = JSON.parse(extracted.value);
       if (parsed && typeof parsed === 'object') payloads.push(parsed);
     } catch {
       // Skip malformed chunks without aborting the rest of the stream.
@@ -158,7 +223,7 @@ async function fetchSsrHtml(path: string): Promise<string | null> {
     });
     if (!res.ok) return null;
     const text = await res.text();
-    return text.includes(SSR_PAYLOAD_MARKER) ? text : null;
+    return hasSsrPayloadMarker(text) ? text : null;
   } catch {
     return null;
   } finally {
