@@ -30,7 +30,13 @@ vi.mock('@puppeteer/browsers', () => ({
 }));
 
 // @ts-expect-error — plain ESM script without .d.ts
-import { ensureChromeBinary, findCachedChromeBinary, parseCliArgs } from '../scripts/popup-screenshots.mjs';
+import {
+  POPUP_VIEWS,
+  captureThemeViews,
+  ensureChromeBinary,
+  findCachedChromeBinary,
+  parseCliArgs,
+} from '../scripts/popup-screenshots.mjs';
 
 function seedCachedBuild(cacheDir: string, platform: string, buildId: string): string {
   const dir = join(cacheDir, 'chrome', `${platform}-${buildId}`);
@@ -158,5 +164,87 @@ describe('popup-screenshots Chrome for Testing resolution', () => {
     await expect(
       ensureChromeBinary({ cacheDir, chromePath: join(cacheDir, 'missing-chrome') })
     ).rejects.toThrow(/CHROME_PATH/);
+  });
+});
+
+describe('popup-screenshots per-view state isolation', () => {
+  it('clears storage and reloads a clean popup before every distinct view', async () => {
+    const extId = 'a'.repeat(32);
+    const popupUrl = `chrome-extension://${extId}/popup.html`;
+    const events: string[] = [];
+    let currentUrl = 'about:blank';
+
+    const page = {
+      emulateMediaFeatures: vi.fn(async (features: Array<{ name: string; value: string }>) => {
+        events.push(`theme:${features[0]?.value}`);
+      }),
+      url: vi.fn(() => currentUrl),
+      evaluate: vi.fn(async () => {
+        events.push('storage:clear');
+      }),
+      goto: vi.fn(async (url: string) => {
+        currentUrl = url;
+        events.push(`goto:${url}`);
+      }),
+    };
+
+    const views = [
+      {
+        name: 'batch-setup',
+        prepare: async () => {
+          events.push('prepare:batch-setup');
+        },
+      },
+      {
+        name: 'batch-rate-limit',
+        prepare: async () => {
+          events.push('prepare:batch-rate-limit');
+        },
+      },
+      {
+        name: 'settings-ledger',
+        prepare: async () => {
+          events.push('prepare:settings-ledger');
+        },
+      },
+    ];
+
+    const captured: string[] = [];
+    await captureThemeViews({
+      page,
+      extId,
+      theme: 'light',
+      views,
+      settleMs: 0,
+      captureView: async (name: string) => {
+        captured.push(name);
+        events.push(`capture:${name}`);
+      },
+    });
+
+    expect(captured).toEqual(['batch-setup', 'batch-rate-limit', 'settings-ledger']);
+    expect(events).toEqual([
+      'theme:light',
+      `goto:${popupUrl}`,
+      'prepare:batch-setup',
+      'capture:batch-setup',
+      'storage:clear',
+      `goto:${popupUrl}`,
+      'prepare:batch-rate-limit',
+      'capture:batch-rate-limit',
+      'storage:clear',
+      `goto:${popupUrl}`,
+      'prepare:settings-ledger',
+      'capture:settings-ledger',
+    ]);
+  });
+
+  it('defines unique, non-empty popup views with prepare functions', () => {
+    const names = POPUP_VIEWS.map((v: { name: string }) => v.name);
+    expect(names.length).toBeGreaterThan(0);
+    expect(new Set(names).size).toBe(names.length);
+    for (const view of POPUP_VIEWS) {
+      expect(typeof view.prepare).toBe('function');
+    }
   });
 });

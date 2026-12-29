@@ -294,20 +294,19 @@ async function setSingleReadyPreview(page) {
   await new Promise((r) => setTimeout(r, 60));
 }
 
-async function setBatchOptionsOpen(page, open) {
-  await page.evaluate((want) => {
+async function openBatchOptions(page) {
+  await page.evaluate(() => {
     const trigger = document.getElementById('batch-opts-trigger');
     const box = document.getElementById('batch-opts-box');
-    const isOpen = box?.classList.contains('is-open');
-    if (Boolean(isOpen) !== want) trigger?.click();
-  }, open);
+    if (!box?.classList.contains('is-open')) trigger?.click();
+  });
   await new Promise((r) => setTimeout(r, 80));
 }
 
 // Show the redesigned Auto Full missing-steps checklist (without calling
 // chrome.permissions.request, which cannot be granted headlessly).
-async function setBatchSetupChecklistPreview(page, show) {
-  await page.evaluate((want) => {
+async function applyBatchSetupChecklistPreview(page) {
+  await page.evaluate(() => {
     const t = (key, fallback, subs) => chrome.i18n.getMessage(key, subs) || fallback;
     const steps = document.getElementById('graphql-steps');
     const title = document.getElementById('graphql-checklist-title');
@@ -320,31 +319,6 @@ async function setBatchSetupChecklistPreview(page, show) {
     const caption = document.getElementById('fetch-mode-caption');
     const btnBatch = document.getElementById('btn-batch');
     const btnBatchLabel = document.getElementById('btn-batch-label');
-
-    if (!want) {
-      steps?.classList.add('hidden');
-      if (engineSelect instanceof HTMLSelectElement) engineSelect.value = 'scroll';
-      if (fetchResume instanceof HTMLButtonElement) fetchResume.disabled = true;
-      if (fetchDateRange instanceof HTMLButtonElement) fetchDateRange.disabled = true;
-      if (summary) {
-        summary.textContent = `${t('engine_scroll', 'Scroll')} · .md · ${t('batch_out_separate', 'One per post')} · ${t('opt_save_local_off', 'Off')}`;
-      }
-      if (caption) {
-        caption.textContent = t(
-          'batch_scroll_catchup_caption',
-          'Exports newest loaded posts down to your Export ledger. Backfill and Date range require Auto Full or Auto Fast.'
-        );
-      }
-      if (btnBatch instanceof HTMLButtonElement) btnBatch.disabled = false;
-      if (btnBatchLabel) {
-        btnBatchLabel.textContent = t(
-          'btn_batch_cta_catchup',
-          `Catch up ${t('batch_tab_bookmarks', 'Bookmarks')}`,
-          [t('batch_tab_bookmarks', 'Bookmarks')]
-        );
-      }
-      return;
-    }
 
     const engineName = t('engine_auto_full', 'Auto Full');
     if (engineSelect instanceof HTMLSelectElement) engineSelect.value = 'autoFull';
@@ -375,26 +349,19 @@ async function setBatchSetupChecklistPreview(page, show) {
     steps?.classList.remove('hidden');
     if (btnBatch instanceof HTMLButtonElement) btnBatch.disabled = true;
     if (btnBatchLabel) btnBatchLabel.textContent = t('batch_complete_steps', 'Complete steps above to export');
-  }, show);
+  });
   await new Promise((r) => setTimeout(r, 80));
 }
 
 // Show the Batch Rate limit recovery card with Readiness Strip in warn state.
-async function setBatchRateLimitPreview(page, show) {
-  await page.evaluate((want) => {
+async function applyBatchRateLimitPreview(page) {
+  await page.evaluate(() => {
     const t = (key, fallback, subs) => chrome.i18n.getMessage(key, subs) || fallback;
     const card = document.getElementById('batch-rate-limit');
     const title = document.getElementById('batch-rate-limit-title');
     const pill = document.getElementById('batch-readiness-pill');
     const status = document.getElementById('batch-readiness-status');
     const bookmarks = t('batch_tab_bookmarks', 'Bookmarks');
-
-    if (!want) {
-      card?.classList.add('hidden');
-      if (pill) pill.className = 'xc-status-pill';
-      if (status) status.textContent = `${bookmarks} · ${t('fetch_mode_recent', 'Catch-up')}`;
-      return;
-    }
 
     if (pill) pill.className = 'xc-status-pill is-warn';
     if (status) status.textContent = `${bookmarks} · ${t('batch_state_rate_limit', 'Rate limit')}`;
@@ -406,13 +373,13 @@ async function setBatchRateLimitPreview(page, show) {
       );
     }
     card?.classList.remove('hidden');
-  }, show);
+  });
   await new Promise((r) => setTimeout(r, 80));
 }
 
 // Show the Batch live Progress Card with localized source + active GraphQL phase.
-async function setBatchProgressPreview(page, show) {
-  await page.evaluate((want) => {
+async function applyBatchProgressPreview(page) {
+  await page.evaluate(() => {
     const t = (key, fallback, subs) => chrome.i18n.getMessage(key, subs) || fallback;
     const progress = document.getElementById('batch-progress');
     const progressText = document.getElementById('batch-progress-text');
@@ -427,14 +394,6 @@ async function setBatchProgressPreview(page, show) {
     const status = document.getElementById('batch-readiness-status');
     const resetBtn = document.getElementById('btn-batch-reset');
     const bookmarks = t('batch_tab_bookmarks', 'Bookmarks');
-
-    if (!want) {
-      progress?.classList.add('hidden');
-      btnBatch?.classList.remove('hidden');
-      if (pill) pill.className = 'xc-status-pill';
-      if (status) status.textContent = `${bookmarks} · ${t('fetch_mode_recent', 'Catch-up')}`;
-      return;
-    }
 
     if (pill) pill.className = 'xc-status-pill is-run';
     if (status) status.textContent = `${bookmarks} · ${t('batch_state_running', 'Running')}`;
@@ -462,17 +421,17 @@ async function setBatchProgressPreview(page, show) {
     actions?.classList.remove('hidden');
     pauseBtn?.classList.add('hidden');
     cancelBtn?.classList.remove('hidden');
-  }, show);
+  });
   await new Promise((r) => setTimeout(r, 80));
 }
 
-async function openSettings(page, open) {
-  await page.evaluate((want) => {
+async function openSettings(page) {
+  await page.evaluate(() => {
     const viewSettings = document.getElementById('view-settings');
-    const isOpen = viewSettings && !viewSettings.classList.contains('hidden');
-    if (want && !isOpen) document.getElementById('btn-settings')?.click();
-    if (!want && isOpen) document.getElementById('btn-back')?.click();
-  }, open);
+    if (!viewSettings || viewSettings.classList.contains('hidden')) {
+      document.getElementById('btn-settings')?.click();
+    }
+  });
   await new Promise((r) => setTimeout(r, 80));
 }
 
@@ -492,6 +451,98 @@ async function setOpenSections(page, wanted, scrollToBottom = false) {
     if (body) body.scrollTop = toBottom ? body.scrollHeight : 0;
   }, { ids: wanted, toBottom: scrollToBottom });
   await new Promise((r) => setTimeout(r, 60));
+}
+
+export const POPUP_VIEWS = [
+  {
+    name: 'single',
+    prepare: async (page) => {
+      await setExportTab(page, 'single');
+      await setSingleReadyPreview(page);
+    },
+  },
+  {
+    name: 'batch',
+    prepare: async (page) => {
+      await setExportTab(page, 'batch');
+    },
+  },
+  {
+    name: 'batch-options',
+    prepare: async (page) => {
+      await setExportTab(page, 'batch');
+      await openBatchOptions(page);
+    },
+  },
+  {
+    name: 'batch-setup',
+    prepare: async (page) => {
+      await setExportTab(page, 'batch');
+      await applyBatchSetupChecklistPreview(page);
+    },
+  },
+  {
+    name: 'batch-rate-limit',
+    prepare: async (page) => {
+      await setExportTab(page, 'batch');
+      await applyBatchRateLimitPreview(page);
+    },
+  },
+  {
+    name: 'batch-progress',
+    prepare: async (page) => {
+      await setExportTab(page, 'batch');
+      await applyBatchProgressPreview(page);
+    },
+  },
+  {
+    name: 'settings',
+    prepare: async (page) => {
+      await openSettings(page);
+      await setOpenSections(page, ['exportDefaults', 'obsidian'], false);
+    },
+  },
+  {
+    name: 'settings-ledger',
+    prepare: async (page) => {
+      await openSettings(page);
+      await setOpenSections(page, ['inline', 'ledger'], true);
+    },
+  },
+];
+
+async function loadCleanPopup(page, extId, settleMs = 200) {
+  const originPrefix = `chrome-extension://${extId}/`;
+  if (page.url().startsWith(originPrefix)) {
+    await page.evaluate(
+      () => new Promise((resolveClear) => chrome.storage.local.clear(resolveClear))
+    );
+  }
+  await page.goto(`${originPrefix}popup.html`, { waitUntil: 'networkidle0' });
+  if (settleMs > 0) {
+    await new Promise((r) => setTimeout(r, settleMs));
+  }
+}
+
+export async function captureThemeViews({
+  page,
+  extId,
+  theme,
+  captureView,
+  views = POPUP_VIEWS,
+  settleMs = 200,
+  onFirstLoad,
+}) {
+  await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }]);
+  for (let i = 0; i < views.length; i++) {
+    const view = views[i];
+    await loadCleanPopup(page, extId, settleMs);
+    if (i === 0 && onFirstLoad) {
+      await onFirstLoad(page);
+    }
+    await view.prepare(page);
+    await captureView(view.name);
+  }
 }
 
 async function screenshotLocale(chromePath, locale, themes, allIssues) {
@@ -534,67 +585,30 @@ async function screenshotLocale(chromePath, locale, themes, allIssues) {
     });
 
     for (const theme of themes) {
-      await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }]);
-      await page.goto(`chrome-extension://${extId}/popup.html`, { waitUntil: 'networkidle0' });
-      await new Promise((r) => setTimeout(r, 350));
-
-      if (theme === themes[0]) {
-        const i18nInfo = await page.evaluate(() => ({
-          uiLang: chrome.i18n.getUILanguage(),
-          uiLocale: chrome.i18n.getMessage('@@ui_locale'),
-          htmlLang: document.documentElement.getAttribute('lang'),
-          downloadLabel: chrome.i18n.getMessage('btn_download'),
-        }));
-        log(`popup i18n [${locale}]: ${JSON.stringify(i18nInfo)}`);
-      }
-
-      const capture = async (name) => {
-        const path = join(SHOTS, `${name}-${locale}-${theme}.png`);
-        const issues = await auditLayout(page, `${locale}/${theme}/${name}`);
-        allIssues.push(...issues);
-        await page.screenshot({ path, fullPage: true });
-        log(`✓ ${locale} [${theme}/${name}] → ${path}`);
-      };
-
-      // 1. Single view (active thread ready state)
-      await setExportTab(page, 'single');
-      await setSingleReadyPreview(page);
-      await capture('single');
-
-      // 2. Batch view — collapsed Options
-      await setExportTab(page, 'batch');
-      await setBatchOptionsOpen(page, false);
-      await capture('batch');
-
-      // 3. Batch view — expanded 2×2 Options grid
-      await setBatchOptionsOpen(page, true);
-      await capture('batch-options');
-      await setBatchOptionsOpen(page, false);
-
-      // 4. Batch view — Auto Full setup checklist
-      await setBatchSetupChecklistPreview(page, true);
-      await capture('batch-setup');
-      await setBatchSetupChecklistPreview(page, false);
-
-      // 5. Batch view — Rate limit recovery card
-      await setBatchRateLimitPreview(page, true);
-      await capture('batch-rate-limit');
-      await setBatchRateLimitPreview(page, false);
-
-      // 6. Batch view — Live Progress Card (active Auto Full phase)
-      await setBatchProgressPreview(page, true);
-      await capture('batch-progress');
-      await setBatchProgressPreview(page, false);
-
-      // 7. Settings — Export defaults + Obsidian
-      await openSettings(page, true);
-      await setOpenSections(page, ['exportDefaults', 'obsidian'], false);
-      await capture('settings');
-
-      // 8. Settings — Inline + Export ledger (scrolled so Export ledger is in view)
-      await setOpenSections(page, ['inline', 'ledger'], true);
-      await capture('settings-ledger');
-      await openSettings(page, false);
+      await captureThemeViews({
+        page,
+        extId,
+        theme,
+        onFirstLoad:
+          theme === themes[0]
+            ? async (p) => {
+                const i18nInfo = await p.evaluate(() => ({
+                  uiLang: chrome.i18n.getUILanguage(),
+                  uiLocale: chrome.i18n.getMessage('@@ui_locale'),
+                  htmlLang: document.documentElement.getAttribute('lang'),
+                  downloadLabel: chrome.i18n.getMessage('btn_download'),
+                }));
+                log(`popup i18n [${locale}]: ${JSON.stringify(i18nInfo)}`);
+              }
+            : undefined,
+        captureView: async (name) => {
+          const path = join(SHOTS, `${name}-${locale}-${theme}.png`);
+          const issues = await auditLayout(page, `${locale}/${theme}/${name}`);
+          allIssues.push(...issues);
+          await page.screenshot({ path, fullPage: true });
+          log(`✓ ${locale} [${theme}/${name}] → ${path}`);
+        },
+      });
     }
   } finally {
     await browser.close();
