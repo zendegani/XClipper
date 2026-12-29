@@ -28,29 +28,48 @@ export function attachPlaceholderAutocomplete(opts: {
 }): PlaceholderAutocomplete {
   const { input, popover, placeholders, onSelect } = opts;
   let state: AutocompleteState | null = null;
+  const optPrefix = `${popover.id || 'placeholder-ac'}-opt-`;
+
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-expanded', 'false');
+  if (popover.id) input.setAttribute('aria-controls', popover.id);
 
   function close(): void {
     state = null;
     popover.hidden = true;
     popover.replaceChildren();
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
   }
 
   function render(items: readonly string[], highlighted: number): void {
+    let activeOpt: HTMLButtonElement | undefined;
     popover.replaceChildren(
       ...items.map((name, i) => {
         const opt = document.createElement('button');
+        const isActive = i === highlighted;
         opt.type = 'button';
-        opt.className = 'placeholder-autocomplete-item' + (i === highlighted ? ' highlighted' : '');
+        opt.id = `${optPrefix}${i}`;
+        opt.setAttribute('role', 'option');
+        opt.setAttribute('aria-selected', String(isActive));
+        opt.className = 'placeholder-autocomplete-item' + (isActive ? ' highlighted' : '');
         opt.textContent = `{${name}}`;
         opt.addEventListener('mousedown', (e) => {
           // mousedown (not click) so the input's blur doesn't race with selection
           e.preventDefault();
           apply(i);
         });
+        if (isActive) activeOpt = opt;
         return opt;
       })
     );
     popover.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    if (activeOpt) {
+      input.setAttribute('aria-activedescendant', activeOpt.id);
+      activeOpt.scrollIntoView?.({ block: 'nearest' });
+    }
   }
 
   function handleInput(): void {
