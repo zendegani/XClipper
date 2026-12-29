@@ -350,8 +350,8 @@ describe('Single export Readiness Strip and URL gating', () => {
     );
   });
 
-  it('disables all Single export buttons on non-clippable tabs without messaging the tab', async () => {
-    const { tabsSendMessage } = await bootSinglePopup({
+  it('keeps Single export controls active on non-x.com tabs and shows an inline info hint on click without messaging the tab', async () => {
+    const { tabsSendMessage, flush } = await bootSinglePopup({
       activeTabUrl: 'https://example.com/article',
     });
 
@@ -367,8 +367,56 @@ describe('Single export Readiness Strip and URL gating', () => {
     expect(document.getElementById('single-readiness-counts')!.classList.contains('hidden')).toBe(true);
 
     for (const id of ['btn-copy', 'btn-fmt-trigger', 'btn-download', 'btn-pdf', 'btn-obsidian']) {
-      expect((document.getElementById(id) as HTMLButtonElement).disabled).toBe(true);
+      expect((document.getElementById(id) as HTMLButtonElement).disabled).toBe(false);
     }
+
+    // Format selector still works off x.com so users can pick a default format anytime
+    const fmtTrigger = document.getElementById('btn-fmt-trigger') as HTMLButtonElement;
+    const fmtMenu = document.getElementById('fmt-menu')!;
+    fmtTrigger.click();
+    expect(fmtMenu.classList.contains('hidden')).toBe(false);
+    fmtTrigger.click();
+    expect(fmtMenu.classList.contains('hidden')).toBe(true);
+
+    // Every export delivery button shows an inline info hint without messaging the tab
+    const status = document.getElementById('status')!;
+    for (const id of ['btn-download', 'btn-copy', 'btn-pdf', 'btn-obsidian']) {
+      document.getElementById(id)!.click();
+      await flush();
+      expect(status.classList.contains('hidden')).toBe(false);
+      expect(status.classList.contains('info')).toBe(true);
+      expect(status.textContent).toBe('Open a post or article on x.com first.');
+      expect((document.getElementById(id) as HTMLButtonElement).disabled).toBe(false);
+    }
+
+    const exportCalls = tabsSendMessage.mock.calls.filter(
+      ([, msg]) => (msg as { action?: string })?.action === 'EXPORT_PDF'
+    );
+    expect(exportCalls).toHaveLength(0);
+  });
+
+  it('shows a specific-post inline info hint when clicking Single export controls on a non-status x.com tab', async () => {
+    const { tabsSendMessage, flush } = await bootSinglePopup({
+      activeTabUrl: 'https://x.com/home',
+    });
+
+    for (const id of ['btn-copy', 'btn-fmt-trigger', 'btn-download', 'btn-pdf', 'btn-obsidian']) {
+      expect((document.getElementById(id) as HTMLButtonElement).disabled).toBe(false);
+    }
+
+    const status = document.getElementById('status')!;
+    for (const id of ['btn-download', 'btn-copy', 'btn-pdf', 'btn-obsidian']) {
+      document.getElementById(id)!.click();
+      await flush();
+      expect(status.classList.contains('hidden')).toBe(false);
+      expect(status.classList.contains('info')).toBe(true);
+      expect(status.textContent).toBe('Open a specific post or article page (URL with /status/).');
+    }
+
+    const exportCalls = tabsSendMessage.mock.calls.filter(
+      ([, msg]) => (msg as { action?: string })?.action === 'EXPORT_PDF'
+    );
+    expect(exportCalls).toHaveLength(0);
   });
 
   it('shows reload-needed state with an explicit Reload post button when the content script does not answer on a status tab', async () => {
@@ -384,10 +432,10 @@ describe('Single export Readiness Strip and URL gating', () => {
     expect(tabsReload).not.toHaveBeenCalled();
 
     for (const id of ['btn-copy', 'btn-fmt-trigger', 'btn-download', 'btn-pdf', 'btn-obsidian']) {
-      expect((document.getElementById(id) as HTMLButtonElement).disabled).toBe(true);
+      expect((document.getElementById(id) as HTMLButtonElement).disabled).toBe(false);
     }
 
-    // After reload completes, content script answers and export buttons re-enable
+    // After reload completes, content script answers and readiness transitions to ready
     tabsSendMessage.mockImplementationOnce(async () => ({
       ready: true,
       kind: 'tweet',

@@ -128,7 +128,7 @@ Directly beneath `.xc-header` on `--xc-surface` with a bottom hairline border. N
    - Center (`#btn-fmt-trigger`, `.xc-trio-fmt`): compact auto-sized pill (`min-width: 82px`, `z-index: 2`) displaying `FORMAT`, the active format icon + extension (`.md`), and rotating chevron, with an opaque `::before` box-shadow moat (`0 0 0 5px var(--xc-bg)`) carving concave edges into Copy and Download. Disabled state dims children (`opacity: 0.45`) while keeping the pill and moat opaque so tucked borders never bleed through.
    - Right (`#btn-download`, `.xc-trio-dl`): solid `--xc-primary` CTA, `height: 46px`.
    - **Format popover (`#fmt-menu`, `.xc-fmt-pop`):** Opens upward (`bottom: calc(100% + 6px)`), centered and viewport-clamped (`width: max-content; max-width: calc(100% - 32px)`), arranged as a horizontal 5-tile icon+extension row (`.html`, `.json`, **`.md` centered**, `.csv`, `.txt`) with `role="radiogroup"`, arrow-key navigation, localized hover/screen-reader descriptions, outside-click dismissal, and `Escape` dismissal.
-   - All Single export buttons disable cleanly when `singleReady` is false (non-`/status/` tabs or reload-needed tabs).
+   - All Single export controls stay visually active/ungreyed off `x.com` (and disable only while an export is running); clicking an export action on a non-`x.com` or non-`/status/` tab surfaces an inline `.status.info` hint above the dock instructing the user to open a post on `x.com` first.
 
 ### 4.4 Batch Export View (`#batch-section`)
 1. **3+2 Source Selector:**
