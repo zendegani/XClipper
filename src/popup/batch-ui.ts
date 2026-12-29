@@ -782,7 +782,7 @@ export async function initBatchUi(): Promise<void> {
   }
 
   const route = resolveInitialPopupRoute({
-    activeScrollOrigin: activeJob?.origin,
+    activeScrollRun: activeJob ? { active: true, origin: activeJob.origin } : undefined,
     activeGraphqlRun,
     activeTabUrl: tab?.url,
     savedExportMode,

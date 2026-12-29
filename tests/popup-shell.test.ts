@@ -272,6 +272,27 @@ describe('popup mode routing', () => {
     expect(activeBatchSource()).toBe('timeline');
   });
 
+  it.each(['running', 'paused'] as const)(
+    'lands on Batch without overwriting lastExportMode during a %s origin-less Scroll job',
+    async (status) => {
+      const { storageLocal } = await bootPopup({
+        activeTabUrl: 'https://x.com/alice/status/42',
+        storageLocal: { lastExportMode: 'single' },
+        scrollJob: {
+          id: `job-originless-${status}`,
+          status,
+          total: 6,
+          completed: 2,
+          failed: 0,
+          queuedIds: [],
+        },
+      });
+
+      expect(activeMode()).toBe('batch');
+      expect(storageLocal.lastExportMode).toBe('single');
+    }
+  );
+
   it('lands on Batch (on the active GraphQL run source) even when lastExportMode is single', async () => {
     const { storageLocal } = await bootPopup({
       activeTabUrl: 'https://x.com/alice/status/42',
