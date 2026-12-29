@@ -438,19 +438,19 @@
     "message": "Export tweet as PDF"
   },
   "ctx_copy_txt": {
-    "message": "Copy tweet as txt"
+    "message": "Copy tweet as TXT"
   },
   "ctx_download_txt": {
-    "message": "Download tweet as txt"
+    "message": "Download tweet as TXT"
   },
   "ctx_download_html": {
-    "message": "Download tweet as html"
+    "message": "Download tweet as HTML"
   },
   "ctx_download_json": {
-    "message": "Download tweet as json"
+    "message": "Download tweet as JSON"
   },
   "ctx_download_csv": {
-    "message": "Download tweet as csv"
+    "message": "Download tweet as CSV"
   },
   "opt_show_inline_title": {
     "message": "Add a download button next to share on each tweet's action bar"

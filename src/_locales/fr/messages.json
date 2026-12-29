@@ -3,7 +3,7 @@
     "message": "X / Twitter Web Clipper : signets et fils vers Markdown, PDF, Obsidian"
   },
   "extensionDescription": {
-    "message": "Exportez des posts, vidéos et articles longs depuis vos likes ou tout profil, un par un ou par milliers. En local, sans clé API X."
+    "message": "Exportez des posts, vidéos et articles longs depuis vos J’aime ou tout profil, un par un ou par milliers. En local, sans clé API X."
   },
   "btn_download": {
     "message": "Télécharger"
@@ -56,8 +56,11 @@
   "btn_batch_graphql_profile_hint": {
     "message": "Récupère les propres posts de ce profil via votre session X, beaucoup plus vite. Les reposts sont ignorés."
   },
+  "btn_batch_graphql_profile_reposts_hint": {
+    "message": "Récupère les posts et l’onglet Reposts de ce profil via votre session X. Ouvrez l’onglet Reposts une fois pour capturer sa requête."
+  },
   "btn_batch_graphql_likes_hint": {
-    "message": "Récupère vos posts likés via votre session X, beaucoup plus vite. Développe les fils et articles."
+    "message": "Récupère vos posts J’aime via votre session X, beaucoup plus vite. Développe les fils et articles."
   },
   "fetch_mode_date_range": {
     "message": "Plage de dates"
@@ -103,6 +106,9 @@
   },
   "graphql_step_page_profile_and_reposts": {
     "message": "Rechargez ce profil, puis ouvrez son onglet Reposts et rechargez-le aussi."
+  },
+  "graphql_step_page_reposts": {
+    "message": "Ouvrez l’onglet Reposts du profil et rechargez-le pour capturer sa requête de flux."
   },
   "graphql_step_tweet": {
     "message": "Ouvrir un tweet une fois cette session"
@@ -152,11 +158,14 @@
   "btn_batch_profile_hint": {
     "message": "Exportez les posts de ce profil chargés sur la page sous forme de fichiers Markdown dans un dossier. Les reposts sont ignorés ; faites défiler pour en charger davantage."
   },
+  "btn_batch_profile_reposts_hint": {
+    "message": "Exportez les posts de ce profil, y compris l’onglet Reposts lorsqu’il est chargé. Faites défiler pour en charger davantage."
+  },
   "btn_batch_likes_hint": {
-    "message": "Exportez tous les posts likés chargés sur cette page sous forme de fichiers Markdown dans un dossier. Faites défiler votre page Likes pour en charger davantage."
+    "message": "Exportez tous les posts de J’aime chargés sur cette page sous forme de fichiers Markdown dans un dossier. Faites défiler votre page J’aime pour en charger davantage."
   },
   "btn_batch_open_likes": {
-    "message": "Ouvrez votre page Likes sur x.com pour exporter les posts que vous avez likés."
+    "message": "Ouvrez votre page J’aime sur x.com pour exporter les posts que vous avez aimés."
   },
   "btn_batch_timeline": {
     "message": "Exporter Fil"
@@ -174,7 +183,7 @@
     "message": "Ouvrir le fil"
   },
   "btn_batch_go_likes": {
-    "message": "Voir Likes"
+    "message": "Ouvrir J’aime"
   },
   "group_batch": {
     "message": "Export en lot"
@@ -189,7 +198,7 @@
     "message": "Sélection"
   },
   "batch_tab_likes": {
-    "message": "Likes"
+    "message": "J’aime"
   },
   "batch_tab_timeline": {
     "message": "Fil"
@@ -399,7 +408,7 @@
     "message": "Inclure les métadonnées (frontmatter YAML)"
   },
   "opt_inline_stats_title": {
-    "message": "Afficher les likes, reposts, réponses, signets et vues sur une ligne dans le corps Markdown"
+    "message": "Afficher les J’aime, reposts, réponses, signets et vues sur une ligne dans le corps Markdown"
   },
   "opt_inline_stats": {
     "message": "Afficher les statistiques d’engagement en ligne"
@@ -429,19 +438,19 @@
     "message": "Exporter le tweet en PDF"
   },
   "ctx_copy_txt": {
-    "message": "Copier le tweet en txt"
+    "message": "Copier le tweet en TXT"
   },
   "ctx_download_txt": {
-    "message": "Télécharger le tweet en txt"
+    "message": "Télécharger le tweet en TXT"
   },
   "ctx_download_html": {
-    "message": "Télécharger le tweet en html"
+    "message": "Télécharger le tweet en HTML"
   },
   "ctx_download_json": {
-    "message": "Télécharger le tweet en json"
+    "message": "Télécharger le tweet en JSON"
   },
   "ctx_download_csv": {
-    "message": "Télécharger le tweet en csv"
+    "message": "Télécharger le tweet en CSV"
   },
   "opt_show_inline_title": {
     "message": "Ajoutez un bouton de téléchargement à côté du bouton de partage dans la barre d’actions de chaque tweet"
@@ -450,10 +459,10 @@
     "message": "Afficher le bouton intégré sur les tweets"
   },
   "opt_inline_copies_title": {
-    "message": "Lorsque cette option est activée, l’icône de téléchargement inline copie le Markdown dans le presse-papiers au lieu de télécharger un fichier."
+    "message": "Lorsque cette option est activée, le bouton intégré sur chaque tweet copie le Markdown dans le presse-papiers au lieu de télécharger un fichier."
   },
   "opt_inline_copies": {
-    "message": "Le bouton inline copie à la place"
+    "message": "Le bouton intégré copie à la place"
   },
   "footer_hint": {
     "message": "Ouvrez un tweet ou un article sur X.com pour commencer"
@@ -573,7 +582,7 @@
     "message": "Annuler"
   },
   "batch_csv_lock_note": {
-    "message": "CSV est toujours exporté en Un pour tous."
+    "message": "CSV est toujours exporté en « Tout en un »."
   },
   "batch_skipped": {
     "message": "ignorés"
@@ -582,10 +591,10 @@
     "message": "Annulé"
   },
   "batch_auto_failed": {
-    "message": "Échec de l’export Auto Full/Auto Fast"
+    "message": "Échec de l’export Auto complet/Auto rapide"
   },
   "batch_auto_start_failed": {
-    "message": "Impossible de démarrer l’export Auto Full/Auto Fast."
+    "message": "Impossible de démarrer l’export Auto complet/Auto rapide."
   },
   "header_store_label": {
     "message": "Noter et assistance"
@@ -594,10 +603,10 @@
     "message": "Noter sur Firefox Add-ons"
   },
   "group_export_defaults": {
-    "message": "Paramètres d’exportation par défaut"
+    "message": "Options d’export par défaut"
   },
   "group_export_ledger": {
-    "message": "Registre d’exportation"
+    "message": "Registre d’export"
   },
   "settings_reset_all": {
     "message": "Réinitialiser toutes les sources"
@@ -721,7 +730,7 @@
     }
   },
   "single_status_post_ready": {
-    "message": "Publication prête"
+    "message": "Post prêt"
   },
   "single_status_thread_ready": {
     "message": "Fil actif · Prêt"
@@ -730,7 +739,7 @@
     "message": "Article prêt"
   },
   "single_status_waiting": {
-    "message": "En attente d’une publication X"
+    "message": "En attente d’un post X"
   },
   "single_status_reload": {
     "message": "Rechargement requis"
@@ -739,13 +748,13 @@
     "message": "Ouvrez un tweet, un fil ou un article sur x.com pour l’enregistrer."
   },
   "single_reload_sub": {
-    "message": "Rechargez cette publication pour que XClipper puisse la lire."
+    "message": "Rechargez ce post pour que XClipper puisse le lire."
   },
   "single_ready_sub_fallback": {
     "message": "Prêt à enregistrer."
   },
   "single_reload_post": {
-    "message": "Recharger la publication"
+    "message": "Recharger le post"
   },
   "single_count_post": {
     "message": "$COUNT$ post",
@@ -775,7 +784,7 @@
     "message": "L’enregistrement des vidéos (.mp4) utilise votre session X connectée localement dans ce navigateur — sans clé API, sans serveur, rien ne quitte votre appareil."
   },
   "single_media_reload_body": {
-    "message": "Autorisation accordée. Rechargez cette publication une fois pour que XClipper capture les vidéos."
+    "message": "Autorisation accordée. Rechargez ce post une fois pour que XClipper capture les vidéos."
   },
   "single_obsidian_md_note": {
     "message": "Ajouter à Obsidian envoie toujours du Markdown via le presse-papiers."

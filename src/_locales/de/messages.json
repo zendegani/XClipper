@@ -54,10 +54,13 @@
     "message": "Ruft alle deine Lesezeichen über deine X-Sitzung ab - viel schneller. Erweitert Threads & Artikel."
   },
   "btn_batch_graphql_profile_hint": {
-    "message": "Ruft die eigenen Posts dieses Profils über deine X-Sitzung ab - viel schneller. Reposts werden übersprungen."
+    "message": "Ruft die eigenen Posts dieses Profils über deine X-Sitzung ab — viel schneller. Reposts werden übersprungen."
+  },
+  "btn_batch_graphql_profile_reposts_hint": {
+    "message": "Ruft die Posts und den Reposts-Tab dieses Profils über deine X-Sitzung ab. Öffne den Reposts-Tab einmal, damit die Anfrage erfasst wird."
   },
   "btn_batch_graphql_likes_hint": {
-    "message": "Ruft deine gelikten Posts über deine X-Sitzung ab - viel schneller. Erweitert Threads & Artikel."
+    "message": "Ruft deine gelikten Posts über deine X-Sitzung ab — viel schneller. Erweitert Threads & Artikel."
   },
   "fetch_mode_date_range": {
     "message": "Datumsbereich"
@@ -87,7 +90,7 @@
     "message": "Setzt ältere Posts ab dem letzten Nachholen-Stopp fort, bis alles gesichert ist."
   },
   "graphql_caption_daterange": {
-    "message": "Exportiert Posts innerhalb des Zeitraums, ohne die Nachholen-Position zu verschieben."
+    "message": "Exportiert Posts innerhalb des Datumsbereichs, ohne die Nachholen-Position zu verschieben."
   },
   "graphql_step_page_bookmarks": {
     "message": "Lesezeichen-Tab neu laden"
@@ -102,7 +105,10 @@
     "message": "Profil- & Reposts-Tab neu laden"
   },
   "graphql_step_page_profile_and_reposts": {
-    "message": "Laden Sie dieses Profil neu. Öffnen Sie dann den Tab Reposts und laden Sie ihn neu."
+    "message": "Lade dieses Profil neu, öffne dann den Reposts-Tab und lade ihn ebenfalls neu."
+  },
+  "graphql_step_page_reposts": {
+    "message": "Öffne den Reposts-Tab des Profils und lade ihn neu, damit die Feed-Anfrage erfasst wird."
   },
   "graphql_step_tweet": {
     "message": "Einen einzelnen Tweet in dieser Sitzung öffnen"
@@ -152,6 +158,9 @@
   "btn_batch_profile_hint": {
     "message": "Exportiert die eigenen auf der Seite geladenen Posts dieses Profils als Markdown-Dateien in einen Ordner. Reposts werden übersprungen; scrolle, um mehr zu laden."
   },
+  "btn_batch_profile_reposts_hint": {
+    "message": "Exportiert die Posts dieses Profils, einschließlich des geladenen Reposts-Tabs. Scrolle, um mehr zu laden."
+  },
   "btn_batch_likes_hint": {
     "message": "Exportiert alle auf dieser Seite geladenen gelikten Posts als Markdown-Dateien in einen Ordner. Scrolle auf deiner Likes-Seite, um mehr zu laden."
   },
@@ -174,7 +183,7 @@
     "message": "Timeline öffnen"
   },
   "btn_batch_go_likes": {
-    "message": "Zu Likes"
+    "message": "Likes öffnen"
   },
   "group_batch": {
     "message": "Batch-Export"
@@ -201,10 +210,10 @@
     "message": "Wähle einzelne Tweets auf der aktuellen Seite per Checkbox aus und exportiere dann die Auswahl."
   },
   "btn_batch_add": {
-    "message": "Zur Queue hinzufügen"
+    "message": "Zur Warteschlange hinzufügen"
   },
   "btn_batch_add_hint": {
-    "message": "Fügt die neu geladenen Posts zur laufenden Batch-Queue hinzu."
+    "message": "Fügt die neu geladenen Posts zur laufenden Batch-Warteschlange hinzu."
   },
   "batch_format": {
     "message": "Format"
@@ -327,7 +336,7 @@
     "message": "Standardmodus"
   },
   "opt_frontmatter_mode_obsidian": {
-    "message": "Obsidian-freundlicher Modus"
+    "message": "Obsidian-optimierter Modus"
   },
   "opt_frontmatter_select_all": {
     "message": "Alle aktivieren"
@@ -369,7 +378,7 @@
     "message": "Tags"
   },
   "opt_obsidian_tags_title": {
-    "message": "Kommagetrennte Tags im Obsidian-freundlichen Frontmatter. Tippe { für einen Platzhalter. Leer = Standard (clippings, x, {type})."
+    "message": "Kommagetrennte Tags im Obsidian-optimierten Frontmatter. Tippe { für einen Platzhalter. Leer = Standard (clippings, x, {type})."
   },
   "opt_obsidian_tags_placeholder": {
     "message": "clippings, x, {type}"
@@ -408,7 +417,7 @@
     "message": "Reposts einschließen"
   },
   "opt_close_tab_title": {
-    "message": "Tab nach dem Export über Inline-Button oder Kontextmenü automatisch schließen"
+    "message": "Tab nach dem Export über Inline-Button oder Rechtsklick-Menü automatisch schließen"
   },
   "opt_close_tab": {
     "message": "Neuen Tab nach dem Export schließen"
@@ -429,19 +438,19 @@
     "message": "Tweet als PDF exportieren"
   },
   "ctx_copy_txt": {
-    "message": "Tweet als txt kopieren"
+    "message": "Tweet als TXT kopieren"
   },
   "ctx_download_txt": {
-    "message": "Tweet als txt herunterladen"
+    "message": "Tweet als TXT herunterladen"
   },
   "ctx_download_html": {
-    "message": "Tweet als html herunterladen"
+    "message": "Tweet als HTML herunterladen"
   },
   "ctx_download_json": {
-    "message": "Tweet als json herunterladen"
+    "message": "Tweet als JSON herunterladen"
   },
   "ctx_download_csv": {
-    "message": "Tweet als csv herunterladen"
+    "message": "Tweet als CSV herunterladen"
   },
   "opt_show_inline_title": {
     "message": "Fügt einen Download-Button neben dem Teilen-Button in der Aktionsleiste jedes Tweets hinzu"
@@ -450,10 +459,10 @@
     "message": "Inline-Button auf Tweets anzeigen"
   },
   "opt_inline_copies_title": {
-    "message": "Wenn aktiviert, kopiert das Inline-Downloadsymbol das Markdown in die Zwischenablage, anstatt eine Datei herunterzuladen."
+    "message": "Wenn aktiviert, kopiert der Inline-Button auf jedem Tweet das Markdown in die Zwischenablage, statt eine Datei herunterzuladen."
   },
   "opt_inline_copies": {
-    "message": "Inline-Schaltfläche kopiert stattdessen"
+    "message": "Inline-Button kopiert stattdessen"
   },
   "footer_hint": {
     "message": "Öffne einen Tweet oder Artikel auf X.com, um zu beginnen"
@@ -573,7 +582,7 @@
     "message": "Abbrechen"
   },
   "batch_csv_lock_note": {
-    "message": "CSV wird immer als Eine Datei für alle exportiert."
+    "message": "CSV wird immer als „Eine für alle“ exportiert."
   },
   "batch_skipped": {
     "message": "übersprungen"
@@ -582,10 +591,10 @@
     "message": "Abgebrochen"
   },
   "batch_auto_failed": {
-    "message": "Auto-Full-/Auto-Fast-Export fehlgeschlagen"
+    "message": "Export mit Auto Voll/Auto Schnell fehlgeschlagen"
   },
   "batch_auto_start_failed": {
-    "message": "Auto-Full-/Auto-Fast-Export konnte nicht gestartet werden."
+    "message": "Export mit Auto Voll/Auto Schnell konnte nicht gestartet werden."
   },
   "header_store_label": {
     "message": "Bewerten & Support"
@@ -609,7 +618,7 @@
     "message": "Alle Quellen-Verzeichnisse geleert."
   },
   "batch_scroll_catchup_caption": {
-    "message": "Exportiert geladene neue Posts bis zum Export-Verzeichnis. Nachholen und Zeitraum erfordern Auto Voll oder Auto Schnell."
+    "message": "Exportiert geladene neue Posts bis zum Export-Verzeichnis. Nachholen und Datumsbereich erfordern Auto Voll oder Auto Schnell."
   },
   "batch_on_this_page_scroll": {
     "message": "Diese Seite (Scroll):"
@@ -713,7 +722,7 @@
     }
   },
   "btn_batch_cta_daterange": {
-    "message": "$SOURCE$ (Zeitraum)",
+    "message": "$SOURCE$ (Datumsbereich)",
     "placeholders": {
       "source": {
         "content": "$1"

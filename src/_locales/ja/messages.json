@@ -56,6 +56,9 @@
   "btn_batch_graphql_profile_hint": {
     "message": "Xセッション経由でこのプロフィール自身の投稿を取得します。大幅に高速です。リポストはスキップされます。"
   },
+  "btn_batch_graphql_profile_reposts_hint": {
+    "message": "Xセッション経由でこのプロフィールの投稿とリポストタブを取得します。リクエストを取得するため、リポストタブを一度開いてください。"
+  },
   "btn_batch_graphql_likes_hint": {
     "message": "Xセッション経由でいいねした投稿を取得します。大幅に高速で、スレッドと記事を展開します。"
   },
@@ -81,7 +84,7 @@
     "message": "過去分取得"
   },
   "graphql_caption_recent": {
-    "message": "前回以降の新着投稿だけを書き出し、取得済み地点で停止します。"
+    "message": "書き出し台帳に記録済みの最初の投稿に達するまで、新着投稿を書き出します。"
   },
   "graphql_caption_resume": {
     "message": "前回の続きから古い投稿を順に遡ってアーカイブします。"
@@ -103,6 +106,9 @@
   },
   "graphql_step_page_profile_and_reposts": {
     "message": "このプロフィールを再読み込みし、リポストタブを開いてそれも再読み込みしてください。"
+  },
+  "graphql_step_page_reposts": {
+    "message": "プロフィールのリポストタブを開いて再読み込みし、フィードのリクエストを取得してください。"
   },
   "graphql_step_tweet": {
     "message": "このセッションでツイートを1件開く"
@@ -151,6 +157,9 @@
   },
   "btn_batch_profile_hint": {
     "message": "このプロフィール自身の読み込み済み投稿をMarkdownファイルとして1つのフォルダにエクスポートします。リポストはスキップされます。さらに読み込むにはスクロールしてください。"
+  },
+  "btn_batch_profile_reposts_hint": {
+    "message": "このプロフィールの投稿（読み込み済みのリポストタブを含む）をエクスポートします。さらに読み込むにはスクロールしてください。"
   },
   "btn_batch_likes_hint": {
     "message": "このページに読み込まれたいいね済み投稿をすべてMarkdownファイルとして1つのフォルダにエクスポートします。さらに読み込むには「いいね」ページをスクロールしてください。"
@@ -318,10 +327,10 @@
     "message": "インラインボタン & 右クリックメニュー"
   },
   "group_frontmatter": {
-    "message": "frontmatter のフィールド"
+    "message": "フロントマターのフィールド"
   },
   "opt_frontmatter_help": {
-    "message": "YAML frontmatter に含めるエントリを選択します。選択はモードごとに保存されます。"
+    "message": "YAMLフロントマターに含める項目を選択します。選択はモードごとに保存されます。"
   },
   "opt_frontmatter_mode_default": {
     "message": "デフォルトモード"
@@ -369,7 +378,7 @@
     "message": "タグ"
   },
   "opt_obsidian_tags_title": {
-    "message": "Obsidian-friendly フロントマターに出力されるタグ（カンマ区切り）。{ を入力するとプレースホルダーを挿入できます。空欄でデフォルト (clippings, x, {type}) になります。"
+    "message": "Obsidian向けフロントマターに出力されるタグ（カンマ区切り）。{ を入力するとプレースホルダーを挿入できます。空欄でデフォルト (clippings, x, {type}) になります。"
   },
   "opt_obsidian_tags_placeholder": {
     "message": "clippings, x, {type}"
@@ -417,7 +426,7 @@
     "message": "ツイートをMarkdownでダウンロード"
   },
   "ctx_copy_tweet": {
-    "message": "ツイートをMarkdownとしてコピー"
+    "message": "ツイートをMarkdownでコピー"
   },
   "ctx_copy_just_this_tweet": {
     "message": "このツイートだけをコピー（スレッドなし）"
@@ -429,19 +438,19 @@
     "message": "ツイートをPDFでエクスポート"
   },
   "ctx_copy_txt": {
-    "message": "ツイートをtxtでコピー"
+    "message": "ツイートをTXTでコピー"
   },
   "ctx_download_txt": {
-    "message": "ツイートをtxtでダウンロード"
+    "message": "ツイートをTXTでダウンロード"
   },
   "ctx_download_html": {
-    "message": "ツイートをhtmlでダウンロード"
+    "message": "ツイートをHTMLでダウンロード"
   },
   "ctx_download_json": {
-    "message": "ツイートをjsonでダウンロード"
+    "message": "ツイートをJSONでダウンロード"
   },
   "ctx_download_csv": {
-    "message": "ツイートをcsvでダウンロード"
+    "message": "ツイートをCSVでダウンロード"
   },
   "opt_show_inline_title": {
     "message": "各ツイートのアクションバーの共有ボタンの横にダウンロードボタンを追加します"
@@ -573,7 +582,7 @@
     "message": "キャンセル"
   },
   "batch_csv_lock_note": {
-    "message": "CSV は常に「1ファイルにまとめる」で出力されます。"
+    "message": "CSV は常に「まとめて1つ」で出力されます。"
   },
   "batch_skipped": {
     "message": "件スキップ"
@@ -582,10 +591,10 @@
     "message": "キャンセル済み"
   },
   "batch_auto_failed": {
-    "message": "Auto Full/Auto Fast エクスポートに失敗しました"
+    "message": "自動（全文）/自動（高速）のエクスポートに失敗しました"
   },
   "batch_auto_start_failed": {
-    "message": "Auto Full/Auto Fast エクスポートを開始できませんでした。"
+    "message": "自動（全文）/自動（高速）のエクスポートを開始できませんでした。"
   },
   "header_store_label": {
     "message": "評価とサポート"
@@ -609,7 +618,7 @@
     "message": "すべてのソース台帳をクリアしました。"
   },
   "batch_scroll_catchup_caption": {
-    "message": "読み込んだ新着投稿を記録済み地点まで書き出します。過去分取得と日付範囲には自動（全文）または自動（高速）が必要です。"
+    "message": "読み込んだ新着投稿を書き出し台帳の地点まで書き出します。過去分取得と日付範囲には自動（全文）または自動（高速）が必要です。"
   },
   "batch_on_this_page_scroll": {
     "message": "このページ (スクロール):"
@@ -627,7 +636,7 @@
     "message": "追加のブラウザ権限が必要です"
   },
   "batch_perm_body": {
-    "message": "自動取得はログイン中のXセッションをブラウザ内だけで利用します。APIキーも外部サーバーも不要です。"
+    "message": "自動（全文）と自動（高速）はログイン中のXセッションをブラウザ内だけで利用します。APIキーも外部サーバーも不要です。"
   },
   "batch_perm_allow": {
     "message": "許可して続行"
@@ -713,7 +722,7 @@
     }
   },
   "btn_batch_cta_daterange": {
-    "message": "$SOURCE$を期間指定で書き出し",
+    "message": "$SOURCE$を日付範囲で書き出し",
     "placeholders": {
       "source": {
         "content": "$1"
