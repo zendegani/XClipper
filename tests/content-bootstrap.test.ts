@@ -128,9 +128,19 @@ describe('content bootstrap', () => {
     expect(contentEntry!.matches).toEqual(['*://x.com/*']);
   });
 
-  it('answers SINGLE_READINESS_PROBE after SPA navigation from a non-status page and ignores hash triggers off /status/', async () => {
+  it('answers SINGLE_READINESS_PROBE after SPA navigation from a non-status page and ignores triggers off /status/', async () => {
     // Load content.ts while sitting on Bookmarks (which also renders <article> cells) with a hash marker
     const replaceState = vi.spyOn(history, 'replaceState').mockImplementation(() => {});
+    const addedWindowListeners: Array<[string, EventListenerOrEventListenerObject]> = [];
+    const origAdd = window.addEventListener.bind(window);
+    const addSpy = vi.spyOn(window, 'addEventListener').mockImplementation(((
+      type: string,
+      listener: EventListenerOrEventListenerObject | null,
+      options?: boolean | AddEventListenerOptions
+    ) => {
+      if (listener) addedWindowListeners.push([type, listener]);
+      origAdd(type, listener, options);
+    }) as typeof window.addEventListener);
     try {
       vi.resetModules();
       messageListeners.length = 0;
@@ -150,6 +160,13 @@ describe('content bootstrap', () => {
       await import('../src/content/content');
       await Promise.resolve();
       expect(replaceState).not.toHaveBeenCalled();
+      expect(writeText).not.toHaveBeenCalled();
+
+      // In-page autoextract events must also stay inert off /status/
+      window.dispatchEvent(
+        new CustomEvent('xclipper:autoextract', { detail: { action: 'copy', single: true } })
+      );
+      await Promise.resolve();
       expect(writeText).not.toHaveBeenCalled();
 
       const probe = (): SingleReadinessInfo | undefined => {
@@ -173,6 +190,10 @@ describe('content bootstrap', () => {
         mediaCount: 0,
       });
     } finally {
+      addSpy.mockRestore();
+      for (const [type, listener] of addedWindowListeners) {
+        window.removeEventListener(type, listener);
+      }
       replaceState.mockRestore();
     }
   });

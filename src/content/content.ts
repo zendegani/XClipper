@@ -50,7 +50,10 @@ chrome.runtime.onConnect.addListener(createPopupHandoff());
 
 // ─── In-page Trigger & URL Marker Dispatch ──────────────────────────
 
-window.addEventListener('xclipper:autoextract', autoTriggers.handleEvent);
+window.addEventListener('xclipper:autoextract', (event) => {
+  if (!isStatusUrl(window.location.href)) return;
+  autoTriggers.handleEvent(event);
+});
 
 if (isStatusUrl(window.location.href)) {
   autoTriggers.runHashTrigger(window.location.hash);

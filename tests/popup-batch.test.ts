@@ -789,7 +789,7 @@ describe('Missing-only Auto setup checklist & conditional recovery cards', () =>
       'Bookmarks · Rate limit'
     );
 
-    // Dismissing hides the card, persists dismissal to the background, and stays hidden on reopen
+    // Dismissing hides the card and restores idle Readiness Strip state
     document.getElementById('btn-rate-limit-dismiss')!.click();
     await flush();
     expect(card.classList.contains('hidden')).toBe(true);
