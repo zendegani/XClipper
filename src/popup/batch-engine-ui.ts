@@ -254,7 +254,9 @@ export function updateBatchOptionsSummary(): void {
       : mediaVal === 'images'
         ? t('opt_save_local_images', 'Images')
         : t('opt_save_local_off', 'Off');
-  batchOptionsSummary.textContent = `${engineLabel} · .${fmt} · ${outLabel} · ${mediaLabel}`;
+  const summaryText = `${engineLabel} · .${fmt} · ${outLabel} · ${mediaLabel}`;
+  batchOptionsSummary.textContent = summaryText;
+  batchOptionsSummary.title = summaryText;
 }
 
 function notifyChanged(): void {
@@ -696,7 +698,26 @@ export function initBatchEngineUi(): void {
     notifyChanged();
   });
 
-  // Date-range filter: restore, persist on change, and clear.
+  // Date-range filter: restore, normalize inverted bounds, persist on change, and clear.
+  const syncDateRangeBounds = (): void => {
+    if (!fetchDateFrom || !fetchDateTo) return;
+    if (fetchDateFrom.value) fetchDateTo.min = fetchDateFrom.value;
+    else fetchDateTo.removeAttribute('min');
+    if (fetchDateTo.value) fetchDateFrom.max = fetchDateTo.value;
+    else fetchDateFrom.removeAttribute('max');
+  };
+  const commitDateRange = (): void => {
+    if (fetchDateFrom && fetchDateTo && fetchDateFrom.value && fetchDateTo.value && fetchDateFrom.value > fetchDateTo.value) {
+      const tmp = fetchDateFrom.value;
+      fetchDateFrom.value = fetchDateTo.value;
+      fetchDateTo.value = tmp;
+    }
+    syncDateRangeBounds();
+    chrome.storage.local.set({
+      [FETCH_DATE_FROM_KEY]: fetchDateFrom?.value || '',
+      [FETCH_DATE_TO_KEY]: fetchDateTo?.value || '',
+    });
+  };
   chrome.storage.local.get([FETCH_DATE_FROM_KEY, FETCH_DATE_TO_KEY], (res) => {
     if (fetchDateFrom && typeof res[FETCH_DATE_FROM_KEY] === 'string') {
       fetchDateFrom.value = res[FETCH_DATE_FROM_KEY];
@@ -704,16 +725,14 @@ export function initBatchEngineUi(): void {
     if (fetchDateTo && typeof res[FETCH_DATE_TO_KEY] === 'string') {
       fetchDateTo.value = res[FETCH_DATE_TO_KEY];
     }
+    syncDateRangeBounds();
   });
-  fetchDateFrom?.addEventListener('change', () =>
-    chrome.storage.local.set({ [FETCH_DATE_FROM_KEY]: fetchDateFrom.value })
-  );
-  fetchDateTo?.addEventListener('change', () =>
-    chrome.storage.local.set({ [FETCH_DATE_TO_KEY]: fetchDateTo.value })
-  );
+  fetchDateFrom?.addEventListener('change', commitDateRange);
+  fetchDateTo?.addEventListener('change', commitDateRange);
   fetchDateClear?.addEventListener('click', () => {
     if (fetchDateFrom) fetchDateFrom.value = '';
     if (fetchDateTo) fetchDateTo.value = '';
+    syncDateRangeBounds();
     chrome.storage.local.set({ [FETCH_DATE_FROM_KEY]: '', [FETCH_DATE_TO_KEY]: '' });
   });
 
@@ -750,15 +769,26 @@ export async function startGraphqlExport(
   let fromDate = dateMode ? fetchDateFrom?.value || undefined : undefined;
   let toDate = dateMode ? fetchDateTo?.value || undefined : undefined;
   if (fromDate && toDate && fromDate > toDate) [fromDate, toDate] = [toDate, fromDate];
-  const resp = (await chrome.runtime.sendMessage({
-    action: 'GRAPHQL_BATCH_START',
-    source,
-    ...(handle ? { handle } : {}),
-    ...(fromDate ? { fromDate } : {}),
-    ...(toDate ? { toDate } : {}),
-    expandThreads: preferredEngine !== 'autoFast',
-    paginate: fetchMode,
-  })) as GraphqlBatchStartResponse | undefined;
+  let resp: GraphqlBatchStartResponse | undefined;
+  try {
+    resp = (await chrome.runtime.sendMessage({
+      action: 'GRAPHQL_BATCH_START',
+      source,
+      ...(handle ? { handle } : {}),
+      ...(fromDate ? { fromDate } : {}),
+      ...(toDate ? { toDate } : {}),
+      expandThreads: preferredEngine !== 'autoFast',
+      paginate: fetchMode,
+    })) as GraphqlBatchStartResponse | undefined;
+  } catch {
+    btnBatch.disabled = false;
+    btnBatch.classList.remove('hidden');
+    showProgressMessage(
+      t('batch_auto_start_failed', 'Could not start Auto Full/Auto Fast export.'),
+      true
+    );
+    return;
+  }
   if (!resp?.success) {
     btnBatch.disabled = false;
     btnBatch.classList.remove('hidden');
@@ -861,7 +891,7 @@ function render(p: GraphqlBatchProgress): void {
   if (showRateLimit && batchRateLimitTitle) {
     batchRateLimitTitle.textContent =
       p.exported > 0
-        ? chrome.i18n.getMessage('batch_rate_limit_title', [String(p.exported)]) ||
+        ? chrome.i18n.getMessage('batch_rate_limit_title', [p.exported.toLocaleString()]) ||
           `Stopped for X rate limit — ${p.exported.toLocaleString()} exported`
         : t('batch_rate_limit_title_zero', 'Stopped for X rate limit');
   }
@@ -910,10 +940,13 @@ function render(p: GraphqlBatchProgress): void {
     batchBar.classList.remove('hidden', 'is-paused');
     batchBarFill.classList.remove('is-paused');
     if (p.total > 0) {
+      const ratio = Math.min(1, p.done / p.total);
       batchBar.classList.remove('indeterminate');
-      batchBarFill.style.transform = `scaleX(${Math.min(1, p.done / p.total).toFixed(4)})`;
+      batchBar.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+      batchBarFill.style.transform = `scaleX(${ratio.toFixed(4)})`;
     } else {
       batchBar.classList.add('indeterminate');
+      batchBar.removeAttribute('aria-valuenow');
       batchBarFill.style.transform = '';
     }
     batchProgressActions.classList.remove('hidden');

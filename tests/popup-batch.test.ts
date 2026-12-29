@@ -1410,5 +1410,58 @@ describe('Batch review-fix regressions', () => {
     expect(document.getElementById('batch-progress-text')!.textContent).toBe(
       'Exporting Likes…'
     );
+    expect(document.getElementById('batch-bar')!.getAttribute('aria-valuenow')).toBe('30');
+  });
+
+  it('normalizes inverted Date range inputs and recovers cleanly if batch start IPC throws', async () => {
+    const { flush } = await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: { [BATCH_ENGINE_KEY]: 'autoFull' },
+      graphqlReady: { feed: true, tweetDetail: true },
+    });
+
+    document.getElementById('fetch-mode-daterange')!.click();
+    await flush();
+
+    const fromInput = document.getElementById('graphql-date-from') as HTMLInputElement;
+    const toInput = document.getElementById('graphql-date-to') as HTMLInputElement;
+    fromInput.value = '2026-06-01';
+    fromInput.dispatchEvent(new Event('change'));
+    toInput.value = '2026-01-15';
+    toInput.dispatchEvent(new Event('change'));
+
+    // Inverted bounds normalize immediately so UI matches the exported window
+    expect(fromInput.value).toBe('2026-01-15');
+    expect(toInput.value).toBe('2026-06-01');
+    expect(toInput.min).toBe('2026-01-15');
+    expect(fromInput.max).toBe('2026-06-01');
+
+    // Clearing removes min/max constraints
+    document.getElementById('graphql-date-clear')!.click();
+    expect(fromInput.value).toBe('');
+    expect(toInput.value).toBe('');
+    expect(fromInput.hasAttribute('max')).toBe(false);
+    expect(toInput.hasAttribute('min')).toBe(false);
+
+    // If background throws during GRAPHQL_BATCH_START, CTA re-enables with error alert
+    const sendMessageMock = chrome.runtime.sendMessage as ReturnType<typeof vi.fn>;
+    sendMessageMock.mockImplementation((msg: { action?: string }) => {
+      if (msg.action === 'GRAPHQL_BATCH_START') {
+        return Promise.reject(new Error('Service worker unavailable'));
+      }
+      if (msg.action === 'GRAPHQL_BATCH_READY') {
+        return Promise.resolve({ feed: true, tweetDetail: true });
+      }
+      return Promise.resolve(undefined);
+    });
+    const btnBatch = document.getElementById('btn-batch') as HTMLButtonElement;
+    btnBatch.click();
+    await flush();
+
+    expect(btnBatch.disabled).toBe(false);
+    const progress = document.getElementById('batch-progress')!;
+    expect(progress.classList.contains('hidden')).toBe(false);
+    expect(progress.classList.contains('is-error')).toBe(true);
+    expect(progress.getAttribute('role')).toBe('alert');
   });
 });

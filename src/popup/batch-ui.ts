@@ -122,6 +122,9 @@ let countPollTimer: ReturnType<typeof setInterval> | undefined;
 let pageTabId: number | undefined;
 let pageIsX = false;
 let pageUrl: string | undefined;
+let refreshIdleGen = 0;
+let controlInFlight = false;
+let resetQueueInFlight = false;
 
 function sourceLabel(src: BatchSource): string {
   if (src === 'bookmarks') return t('batch_tab_bookmarks', 'Bookmarks');
@@ -274,28 +277,35 @@ function taskCtaLabel(source: LedgerSource, handle?: string): string {
 }
 
 async function refreshIdleUi(): Promise<void> {
+  const gen = ++refreshIdleGen;
+  const tabAtStart = activeTab;
   appendable = false;
   openTarget = undefined;
-  if (isLedgerSource(activeTab)) {
-    lastExportedCount = await countExported(activeTab);
+  if (isLedgerSource(tabAtStart)) {
+    const exported = await countExported(tabAtStart);
+    if (gen !== refreshIdleGen) return;
+    lastExportedCount = exported;
   }
   const runningSource = jobIsActive
     ? lastJob?.origin
     : isGraphqlRunActive()
       ? getLastGraphqlProgress()?.source
       : undefined;
-  if (runningSource && runningSource !== activeTab && isLedgerSource(runningSource)) {
+  if (runningSource && runningSource !== tabAtStart && isLedgerSource(runningSource)) {
+    const runningCount = await countExported(runningSource);
+    if (gen !== refreshIdleGen) return;
     runningSourceTracked = runningSource;
-    runningSourceExportedCount = await countExported(runningSource);
+    runningSourceExportedCount = runningCount;
   } else {
     runningSourceTracked = undefined;
     runningSourceExportedCount = undefined;
   }
-  if (!jobIsActive && usesGraphqlEngine(activeTab) && isLedgerSource(activeTab)) {
-    await refreshGraphqlIdle(activeTab);
+  if (!jobIsActive && usesGraphqlEngine(tabAtStart) && isLedgerSource(tabAtStart)) {
+    await refreshGraphqlIdle(tabAtStart);
   } else {
-    await refreshScrollIdle();
+    await refreshScrollIdle(gen);
   }
+  if (gen !== refreshIdleGen) return;
   updateReadinessStrip();
 }
 
@@ -343,8 +353,9 @@ async function refreshGraphqlIdle(source: LedgerSource): Promise<void> {
   if (!waitingConsent) void updateGraphqlSteps(source);
 }
 
-async function refreshScrollIdle(): Promise<void> {
+async function refreshScrollIdle(gen: number): Promise<void> {
   const { source, handle, urls, unreachable } = await harvest();
+  if (gen !== refreshIdleGen) return;
   const waitingConsent = hasPendingPermissionConsent();
 
   if (activeTab === 'selection') {
@@ -377,7 +388,7 @@ async function refreshScrollIdle(): Promise<void> {
   }
 
   lastLoadedCount = urls.length;
-  await renderOnSourceButton(urls, handle, waitingConsent);
+  await renderOnSourceButton(urls, handle, waitingConsent, gen);
 }
 
 function gateWrongSource(source: HarvestResult['source'], waitingConsent: boolean): boolean {
@@ -422,7 +433,8 @@ function gateWrongSource(source: HarvestResult['source'], waitingConsent: boolea
 async function renderOnSourceButton(
   urls: string[],
   handle: string | undefined,
-  waitingConsent: boolean
+  waitingConsent: boolean,
+  gen: number
 ): Promise<void> {
   const onSameSourceJob =
     jobIsActive &&
@@ -435,6 +447,7 @@ async function renderOnSourceButton(
   let skipped: number;
   if (isLedgerSource(activeTab)) {
     const ledger = new Set(await loadExported(activeTab));
+    if (gen !== refreshIdleGen) return;
     fresh = filterScrollCatchUpUrls(urls, ledger, queued);
     skipped = urls.length - fresh.length;
     lastExportedCount = ledger.size;
@@ -561,6 +574,7 @@ function render(job: JobSnapshot): void {
     batchProgressCount.textContent = `${processed.toLocaleString()} / ${job.total.toLocaleString()}${failedSuffix}`;
     batchProgressCount.classList.remove('hidden');
     batchBar.classList.remove('hidden', 'indeterminate');
+    batchBar.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
     batchBar.classList.toggle('is-paused', paused);
     batchBarFill.classList.toggle('is-paused', paused);
     batchBarFill.style.transform = `scaleX(${ratio.toFixed(4)})`;
@@ -624,10 +638,14 @@ async function backToIdle(): Promise<void> {
 }
 
 async function control(controlAction: 'pause' | 'resume' | 'cancel'): Promise<void> {
+  if (controlInFlight) return;
+  controlInFlight = true;
   try {
     await chrome.runtime.sendMessage({ action: 'SCROLL_BATCH_CONTROL', control: controlAction });
   } catch {
     // background unreachable — next poll will reflect reality
+  } finally {
+    controlInFlight = false;
   }
   const job = await fetchJob();
   if (job) render(job);
@@ -662,14 +680,21 @@ async function startExport(): Promise<void> {
     return;
   }
   const settings = await loadSettings();
-  const resp = (await chrome.runtime.sendMessage({
-    action: 'SCROLL_BATCH_START',
-    urls,
-    origin: activeTab,
-    format: settings.batchFormat,
-    output: settings.batchOutput,
-    ...(activeTab === 'profile' && handle ? { handle } : {}),
-  })) as ScrollBatchStartResponse | undefined;
+  let resp: ScrollBatchStartResponse | undefined;
+  try {
+    resp = (await chrome.runtime.sendMessage({
+      action: 'SCROLL_BATCH_START',
+      urls,
+      origin: activeTab,
+      format: settings.batchFormat,
+      output: settings.batchOutput,
+      ...(activeTab === 'profile' && handle ? { handle } : {}),
+    })) as ScrollBatchStartResponse | undefined;
+  } catch {
+    showProgressMessage(t('batch_start_failed', 'Could not start the batch.'), true);
+    await backToIdle();
+    return;
+  }
   if (!resp?.success) {
     showProgressMessage(
       resp?.error || t('batch_start_failed', 'Could not start the batch.'),
@@ -686,7 +711,13 @@ async function startExport(): Promise<void> {
 async function appendExport(): Promise<void> {
   btnBatch.disabled = true;
   const { urls } = await harvest();
-  await chrome.runtime.sendMessage({ action: 'SCROLL_BATCH_APPEND', urls });
+  try {
+    await chrome.runtime.sendMessage({ action: 'SCROLL_BATCH_APPEND', urls });
+  } catch {
+    showProgressMessage(t('batch_start_failed', 'Could not start the batch.'), true);
+    await refreshIdleUi();
+    return;
+  }
   const job = await fetchJob();
   if (job) render(job);
   await refreshIdleUi();
@@ -704,13 +735,18 @@ function openSourcePage(url: string): void {
 // Empty the injector's gathered Scroll collection so it restarts from the
 // current viewport position, then refresh the count and CTA.
 async function resetQueue(): Promise<void> {
+  if (resetQueueInFlight) return;
   dismissBatchResetConfirm(false);
   if (pageTabId === undefined) return;
+  resetQueueInFlight = true;
   const wasFocused = document.activeElement === btnBatchResetQueue;
+  btnBatchResetQueue.disabled = true;
   try {
     await chrome.tabs.sendMessage(pageTabId, { action: 'XCLIPPER_HARVEST_RESET' });
   } catch {
     // injector gone (page needs a reload) — refreshIdleUi will surface that
+  } finally {
+    resetQueueInFlight = false;
   }
   await refreshIdleUi();
   if (wasFocused && btnBatchResetQueue.disabled) {
@@ -762,13 +798,19 @@ export async function initBatchUi(): Promise<void> {
     batchResetConfirm.classList.add('hidden');
     if (isLedgerSource(activeTab)) {
       const targetTab = activeTab;
-      void resetSourceHistory(targetTab).finally(async () => {
-        await refreshIdleUi();
-        // Reset is now disabled at 0 archived; move focus to the active primary
-        // source tab instead of letting focus drop to document.body.
-        if (!btnBatchReset.disabled) btnBatchReset.focus();
-        else PRIMARY_TAB_BUTTONS[targetTab].focus();
-      });
+      void (async () => {
+        try {
+          await resetSourceHistory(targetTab);
+        } catch {
+          // storage error — fall through and resync UI with persisted state
+        } finally {
+          await refreshIdleUi();
+          // Reset is now disabled at 0 archived; move focus to the active primary
+          // source tab instead of letting focus drop to document.body.
+          if (!btnBatchReset.disabled) btnBatchReset.focus();
+          else PRIMARY_TAB_BUTTONS[targetTab].focus();
+        }
+      })();
     }
   });
 
