@@ -816,6 +816,22 @@ async function poll(): Promise<void> {
   }
 }
 
+const GRAPHQL_PHASE_I18N: Record<string, string> = {
+  'Fetching posts…': 'batch_phase_fetching',
+  'Fetching posts & reposts…': 'batch_phase_fetching_reposts',
+  'Expanding earlier items…': 'batch_phase_expanding_earlier',
+  'Expanding threads & articles…': 'batch_phase_expanding_threads',
+  'Expanding articles & replies…': 'batch_phase_expanding_articles',
+  'Writing files…': 'batch_phase_writing',
+};
+
+function localizeGraphqlPhase(phase: string): string {
+  const trimmed = phase.trim();
+  if (!trimmed) return '';
+  const key = GRAPHQL_PHASE_I18N[trimmed];
+  return key ? t(key, trimmed) : trimmed;
+}
+
 function graphqlRunSourceLabel(p: GraphqlBatchProgress): string {
   if (p.source === 'profile' && p.handle) return `@${p.handle}`;
   if (p.source === 'bookmarks') return t('batch_tab_bookmarks', 'Bookmarks');
@@ -867,9 +883,13 @@ function render(p: GraphqlBatchProgress): void {
 
   if (running) {
     batchProgress.classList.remove('hidden');
-    batchProgressText.textContent = who
-      ? chrome.i18n.getMessage('batch_exporting_source', [who]) || `Exporting ${who}…`
-      : p.phase;
+    const phaseText = localizeGraphqlPhase(p.phase);
+    batchProgressText.textContent =
+      who && phaseText
+        ? `${who} · ${phaseText}`
+        : who
+          ? chrome.i18n.getMessage('batch_exporting_source', [who]) || `Exporting ${who}…`
+          : phaseText;
     batchProgressCount.textContent =
       p.total > 0
         ? `${p.done.toLocaleString()} / ${p.total.toLocaleString()}`

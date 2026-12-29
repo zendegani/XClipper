@@ -811,5 +811,23 @@
         "content": "$1"
       }
     }
+  },
+  "batch_phase_fetching": {
+    "message": "投稿を取得中…"
+  },
+  "batch_phase_fetching_reposts": {
+    "message": "投稿とリポストを取得中…"
+  },
+  "batch_phase_expanding_earlier": {
+    "message": "以前の項目を展開中…"
+  },
+  "batch_phase_expanding_threads": {
+    "message": "スレッドと記事を展開中…"
+  },
+  "batch_phase_expanding_articles": {
+    "message": "記事と返信を展開中…"
+  },
+  "batch_phase_writing": {
+    "message": "ファイルを書き出し中…"
   }
 }

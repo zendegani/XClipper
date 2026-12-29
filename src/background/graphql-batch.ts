@@ -172,7 +172,7 @@ async function exportGraphqlBatch(
   cancelRequested = false;
   setProgress({
     status: 'running',
-    phase: `Fetching ${label}…`,
+    phase: 'Fetching posts…',
     source,
     ...(handleRaw ? { handle: handleRaw } : {}),
     done: 0,

@@ -930,14 +930,14 @@ describe('Bottom-anchored task-aware CTAs & live Progress dock', () => {
       'Stopping keeps saved files.'
     );
 
-    // 3. Auto Full running (indeterminate fetching phase) -> Pause hidden, Stop visible, Stopping keeps saved files
+    // 3. Auto Full running (indeterminate fetching phase) -> shows both source and active phase; Pause hidden, Stop visible
     await bootBatchPopup({
       activeTabUrl: 'https://x.com/i/history',
       storageLocal: { [BATCH_ENGINE_KEY]: 'autoFull' },
       graphqlProgress: {
         status: 'running',
         source: 'bookmarks',
-        phase: 'Fetching bookmarks…',
+        phase: 'Fetching posts…',
         done: 20,
         total: 0,
         exported: 0,
@@ -951,7 +951,7 @@ describe('Bottom-anchored task-aware CTAs & live Progress dock', () => {
     expect(document.getElementById('btn-batch')!.classList.contains('hidden')).toBe(true);
     expect(document.getElementById('batch-progress')!.classList.contains('hidden')).toBe(false);
     expect(document.getElementById('batch-progress-text')!.textContent).toBe(
-      'Exporting Bookmarks…'
+      'Bookmarks · Fetching posts…'
     );
     expect(document.getElementById('batch-bar')!.classList.contains('indeterminate')).toBe(true);
     expect(document.getElementById('batch-progress-note')!.textContent).toBe(
@@ -1233,5 +1233,61 @@ describe('Batch review-fix regressions', () => {
     await flush();
     document.getElementById('btn-save-local-media')!.click();
     expect(document.getElementById('single-media-permission-card')!.classList.contains('hidden')).toBe(false);
+  });
+
+  it('displays both localized source and active GraphQL phase across Expanding, Writing, @handle profile, and empty-phase fallback', async () => {
+    await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: { [BATCH_ENGINE_KEY]: 'autoFull' },
+      graphqlProgress: {
+        status: 'running',
+        source: 'bookmarks',
+        phase: 'Expanding threads & articles…',
+        done: 12,
+        total: 40,
+        exported: 0,
+        skipped: 0,
+      },
+    });
+    expect(document.getElementById('batch-progress-text')!.textContent).toBe(
+      'Bookmarks · Expanding threads & articles…'
+    );
+    expect(document.getElementById('batch-progress-count')!.textContent).toBe('12 / 40');
+
+    await bootBatchPopup({
+      activeTabUrl: 'https://x.com/karpathy',
+      storageLocal: { [BATCH_ENGINE_KEY]: 'autoFast' },
+      graphqlProgress: {
+        status: 'running',
+        source: 'profile',
+        handle: 'karpathy',
+        phase: 'Writing files…',
+        done: 5,
+        total: 10,
+        exported: 5,
+        skipped: 0,
+      },
+    });
+    expect(document.getElementById('batch-progress-text')!.textContent).toBe(
+      '@karpathy · Writing files…'
+    );
+
+    // Fallback to batch_exporting_source when phase is empty
+    await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history/likes',
+      storageLocal: { [BATCH_ENGINE_KEY]: 'autoFull' },
+      graphqlProgress: {
+        status: 'running',
+        source: 'likes',
+        phase: '',
+        done: 3,
+        total: 10,
+        exported: 3,
+        skipped: 0,
+      },
+    });
+    expect(document.getElementById('batch-progress-text')!.textContent).toBe(
+      'Exporting Likes…'
+    );
   });
 });
