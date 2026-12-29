@@ -420,7 +420,7 @@ describe('Single export Readiness Strip and URL gating', () => {
   });
 
   it('shows reload-needed state with an explicit Reload post button when the content script does not answer on a status tab', async () => {
-    const { tabsReload, tabsSendMessage, emitTabComplete, flush } = await bootSinglePopup({
+    const { tabsReload, tabsSendMessage, emitTabComplete, ports, flush } = await bootSinglePopup({
       activeTabUrl: 'https://x.com/alice/status/999',
       readiness: 'throw',
     });
@@ -435,7 +435,18 @@ describe('Single export Readiness Strip and URL gating', () => {
       expect((document.getElementById(id) as HTMLButtonElement).disabled).toBe(false);
     }
 
-    // After reload completes, content script answers and readiness transitions to ready
+    // Clicking an export button before reloading surfaces a reload error when the
+    // orphaned port disconnects, and Reload post clears that stale error on recovery.
+    const status = document.getElementById('status')!;
+    document.getElementById('btn-download')!.click();
+    await flush();
+    ports[0].emitDisconnect();
+    await flush();
+    expect(status.classList.contains('error')).toBe(true);
+    expect(status.classList.contains('hidden')).toBe(false);
+    expect(status.textContent).toBe('Reload the page and try again.');
+
+    // After reload completes, content script answers, readiness transitions to ready, and stale error clears
     tabsSendMessage.mockImplementationOnce(async () => ({
       ready: true,
       kind: 'tweet',
@@ -452,6 +463,7 @@ describe('Single export Readiness Strip and URL gating', () => {
     await flush();
     expect(document.getElementById('single-readiness-status')!.textContent).toBe('Post ready');
     expect(reloadBtn.classList.contains('hidden')).toBe(true);
+    expect(status.classList.contains('hidden')).toBe(true);
     expect((document.getElementById('btn-download') as HTMLButtonElement).disabled).toBe(false);
   });
 });
