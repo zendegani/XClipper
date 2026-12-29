@@ -1,8 +1,11 @@
-// Content-script bootstrap for x.com/*/status/* pages.
+// Content-script bootstrap for x.com pages (status extraction, readiness probe,
+// and automatic single-post triggers). Registered on *://x.com/* so SPA
+// navigations from feeds/bookmarks to /status/<id> work without a reload.
 // Wires runtime listeners, in-page events, and URL hash markers to focused
 // content modules (issue #219).
 
 import type { AutoExtractRequest } from '../types/messages';
+import { isStatusUrl } from '../shared/x-routes';
 import { createAutoTriggers } from './auto-triggers';
 import { runFullTextExtract } from './full-text';
 import { runPdfExport } from './pdf-export';
@@ -49,10 +52,12 @@ chrome.runtime.onConnect.addListener(createPopupHandoff());
 
 window.addEventListener('xclipper:autoextract', autoTriggers.handleEvent);
 
-autoTriggers.runHashTrigger(window.location.hash);
-if (isScrollWorkerHash(window.location.hash)) {
-  void runScrollWorker();
-}
-if (/[#&]xclipper=fulltext/.test(window.location.hash)) {
-  void runFullTextExtract(/[#&]original=1(?:&|$)/.test(window.location.hash));
+if (isStatusUrl(window.location.href)) {
+  autoTriggers.runHashTrigger(window.location.hash);
+  if (isScrollWorkerHash(window.location.hash)) {
+    void runScrollWorker();
+  }
+  if (/[#&]xclipper=fulltext/.test(window.location.hash)) {
+    void runFullTextExtract(/[#&]original=1(?:&|$)/.test(window.location.hash));
+  }
 }

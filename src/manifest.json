@@ -42,18 +42,10 @@
   "content_scripts": [
     {
       "matches": [
-        "*://x.com/*/status/*"
-      ],
-      "js": [
-        "content.js"
-      ],
-      "run_at": "document_idle"
-    },
-    {
-      "matches": [
         "*://x.com/*"
       ],
       "js": [
+        "content.js",
         "injector.js"
       ],
       "run_at": "document_idle"
