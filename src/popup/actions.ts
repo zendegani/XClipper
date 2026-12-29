@@ -368,7 +368,7 @@ async function reloadSingleStatusTab(): Promise<void> {
     try {
       tabPortReady = connectToTab();
       await tabPortReady;
-      await refreshSingleReadiness();
+      await probeAndRenderSingleReadiness();
     } finally {
       singleReloading = false;
       window.dispatchEvent(new Event(POPUP_EVENTS.singleReloadDone));
@@ -410,7 +410,7 @@ async function reloadSingleStatusTab(): Promise<void> {
   }
 }
 
-export async function refreshSingleReadiness(): Promise<void> {
+async function probeAndRenderSingleReadiness(): Promise<void> {
   const gen = ++readinessGen;
   let tab: chrome.tabs.Tab | undefined;
   try {
@@ -427,6 +427,11 @@ export async function refreshSingleReadiness(): Promise<void> {
   const info = await querySingleReadiness(tab.id);
   if (gen !== readinessGen) return;
   renderSingleReadiness(info);
+}
+
+export async function refreshSingleReadiness(): Promise<void> {
+  if (singleReloading) return;
+  await probeAndRenderSingleReadiness();
 }
 
 // Confirm the active tab is a clippable x.com status page and transition into

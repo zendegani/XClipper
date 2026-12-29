@@ -453,6 +453,40 @@ describe('Single export Readiness Strip and URL gating', () => {
     expect(document.getElementById('btn-single-readiness-reload')!.classList.contains('hidden')).toBe(true);
   });
 
+  it('preserves Reloading… button state if user switches Single -> Batch -> Single while a reload is in flight', async () => {
+    const { tabsSendMessage, emitTabComplete, flush } = await bootSinglePopup({
+      activeTabUrl: 'https://x.com/alice/status/222',
+      readiness: { ready: false, needsReload: true },
+    });
+
+    const reloadBtn = document.getElementById('btn-single-readiness-reload') as HTMLButtonElement;
+    reloadBtn.click();
+    await flush();
+    expect(reloadBtn.disabled).toBe(true);
+    expect(reloadBtn.textContent).toBe('Reloading…');
+
+    // Switch away to Batch and back to Single before the tab finishes reloading
+    document.getElementById('tab-mode-batch')!.click();
+    document.getElementById('tab-mode-single')!.click();
+    await flush();
+    expect(reloadBtn.disabled).toBe(true);
+    expect(reloadBtn.textContent).toBe('Reloading…');
+
+    // Once reload completes, readiness updates cleanly to ready
+    tabsSendMessage.mockResolvedValueOnce({
+      ready: true,
+      kind: 'tweet',
+      handle: '@alice',
+      summary: 'Reloaded post',
+      postCount: 1,
+      mediaCount: 0,
+    });
+    emitTabComplete(10);
+    await flush();
+    expect(document.getElementById('single-readiness-status')!.textContent).toBe('Post ready');
+    expect(reloadBtn.classList.contains('hidden')).toBe(true);
+  });
+
   it('shows reload-needed state with an explicit Reload post button when the content script does not answer on a status tab', async () => {
     const { tabsReload, tabsSendMessage, emitTabComplete, ports, flush } = await bootSinglePopup({
       activeTabUrl: 'https://x.com/alice/status/999',

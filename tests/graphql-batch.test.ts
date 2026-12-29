@@ -795,6 +795,12 @@ describe('createGraphqlBatchRoutes — injected client and run sink', () => {
     );
     await hanging.started;
 
+    const before = routes.GRAPHQL_BATCH_STATUS!.handle(
+      { action: 'GRAPHQL_BATCH_STATUS' },
+      {} as chrome.runtime.MessageSender
+    ) as { progress: { status: string } };
+    expect(before.progress.status).toBe('running');
+
     routes.GRAPHQL_BATCH_DISMISS_NOTICE!.handle(
       { action: 'GRAPHQL_BATCH_DISMISS_NOTICE' },
       {} as chrome.runtime.MessageSender
@@ -803,7 +809,7 @@ describe('createGraphqlBatchRoutes — injected client and run sink', () => {
       { action: 'GRAPHQL_BATCH_STATUS' },
       {} as chrome.runtime.MessageSender
     ) as { progress: { status: string } };
-    expect(midRun.progress.status).toBe('running');
+    expect(midRun.progress).toBe(before.progress);
 
     hanging.release();
     await run;

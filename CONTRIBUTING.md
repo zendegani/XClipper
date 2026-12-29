@@ -126,7 +126,7 @@ In particular, discuss any change that:
 
 Use the terms in [`GLOSSARY.md`](GLOSSARY.md). The [architecture navigation map](docs/architecture.md#navigation-map) connects each engine to its popup, message, acquisition, output, and test modules.
 
-- Content script auto-injects on `x.com/*/status/*` pages.
+- Content scripts auto-inject on `x.com/*` pages (keeping status-page extraction and readiness probing active across SPA navigations without a reload).
 - DOM is parsed into a typed, JSON-serializable **Content AST** (the single source of truth); separate renderers turn it into Markdown or PDF — see [`docs/adr/0001`](docs/adr/0001-content-ast-architecture.md).
 - **Tweets/threads:** custom AST rendering (t.co resolution, emoji inlining, @mention cleanup).
 - **Articles:** manual Draft.js block parsing for precise heading/list/code-block extraction.
