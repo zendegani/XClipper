@@ -1003,6 +1003,13 @@ body {
   display: none;
 }
 
+.xc-readiness-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
 .xc-inline-reset {
   border: 0;
   background: transparent;
@@ -1019,6 +1026,10 @@ body {
 
 .xc-inline-reset:hover:not(:disabled) {
   color: var(--xc-danger);
+}
+
+.xc-inline-reset.is-neutral:hover:not(:disabled) {
+  color: var(--xc-ink);
 }
 
 .xc-inline-reset:disabled {

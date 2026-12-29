@@ -146,6 +146,12 @@
   "batch_reset": {
     "message": "リセット"
   },
+  "batch_reset_queue": {
+    "message": "キューをリセット"
+  },
+  "batch_reset_queue_hint": {
+    "message": "収集済みの投稿を空にし、スクロールした位置から収集をやり直します。先頭ではなく特定の投稿から始められます。"
+  },
   "btn_batch_open_x": {
     "message": "x.comを開いて一括エクスポートを開始してください。"
   },

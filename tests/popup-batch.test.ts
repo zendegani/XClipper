@@ -359,6 +359,41 @@ describe('Batch Readiness Strip & per-source Reset', () => {
       likes: { cursor: 'dc-lk', from: '2026-01-01', to: '2026-02-01' },
     });
   });
+
+  it('shows Reset queue in idle Scroll when posts are harvested, sends XCLIPPER_HARVEST_RESET on click, and hides it in Auto engines or Selection', async () => {
+    const { flush } = await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: {
+        [BATCH_ENGINE_KEY]: 'scroll',
+        [EXPORTED_LEDGER_KEY]: { bookmarks: ['1'], likes: [], profile: [] },
+      },
+      harvest: {
+        source: 'bookmarks',
+        urls: ['https://x.com/a/status/101', 'https://x.com/a/status/102'],
+      },
+    });
+
+    const resetQueueBtn = document.getElementById('btn-batch-reset-queue') as HTMLButtonElement;
+    const tabsSendMessage = (chromeGlobal.tabs as { sendMessage: ReturnType<typeof vi.fn> }).sendMessage;
+
+    expect(resetQueueBtn.classList.contains('hidden')).toBe(false);
+    expect(resetQueueBtn.disabled).toBe(false);
+
+    resetQueueBtn.click();
+    await flush();
+
+    expect(tabsSendMessage).toHaveBeenCalledWith(10, { action: 'XCLIPPER_HARVEST_RESET' });
+
+    // Switching to Auto Full hides Reset queue (GraphQL paginates via API cursor, no Scroll queue)
+    selectOption('batch-engine', 'autoFull');
+    await flush();
+    expect(resetQueueBtn.classList.contains('hidden')).toBe(true);
+
+    // Switching to Selection hides Reset queue
+    document.getElementById('tab-batch-selection')!.click();
+    await flush();
+    expect(resetQueueBtn.classList.contains('hidden')).toBe(true);
+  });
 });
 
 describe('3+2 Sources & task-first Fetch mode', () => {

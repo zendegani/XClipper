@@ -146,6 +146,12 @@
   "batch_reset": {
     "message": "Zurücksetzen"
   },
+  "batch_reset_queue": {
+    "message": "Queue zurücksetzen"
+  },
+  "batch_reset_queue_hint": {
+    "message": "Leert die gesammelten Posts und beginnt das Sammeln dort neu, wohin du gescrollt hast — so kannst du bei einem bestimmten Post statt ganz oben starten."
+  },
   "btn_batch_open_x": {
     "message": "Öffne x.com, um einen Batch-Export zu starten."
   },

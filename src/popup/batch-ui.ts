@@ -41,6 +41,7 @@ import {
   btnBatchLabel,
   btnBatchPause,
   btnBatchReset,
+  btnBatchResetQueue,
   btnBatchResetCancel,
   btnBatchResetConfirm,
   chkIncludeReposts,
@@ -192,6 +193,18 @@ function updateReadinessStrip(): void {
     btnBatchReset.classList.add('hidden');
     batchResetConfirm.classList.add('hidden');
   }
+
+  // Scroll gathers posts as you scroll down; Reset queue clears the gathered
+  // list and re-seeds from the current viewport so you can start mid-page.
+  const scrollEngineActive = !isLedgerSource(activeTab) || !usesGraphqlEngine();
+  const showResetQueue =
+    !jobIsActive &&
+    !gqlRunning &&
+    activeTab !== 'selection' &&
+    scrollEngineActive &&
+    lastLoadedCount > 0;
+  btnBatchResetQueue.classList.toggle('hidden', !showResetQueue);
+  btnBatchResetQueue.disabled = !showResetQueue;
 }
 
 // Closes the per-source Reset confirmation dialog if open. Returns true when it
@@ -686,6 +699,18 @@ function openSourcePage(url: string): void {
   window.close();
 }
 
+// Empty the injector's gathered Scroll collection so it restarts from the
+// current viewport position, then refresh the count and CTA.
+async function resetQueue(): Promise<void> {
+  if (pageTabId === undefined) return;
+  try {
+    await chrome.tabs.sendMessage(pageTabId, { action: 'XCLIPPER_HARVEST_RESET' });
+  } catch {
+    // injector gone (page needs a reload) — refreshIdleUi will surface that
+  }
+  await refreshIdleUi();
+}
+
 export async function initBatchUi(): Promise<void> {
   btnBatch.addEventListener('click', () => {
     if (openTarget) return void openSourcePage(openTarget);
@@ -705,6 +730,10 @@ export async function initBatchUi(): Promise<void> {
     const resuming = lastJob?.status === 'paused';
     void control(resuming ? 'resume' : 'pause');
     if (resuming) startJobPolling();
+  });
+
+  btnBatchResetQueue.addEventListener('click', () => {
+    void resetQueue();
   });
 
   btnBatchReset.addEventListener('click', () => {

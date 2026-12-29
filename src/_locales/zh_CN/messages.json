@@ -146,6 +146,12 @@
   "batch_reset": {
     "message": "重置"
   },
+  "batch_reset_queue": {
+    "message": "重置队列"
+  },
+  "batch_reset_queue_hint": {
+    "message": "清空已收集的帖子，并从你当前滚动到的位置重新开始收集，这样可以从特定帖子而不是顶部开始。"
+  },
   "btn_batch_open_x": {
     "message": "打开 x.com 以开始批量导出。"
   },
