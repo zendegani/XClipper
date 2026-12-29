@@ -6,6 +6,7 @@
 // ─── Header, View Switching, Mode Tabs, & Review Banner ──────────────
 export const headerVersion = document.getElementById('header-version') as HTMLAnchorElement | null;
 export const settingsVersion = document.getElementById('settings-version') as HTMLAnchorElement | null;
+export const linkSupport = document.getElementById('link-support') as HTMLAnchorElement | null;
 export const linkStore = document.getElementById('link-store') as HTMLAnchorElement | null;
 export const viewMain = document.getElementById('view-main') as HTMLElement | null;
 export const viewSettings = document.getElementById('view-settings') as HTMLElement | null;

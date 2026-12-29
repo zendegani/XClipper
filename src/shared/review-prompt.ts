@@ -13,6 +13,8 @@ export const REVIEW_THRESHOLD = 30;
 export const REVIEW_SNOOZE_GAP = 50;
 export const CHROME_STORE_REVIEW_URL =
   'https://chromewebstore.google.com/detail/xclipper/epmmehilhbpkgcjbcohgkmihlalagkho/reviews';
+export const CHROME_STORE_SUPPORT_URL =
+  'https://chromewebstore.google.com/detail/epmmehilhbpkgcjbcohgkmihlalagkho/support';
 export const FIREFOX_ADDONS_URL = 'https://addons.mozilla.org/firefox/addon/xclipper/';
 
 interface GeckoManifest {

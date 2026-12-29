@@ -602,6 +602,9 @@
   "batch_auto_start_failed": {
     "message": "自動（全文）/自動（高速）のエクスポートを開始できませんでした。"
   },
+  "header_support_label": {
+    "message": "サポート"
+  },
   "header_store_label": {
     "message": "評価とサポート"
   },

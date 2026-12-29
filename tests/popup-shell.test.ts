@@ -6,6 +6,7 @@ import { POPUP_EVENTS } from '../src/popup/events';
 import { readPopupTsFiles } from './ts-scan';
 import {
   CHROME_STORE_REVIEW_URL,
+  CHROME_STORE_SUPPORT_URL,
   FIREFOX_ADDONS_URL,
   REVIEW_KEY,
   REVIEW_THRESHOLD,
@@ -394,6 +395,19 @@ describe('Archival Index Slip shell, shared header, and store URL parity', () =>
     expect(versionBadge.textContent).toBe('v2.9.0');
     expect(versionBadge.href).toContain('CHANGELOG.md');
 
+    const tools = Array.from(header!.querySelectorAll<HTMLElement>('.xc-header-tools > *'));
+    expect(tools.map((el) => el.id)).toEqual([
+      'link-support',
+      'link-github',
+      'link-store',
+      'btn-settings',
+    ]);
+
+    const supportLink = document.getElementById('link-support') as HTMLAnchorElement;
+    expect(supportLink?.href).toBe(CHROME_STORE_SUPPORT_URL);
+    expect(supportLink.classList.contains('hidden')).toBe(false);
+    expect(supportLink.querySelector('svg')).not.toBeNull();
+
     const githubLink = document.getElementById('link-github') as HTMLAnchorElement;
     expect(githubLink?.href).toContain('github.com/zendegani/xclipper');
 
@@ -432,6 +446,9 @@ describe('Archival Index Slip shell, shared header, and store URL parity', () =>
         [REVIEW_KEY]: { count: REVIEW_THRESHOLD, status: 'unseen', nextAt: REVIEW_THRESHOLD },
       },
     });
+
+    const supportLink = document.getElementById('link-support') as HTMLAnchorElement;
+    expect(supportLink.classList.contains('hidden')).toBe(true);
 
     const storeLink = document.getElementById('link-store') as HTMLAnchorElement;
     expect(storeLink.href).toBe(FIREFOX_ADDONS_URL);
@@ -483,6 +500,7 @@ describe('Archival Index Slip shell, shared header, and store URL parity', () =>
     const undefinedUses = [...new Set(usedTokens)].filter((tok) => !definedSet.has(tok));
     expect(undefinedUses).toEqual([]);
 
+    expect(css).toContain('.xc-icon-btn.hidden');
     expect(css).not.toContain('.xc-select-inline');
   });
 });

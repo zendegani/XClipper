@@ -25,17 +25,23 @@ import {
   headerSettingsBar,
   headerVersion,
   linkStore,
+  linkSupport,
   settingsVersion,
   viewMain,
   viewSettings,
 } from './dom';
-import { getStoreReviewUrl } from '../shared/review-prompt';
+import { CHROME_STORE_SUPPORT_URL, getStoreReviewUrl, isFirefoxRuntime } from '../shared/review-prompt';
 
 // ─── Header version badges & browser-aware store link ─────────────────
 
 const versionText = `v${chrome.runtime.getManifest().version}`;
 for (const el of [headerVersion, settingsVersion]) {
   if (el) el.textContent = versionText;
+}
+
+if (linkSupport) {
+  linkSupport.href = CHROME_STORE_SUPPORT_URL;
+  linkSupport.classList.toggle('hidden', isFirefoxRuntime());
 }
 
 if (linkStore) {

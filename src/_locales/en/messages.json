@@ -602,6 +602,9 @@
   "batch_auto_start_failed": {
     "message": "Could not start Auto Full/Auto Fast export."
   },
+  "header_support_label": {
+    "message": "Support"
+  },
   "header_store_label": {
     "message": "Rate & support"
   },

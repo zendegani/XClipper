@@ -272,6 +272,10 @@ body {
   transition: background var(--transition), color var(--transition);
 }
 
+.xc-icon-btn.hidden {
+  display: none;
+}
+
 .xc-icon-btn:hover {
   background: var(--xc-header-hover);
   color: var(--xc-header-ink);
