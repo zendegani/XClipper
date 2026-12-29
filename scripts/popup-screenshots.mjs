@@ -14,6 +14,8 @@
 //   screenshots/batch-<locale>-<theme>.png           — Batch view (collapsed Options summary)
 //   screenshots/batch-options-<locale>-<theme>.png   — Batch view (expanded 2×2 Options grid)
 //   screenshots/batch-setup-<locale>-<theme>.png     — Batch view (Auto Full setup checklist)
+//   screenshots/batch-rate-limit-<locale>-<theme>.png — Batch view (Rate limit recovery card)
+//   screenshots/batch-progress-<locale>-<theme>.png  — Batch view (Live Progress Card with phase)
 //   screenshots/settings-<locale>-<theme>.png        — Settings (Export defaults + Obsidian)
 //   screenshots/settings-ledger-<locale>-<theme>.png — Settings (Inline + Export ledger)
 //
@@ -152,7 +154,7 @@ async function auditLayout(page, tag) {
     }
 
     const edgeTargets = document.querySelectorAll(
-      'button, select, input, a, .xc-status-pill, .xc-stamp, .xc-opts-summary'
+      'button, select, input, a, .xc-status-pill, .xc-stamp, .xc-opts-summary, .xc-progress-count'
     );
     for (const el of edgeTargets) {
       if (!isVisible(el)) continue;
@@ -190,6 +192,8 @@ async function auditLayout(page, tag) {
       '.xc-src-secondary',
       '.xc-pair-row',
       '.xc-opts-trigger',
+      '.xc-progress-top',
+      '.xc-progress-foot',
     ];
     for (const sel of rowSelectors) {
       for (const row of document.querySelectorAll(sel)) {
@@ -289,6 +293,23 @@ async function setBatchSetupChecklistPreview(page, show) {
       if (engineSelect instanceof HTMLSelectElement) engineSelect.value = 'scroll';
       if (fetchResume instanceof HTMLButtonElement) fetchResume.disabled = true;
       if (fetchDateRange instanceof HTMLButtonElement) fetchDateRange.disabled = true;
+      if (summary) {
+        summary.textContent = `${t('engine_scroll', 'Scroll')} · .md · ${t('batch_out_separate', 'One per post')} · ${t('opt_save_local_off', 'Off')}`;
+      }
+      if (caption) {
+        caption.textContent = t(
+          'batch_scroll_catchup_caption',
+          'Exports newest loaded posts down to your Export ledger. Backfill and Date range require Auto Full or Auto Fast.'
+        );
+      }
+      if (btnBatch instanceof HTMLButtonElement) btnBatch.disabled = false;
+      if (btnBatchLabel) {
+        btnBatchLabel.textContent = t(
+          'btn_batch_cta_catchup',
+          `Catch up ${t('batch_tab_bookmarks', 'Bookmarks')}`,
+          [t('batch_tab_bookmarks', 'Bookmarks')]
+        );
+      }
       return;
     }
 
@@ -321,6 +342,93 @@ async function setBatchSetupChecklistPreview(page, show) {
     steps?.classList.remove('hidden');
     if (btnBatch instanceof HTMLButtonElement) btnBatch.disabled = true;
     if (btnBatchLabel) btnBatchLabel.textContent = t('batch_complete_steps', 'Complete steps above to export');
+  }, show);
+  await new Promise((r) => setTimeout(r, 80));
+}
+
+// Show the Batch Rate limit recovery card with Readiness Strip in warn state.
+async function setBatchRateLimitPreview(page, show) {
+  await page.evaluate((want) => {
+    const t = (key, fallback, subs) => chrome.i18n.getMessage(key, subs) || fallback;
+    const card = document.getElementById('batch-rate-limit');
+    const title = document.getElementById('batch-rate-limit-title');
+    const pill = document.getElementById('batch-readiness-pill');
+    const status = document.getElementById('batch-readiness-status');
+    const bookmarks = t('batch_tab_bookmarks', 'Bookmarks');
+
+    if (!want) {
+      card?.classList.add('hidden');
+      if (pill) pill.className = 'xc-status-pill';
+      if (status) status.textContent = `${bookmarks} · ${t('fetch_mode_recent', 'Catch-up')}`;
+      return;
+    }
+
+    if (pill) pill.className = 'xc-status-pill is-warn';
+    if (status) status.textContent = `${bookmarks} · ${t('batch_state_rate_limit', 'Rate limit')}`;
+    if (title) {
+      title.textContent = t(
+        'batch_rate_limit_title',
+        'Stopped for X rate limit — 42 exported',
+        ['42']
+      );
+    }
+    card?.classList.remove('hidden');
+  }, show);
+  await new Promise((r) => setTimeout(r, 80));
+}
+
+// Show the Batch live Progress Card with localized source + active GraphQL phase.
+async function setBatchProgressPreview(page, show) {
+  await page.evaluate((want) => {
+    const t = (key, fallback, subs) => chrome.i18n.getMessage(key, subs) || fallback;
+    const progress = document.getElementById('batch-progress');
+    const progressText = document.getElementById('batch-progress-text');
+    const progressCount = document.getElementById('batch-progress-count');
+    const bar = document.getElementById('batch-bar');
+    const barFill = document.getElementById('batch-bar-fill');
+    const actions = document.getElementById('batch-progress-actions');
+    const pauseBtn = document.getElementById('btn-batch-pause');
+    const cancelBtn = document.getElementById('btn-batch-cancel');
+    const btnBatch = document.getElementById('btn-batch');
+    const pill = document.getElementById('batch-readiness-pill');
+    const status = document.getElementById('batch-readiness-status');
+    const resetBtn = document.getElementById('btn-batch-reset');
+    const bookmarks = t('batch_tab_bookmarks', 'Bookmarks');
+
+    if (!want) {
+      progress?.classList.add('hidden');
+      btnBatch?.classList.remove('hidden');
+      if (pill) pill.className = 'xc-status-pill';
+      if (status) status.textContent = `${bookmarks} · ${t('fetch_mode_recent', 'Catch-up')}`;
+      return;
+    }
+
+    if (pill) pill.className = 'xc-status-pill is-run';
+    if (status) status.textContent = `${bookmarks} · ${t('batch_state_running', 'Running')}`;
+    if (resetBtn instanceof HTMLButtonElement) resetBtn.disabled = true;
+    btnBatch?.classList.add('hidden');
+    if (progress) {
+      progress.classList.remove('hidden', 'is-error');
+      progress.setAttribute('role', 'status');
+    }
+    if (progressText) {
+      const phase = t('batch_phase_expanding_threads', 'Expanding threads & articles…');
+      progressText.textContent = `${bookmarks} · ${phase}`;
+    }
+    if (progressCount) {
+      progressCount.textContent = '84 / 136';
+      progressCount.classList.remove('hidden');
+    }
+    if (bar) {
+      bar.classList.remove('hidden', 'indeterminate', 'is-paused');
+    }
+    if (barFill) {
+      barFill.classList.remove('is-paused');
+      barFill.style.transform = 'scaleX(0.6176)';
+    }
+    actions?.classList.remove('hidden');
+    pauseBtn?.classList.add('hidden');
+    cancelBtn?.classList.remove('hidden');
   }, show);
   await new Promise((r) => setTimeout(r, 80));
 }
@@ -435,12 +543,22 @@ async function screenshotLocale(chromePath, locale, themes, allIssues) {
       await capture('batch-setup');
       await setBatchSetupChecklistPreview(page, false);
 
-      // 5. Settings — Export defaults + Obsidian
+      // 5. Batch view — Rate limit recovery card
+      await setBatchRateLimitPreview(page, true);
+      await capture('batch-rate-limit');
+      await setBatchRateLimitPreview(page, false);
+
+      // 6. Batch view — Live Progress Card (active Auto Full phase)
+      await setBatchProgressPreview(page, true);
+      await capture('batch-progress');
+      await setBatchProgressPreview(page, false);
+
+      // 7. Settings — Export defaults + Obsidian
       await openSettings(page, true);
       await setOpenSections(page, ['exportDefaults', 'obsidian'], false);
       await capture('settings');
 
-      // 6. Settings — Inline + Export ledger (scrolled so Export ledger is in view)
+      // 8. Settings — Inline + Export ledger (scrolled so Export ledger is in view)
       await setOpenSections(page, ['inline', 'ledger'], true);
       await capture('settings-ledger');
       await openSettings(page, false);
