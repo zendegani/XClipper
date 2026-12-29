@@ -127,7 +127,9 @@ function decodeJsStringLiteral(
 export function extractSsrGraphqlPayloads(html: string): unknown[] {
   const payloads: unknown[] = [];
   let pos = 0;
-  while ((pos = html.indexOf(SSR_PAYLOAD_MARKER, pos)) !== -1) {
+  for (;;) {
+    pos = html.indexOf(SSR_PAYLOAD_MARKER, pos);
+    if (pos === -1) break;
     const openQuote = pos + SSR_PAYLOAD_PREFIX.length;
     const decoded = decodeJsStringLiteral(html, openQuote);
     if (!decoded) {

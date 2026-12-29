@@ -87,8 +87,11 @@
   *,
   *::before,
   *::after {
+    /* biome-ignore lint/complexity/noImportantStyles: standard prefers-reduced-motion override */
     transition-duration: 0.01ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: standard prefers-reduced-motion override */
     animation-duration: 0.01ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: standard prefers-reduced-motion override */
     animation-iteration-count: 1 !important;
   }
 }

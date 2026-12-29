@@ -352,36 +352,6 @@ export function threadRun(
   return { run: anchored ? run : [], ended: false };
 }
 
-export function cleanContentClone(container: Element): Element {
-  const clone = container.cloneNode(true) as Element;
-
-  clone.querySelectorAll('[role="group"]').forEach((el) => el.remove());
-  clone.querySelectorAll('[data-testid$="-follow"]').forEach((el) => el.remove());
-  clone.querySelectorAll('[data-testid="caret"]').forEach((el) => el.remove());
-  clone
-    .querySelectorAll('[data-testid="tweet-text-show-more-link"]')
-    .forEach((el) => el.remove());
-
-  clone.querySelectorAll('[aria-label="Share post"]').forEach((el) => el.remove());
-  clone.querySelectorAll('[aria-label="Bookmark"]').forEach((el) => el.remove());
-  clone.querySelectorAll('[data-testid="bookmark"]').forEach((el) => el.remove());
-
-  clone.querySelectorAll('a[href*="/subscribe"]').forEach((el) => {
-    const parent = el.closest('div[role="link"]') || el.parentElement;
-    parent?.remove();
-  });
-
-  clone.querySelectorAll('button, nav, [role="navigation"]').forEach((el) => el.remove());
-
-  clone.querySelectorAll('[aria-hidden="true"]').forEach((el) => {
-    if (!el.querySelector('img') && el.tagName !== 'IMG') {
-      el.remove();
-    }
-  });
-
-  return clone;
-}
-
 export function extractAuthor(): { name: string; handle: string } {
   const userNameEl = document.querySelector(SELECTORS.userName);
   if (userNameEl) return parseAuthorFromElement(userNameEl);

@@ -27,11 +27,15 @@ If you can't agree to these terms, please don't submit a contribution — open a
 
 ```bash
 npm install
+npm run typecheck   # strict TypeScript check
+npm run check       # Biome lint + Knip dead-code/unused-export check
 npm run build       # production build → dist/
 npm run watch       # rebuild on save + sourcemaps
 npm test            # vitest snapshot tests
 npm run package     # build + zip for Chrome Web Store
 ```
+
+For an optional local pre-commit guardrail (typecheck + Biome + Knip) that coexists with existing hooks such as TruffleHog, call `sh scripts/pre-commit-check.sh` from your `.git/hooks/pre-commit` without overwriting it.
 
 Load `dist/` as an unpacked extension in `chrome://extensions/` (Developer mode → Load unpacked).
 

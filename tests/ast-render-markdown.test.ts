@@ -57,7 +57,7 @@ function normalizeWhitespace(root: Element, win: { Node: typeof Node }): void {
     }
     if (inPre) continue;
     const v = t.nodeValue || '';
-    let next = v.replace(/\n[ \t]{2,}/g, ' ').replace(/[ \t]{2,}/g, ' ');
+    const next = v.replace(/\n[ \t]{2,}/g, ' ').replace(/[ \t]{2,}/g, ' ');
     if (next !== v) t.nodeValue = next;
   }
 }

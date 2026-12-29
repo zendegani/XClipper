@@ -9,7 +9,12 @@ let routes: Routes = {};
 
 vi.mock('../src/background/router', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/background/router')>();
-  return { ...actual, listen: (table: Routes) => void (routes = table) };
+  return {
+    ...actual,
+    listen: (table: Routes) => {
+      routes = table;
+    },
+  };
 });
 vi.mock('../src/background/scroll-batch', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/background/scroll-batch')>();

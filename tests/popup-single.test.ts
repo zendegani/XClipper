@@ -167,7 +167,7 @@ async function bootSinglePopup(opts: BootSingleOptions = {}): Promise<SingleHarn
       _tabId: number,
       msg: { action: string },
       cb?: (resp: unknown) => void
-    ): Promise<unknown> | void => {
+    ): Promise<unknown> | undefined => {
       if (msg.action === 'SINGLE_READINESS_PROBE') {
         if (opts.readiness === 'throw') {
           return Promise.reject(new Error('Could not establish connection. Receiving end does not exist.'));

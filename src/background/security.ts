@@ -54,6 +54,7 @@ export function isTrustedXContentSender(
 
 function sanitizePathSegment(segment: string): string {
   return segment
+    // biome-ignore lint/suspicious/noControlCharactersInRegex: strip ASCII control characters from download filenames
     .replace(/[<>:"|?*\x00-\x1f]/g, '_')
     .replace(/\s+/g, '-')
     .replace(/-{2,}/g, '-')
