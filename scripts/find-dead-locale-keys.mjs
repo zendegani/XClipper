@@ -20,23 +20,29 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-export function findDeadLocaleKeys(repoRoot = root) {
-  const srcDir = join(repoRoot, 'src');
-  const enMessages = join(srcDir, '_locales', 'en', 'messages.json');
-  const keys = Object.keys(JSON.parse(readFileSync(enMessages, 'utf8')));
+const LOCALE_SCAN_EXTS = new Set(['.ts', '.html', '.json', '.mjs', '.js']);
 
-  const exts = new Set(['.ts', '.html', '.json', '.mjs', '.js']);
+export function listLocaleScanFiles(repoRoot = root) {
+  const srcDir = join(repoRoot, 'src');
   const files = [];
   (function walk(dir) {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const p = join(dir, entry.name);
       if (entry.isDirectory()) {
         if (!/node_modules|\.git|_locales/.test(p)) walk(p);
-      } else if (exts.has(extname(entry.name))) {
+      } else if (LOCALE_SCAN_EXTS.has(extname(entry.name))) {
         files.push(p);
       }
     }
   })(srcDir);
+  return files;
+}
+
+export function findDeadLocaleKeys(repoRoot = root) {
+  const srcDir = join(repoRoot, 'src');
+  const enMessages = join(srcDir, '_locales', 'en', 'messages.json');
+  const keys = Object.keys(JSON.parse(readFileSync(enMessages, 'utf8')));
+  const files = listLocaleScanFiles(repoRoot);
 
   const haystack = files.map((f) => readFileSync(f, 'utf8')).join('\n');
 

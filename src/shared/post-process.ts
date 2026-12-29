@@ -56,7 +56,6 @@ export const FRONTMATTER_FIELDS_OBSIDIAN = [
 ] as const;
 
 export const FILENAME_PLACEHOLDERS = ['date', 'datetime', 'handle', 'author', 'id', 'slug', 'type'] as const;
-export const TAGS_PLACEHOLDERS = [...FILENAME_PLACEHOLDERS] as const;
 
 // Reproduces the pre-feature behavior exactly: `tags: [clippings, x, <type>]`
 // in the Obsidian-friendly frontmatter. Persisted as the empty-string sentinel

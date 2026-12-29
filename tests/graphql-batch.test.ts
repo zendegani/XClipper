@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { extractBalanced, stripCommentsPreservingStrings } from './ts-scan';
 import type { Document } from '../src/ast/types';
 import {
   renderItem,
@@ -727,44 +728,91 @@ describe('createGraphqlBatchRoutes — injected client and run sink', () => {
 
 describe('GraphQL phase localization contract', () => {
   it('maps every running setProgress({ phase }) literal in graphql-batch.ts to a valid locale key in GRAPHQL_PHASE_I18N', () => {
-    const bgSource = readFileSync(resolve(__dirname, '../src/background/graphql-batch.ts'), 'utf8');
-    const uiSource = readFileSync(resolve(__dirname, '../src/popup/batch-engine-ui.ts'), 'utf8');
+    const bgCode = stripCommentsPreservingStrings(
+      readFileSync(resolve(__dirname, '../src/background/graphql-batch.ts'), 'utf8')
+    );
+    const uiCode = stripCommentsPreservingStrings(
+      readFileSync(resolve(__dirname, '../src/popup/batch-engine-ui.ts'), 'utf8')
+    );
     const enMessages = JSON.parse(
       readFileSync(resolve(__dirname, '../src/_locales/en/messages.json'), 'utf8')
     ) as Record<string, { message: string }>;
 
-    // Extract every string literal passed to `phase:` inside `setProgress({ ... })`
     const TERMINAL_PHASES = new Set(['Done', 'Cancelled', '']);
     const emittedRunningPhases = new Set<string>();
-    for (const callMatch of bgSource.matchAll(/setProgress\(\s*\{([\s\S]*?)\}\s*\)/g)) {
-      const body = callMatch[1];
-      const phaseExpr = body.match(/\bphase\s*:\s*([^,\n}]+)/);
-      if (!phaseExpr) continue;
-      for (const lit of phaseExpr[1].matchAll(/['"]([^'"]*)['"]/g)) {
-        if (!TERMINAL_PHASES.has(lit[1])) {
-          emittedRunningPhases.add(lit[1]);
+    for (const callMatch of bgCode.matchAll(/\bsetProgress\s*\(/g)) {
+      const args = extractBalanced(bgCode, callMatch.index + callMatch[0].length - 1, '(', ')');
+      if (!args) continue;
+      const objStart = args.indexOf('{');
+      if (objStart === -1) continue;
+      const objBody = extractBalanced(args, objStart, '{', '}');
+      if (!objBody) continue;
+
+      // Scan top-level properties of the setProgress object literal so nested spreads/ternaries never truncate phase.
+      let depth = 0;
+      let i = 0;
+      while (i < objBody.length) {
+        const ch = objBody[i];
+        if (ch === "'" || ch === '"' || ch === '`') {
+          const q = ch;
+          i++;
+          while (i < objBody.length && objBody[i] !== q) {
+            if (objBody[i] === '\\') i++;
+            i++;
+          }
+          i++;
+          continue;
         }
+        if (ch === '{' || ch === '(' || ch === '[') depth++;
+        else if (ch === '}' || ch === ')' || ch === ']') depth--;
+        else if (depth === 0 && objBody.slice(i).match(/^phase\s*:/)) {
+          const colonIdx = objBody.indexOf(':', i);
+          let end = colonIdx + 1;
+          let exprDepth = 0;
+          while (end < objBody.length) {
+            const c = objBody[end];
+            if (c === "'" || c === '"' || c === '`') {
+              const q = c;
+              end++;
+              while (end < objBody.length && objBody[end] !== q) {
+                if (objBody[end] === '\\') end++;
+                end++;
+              }
+              end++;
+              continue;
+            }
+            if (c === '{' || c === '(' || c === '[') exprDepth++;
+            else if (c === '}' || c === ')' || c === ']') exprDepth--;
+            else if (exprDepth === 0 && c === ',') break;
+            end++;
+          }
+          const phaseExpr = objBody.slice(colonIdx + 1, end);
+          for (const lit of phaseExpr.matchAll(/(['"`])([^'"`]*)\1/g)) {
+            if (!TERMINAL_PHASES.has(lit[2])) emittedRunningPhases.add(lit[2]);
+          }
+          i = end;
+          continue;
+        }
+        i++;
       }
     }
     expect(emittedRunningPhases.size).toBeGreaterThan(0);
 
-    // Parse GRAPHQL_PHASE_I18N entries from src/popup/batch-engine-ui.ts
-    const mapBlock = uiSource.match(/const\s+GRAPHQL_PHASE_I18N[\s\S]*?=\s*\{([\s\S]*?)\};/);
-    expect(mapBlock).not.toBeNull();
+    const mapStart = uiCode.match(/\bconst\s+GRAPHQL_PHASE_I18N[\s\S]*?=\s*\{/);
+    expect(mapStart).not.toBeNull();
+    const mapBody = extractBalanced(uiCode, mapStart!.index! + mapStart![0].length - 1, '{', '}');
+    expect(mapBody).not.toBeNull();
     const mappedPhases = new Map<string, string>();
-    for (const entry of mapBlock![1].matchAll(/['"]([^'"]+)['"]\s*:\s*['"]([^'"]+)['"]/g)) {
-      mappedPhases.set(entry[1], entry[2]);
+    for (const entry of mapBody!.matchAll(/(['"])([^'"]+)\1\s*:\s*(['"])([^'"]+)\3/g)) {
+      mappedPhases.set(entry[2], entry[4]);
     }
 
-    // Every emitted running phase must exist in GRAPHQL_PHASE_I18N
     const unmapped = [...emittedRunningPhases].filter((p) => !mappedPhases.has(p));
     expect(unmapped).toEqual([]);
 
-    // No stale entries in GRAPHQL_PHASE_I18N that graphql-batch.ts no longer emits
     const stale = [...mappedPhases.keys()].filter((p) => !emittedRunningPhases.has(p));
     expect(stale).toEqual([]);
 
-    // Every locale key referenced in GRAPHQL_PHASE_I18N must exist in en/messages.json
     const missingLocaleKeys = [...mappedPhases.values()].filter((key) => !(key in enMessages));
     expect(missingLocaleKeys).toEqual([]);
   });

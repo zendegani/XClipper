@@ -19,7 +19,6 @@ import {
   FRONTMATTER_FIELDS_DEFAULT,
   FRONTMATTER_FIELDS_OBSIDIAN,
   DEFAULT_TAGS_TEMPLATE,
-  TAGS_PLACEHOLDERS,
   FILENAME_PLACEHOLDERS,
 } from '../shared/post-process';
 import { X_ACCESS_PERMISSION } from '../shared/x-access';
@@ -464,7 +463,7 @@ export function initSettingsForm(): void {
   const tagsAutocompleteWidget = attachPlaceholderAutocomplete({
     input: txtObsidianTags,
     popover: tagsAutocomplete,
-    placeholders: TAGS_PLACEHOLDERS,
+    placeholders: FILENAME_PLACEHOLDERS,
     onSelect: () => {
       updateTagsPreview();
       persistAll();

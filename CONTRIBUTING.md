@@ -172,6 +172,8 @@ xclipper/
 
 ```bash
 npm install        # Install dependencies
+npm run typecheck  # Strict TypeScript check
+npm run check      # Biome lint + Knip dead-code/unused-export check
 npm run build      # Build for production
 npm run build:firefox  # Build the Firefox MV3 variant
 npm run watch      # Build + watch for changes
