@@ -139,6 +139,7 @@ Directly beneath `.xc-header` on `--xc-surface` with a bottom hairline border. N
    - Auto-collapses on outside `pointerdown` or `Escape`; defers collapse until after `click` when the user clicks an interactive control below `#batch-opts-box` so layout shrinkage cannot swallow clicks.
 4. **Conditional Notice / Recovery Stack:**
    - `#batch-permission-card` (`.xc-notice.is-info`): Local-first explanation before requesting optional `webRequest` + X host permissions for Auto Full / Auto Fast (`Allow & continue` + `Use Scroll instead`).
+   - `#batch-media-permission-card` (`.xc-notice.is-info`): Local-first explanation before requesting optional X access for Batch `Save locally` → `Media` (`Allow & continue` + `Cancel`, mutually exclusive with `#batch-permission-card`).
    - `#graphql-steps` (`.xc-notice.is-info`): Missing-only Auto Full / Auto Fast setup checklist (`Reload <source> tab` + `Open any single tweet once this session` with expandable `Why?` help + `Use Scroll instead`). Ready steps stay hidden.
    - `#batch-rate-limit` (`.xc-notice.is-warn`): Honest X Rate limit session-protection recovery card.
    - `#batch-exhausted` (`.xc-notice.is-ready`): Backfill completion notice when a source reaches its end.
@@ -168,7 +169,7 @@ Scrollable container (`max-height: 500px; overflow-y: auto`) holding six `<detai
   1. Active Scroll or GraphQL batch run → **Batch** on that run's source.
   2. Active tab on Bookmarks, Likes, or Profile → **Batch** with that source selected.
   3. Otherwise restore `lastExportMode` (never auto-exit Batch when navigating to `/status/` pages, so users can open a tweet to satisfy Auto Full / Auto Fast setup).
-- **Layered `Escape` dismissal (`src/popup/popup.ts`):** Prevents Chrome from closing the popup while dismissing the innermost open surface, in order: Settings reset confirm → Settings view → Single format menu → Single media consent → Batch reset confirm → Batch Options grid.
+- **Layered `Escape` dismissal (`src/popup/popup.ts`):** Prevents Chrome from closing the popup while dismissing the innermost open surface, in order: Settings reset confirm → Settings view → Single format menu → Single media consent → Batch reset confirm → Batch media consent → Batch Options grid.
 - **Keyboard & ARIA:** Buttons, tabs, selects, switches, and links carry a `:focus-visible` `2px` outline (`--xc-header-ink` on header, `--xc-primary` on body); text inputs (`.xc-input:focus`) use a `border-color: var(--xc-primary)` + `2px` `--xc-primary-tint` ring. Mode and primary source tablists implement roving `tabindex` + arrow/Home/End navigation. Single `#status` and live progress use `role="status"` / `aria-live="polite"`; `#batch-rate-limit` and Batch progress errors use `role="alert"`; destructive confirmations use `role="alertdialog"`.
 - **Reduced motion (`@media (prefers-reduced-motion: reduce)`):** Collapses all transitions and animations to `0.01ms` and renders indeterminate batch progress as a static diagonal-striped bar instead of a sweeping animation.
 
@@ -178,4 +179,4 @@ Scrollable container (`max-height: 500px; overflow-y: auto`) holding six `<detai
 
 - **6 shipped locales:** `en`, `de`, `es`, `fr`, `ja`, `zh_CN` (`src/_locales/*/messages.json`), aligned strictly to [`GLOSSARY.md`](./GLOSSARY.md).
 - **Automated locale integrity:** `tests/locales.test.ts` and `npm run dead-locales -- --ci` verify 100% key and placeholder parity against `en`, Chrome Web Store length limits, zero dead keys, retired glossary term guards, and consistent right-click context menu wording.
-- **Visual regression workflow:** `npm run screenshots -- --check` (or `node scripts/popup-screenshots.mjs --check` after `npm run build`) loads the real built extension in Chrome for Testing across all 6 locales in both `light` and `dark` themes (`416px`, `2×` DPR), capturing Single, Batch (collapsed Options, expanded Options, Auto Full / Auto Fast setup checklist), and Settings views while asserting zero horizontal overflow, edge clipping, text truncation, or label collisions.
+- **Visual regression workflow:** `npm run screenshots -- --check` (or `node scripts/popup-screenshots.mjs --check` after `npm run build`) loads the real built extension in Chrome for Testing across all 6 locales in both `light` and `dark` themes (`416px`, `2×` DPR), capturing Single, Batch (collapsed Options, expanded Options, Auto Full / Auto Fast setup checklist, Rate limit recovery card, live Progress Card), and Settings views while asserting zero horizontal overflow, edge clipping, text truncation, or label collisions.

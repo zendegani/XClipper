@@ -28,6 +28,7 @@ import { resetHistory } from '../shared/export-ledger';
 import { attachPlaceholderAutocomplete } from './placeholder-autocomplete';
 import {
   collapseBatchOptions,
+  dismissBatchEngineConsent,
   updateBatchOptionsSummary,
   updateFloodHint,
 } from './batch-engine-ui';
@@ -513,10 +514,35 @@ export function initSettingsForm(): void {
     persistAll();
   };
 
+  // Firefox strictly requires chrome.permissions.request() to run synchronously
+  // inside the Allow & continue click handler (no await or async check before
+  // it). Persist optimistically before requesting so if Firefox closes the
+  // popup when showing the permission doorhanger, granting still preserves
+  // Media; revert to the previous value if the user declines.
+  const requestMediaPermission = (
+    card: HTMLElement | null,
+    onGranted?: () => void
+  ): void => {
+    const previous = committedSaveLocal;
+    commitSaveLocal('media');
+    chrome.permissions.request(X_ACCESS_PERMISSION, (granted) => {
+      void chrome.runtime.lastError;
+      card?.classList.add('hidden');
+      if (!granted) {
+        commitSaveLocal(previous);
+        return;
+      }
+      setXAccess(true);
+      commitSaveLocal('media');
+      onGranted?.();
+    });
+  };
+
   saveLocalSelect.addEventListener('change', () => {
     const nextValue = readSaveLocal();
     if (nextValue === 'media' && !hasXAccess()) {
       setSaveLocal(committedSaveLocal);
+      dismissBatchEngineConsent();
       collapseBatchOptions(false);
       batchMediaPermissionCard?.classList.remove('hidden');
       return;
@@ -528,18 +554,7 @@ export function initSettingsForm(): void {
   });
 
   btnBatchMediaAllow?.addEventListener('click', () => {
-    const previous = committedSaveLocal;
-    commitSaveLocal('media');
-    chrome.permissions.request(X_ACCESS_PERMISSION, (granted) => {
-      void chrome.runtime.lastError;
-      batchMediaPermissionCard?.classList.add('hidden');
-      if (!granted) {
-        commitSaveLocal(previous);
-        return;
-      }
-      setXAccess(true);
-      commitSaveLocal('media');
-    });
+    requestMediaPermission(batchMediaPermissionCard);
   });
 
   btnBatchMediaCancel?.addEventListener('click', () => {
@@ -561,24 +576,10 @@ export function initSettingsForm(): void {
     });
   }
 
-  // Firefox strictly requires chrome.permissions.request() to run synchronously
-  // inside this click handler (no await or async check before it). Persist
-  // optimistically before requesting so if Firefox closes the popup when
-  // showing the permission doorhanger, granting still preserves Media; revert
-  // if the user declines. Once granted on a clippable status tab, show an
-  // explicit Reload post card — never call chrome.tabs.reload() silently.
+  // Once granted on a clippable status tab, show an explicit Reload post card
+  // — never call chrome.tabs.reload() silently.
   btnSingleMediaAllow?.addEventListener('click', () => {
-    const previous = committedSaveLocal;
-    commitSaveLocal('media');
-    chrome.permissions.request(X_ACCESS_PERMISSION, (granted) => {
-      void chrome.runtime.lastError;
-      singleMediaPermissionCard?.classList.add('hidden');
-      if (!granted) {
-        commitSaveLocal(previous);
-        return;
-      }
-      setXAccess(true);
-      commitSaveLocal('media');
+    requestMediaPermission(singleMediaPermissionCard, () => {
       void chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
         if (!isStatusUrl(tab?.url)) return;
         if (btnSingleMediaReload) {
