@@ -366,6 +366,9 @@ export interface GraphqlBatchStartResponse {
 export interface GraphqlBatchCancelRequest {
   action: 'GRAPHQL_BATCH_CANCEL';
 }
+export interface GraphqlBatchDismissNoticeRequest {
+  action: 'GRAPHQL_BATCH_DISMISS_NOTICE';
+}
 export interface GraphqlBatchStatusRequest {
   action: 'GRAPHQL_BATCH_STATUS';
 }
@@ -437,5 +440,6 @@ export type MessageRequest =
   | ScrollBatchItemResultMessage
   | GraphqlBatchStartRequest
   | GraphqlBatchCancelRequest
+  | GraphqlBatchDismissNoticeRequest
   | GraphqlBatchStatusRequest
   | GraphqlBatchReadyRequest;

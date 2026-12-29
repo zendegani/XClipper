@@ -58,6 +58,7 @@ describe('background message routes', () => {
       GRAPHQL_BATCH_START: ['extension-page'],
       GRAPHQL_BATCH_STATUS: ['extension-page'],
       GRAPHQL_BATCH_CANCEL: ['extension-page'],
+      GRAPHQL_BATCH_DISMISS_NOTICE: ['extension-page'],
       GRAPHQL_BATCH_READY: ['extension-page'],
     });
   });

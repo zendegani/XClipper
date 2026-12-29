@@ -724,6 +724,95 @@ describe('createGraphqlBatchRoutes — injected client and run sink', () => {
     expect(sink.runs[0].written).toHaveLength(3);
     expect(sink.runs[0].finalizedWith?.status).toBe('done');
   });
+
+  it('clears terminal exhausted/rateLimited flags on GRAPHQL_BATCH_DISMISS_NOTICE and re-arms on a new run', async () => {
+    const sink = makeFakeOpenRun();
+    const client = makeFakeClient({
+      feeds: { bookmarks: [{ tweetResults: [tweet('1')], cursor: null }] },
+    });
+    const routes = createGraphqlBatchRoutes({ client, openRun: sink.openRun });
+
+    await runGraphqlBatchExport(
+      { source: 'bookmarks', expandThreads: false, paginate: 'resume' },
+      { client, openRun: sink.openRun }
+    );
+    const beforeDismiss = routes.GRAPHQL_BATCH_STATUS!.handle(
+      { action: 'GRAPHQL_BATCH_STATUS' },
+      {} as chrome.runtime.MessageSender
+    ) as { progress: { status: string; exhausted?: boolean; rateLimited?: boolean } };
+    expect(beforeDismiss.progress.exhausted).toBe(true);
+
+    routes.GRAPHQL_BATCH_DISMISS_NOTICE!.handle(
+      { action: 'GRAPHQL_BATCH_DISMISS_NOTICE' },
+      {} as chrome.runtime.MessageSender
+    );
+    const afterDismiss = routes.GRAPHQL_BATCH_STATUS!.handle(
+      { action: 'GRAPHQL_BATCH_STATUS' },
+      {} as chrome.runtime.MessageSender
+    ) as { progress: { status: string; exhausted?: boolean; rateLimited?: boolean } };
+    expect(afterDismiss.progress.exhausted).toBe(false);
+    expect(afterDismiss.progress.rateLimited).toBe(false);
+
+    // A subsequent rate-limited run sets rateLimited again and can also be dismissed.
+    store = {};
+    const rlClient = makeFakeClient({
+      feeds: { bookmarks: [{ tweetResults: [tweet('2')], cursor: null }] },
+      tweetDetails: { '2': async () => { throw new GraphqlRateLimitError('429'); } },
+    });
+    const rlRoutes = createGraphqlBatchRoutes({ client: rlClient, openRun: sink.openRun });
+    await runGraphqlBatchExport(
+      { source: 'bookmarks', expandThreads: true, paginate: 'recent' },
+      { client: rlClient, openRun: sink.openRun }
+    );
+    const beforeRlDismiss = rlRoutes.GRAPHQL_BATCH_STATUS!.handle(
+      { action: 'GRAPHQL_BATCH_STATUS' },
+      {} as chrome.runtime.MessageSender
+    ) as { progress: { rateLimited?: boolean } };
+    expect(beforeRlDismiss.progress.rateLimited).toBe(true);
+
+    rlRoutes.GRAPHQL_BATCH_DISMISS_NOTICE!.handle(
+      { action: 'GRAPHQL_BATCH_DISMISS_NOTICE' },
+      {} as chrome.runtime.MessageSender
+    );
+    const afterRlDismiss = rlRoutes.GRAPHQL_BATCH_STATUS!.handle(
+      { action: 'GRAPHQL_BATCH_STATUS' },
+      {} as chrome.runtime.MessageSender
+    ) as { progress: { rateLimited?: boolean; exhausted?: boolean } };
+    expect(afterRlDismiss.progress.rateLimited).toBe(false);
+    expect(afterRlDismiss.progress.exhausted).toBe(false);
+  });
+
+  it('ignores GRAPHQL_BATCH_DISMISS_NOTICE while a run is actively running', async () => {
+    const hanging = makeHangingOpenRun(1);
+    const client = makeFakeClient({
+      feeds: { bookmarks: [{ tweetResults: [tweet('1')], cursor: null }] },
+    });
+    const routes = createGraphqlBatchRoutes({ client, openRun: hanging.openRun });
+
+    const run = runGraphqlBatchExport(
+      { source: 'bookmarks', expandThreads: false, paginate: 'resume' },
+      { client, openRun: hanging.openRun }
+    );
+    await hanging.started;
+
+    routes.GRAPHQL_BATCH_DISMISS_NOTICE!.handle(
+      { action: 'GRAPHQL_BATCH_DISMISS_NOTICE' },
+      {} as chrome.runtime.MessageSender
+    );
+    const midRun = routes.GRAPHQL_BATCH_STATUS!.handle(
+      { action: 'GRAPHQL_BATCH_STATUS' },
+      {} as chrome.runtime.MessageSender
+    ) as { progress: { status: string } };
+    expect(midRun.progress.status).toBe('running');
+
+    hanging.release();
+    await run;
+    const afterRun = routes.GRAPHQL_BATCH_STATUS!.handle(
+      { action: 'GRAPHQL_BATCH_STATUS' },
+      {} as chrome.runtime.MessageSender
+    ) as { progress: { exhausted?: boolean } };
+    expect(afterRun.progress.exhausted).toBe(true);
+  });
 });
 
 describe('GraphQL phase localization contract', () => {

@@ -789,12 +789,98 @@ describe('Missing-only Auto setup checklist & conditional recovery cards', () =>
       'Bookmarks · Rate limit'
     );
 
-    // Dismissing hides the card and restores idle Readiness Strip state
+    // Dismissing hides the card, persists dismissal to the background, and stays hidden on reopen
     document.getElementById('btn-rate-limit-dismiss')!.click();
     await flush();
     expect(card.classList.contains('hidden')).toBe(true);
     expect(document.getElementById('batch-readiness-status')!.textContent?.trim()).toBe(
       'Bookmarks · Catch-up'
+    );
+  });
+
+  it('persists Got it dismissal across popup reopens for rate-limit and exhausted notices without dismissing on tab switch', async () => {
+    const rateLimitProgress: GraphqlBatchProgress = {
+      status: 'done',
+      source: 'bookmarks',
+      phase: 'Done',
+      done: 42,
+      total: 100,
+      exported: 42,
+      skipped: 0,
+      rateLimited: true,
+    };
+
+    const first = await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: { [BATCH_ENGINE_KEY]: 'autoFull' },
+      graphqlProgress: rateLimitProgress,
+    });
+    expect(document.getElementById('batch-rate-limit')!.classList.contains('hidden')).toBe(false);
+
+    // Switching source tabs should not permanently dismiss an unacknowledged notice
+    document.getElementById('tab-batch-likes')!.click();
+    await first.flush();
+    expect(first.sendMessageMock).not.toHaveBeenCalledWith({
+      action: 'GRAPHQL_BATCH_DISMISS_NOTICE',
+    });
+
+    // Reopening on Bookmarks still shows the unacknowledged notice until Got it is clicked
+    const second = await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: { [BATCH_ENGINE_KEY]: 'autoFull' },
+      graphqlProgress: rateLimitProgress,
+    });
+    expect(document.getElementById('batch-rate-limit')!.classList.contains('hidden')).toBe(false);
+
+    document.getElementById('btn-rate-limit-dismiss')!.click();
+    await second.flush();
+    expect(second.sendMessageMock).toHaveBeenCalledWith({
+      action: 'GRAPHQL_BATCH_DISMISS_NOTICE',
+    });
+
+    // Reopening after background processes GRAPHQL_BATCH_DISMISS_NOTICE keeps the notice hidden
+    await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: { [BATCH_ENGINE_KEY]: 'autoFull' },
+      graphqlProgress: { ...rateLimitProgress, rateLimited: false, exhausted: false },
+    });
+    expect(document.getElementById('batch-rate-limit')!.classList.contains('hidden')).toBe(true);
+    expect(document.getElementById('batch-readiness-status')!.textContent?.trim()).toBe(
+      'Bookmarks · Catch-up'
+    );
+
+    // Same for Backfill exhausted notice
+    const exhaustedProgress: GraphqlBatchProgress = {
+      status: 'done',
+      source: 'bookmarks',
+      phase: 'Done',
+      done: 120,
+      total: 120,
+      exported: 120,
+      skipped: 0,
+      exhausted: true,
+    };
+    const third = await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: { [BATCH_ENGINE_KEY]: 'autoFull', [FETCH_MODE_KEY]: 'resume' },
+      graphqlProgress: exhaustedProgress,
+    });
+    expect(document.getElementById('batch-exhausted')!.classList.contains('hidden')).toBe(false);
+
+    document.getElementById('btn-exhausted-dismiss')!.click();
+    await third.flush();
+    expect(third.sendMessageMock).toHaveBeenCalledWith({
+      action: 'GRAPHQL_BATCH_DISMISS_NOTICE',
+    });
+
+    await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: { [BATCH_ENGINE_KEY]: 'autoFull', [FETCH_MODE_KEY]: 'resume' },
+      graphqlProgress: { ...exhaustedProgress, rateLimited: false, exhausted: false },
+    });
+    expect(document.getElementById('batch-exhausted')!.classList.contains('hidden')).toBe(true);
+    expect(document.getElementById('batch-readiness-status')!.textContent?.trim()).toBe(
+      'Bookmarks · Backfill'
     );
   });
 
