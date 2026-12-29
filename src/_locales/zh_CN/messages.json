@@ -405,7 +405,7 @@
     "message": "将点赞、转帖、浏览量作为 YAML frontmatter 添加"
   },
   "opt_metadata": {
-    "message": "包含元数据（YAML Frontmatter）"
+    "message": "包含元数据（YAML frontmatter）"
   },
   "opt_inline_stats_title": {
     "message": "将点赞、转帖、回复、书签和浏览量作为一行渲染在 Markdown 正文中"
@@ -522,7 +522,7 @@
     "message": "视频保留为链接 — 重新加载帖子一次，然后再次导出。"
   },
   "batch_use_scroll_instead": {
-    "message": "改用滚动模式"
+    "message": "改用滚动引擎"
   },
   "batch_checklist_one": {
     "message": "$ENGINE$ 需完成 1 个步骤",
@@ -618,13 +618,13 @@
     "message": "已清除所有来源台账。"
   },
   "batch_scroll_catchup_caption": {
-    "message": "将当前页面已加载的新帖导出至导出台账位置。回溯和日期范围需要自动完整或自动快速模式。"
+    "message": "将当前页面已加载的新帖导出至导出台账位置。回溯和日期范围需要自动完整或自动快速引擎。"
   },
   "batch_on_this_page_scroll": {
     "message": "当前页面 (滚动):"
   },
   "batch_one_off_note": {
-    "message": "使用滚动模式一次性导出当前页面已加载或勾选的帖子。"
+    "message": "使用滚动引擎一次性导出当前页面已加载或勾选的帖子。"
   },
   "batch_options_title": {
     "message": "选项"

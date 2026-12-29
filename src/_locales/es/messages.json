@@ -39,7 +39,7 @@
     "message": "Exporta todos los marcadores cargados en esta página como archivos Markdown en una carpeta. Desplázate por la página de marcadores para cargar más."
   },
   "batch_mode": {
-    "message": "Motor de exportación por lotes"
+    "message": "Motor por lote"
   },
   "engine_scroll": {
     "message": "Scroll"
@@ -781,10 +781,10 @@
     }
   },
   "single_media_perm_body": {
-    "message": "Guardar videos (.mp4) usa tu sesión iniciada de X localmente en este navegador — sin clave API, sin servidor, nada sale de tu dispositivo."
+    "message": "Guardar vídeos (.mp4) usa tu sesión iniciada de X localmente en este navegador — sin clave API, sin servidor, nada sale de tu dispositivo."
   },
   "single_media_reload_body": {
-    "message": "Permiso concedido. Recarga esta publicación una vez para que XClipper capture los videos."
+    "message": "Permiso concedido. Recarga esta publicación una vez para que XClipper capture los vídeos."
   },
   "single_obsidian_md_note": {
     "message": "Añadir a Obsidian siempre envía Markdown mediante el portapapeles."

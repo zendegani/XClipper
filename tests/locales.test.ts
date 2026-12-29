@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
-import { extname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
+// @ts-expect-error — plain ESM utility script without .d.ts
+import { findDeadLocaleKeys } from '../scripts/find-dead-locale-keys.mjs';
 
 interface LocaleEntry {
   message: string;
@@ -27,19 +29,6 @@ const bundles: Record<ShippedLocale, LocaleBundle> = {
   ja: loadLocale('ja'),
   zh_CN: loadLocale('zh_CN'),
 };
-
-function collectSrcFiles(dir: string, out: string[] = []): string[] {
-  const exts = new Set(['.ts', '.html', '.json', '.mjs', '.js']);
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (!/node_modules|\.git|_locales/.test(full)) collectSrcFiles(full, out);
-    } else if (exts.has(extname(entry.name))) {
-      out.push(full);
-    }
-  }
-  return out;
-}
 
 function placeholderTokens(message: string): string[] {
   const matches = message.match(/\$[A-Z0-9_]+\$/g) ?? [];
@@ -113,17 +102,7 @@ describe('shipped locale bundles contract', () => {
   });
 
   it('has zero dead locale keys in en/messages.json', () => {
-    const srcDir = join(ROOT, 'src');
-    const haystack = collectSrcFiles(srcDir)
-      .map((f) => readFileSync(f, 'utf8'))
-      .join('\n');
-    const dead = Object.keys(bundles.en).filter((key) =>
-      key === 'extensionName' || key === 'extensionDescription'
-        ? !haystack.includes(`__MSG_${key}__`)
-        : !haystack.includes(JSON.stringify(key)) &&
-          !haystack.includes(`'${key}'`) &&
-          !haystack.includes(`__MSG_${key}__`)
-    );
+    const { dead } = findDeadLocaleKeys(ROOT) as { dead: string[] };
     expect(dead).toEqual([]);
   });
 });
@@ -191,7 +170,7 @@ describe('glossary alignment and retired-term guards', () => {
   it('enforces German register (du, never Sie) and Glossary consistency', () => {
     expect(
       findRuleHits('de', [
-        { label: 'formal Sie register', pattern: /\b(?:Sie|Ihnen|Ihre[mnrs]?)\b/ },
+        { label: 'formal Sie register', pattern: /\b(?:Sie|Ihnen|Ihr(?:e[mnrs]?)?)\b/ },
         { label: 'Scrollen engine variant', pattern: /\bScrollen\b/ },
         { label: 'retired Verlauf / Historie', pattern: /\b(?:Verlauf|Historie)\b/i },
         { label: 'retired Manuell', pattern: /\bManuell\w*\b/i },
@@ -265,6 +244,7 @@ describe('glossary alignment and retired-term guards', () => {
         { label: 'inconsistent 账本 (use 导出台账 / 来源台账)', pattern: /账本/ },
         { label: 'formal 您 register clash (use 你)', pattern: /您/ },
         { label: 'inconsistent 喜欢 tab/source name (use 点赞)', pattern: /喜欢/, allowKeys: new Set(['review_text']) },
+        { label: 'retired engine-as-mode wording (use 引擎)', pattern: /(?:滚动|自动快速)模式/ },
       ])
     ).toEqual([]);
   });
@@ -292,7 +272,6 @@ describe('glossary alignment and retired-term guards', () => {
     }
     expect(issues).toEqual([]);
 
-    // Verify background.ts fallback titles also use uppercase format acronyms.
     const bgSource = readFileSync(join(ROOT, 'src', 'background', 'background.ts'), 'utf8');
     expect(bgSource).not.toMatch(/as (?:txt|html|json|csv)'/);
   });
