@@ -56,6 +56,9 @@
   "btn_batch_graphql_profile_hint": {
     "message": "通过你的 X 会话获取此资料页自己的帖子，速度更快。会跳过转帖。"
   },
+  "btn_batch_graphql_profile_reposts_hint": {
+    "message": "通过你的 X 会话获取此资料页的帖子和转帖标签页。请先打开一次转帖标签页以捕获该请求。"
+  },
   "btn_batch_graphql_likes_hint": {
     "message": "通过你的 X 会话获取你点赞的帖子，速度更快。会展开推文串和文章。"
   },
@@ -93,16 +96,19 @@
     "message": "刷新书签标签页"
   },
   "graphql_step_page_likes": {
-    "message": "刷新喜欢标签页"
+    "message": "刷新点赞标签页"
   },
   "graphql_step_page_profile": {
-    "message": "刷新主页标签页"
+    "message": "刷新资料页标签页"
   },
   "graphql_step_page_profile_reposts": {
-    "message": "刷新主页与转帖标签页"
+    "message": "刷新资料页与转帖标签页"
   },
   "graphql_step_page_profile_and_reposts": {
     "message": "刷新此资料页，然后打开其转帖页并刷新。"
+  },
+  "graphql_step_page_reposts": {
+    "message": "打开该资料页的转帖标签页并刷新，以捕获其信息流请求。"
   },
   "graphql_step_tweet": {
     "message": "在本次会话中打开任意一条帖子"
@@ -151,6 +157,9 @@
   },
   "btn_batch_profile_hint": {
     "message": "将此资料页中由该用户发布且已加载的帖子作为 Markdown 文件导出到一个文件夹。会跳过转帖；滚动可加载更多。"
+  },
+  "btn_batch_profile_reposts_hint": {
+    "message": "导出此资料页的帖子，包括已加载的转帖标签页。滚动可加载更多。"
   },
   "btn_batch_likes_hint": {
     "message": "将此页面已加载的所有点赞帖子作为 Markdown 文件导出到一个文件夹。滚动点赞页面可加载更多。"
@@ -429,19 +438,19 @@
     "message": "将推文导出为 PDF"
   },
   "ctx_copy_txt": {
-    "message": "将推文复制为 txt"
+    "message": "将推文复制为 TXT"
   },
   "ctx_download_txt": {
-    "message": "将推文下载为 txt"
+    "message": "将推文下载为 TXT"
   },
   "ctx_download_html": {
-    "message": "将推文下载为 html"
+    "message": "将推文下载为 HTML"
   },
   "ctx_download_json": {
-    "message": "将推文下载为 json"
+    "message": "将推文下载为 JSON"
   },
   "ctx_download_csv": {
-    "message": "将推文下载为 csv"
+    "message": "将推文下载为 CSV"
   },
   "opt_show_inline_title": {
     "message": "在每条推文操作栏的分享按钮旁添加下载按钮"
@@ -544,7 +553,7 @@
     "message": "为什么？"
   },
   "batch_step_tweet_help": {
-    "message": "捕获本地会话请求，以便展开完整串文和长文章。"
+    "message": "捕获本地会话请求，以便展开完整推文串和长文章。"
   },
   "batch_complete_steps": {
     "message": "请先完成上述步骤"
@@ -561,7 +570,7 @@
     }
   },
   "batch_rate_limit_body": {
-    "message": "为保护您的 X 会话，XClipper 已停止运行。未完成的帖子将在下次运行时继续获取，建议约 15 分钟后重试。"
+    "message": "为保护你的 X 会话，XClipper 已停止运行。未完成的帖子将在下次运行时继续获取，建议约 15 分钟后重试。"
   },
   "batch_rate_limit_dismiss": {
     "message": "知道了"
@@ -573,7 +582,7 @@
     "message": "取消"
   },
   "batch_csv_lock_note": {
-    "message": "CSV 始终导出为合并单个文件。"
+    "message": "CSV 始终导出为“合为一个”。"
   },
   "batch_skipped": {
     "message": "条已跳过"
@@ -582,10 +591,10 @@
     "message": "已取消"
   },
   "batch_auto_failed": {
-    "message": "Auto Full/Auto Fast 导出失败"
+    "message": "自动完整/自动快速导出失败"
   },
   "batch_auto_start_failed": {
-    "message": "无法启动 Auto Full/Auto Fast 导出。"
+    "message": "无法启动自动完整/自动快速导出。"
   },
   "header_store_label": {
     "message": "评分与支持"
@@ -597,16 +606,16 @@
     "message": "导出默认设置"
   },
   "group_export_ledger": {
-    "message": "导出账本"
+    "message": "导出台账"
   },
   "settings_reset_all": {
     "message": "重置所有来源"
   },
   "settings_reset_all_desc": {
-    "message": "清除书签、喜欢和个人资料中已记录的 ID。绝不会删除本地文件。"
+    "message": "清除书签、点赞和资料页中已记录的 ID。绝不会删除本地文件。"
   },
   "settings_reset_done": {
-    "message": "已清除所有来源账本。"
+    "message": "已清除所有来源台账。"
   },
   "batch_scroll_catchup_caption": {
     "message": "将当前页面已加载的新帖导出至导出台账位置。回溯和日期范围需要自动完整或自动快速模式。"
@@ -627,7 +636,7 @@
     "message": "需要可选浏览器权限"
   },
   "batch_perm_body": {
-    "message": "自动完整和自动快速仅在浏览器本地使用您已登录的 X 会话——无需 API 密钥，无外部服务器，数据不会离开设备。"
+    "message": "自动完整和自动快速仅在浏览器本地使用你已登录的 X 会话——无需 API 密钥，无外部服务器，数据不会离开设备。"
   },
   "batch_perm_allow": {
     "message": "允许并继续"
@@ -724,7 +733,7 @@
     "message": "帖子已就绪"
   },
   "single_status_thread_ready": {
-    "message": "串帖已就绪"
+    "message": "推文串已就绪"
   },
   "single_status_article_ready": {
     "message": "长文章已就绪"
@@ -736,7 +745,7 @@
     "message": "需要重新加载帖子"
   },
   "single_waiting_sub": {
-    "message": "在 x.com 上打开一条帖子、串帖或长文章即可剪藏。"
+    "message": "在 x.com 上打开一条帖子、推文串或长文章即可剪藏。"
   },
   "single_reload_sub": {
     "message": "请重新加载此帖子，以便 XClipper 读取内容。"
@@ -772,7 +781,7 @@
     }
   },
   "single_media_perm_body": {
-    "message": "保存视频（.mp4）仅在浏览器本地使用您已登录的 X 会话——无需 API 密钥，无外部服务器，数据不会离开设备。"
+    "message": "保存视频（.mp4）仅在浏览器本地使用你已登录的 X 会话——无需 API 密钥，无外部服务器，数据不会离开设备。"
   },
   "single_media_reload_body": {
     "message": "权限已授予。请重新加载一次此帖子，以便 XClipper 获取视频文件。"
