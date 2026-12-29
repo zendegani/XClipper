@@ -15,7 +15,7 @@
     "package:firefox": "npm run build:firefox && rm -f xclipper-firefox.zip && cd dist-firefox && zip -r ../xclipper-firefox.zip . && echo '📦 xclipper-firefox.zip created'",
     "clean": "rm -rf dist dist-firefox xclipper.zip xclipper-firefox.zip",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "CI=true vitest run",
     "test:watch": "vitest",
     "dead-locales": "node scripts/find-dead-locale-keys.mjs",
     "screenshots": "npm run build && node scripts/popup-screenshots.mjs",
