@@ -19,7 +19,7 @@ When a diff introduces or scopes an overlay, confirmation dialog, notice card, o
 Extend shared popup modules and test harnesses rather than duplicating per-file logic across `src/popup/settings-form.ts`, `src/popup/batch-engine-ui.ts`, `src/popup/batch-ui.ts`, and `src/popup/actions.ts`:
 
 - Share dismissible-overlay coordination, permission-flow helpers, URL/source parsing, and localization helpers instead of introducing parallel per-module copies.
-- Reuse shared setup/harness helpers across `tests/popup-*.test.ts` rather than copy-pasting chrome-mock and DOM scaffolding into new test files.
+- Reuse or extract shared setup/harness helpers across `tests/popup-*.test.ts` rather than copy-pasting chrome-mock and DOM scaffolding into new test files.
 
 ## 4. Single-use helper exception
 
@@ -27,6 +27,6 @@ Extend shared popup modules and test harnesses rather than duplicating per-file 
 
 ## 5. Repo review hygiene
 
-- **Keep reviews read-only:** inspect via git, file reads, and `codegraph_explore` only; skip write-producing build or screenshot commands (`npm run build`, `npm run build:firefox`, `npm run package`, `npm run screenshots*`) that mutate `dist/`, `dist-firefox/`, or `screenshots/`.
+- **Keep reviews read-only:** inspect via git, file reads, and `codegraph_explore` only; skip write-producing build, package, or screenshot commands (`npm run build`, `npm run build:firefox`, `npm run package*`, `npm run screenshots*`) that write `dist/`, `dist-firefox/`, `*.zip`, or `screenshots/`.
 - **Check parent-epic guardrails:** for any sub-issue (`Part of #<epic>` or native parent issue), read the parent epic and verify its cross-cutting guardrails alongside the sub-issue's own acceptance criteria.
 - **Run a whole-spec epic closing review:** before closing a multi-ticket epic, run one whole-spec `/code-review` from the epic merge-base against the parent spec to catch cross-ticket drift that per-ticket reviews miss.
