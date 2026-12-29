@@ -200,80 +200,71 @@ describe('x-graphql-client — capture, access, and MV3 session restore', () => 
 });
 
 describe('x-graphql-client — readiness & SSR Relay template seeding', () => {
-  it('seeds BookmarkTimeline from /i/history SSR HTML and ignores non-captured ops', async () => {
-    sessionStore = { graphqlAuth: { authorization: 'Bearer tok', csrf: 'csrf1' } };
-    const html = [
-      `$R[1]={kind:0,requestId:0,key:"sUuqkmiut_Gy0VhiipdyZw{\\"__relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider\\":true}",name:"viewerQuery"}`,
-      `$R[2]={kind:0,requestId:1,key:"C52j7bLybh-yjwKB0icWqQ{}",name:"sidebarPaymentsQuery"}`,
-      `$R[3]={kind:0,requestId:2,key:"8fb_Ypfw1vc2CjzqfpDvng{\\"__relay_internal__pv__composerv2enabledrelayprovider\\":false,\\"count\\":20,\\"cursor\\":null}",name:"BookmarkTimeline"}`,
-    ].join(',');
-
-    const fetchSpy = vi.fn(async (url: string) => {
-      if (url === 'https://x.com/i/history') return { ok: true, text: async () => html };
-      return new Response(JSON.stringify(timelineJson(['100'])), { status: 200 });
-    });
-    globalThis.fetch = fetchSpy as unknown as typeof fetch;
-
-    const client = createXGraphqlClient();
-    const ready = await client.readiness('bookmarks');
-
-    expect(ready).toEqual({ feed: true, tweetDetail: false });
-    expect(Object.keys(sessionStore.graphqlTemplates as Record<string, string>)).toEqual(['BookmarkTimeline']);
-
-    const pages: FeedPage[] = [];
-    for await (const page of client.openFeed('bookmarks', 'recent')) pages.push(page);
-    expect(pages).toHaveLength(1);
-    const feedUrl = new URL(fetchSpy.mock.calls[1][0]);
-    expect(feedUrl.origin + feedUrl.pathname).toBe(
-      'https://api.x.com/graphql/8fb_Ypfw1vc2CjzqfpDvng/BookmarkTimeline'
-    );
-    expect(JSON.parse(feedUrl.searchParams.get('variables')!)).toEqual({
-      __relay_internal__pv__composerv2enabledrelayprovider: false,
-      count: 20,
-    });
-  });
-
-  it('seeds BookmarkTimeline from strict-JSON x-web SSR stream format (quoted keys)', async () => {
-    sessionStore = { graphqlAuth: { authorization: 'Bearer tok', csrf: 'csrf1' } };
-    const html = `<script data-relay-stream="">${JSON.stringify([
-      {
-        kind: 0,
-        requestId: 0,
-        key: 'sUuqkmiut_Gy0VhiipdyZw{"__relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider":true}',
-        name: 'viewerQuery',
+  it.each([
+    {
+      label: 'legacy seroval stream',
+      html: [
+        `$R[1]={kind:0,requestId:0,key:"sUuqkmiut_Gy0VhiipdyZw{\\"__relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider\\":true}",name:"viewerQuery"}`,
+        `$R[2]={kind:0,requestId:1,key:"C52j7bLybh-yjwKB0icWqQ{}",name:"sidebarPaymentsQuery"}`,
+        `$R[3]={kind:0,requestId:2,key:"8fb_Ypfw1vc2CjzqfpDvng{\\"__relay_internal__pv__composerv2enabledrelayprovider\\":false,\\"count\\":20,\\"cursor\\":null}",name:"BookmarkTimeline"}`,
+      ].join(','),
+      queryId: '8fb_Ypfw1vc2CjzqfpDvng',
+      expectedVars: {
+        __relay_internal__pv__composerv2enabledrelayprovider: false,
+        count: 20,
       },
-      {
-        kind: 0,
-        requestId: 2,
-        key: 'MfXK6PqYnzWaScnwYGVd5A{"__relay_internal__pv__brandpartnerlabelenabledrelayprovider":false,"count":20,"cursor":null}',
-        name: 'BookmarkTimeline',
+    },
+    {
+      label: 'strict-JSON stream (quoted keys)',
+      html: `<script data-relay-stream="">${JSON.stringify([
+        {
+          kind: 0,
+          requestId: 0,
+          key: 'sUuqkmiut_Gy0VhiipdyZw{"__relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider":true}',
+          name: 'viewerQuery',
+        },
+        {
+          kind: 0,
+          requestId: 2,
+          key: 'MfXK6PqYnzWaScnwYGVd5A{"__relay_internal__pv__brandpartnerlabelenabledrelayprovider":false,"count":20,"cursor":null}',
+          name: 'BookmarkTimeline',
+        },
+      ])}</script>`,
+      queryId: 'MfXK6PqYnzWaScnwYGVd5A',
+      expectedVars: {
+        __relay_internal__pv__brandpartnerlabelenabledrelayprovider: false,
+        count: 20,
       },
-    ])}</script>`;
+    },
+  ])(
+    'seeds BookmarkTimeline from /i/history SSR ($label) and ignores non-captured ops',
+    async ({ html, queryId, expectedVars }) => {
+      sessionStore = { graphqlAuth: { authorization: 'Bearer tok', csrf: 'csrf1' } };
 
-    const fetchSpy = vi.fn(async (url: string) => {
-      if (url === 'https://x.com/i/history') return { ok: true, text: async () => html };
-      return new Response(JSON.stringify(timelineJson(['200'])), { status: 200 });
-    });
-    globalThis.fetch = fetchSpy as unknown as typeof fetch;
+      const fetchSpy = vi.fn(async (url: string) => {
+        if (url === 'https://x.com/i/history') return { ok: true, text: async () => html };
+        return new Response(JSON.stringify(timelineJson(['100'])), { status: 200 });
+      });
+      globalThis.fetch = fetchSpy as unknown as typeof fetch;
 
-    const client = createXGraphqlClient();
-    const ready = await client.readiness('bookmarks');
+      const client = createXGraphqlClient();
+      const ready = await client.readiness('bookmarks');
 
-    expect(ready).toEqual({ feed: true, tweetDetail: false });
-    expect(Object.keys(sessionStore.graphqlTemplates as Record<string, string>)).toEqual(['BookmarkTimeline']);
+      expect(ready).toEqual({ feed: true, tweetDetail: false });
+      expect(Object.keys(sessionStore.graphqlTemplates as Record<string, string>)).toEqual([
+        'BookmarkTimeline',
+      ]);
 
-    const pages: FeedPage[] = [];
-    for await (const page of client.openFeed('bookmarks', 'recent')) pages.push(page);
-    expect(pages).toHaveLength(1);
-    const feedUrl = new URL(fetchSpy.mock.calls[1][0]);
-    expect(feedUrl.origin + feedUrl.pathname).toBe(
-      'https://api.x.com/graphql/MfXK6PqYnzWaScnwYGVd5A/BookmarkTimeline'
-    );
-    expect(JSON.parse(feedUrl.searchParams.get('variables')!)).toEqual({
-      __relay_internal__pv__brandpartnerlabelenabledrelayprovider: false,
-      count: 20,
-    });
-  });
+      const pages: FeedPage[] = [];
+      for await (const page of client.openFeed('bookmarks', 'recent')) pages.push(page);
+      expect(pages).toHaveLength(1);
+      const feedUrl = new URL(fetchSpy.mock.calls[1][0]);
+      expect(feedUrl.origin + feedUrl.pathname).toBe(
+        `https://api.x.com/graphql/${queryId}/BookmarkTimeline`
+      );
+      expect(JSON.parse(feedUrl.searchParams.get('variables')!)).toEqual(expectedVars);
+    }
+  );
 
   it('seeds TweetDetail and ArticleByTweetId from real captured x-web SSR HTML fixture', async () => {
     const htmlPath = resolve(__dirname, 'fixtures/xweb/xweb-article-ssr-deronin.html');
