@@ -17,10 +17,7 @@ This repo uses a **single-context** layout:
 ```
 /
 ├── GLOSSARY.md
-├── docs/adr/
-│   ├── 0001-content-ast-architecture.md
-│   ├── 0002-batch-export-architecture.md
-│   └── 0003-fast-batch-graphql.md
+├── docs/adr/*.md
 └── src/
 ```
 
