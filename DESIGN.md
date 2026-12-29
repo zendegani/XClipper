@@ -47,8 +47,8 @@ All popup components consume `--xc-*` semantic CSS custom properties defined on 
 | `--xc-border-strong` | `#C4CBC4` | `rgba(203, 219, 242, 0.19)` | Interactive button/input borders, scrollbar thumb |
 | `--xc-ink` | `#172233` | `#EEF2F8` | Primary text |
 | `--xc-ink-secondary` | `#4E5D70` | `#A2B2C8` | Secondary labels, captions, help copy, tabular stamps |
-| `--xc-primary` | `#2B4C7E` | `#4B7BC7` | Primary CTA fill, switch active track, focus ring |
-| `--xc-primary-hover` | `#223E68` | `#3E6CB5` | Primary CTA hover fill |
+| `--xc-primary` | `#2B4C7E` | `#4473BE` | Primary CTA fill, switch active track, focus ring |
+| `--xc-primary-hover` | `#223E68` | `#3C68B1` | Primary CTA hover fill |
 | `--xc-primary-ink` | `#2B4C7E` | `#A8C7FA` | Contrast-safe archival-blue ink on tinted and dark surfaces |
 | `--xc-primary-fg` | `#FFFFFF` | `#FFFFFF` | Label ink on `--xc-primary` |
 | `--xc-primary-tint` | `rgba(43, 76, 126, 0.10)` | `rgba(75, 123, 199, 0.18)` | Active source pill, info notices, active format option, review banner fill |

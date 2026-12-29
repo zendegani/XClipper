@@ -447,11 +447,13 @@ describe('Archival Index Slip shell, shared header, and store URL parity', () =>
     expect(css).toContain('--xc-header-bg: #E8EFF8');
     expect(css).toContain('--xc-header-bg: #1B2940');
     expect(css).toContain('--xc-primary: #2B4C7E');
-    expect(css).toContain('--xc-primary: #4B7BC7');
+    expect(css).toContain('--xc-primary: #4473BE');
     expect(css).toContain('--xc-obsidian: #6D4AFF');
     expect(css).toContain('--xc-obsidian: #A78BFA');
     expect(css).toContain('scrollbar-width: thin');
     expect(css).not.toContain('scrollbar-width: none');
+    expect(css).toContain('@media (forced-colors: active)');
+    expect(css).toContain('[dir="rtl"] .xc-progress-fill');
     expect(css.toLowerCase()).not.toContain('#7c3aed');
     expect(css).not.toMatch(/border-(?:left|inline-start)\s*:\s*[2-9]\d*px/i);
 

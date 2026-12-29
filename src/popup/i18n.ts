@@ -9,6 +9,10 @@ export function applyI18n(): void {
   if (uiLocale) {
     document.documentElement.setAttribute('lang', uiLocale.replace(/_/g, '-'));
   }
+  const bidiDir = chrome.i18n.getMessage('@@bidi_dir');
+  if (bidiDir === 'rtl' || bidiDir === 'ltr') {
+    document.documentElement.setAttribute('dir', bidiDir);
+  }
 
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     const key = el.getAttribute('data-i18n');
