@@ -453,7 +453,11 @@ describe('Archival Index Slip shell, shared header, and store URL parity', () =>
     expect(css).toContain('scrollbar-width: thin');
     expect(css).not.toContain('scrollbar-width: none');
     expect(css).toContain('@media (forced-colors: active)');
+    expect(css).toContain('.toggle-obsidian .xc-switch input:checked + .xc-switch-track');
+    expect(css).toContain('.xc-progress-fill.is-paused');
     expect(css).toContain('[dir="rtl"] .xc-progress-fill');
+    expect(css).toContain('@keyframes progress-sweep-rtl');
+    expect(css).toContain('animation-name: progress-sweep-rtl');
     expect(css.toLowerCase()).not.toContain('#7c3aed');
     expect(css).not.toMatch(/border-(?:left|inline-start)\s*:\s*[2-9]\d*px/i);
 
