@@ -29,6 +29,7 @@
   --xc-primary-ink: #2B4C7E;
   --xc-primary-fg: #FFFFFF;
   --xc-primary-tint: rgba(43, 76, 126, 0.10);
+  --xc-primary-tint-hover: rgba(43, 76, 126, 0.16);
 
   --xc-ready: #047857;
   --xc-ready-bg: rgba(4, 120, 87, 0.09);
@@ -80,6 +81,7 @@
     --xc-primary-ink: #A8C7FA;
     --xc-primary-fg: #FFFFFF;
     --xc-primary-tint: rgba(75, 123, 199, 0.18);
+    --xc-primary-tint-hover: rgba(75, 123, 199, 0.26);
 
     --xc-ready: #34D399;
     --xc-ready-bg: rgba(52, 211, 153, 0.12);
@@ -452,6 +454,9 @@ body {
 .xc-trio-dl {
   height: 46px;
   border-radius: var(--radius);
+  background: var(--xc-primary-tint);
+  border: 1px solid color-mix(in srgb, var(--xc-primary) 28%, transparent);
+  color: var(--xc-primary-ink);
   font-family: var(--xc-font);
   font-size: 13px;
   font-weight: 650;
@@ -463,6 +468,12 @@ body {
   white-space: nowrap;
   min-width: 0;
   transition: background var(--transition), border-color var(--transition);
+}
+
+.xc-trio-copy:hover:not(:disabled),
+.xc-trio-dl:hover:not(:disabled) {
+  background: var(--xc-primary-tint-hover);
+  border-color: var(--xc-primary);
 }
 
 .xc-trio-copy .btn-icon,
@@ -480,32 +491,17 @@ body {
 }
 
 .xc-trio-copy {
-  background: var(--xc-surface);
-  border: 1px solid var(--xc-border-strong);
-  color: var(--xc-ink);
   margin-inline-end: calc(-1 * var(--tuck));
   padding-inline-start: 10px;
   padding-inline-end: calc(10px + var(--tuck));
   width: calc(100% + var(--tuck));
 }
 
-.xc-trio-copy:hover:not(:disabled) {
-  background: var(--xc-surface-hover);
-}
-
 .xc-trio-dl {
-  background: var(--xc-primary);
-  border: 1px solid var(--xc-primary);
-  color: var(--xc-primary-fg);
   margin-inline-start: calc(-1 * var(--tuck));
   padding-inline-start: calc(10px + var(--tuck));
   padding-inline-end: 10px;
   width: calc(100% + var(--tuck));
-}
-
-.xc-trio-dl:hover:not(:disabled) {
-  background: var(--xc-primary-hover);
-  border-color: var(--xc-primary-hover);
 }
 
 .xc-trio-copy:disabled,
@@ -522,7 +518,7 @@ body {
   padding: 4px 10px;
   border-radius: var(--radius);
   border: 1px solid var(--xc-border-strong);
-  background: var(--xc-surface-subtle);
+  background: var(--xc-surface);
   color: var(--xc-primary-ink);
   font-family: var(--xc-font);
   display: flex;
@@ -546,7 +542,7 @@ body {
 }
 
 .xc-trio-fmt:hover:not(:disabled) {
-  background: var(--xc-surface);
+  background: var(--xc-surface-hover);
   border-color: var(--xc-primary);
 }
 

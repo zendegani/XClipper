@@ -634,12 +634,17 @@ describe('Single Option D dock, format popover, secondary deliveries, and Save l
     expect(reloadCard.classList.contains('hidden')).toBe(true);
   });
 
-  it('uses calm secondary cards, equal-width Option D concave-hug trio columns, and upward viewport-safe horizontal popover in CSS', async () => {
+  it('uses calm secondary cards, symmetric tinted Option D concave-hug trio columns, and upward viewport-safe horizontal popover in CSS', async () => {
     await bootSinglePopup();
     const css = readFileSync(POPUP_CSS_PATH, 'utf8');
     expect(css).toContain('minmax(0, 1fr) auto minmax(0, 1fr)');
     expect(css).toContain('bottom: calc(100% + 6px)');
     expect(css).toContain('repeat(5, minmax(58px, 1fr))');
+    expect(css).toContain('--xc-primary-tint-hover');
+    expect(css).toMatch(
+      /\.xc-trio-copy,\s*\.xc-trio-dl\s*\{[^}]*background:\s*var\(--xc-primary-tint\);[^}]*color:\s*var\(--xc-primary-ink\);/s
+    );
+    expect(css).not.toMatch(/\.xc-trio-dl\s*\{[^}]*background:\s*var\(--xc-primary\);/s);
     expect(css).not.toContain('position-anchor: --fmt-trigger');
     expect(document.getElementById('btn-pdf')!.hasAttribute('data-tooltip')).toBe(false);
     expect(document.getElementById('btn-obsidian')!.hasAttribute('data-tooltip')).toBe(false);
