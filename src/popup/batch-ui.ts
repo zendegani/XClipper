@@ -196,12 +196,12 @@ function updateReadinessStrip(): void {
 
   // Scroll gathers posts as you scroll down; Reset queue clears the gathered
   // list and re-seeds from the current viewport so you can start mid-page.
-  const scrollEngineActive = !isLedgerSource(activeTab) || !usesGraphqlEngine();
   const showResetQueue =
     !jobIsActive &&
-    !gqlRunning &&
+    !isGraphqlRunActive() &&
+    !hasPendingPermissionConsent() &&
     activeTab !== 'selection' &&
-    scrollEngineActive &&
+    !usesGraphqlEngine(activeTab) &&
     lastLoadedCount > 0;
   btnBatchResetQueue.classList.toggle('hidden', !showResetQueue);
   btnBatchResetQueue.disabled = !showResetQueue;
@@ -300,6 +300,7 @@ async function refreshIdleUi(): Promise<void> {
 }
 
 async function refreshGraphqlIdle(source: LedgerSource): Promise<void> {
+  lastLoadedCount = 0;
   let label: string;
   let hint: string;
   if (source === 'profile') {
@@ -490,6 +491,7 @@ async function renderOnSourceButton(
 function setActiveTab(tab: BatchSource, userInitiated = false): void {
   const prevTab = activeTab;
   activeTab = tab;
+  if (prevTab !== tab) lastLoadedCount = 0;
   if (isLedgerSource(tab)) lastPrimaryTab = tab;
   dismissBatchResetConfirm(false);
   dismissBatchMediaConsent(false);
@@ -702,13 +704,22 @@ function openSourcePage(url: string): void {
 // Empty the injector's gathered Scroll collection so it restarts from the
 // current viewport position, then refresh the count and CTA.
 async function resetQueue(): Promise<void> {
+  dismissBatchResetConfirm(false);
   if (pageTabId === undefined) return;
+  const wasFocused = document.activeElement === btnBatchResetQueue;
   try {
     await chrome.tabs.sendMessage(pageTabId, { action: 'XCLIPPER_HARVEST_RESET' });
   } catch {
     // injector gone (page needs a reload) — refreshIdleUi will surface that
   }
   await refreshIdleUi();
+  if (wasFocused && btnBatchResetQueue.disabled) {
+    if (!btnBatch.disabled) btnBatch.focus();
+    else if (isLedgerSource(activeTab)) PRIMARY_TAB_BUTTONS[activeTab].focus();
+    else if (activeTab === 'timeline' || activeTab === 'selection') {
+      SCROLL_PILL_BUTTONS[activeTab].focus();
+    }
+  }
 }
 
 export async function initBatchUi(): Promise<void> {

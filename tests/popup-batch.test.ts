@@ -360,39 +360,116 @@ describe('Batch Readiness Strip & per-source Reset', () => {
     });
   });
 
-  it('shows Reset queue in idle Scroll when posts are harvested, sends XCLIPPER_HARVEST_RESET on click, and hides it in Auto engines or Selection', async () => {
+  it('shows Reset queue in idle Scroll when posts are harvested, resets & refreshes on click, and hides it in Auto, Selection, consent, or active runs', async () => {
+    const harvestUrls = [
+      'https://x.com/a/status/101',
+      'https://x.com/a/status/102',
+    ];
     const { flush } = await bootBatchPopup({
       activeTabUrl: 'https://x.com/i/history',
       storageLocal: {
         [BATCH_ENGINE_KEY]: 'scroll',
         [EXPORTED_LEDGER_KEY]: { bookmarks: ['1'], likes: [], profile: [] },
       },
-      harvest: {
-        source: 'bookmarks',
-        urls: ['https://x.com/a/status/101', 'https://x.com/a/status/102'],
-      },
+      harvest: { source: 'bookmarks', urls: harvestUrls },
     });
 
     const resetQueueBtn = document.getElementById('btn-batch-reset-queue') as HTMLButtonElement;
+    const resetBtn = document.getElementById('btn-batch-reset') as HTMLButtonElement;
+    const resetConfirm = document.getElementById('batch-reset-confirm') as HTMLElement;
+    const batchBtn = document.getElementById('btn-batch') as HTMLButtonElement;
     const tabsSendMessage = (chromeGlobal.tabs as { sendMessage: ReturnType<typeof vi.fn> }).sendMessage;
 
     expect(resetQueueBtn.classList.contains('hidden')).toBe(false);
     expect(resetQueueBtn.disabled).toBe(false);
+    expect(batchBtn.textContent).toContain('(2)');
 
+    // Open ledger Reset confirmation first; clicking Reset queue should dismiss it,
+    // send XCLIPPER_HARVEST_RESET, and refresh the idle CTA count.
+    resetBtn.click();
+    expect(resetConfirm.classList.contains('hidden')).toBe(false);
+
+    tabsSendMessage.mockImplementation(async (_tabId: number, msg: { action: string }) => {
+      if (msg.action === 'XCLIPPER_HARVEST_RESET') {
+        harvestUrls.splice(0, harvestUrls.length, 'https://x.com/a/status/102');
+        return undefined;
+      }
+      if (msg.action === 'XCLIPPER_HARVEST') {
+        return { source: 'bookmarks', urls: [...harvestUrls] };
+      }
+      return undefined;
+    });
+
+    resetQueueBtn.focus();
     resetQueueBtn.click();
     await flush();
 
+    expect(resetConfirm.classList.contains('hidden')).toBe(true);
     expect(tabsSendMessage).toHaveBeenCalledWith(10, { action: 'XCLIPPER_HARVEST_RESET' });
+    expect(batchBtn.textContent).toContain('(1)');
 
-    // Switching to Auto Full hides Reset queue (GraphQL paginates via API cursor, no Scroll queue)
+    // When reset empties the queue (0 loaded), Reset queue hides and focus leaves the hidden button.
+    tabsSendMessage.mockImplementation(async (_tabId: number, msg: { action: string }) => {
+      if (msg.action === 'XCLIPPER_HARVEST_RESET') {
+        harvestUrls.length = 0;
+        return undefined;
+      }
+      if (msg.action === 'XCLIPPER_HARVEST') {
+        return { source: 'bookmarks', urls: [...harvestUrls] };
+      }
+      return undefined;
+    });
+    resetQueueBtn.focus();
+    resetQueueBtn.click();
+    await flush();
+
+    expect(resetQueueBtn.classList.contains('hidden')).toBe(true);
+    expect(resetQueueBtn.disabled).toBe(true);
+    expect(document.activeElement).not.toBe(resetQueueBtn);
+    expect(document.activeElement).not.toBe(document.body);
+
+    // Restore harvested posts, then verify Auto Full & Selection hide Reset queue.
+    harvestUrls.push('https://x.com/a/status/103');
     selectOption('batch-engine', 'autoFull');
     await flush();
     expect(resetQueueBtn.classList.contains('hidden')).toBe(true);
 
-    // Switching to Selection hides Reset queue
     document.getElementById('tab-batch-selection')!.click();
     await flush();
     expect(resetQueueBtn.classList.contains('hidden')).toBe(true);
+  });
+
+  it('hides Reset queue during pending Auto permission consent and during active Scroll or GraphQL runs', async () => {
+    // Pending permission consent while preferredEngine is still scroll
+    const consentRun = await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      permissionsGranted: false,
+      storageLocal: { [BATCH_ENGINE_KEY]: 'scroll' },
+      harvest: { source: 'bookmarks', urls: ['https://x.com/a/status/101'] },
+    });
+    const resetQueueConsent = document.getElementById('btn-batch-reset-queue') as HTMLButtonElement;
+    expect(resetQueueConsent.classList.contains('hidden')).toBe(false);
+
+    selectOption('batch-engine', 'autoFull');
+    await consentRun.flush();
+    expect(resetQueueConsent.classList.contains('hidden')).toBe(true);
+
+    // Active Scroll run hides Reset queue
+    await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: { [BATCH_ENGINE_KEY]: 'scroll' },
+      harvest: { source: 'bookmarks', urls: ['https://x.com/a/status/101'] },
+      scrollJob: {
+        id: 'job-1',
+        status: 'running',
+        origin: 'bookmarks',
+        total: 5,
+        completed: 1,
+        failed: 0,
+        queuedIds: ['101'],
+      },
+    });
+    expect(document.getElementById('btn-batch-reset-queue')!.classList.contains('hidden')).toBe(true);
   });
 });
 
