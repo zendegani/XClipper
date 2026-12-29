@@ -38,44 +38,12 @@
   --xc-font: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --xc-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
-  /* Legacy aliases for Single/Batch controls until #236/#237 land */
-  --bg-primary: var(--xc-surface);
-  --bg-elevated: var(--xc-surface-subtle);
-  --bg-hover: var(--xc-surface-hover);
-  --bg-card: var(--xc-surface);
-  --accent: var(--xc-primary);
-  --accent-text: var(--xc-primary);
-  --cta-bg: var(--xc-primary);
-  --cta-hover: var(--xc-primary-hover);
-  --cta-fg: var(--xc-primary-fg);
-  --accent-glow: rgba(43, 76, 126, 0.22);
-  --accent-tint: var(--xc-primary-tint);
-  --accent-hover: var(--xc-primary-hover);
-  --text-primary: var(--xc-ink);
-  --text-secondary: var(--xc-ink-secondary);
-  --success: var(--xc-ready);
-  --success-bg: var(--xc-ready-bg);
-  --error: var(--xc-danger);
-  --error-bg: var(--xc-danger-bg);
-  --warning: var(--xc-warn);
-  --warning-bg: var(--xc-warn-bg);
-  --border-subtle: var(--xc-border);
-  --border-strong: var(--xc-border-strong);
-  --pill-active-bg: var(--xc-surface);
-  --pill-active-shadow: 0 1px 2px rgba(23, 34, 51, 0.08), 0 0 0 1px rgba(23, 34, 51, 0.05);
-  --obsidian: var(--xc-obsidian);
-  --obsidian-glow: rgba(109, 74, 255, 0.16);
-  --pdf: var(--xc-pdf);
-  --pdf-glow: rgba(190, 18, 60, 0.15);
   --radius: 10px;
   --radius-sm: 7px;
   --radius-xs: 6px;
-  --row-height: 36px;
   --transition: 160ms cubic-bezier(0.25, 0.1, 0.25, 1);
   --tooltip-delay: 500ms;
   --tooltip-fade: 120ms;
-  --font: var(--xc-font);
-  --font-mono: var(--xc-mono);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -112,12 +80,6 @@
 
     --xc-switch-off: rgba(203, 219, 242, 0.20);
     --xc-switch-knob: #EEF2F8;
-
-    --accent-glow: rgba(75, 123, 199, 0.28);
-    --pill-active-bg: var(--xc-surface-hover);
-    --pill-active-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(203, 219, 242, 0.08);
-    --obsidian-glow: rgba(167, 139, 250, 0.18);
-    --pdf-glow: rgba(251, 113, 133, 0.18);
   }
 }
 
@@ -689,7 +651,7 @@ body {
   background: transparent;
   border: none;
   border-radius: 6px;
-  color: var(--text-secondary);
+  color: var(--xc-ink-secondary);
   cursor: pointer;
   transition: background var(--transition), color var(--transition);
 }
@@ -700,14 +662,14 @@ body {
 }
 
 .review-close:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
+  background: var(--xc-surface-hover);
+  color: var(--xc-ink);
 }
 
 .review-text {
   font-size: 12.5px;
   line-height: 1.45;
-  color: var(--text-primary);
+  color: var(--xc-ink);
   /* room so the text never runs under the close button */
   padding-inline-end: 18px;
 }
@@ -720,11 +682,11 @@ body {
 .review-rate {
   flex: 1;
   padding: 8px 10px;
-  background: var(--cta-bg);
-  color: var(--cta-fg);
+  background: var(--xc-primary);
+  color: var(--xc-primary-fg);
   border: none;
   border-radius: var(--radius-sm);
-  font-family: var(--font);
+  font-family: var(--xc-font);
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
@@ -732,23 +694,23 @@ body {
 }
 
 .review-rate:hover {
-  background: var(--cta-hover);
+  background: var(--xc-primary-hover);
 }
 
 .review-later {
   padding: 8px 10px;
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--xc-ink-secondary);
   border: none;
   border-radius: var(--radius-sm);
-  font-family: var(--font);
+  font-family: var(--xc-font);
   font-size: 12.5px;
   cursor: pointer;
   transition: color var(--transition);
 }
 
 .review-later:hover {
-  color: var(--text-primary);
+  color: var(--xc-ink);
 }
 
 /* ─── Loading State ─────────────────────────────────────────── */
@@ -869,16 +831,16 @@ body {
   width: max-content;
   max-width: 260px;
   padding: 6px 9px;
-  background: var(--bg-primary);
-  border: 1px solid var(--border-subtle);
+  background: var(--xc-surface);
+  border: 1px solid var(--xc-border);
   border-radius: var(--radius-sm);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
-  font-family: var(--font);
+  font-family: var(--xc-font);
   font-size: 11.5px;
   font-weight: 400;
   font-style: normal;
   line-height: 1.4;
-  color: var(--text-primary);
+  color: var(--xc-ink);
   text-align: start;
   white-space: normal;
   opacity: 0;
@@ -1044,11 +1006,6 @@ body {
   font-weight: 600;
   color: var(--xc-ink);
   white-space: nowrap;
-}
-
-.xc-select-inline {
-  width: auto;
-  min-width: 118px;
 }
 
 .xc-src-primary {
@@ -1823,9 +1780,9 @@ details[open] > .xc-drawer-sum .xc-chev {
   margin-inline-start: auto;
   font-family: inherit;
   font-size: 11.5px;
-  color: var(--accent-text);
+  color: var(--xc-primary);
   background: transparent;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--xc-border);
   border-radius: var(--radius-sm);
   padding: 2px 8px;
   cursor: pointer;
@@ -1833,8 +1790,8 @@ details[open] > .xc-drawer-sum .xc-chev {
 }
 
 .field-inline-action:hover {
-  border-color: var(--accent);
-  background: var(--accent-glow);
+  border-color: var(--xc-primary);
+  background: var(--xc-primary-tint);
 }
 
 .field-inline-action:disabled {
@@ -1875,8 +1832,8 @@ details[open] > .xc-drawer-sum .xc-chev {
   inset-inline-start: 0;
   inset-inline-end: 0;
   z-index: 15;
-  background: var(--bg-primary);
-  border: 1px solid var(--border-subtle);
+  background: var(--xc-surface);
+  border: 1px solid var(--xc-border);
   border-radius: var(--radius-sm);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
   max-height: 160px;
@@ -1894,17 +1851,17 @@ details[open] > .xc-drawer-sum .xc-chev {
   background: transparent;
   border: none;
   text-align: start;
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--xc-mono);
   font-size: 11px;
-  color: var(--text-primary);
+  color: var(--xc-ink);
   padding: 5px 8px;
   cursor: pointer;
 }
 
 .placeholder-autocomplete-item:hover,
 .placeholder-autocomplete-item.highlighted {
-  background: var(--accent-glow);
-  color: var(--accent);
+  background: var(--xc-primary-tint);
+  color: var(--xc-primary);
 }
 
 .field-hint-list {
@@ -1936,7 +1893,7 @@ details[open] > .xc-drawer-sum .xc-chev {
 }
 
 .field-hint-list span {
-  color: var(--text-secondary);
+  color: var(--xc-ink-secondary);
 }
 
 .field-preview {
@@ -1945,7 +1902,7 @@ details[open] > .xc-drawer-sum .xc-chev {
   gap: 6px;
   padding: 2px 0 4px;
   font-size: 11px;
-  color: var(--text-secondary);
+  color: var(--xc-ink-secondary);
 }
 
 .field-preview-label {
@@ -1992,15 +1949,15 @@ details[open] > .xc-drawer-sum .xc-chev {
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--text-secondary);
+  color: var(--xc-ink-secondary);
 }
 
 .fm-picker-select-all {
   font-family: inherit;
   font-size: 11.5px;
-  color: var(--accent-text);
+  color: var(--xc-primary);
   background: transparent;
-  border: 1px solid var(--border-subtle);
+  border: 1px solid var(--xc-border);
   border-radius: var(--radius-sm);
   padding: 2px 11px;
   white-space: nowrap;
@@ -2009,8 +1966,8 @@ details[open] > .xc-drawer-sum .xc-chev {
 }
 
 .fm-picker-select-all:hover {
-  border-color: var(--accent);
-  background: var(--accent-glow);
+  border-color: var(--xc-primary);
+  background: var(--xc-primary-tint);
 }
 
 .fm-picker-list {
@@ -2045,13 +2002,13 @@ details[open] > .xc-drawer-sum .xc-chev {
   gap: 8px;
   padding: 3px 0;
   font-size: 12px;
-  color: var(--text-secondary);
+  color: var(--xc-ink-secondary);
   cursor: pointer;
   user-select: none;
 }
 
 .fm-field:has(.fm-field-input:checked) .fm-field-name {
-  color: var(--text-primary);
+  color: var(--xc-ink);
 }
 
 .fm-field-name {
