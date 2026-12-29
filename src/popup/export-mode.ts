@@ -7,7 +7,11 @@ import type { BatchSource, GraphqlBatchSource } from '../types/messages';
 import { hostMatches } from '../shared/media';
 import { isLedgerSource } from '../shared/storage-keys';
 import { pageSourceOfPath } from '../shared/x-routes';
-import { dismissSingleMediaConsent, syncBatchControls } from './settings-form';
+import {
+  dismissBatchMediaConsent,
+  dismissSingleMediaConsent,
+  syncBatchControls,
+} from './settings-form';
 import {
   collapseBatchOptions,
   syncBatchEngineVisibility,
@@ -81,6 +85,7 @@ export function setExportMode(single: boolean, persist = true): void {
   batchReadiness?.classList.toggle('hidden', single);
   if (single) {
     batchResetConfirm?.classList.add('hidden');
+    dismissBatchMediaConsent(false);
     collapseBatchOptions(false);
   } else {
     closeFormatMenu(false);

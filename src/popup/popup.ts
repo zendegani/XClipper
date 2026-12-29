@@ -8,6 +8,7 @@
 //   - batch-engine-ui.ts — engine selection & GraphQL progress
 import { applyI18n } from './i18n';
 import {
+  dismissBatchMediaConsent,
   dismissSettingsResetConfirm,
   dismissSingleMediaConsent,
   initSettingsForm,
@@ -47,6 +48,7 @@ const btnBack = document.getElementById('btn-back') as HTMLButtonElement | null;
 
 function openSettings(): void {
   dismissBatchResetConfirm(false);
+  dismissBatchMediaConsent(false);
   collapseBatchOptions(false);
   closeFormatMenu(false);
   dismissSingleMediaConsent(false);
@@ -87,6 +89,10 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (dismissBatchResetConfirm(true)) {
+    e.preventDefault();
+    return;
+  }
+  if (dismissBatchMediaConsent(true)) {
     e.preventDefault();
     return;
   }

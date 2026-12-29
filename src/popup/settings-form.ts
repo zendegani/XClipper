@@ -26,14 +26,23 @@ import { X_ACCESS_PERMISSION } from '../shared/x-access';
 import { isStatusUrl } from '../shared/x-routes';
 import { resetHistory } from '../shared/export-ledger';
 import { attachPlaceholderAutocomplete } from './placeholder-autocomplete';
-import { updateFloodHint, updateBatchOptionsSummary } from './batch-engine-ui';
+import {
+  collapseBatchOptions,
+  updateBatchOptionsSummary,
+  updateFloodHint,
+} from './batch-engine-ui';
+import { hasXAccess, onXAccessChange, refreshXAccess, setXAccess } from './x-access-cache';
 import {
   fmtButtons,
   fmtTriggerValue,
   batchFormatSelect,
+  batchMediaPermissionCard,
+  batchOptsTrigger,
   batchOutputSelect,
   batchCsvLockNote,
   batchMediaMdNote,
+  btnBatchMediaAllow,
+  btnBatchMediaCancel,
   chkZip,
   saveLocalField,
   saveLocalSelect,
@@ -206,6 +215,7 @@ function syncBatchToggles(): void {
   saveLocalField.classList.toggle('disabled', saveLocalDisabled);
   batchCsvLockNote?.classList.toggle('hidden', fmt !== 'csv');
   batchMediaMdNote?.classList.toggle('hidden', !saveLocalDisabled);
+  if (saveLocalDisabled) batchMediaPermissionCard?.classList.add('hidden');
 }
 
 // Reconcile both batch-only control groups (output radios + format-gated
@@ -350,6 +360,17 @@ export function dismissSingleMediaConsent(restoreFocus: boolean): boolean {
   return true;
 }
 
+export function dismissBatchMediaConsent(restoreFocus: boolean): boolean {
+  if (!batchMediaPermissionCard || batchMediaPermissionCard.classList.contains('hidden')) {
+    return false;
+  }
+  batchMediaPermissionCard.classList.add('hidden');
+  if (restoreFocus) {
+    batchOptsTrigger?.focus();
+  }
+  return true;
+}
+
 function updateTagsPreview(): void {
   if (!tagsPreview) return;
   const template = txtObsidianTags.value.trim() || DEFAULT_TAGS_TEMPLATE;
@@ -471,30 +492,18 @@ export function initSettingsForm(): void {
 
   // ─── Plain change/blur persistence for the remaining controls ───
   // Saving the video file needs X's own GraphQL payload — the DOM only carries
-  // the poster. In Single, selecting Media without optional X access displays an
-  // inline local-first consent card; clicking Allow & continue calls
-  // chrome.permissions.request() synchronously inside the click handler (Firefox
-  // user-gesture compliance) and offers an explicit Reload post button instead
-  // of silently reloading the active tab (#237).
-  let hadMediaAccess = false;
+  // the poster. In both Single and Batch, selecting Media without optional X
+  // access displays an inline local-first consent card; clicking Allow &
+  // continue calls chrome.permissions.request() synchronously inside the click
+  // handler (Firefox user-gesture compliance). Single offers an explicit Reload
+  // post button instead of silently reloading the active tab (#237).
   let committedSaveLocal: SaveLocal = readSaveLocal();
-  chrome.permissions.contains(X_ACCESS_PERMISSION, (has) => (hadMediaAccess = has));
-  window.addEventListener('xclipper-x-access-granted', () => {
-    hadMediaAccess = true;
-    singleMediaPermissionCard?.classList.add('hidden');
-  });
-  chrome.permissions.onAdded?.addListener(() => {
-    chrome.permissions.contains(X_ACCESS_PERMISSION, (has) => {
-      if (has) {
-        hadMediaAccess = true;
-        singleMediaPermissionCard?.classList.add('hidden');
-      }
-    });
-  });
-  chrome.permissions.onRemoved?.addListener(() => {
-    chrome.permissions.contains(X_ACCESS_PERMISSION, (has) => {
-      hadMediaAccess = has;
-    });
+  refreshXAccess();
+  onXAccessChange((granted) => {
+    if (granted) {
+      singleMediaPermissionCard?.classList.add('hidden');
+      batchMediaPermissionCard?.classList.add('hidden');
+    }
   });
 
   const commitSaveLocal = (nextValue: SaveLocal): void => {
@@ -506,32 +515,47 @@ export function initSettingsForm(): void {
 
   saveLocalSelect.addEventListener('change', () => {
     const nextValue = readSaveLocal();
-    if (nextValue === 'media' && !hadMediaAccess) {
-      const previous = committedSaveLocal;
-      setSaveLocal(previous);
-      chrome.permissions.request(X_ACCESS_PERMISSION, (granted) => {
-        void chrome.runtime.lastError;
-        if (!granted) return;
-        hadMediaAccess = true;
-        window.dispatchEvent(new Event('xclipper-x-access-granted'));
-        commitSaveLocal('media');
-      });
+    if (nextValue === 'media' && !hasXAccess()) {
+      setSaveLocal(committedSaveLocal);
+      collapseBatchOptions(false);
+      batchMediaPermissionCard?.classList.remove('hidden');
       return;
     }
     singleMediaPermissionCard?.classList.add('hidden');
+    batchMediaPermissionCard?.classList.add('hidden');
     if (nextValue !== 'media') singleMediaReloadCard?.classList.add('hidden');
     commitSaveLocal(nextValue);
+  });
+
+  btnBatchMediaAllow?.addEventListener('click', () => {
+    const previous = committedSaveLocal;
+    commitSaveLocal('media');
+    chrome.permissions.request(X_ACCESS_PERMISSION, (granted) => {
+      void chrome.runtime.lastError;
+      batchMediaPermissionCard?.classList.add('hidden');
+      if (!granted) {
+        commitSaveLocal(previous);
+        return;
+      }
+      setXAccess(true);
+      commitSaveLocal('media');
+    });
+  });
+
+  btnBatchMediaCancel?.addEventListener('click', () => {
+    dismissBatchMediaConsent(true);
   });
 
   for (const btn of saveLocalSingleButtons) {
     btn.addEventListener('click', () => {
       const nextValue = parseSaveLocal(btn.dataset.saveLocal || 'off');
-      if (nextValue === 'media' && !hadMediaAccess) {
+      if (nextValue === 'media' && !hasXAccess()) {
         singleMediaReloadCard?.classList.add('hidden');
         singleMediaPermissionCard?.classList.remove('hidden');
         return;
       }
       singleMediaPermissionCard?.classList.add('hidden');
+      batchMediaPermissionCard?.classList.add('hidden');
       if (nextValue !== 'media') singleMediaReloadCard?.classList.add('hidden');
       commitSaveLocal(nextValue);
     });
@@ -553,8 +577,7 @@ export function initSettingsForm(): void {
         commitSaveLocal(previous);
         return;
       }
-      hadMediaAccess = true;
-      window.dispatchEvent(new Event('xclipper-x-access-granted'));
+      setXAccess(true);
       commitSaveLocal('media');
       void chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
         if (!isStatusUrl(tab?.url)) return;
