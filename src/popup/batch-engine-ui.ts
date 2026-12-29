@@ -25,6 +25,8 @@ import type {
   BatchEngine,
   BatchSource,
   FetchMode,
+  GraphqlActivePhase,
+  GraphqlBatchPhase,
   GraphqlBatchSource,
   GraphqlBatchProgress,
   GraphqlBatchReadyResponse,
@@ -825,7 +827,7 @@ async function poll(): Promise<void> {
   }
 }
 
-const GRAPHQL_PHASE_I18N: Record<string, string> = {
+const GRAPHQL_PHASE_I18N: Record<GraphqlActivePhase, string> = {
   'Fetching posts…': 'batch_phase_fetching',
   'Fetching posts & reposts…': 'batch_phase_fetching_reposts',
   'Expanding earlier items…': 'batch_phase_expanding_earlier',
@@ -834,10 +836,12 @@ const GRAPHQL_PHASE_I18N: Record<string, string> = {
   'Writing files…': 'batch_phase_writing',
 };
 
-function localizeGraphqlPhase(phase: string): string {
+function localizeGraphqlPhase(phase: GraphqlBatchPhase): string {
   const trimmed = phase.trim();
   if (!trimmed) return '';
-  const key = GRAPHQL_PHASE_I18N[trimmed];
+  const key = Object.hasOwn(GRAPHQL_PHASE_I18N, trimmed)
+    ? GRAPHQL_PHASE_I18N[trimmed as GraphqlActivePhase]
+    : undefined;
   return key ? t(key, trimmed) : trimmed;
 }
 
