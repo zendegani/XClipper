@@ -103,7 +103,7 @@ Core spacing rhythm:
 
 ### 4.1 Shared Header (`.xc-header`)
 - **Main header (`#header-main-bar`):**
-  - Top row (`.xc-header-top`): tri-band `.xc-mark` (`24×24px`) + `XClipper` wordmark + `#header-version` monospace pill (`v2.x`, links to `CHANGELOG.md`) on left; `#link-github`, browser-aware `#link-store` (Chrome Web Store on Chrome, Firefox Add-ons on Firefox via `getStoreReviewUrl()`), and `#btn-settings` gear (`28×28px` icon buttons) on right.
+  - Top row (`.xc-header-top`): tri-band `.xc-mark` (`24×24px`) + `XClipper` wordmark + `#header-version` monospace pill (`v2.x`, links to `CHANGELOG.md`) on left; Chrome-only `#link-support` headphones icon (hidden on Firefox via `isFirefoxRuntime()`), `#link-github`, browser-aware `#link-store` (Chrome Web Store on Chrome, Firefox Add-ons on Firefox via `getStoreReviewUrl()`), and `#btn-settings` gear (`28×28px` icon buttons) on right.
   - Mode switcher (`.xc-mode-track`, `role="tablist"`): equal 2-column grid (`#tab-mode-single`, `#tab-mode-batch`) inside `--xc-header-track`. Active tab lifts to `--xc-surface` with `--xc-ink`. Supports roving `tabindex` and `ArrowLeft` / `ArrowRight` / `Home` / `End`.
 - **Settings header (`#header-settings-bar`):**
   - Replaces `#header-main-bar` when Settings opens: `#btn-back` (auto-focused on open), `<h1>` `"Settings"`, and `#settings-version`.

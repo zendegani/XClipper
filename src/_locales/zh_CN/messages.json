@@ -602,6 +602,9 @@
   "batch_auto_start_failed": {
     "message": "无法启动自动完整/自动快速导出。"
   },
+  "header_support_label": {
+    "message": "支持"
+  },
   "header_store_label": {
     "message": "评分与支持"
   },
