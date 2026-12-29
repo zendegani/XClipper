@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 const { installMock, resolveBuildIdMock, detectBrowserPlatformMock, computeExecutablePathMock } =
   vi.hoisted(() => ({
@@ -246,5 +246,49 @@ describe('popup-screenshots per-view state isolation', () => {
     for (const view of POPUP_VIEWS) {
       expect(typeof view.prepare).toBe('function');
     }
+  });
+});
+
+const ROOT = resolve(__dirname, '..');
+
+function extractDesignMdScreenshotViews(markdown: string): string[] {
+  const startMatch = /^## 6\. Localization & Visual Verification\b/m.exec(markdown);
+  if (!startMatch) return [];
+  const rest = markdown.slice(startMatch.index + startMatch[0].length);
+  const nextSection = /\n## /.exec(rest);
+  const section = nextSection ? rest.slice(0, nextSection.index) : rest;
+  const tableMatch = section.match(
+    /^\|\s*View\s*\|\s*Captured state\s*\|\s*\n\|[-|\s]+\|\s*\n((?:\|[^\n]+\n?)+)/m
+  );
+  if (!tableMatch) return [];
+  const rows = tableMatch[1].trim().split('\n');
+  const views: string[] = [];
+  for (const row of rows) {
+    const cell = row.match(/^\|\s*`([^`]+)`\s*\|/);
+    if (cell) views.push(cell[1]);
+  }
+  return views;
+}
+
+describe('popup-screenshots DESIGN.md and package.json contracts', () => {
+  it('keeps captured views in scripts/popup-screenshots.mjs in sync with DESIGN.md', () => {
+    const designMd = readFileSync(join(ROOT, 'DESIGN.md'), 'utf8');
+    const designViews = extractDesignMdScreenshotViews(designMd);
+    const scriptViews = POPUP_VIEWS.map((v: { name: string }) => v.name);
+
+    expect(designViews.length).toBeGreaterThan(0);
+    expect(scriptViews).toEqual(designViews);
+  });
+
+  it('exposes screenshots:check and screenshots:smoke scripts in package.json', () => {
+    const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
+      scripts: Record<string, string>;
+    };
+    expect(pkg.scripts['screenshots:check']).toBe(
+      'npm run build && node scripts/popup-screenshots.mjs --check'
+    );
+    expect(pkg.scripts['screenshots:smoke']).toBe(
+      'npm run build && node scripts/popup-screenshots.mjs --check en de'
+    );
   });
 });

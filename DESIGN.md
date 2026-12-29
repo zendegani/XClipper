@@ -179,4 +179,15 @@ Scrollable container (`max-height: 500px; overflow-y: auto`) holding six `<detai
 
 - **6 shipped locales:** `en`, `de`, `es`, `fr`, `ja`, `zh_CN` (`src/_locales/*/messages.json`), aligned strictly to [`GLOSSARY.md`](./GLOSSARY.md).
 - **Automated locale integrity:** `tests/locales.test.ts` and `npm run dead-locales -- --ci` verify 100% key and placeholder parity against `en`, Chrome Web Store length limits, zero dead keys, retired glossary term guards, and consistent right-click context menu wording.
-- **Visual regression workflow:** `npm run screenshots -- --check` (or `node scripts/popup-screenshots.mjs --check` after `npm run build`) loads the real built extension in Chrome for Testing across all 6 locales in both `light` and `dark` themes (`416px`, `2×` DPR), capturing Single, Batch (collapsed Options, expanded Options, Auto Full / Auto Fast setup checklist, Rate limit recovery card, live Progress Card), and Settings views while asserting zero horizontal overflow, edge clipping, text truncation, or label collisions.
+- **Visual regression workflow:** `npm run screenshots:check` (all 6 locales) or `npm run screenshots:smoke` (`en` baseline + `de` longest-copy stress locale) builds the extension and runs `scripts/popup-screenshots.mjs --check`, loading the real built extension in Chrome for Testing (reusing the newest cached binary from `.puppeteer-cache/chrome/`; pass `--update-browser` to download the latest stable build) in both `light` and `dark` themes (`416px`, `2×` DPR) while asserting zero horizontal overflow, edge clipping, text truncation, or label collisions. Each view reloads from a clean popup state before capture:
+
+| View | Captured state |
+|---|---|
+| `single` | Single view (active thread ready state, Option D trio dock) |
+| `batch` | Batch view (collapsed Options summary) |
+| `batch-options` | Batch view (expanded 2×2 Options grid) |
+| `batch-setup` | Batch view (Auto Full / Auto Fast setup checklist) |
+| `batch-rate-limit` | Batch view (Rate limit recovery card) |
+| `batch-progress` | Batch view (live Progress Card with active phase) |
+| `settings` | Settings view (Export defaults + Obsidian drawers) |
+| `settings-ledger` | Settings view (Inline + Export ledger drawers) |
