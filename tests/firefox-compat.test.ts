@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
+import { readdirSync, readFileSync } from 'fs';
+import { join, resolve } from 'path';
 
 // Firefox is stricter than Chrome in two places Auto Full/Auto Fast depend on:
 // permissions.request() is only honoured while the click is being dispatched
@@ -30,6 +30,9 @@ describe('popup permission requests under Firefox rules', () => {
   let alreadyGranted = false;
   let stored: Record<string, unknown>;
   let reloaded: number[];
+  let addedListeners: Array<() => void>;
+  let removedListeners: Array<() => void>;
+  let requestCalls: number;
 
   beforeEach(() => {
     vi.resetModules();
@@ -38,15 +41,21 @@ describe('popup permission requests under Firefox rules', () => {
     alreadyGranted = false;
     stored = {};
     reloaded = [];
+    addedListeners = [];
+    removedListeners = [];
+    requestCalls = 0;
     const html = readFileSync(resolve(__dirname, '../src/popup/popup.html'), 'utf8');
     document.body.innerHTML = new DOMParser().parseFromString(html, 'text/html').body.innerHTML;
     // Answers arrive asynchronously, and a request outside the click is refused.
     chromeGlobal.permissions = {
       contains: (_p: unknown, cb: (has: boolean) => void) => setTimeout(() => cb(alreadyGranted)),
       request: (_p: unknown, cb: (granted: boolean) => void) => {
+        requestCalls++;
         const granted = alreadyGranted || (inClick && userAllows);
         if (!popupClosesOnPrompt) setTimeout(() => cb(granted));
       },
+      onAdded: { addListener: (fn: () => void) => void addedListeners.push(fn) },
+      onRemoved: { addListener: (fn: () => void) => void removedListeners.push(fn) },
     };
     chromeGlobal.storage = {
       ...original.storage,
@@ -287,6 +296,110 @@ describe('popup permission requests under Firefox rules', () => {
 
     expect(stored.xclipper_settings).toMatchObject({ downloadImages: true, saveVideos: true });
     expect(saveLocal.value).toBe('media');
+  });
+
+  it('syncs chrome.permissions.onRemoved across #batch-engine, #save-local, and #save-local-single', async () => {
+    alreadyGranted = true;
+    stored.batchMode = 'autoFull';
+    await initEngineUi();
+    const { initSettingsForm } = await import('../src/popup/settings-form');
+    initSettingsForm();
+    await vi.waitFor(() => expect(selectedEngine()).toBe('autoFull'));
+    expect(removedListeners.length).toBeGreaterThan(0);
+
+    // Revoke X_ACCESS_PERMISSION externally while the popup stays open
+    alreadyGranted = false;
+    for (const listener of removedListeners) listener();
+
+    // 1. #batch-engine falls back to Scroll and requires inline consent on re-select
+    await vi.waitFor(() => expect(selectedEngine()).toBe('scroll'));
+    expect(stored.batchMode).toBe('scroll');
+    select('batch-engine', 'autoFull');
+    expect(document.getElementById('batch-permission-card')!.classList.contains('hidden')).toBe(false);
+
+    // 2. #save-local -> Media requires inline consent instead of using stale cached access
+    const saveLocal = document.getElementById('save-local') as HTMLSelectElement;
+    saveLocal.value = 'media';
+    saveLocal.dispatchEvent(new Event('change'));
+    expect(saveLocal.value).toBe('off');
+    expect(document.getElementById('batch-media-permission-card')!.classList.contains('hidden')).toBe(false);
+
+    // 3. #save-local-single -> Media also reflects revoked access and shows inline consent
+    const singleMediaBtn = document.getElementById('btn-save-local-media')!;
+    singleMediaBtn.click();
+    expect(singleMediaBtn.getAttribute('aria-pressed')).toBe('false');
+    expect(document.getElementById('single-media-permission-card')!.classList.contains('hidden')).toBe(false);
+
+    // None of the three controls called chrome.permissions.request() outside Allow & continue
+    expect(requestCalls).toBe(0);
+  });
+});
+
+describe('popup permission and X-access cache static contract', () => {
+  const POPUP_DIR = resolve(__dirname, '../src/popup');
+
+  function stripComments(source: string): string {
+    return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  }
+
+  function readPopupSources(): Array<{ file: string; code: string }> {
+    return readdirSync(POPUP_DIR)
+      .filter((f) => f.endsWith('.ts'))
+      .sort()
+      .map((file) => ({
+        file,
+        code: stripComments(readFileSync(join(POPUP_DIR, file), 'utf8')),
+      }));
+  }
+
+  it('restricts chrome.permissions.request( in src/popup/ to explicit direct-click consent helpers', () => {
+    const requestSites = readPopupSources().flatMap(({ file, code }) => {
+      const matches = [...code.matchAll(/chrome\.permissions\??\.request\s*\(/g)];
+      return matches.map(() => file);
+    });
+
+    // Exactly two allowed call sites in src/popup/:
+    // - batch-engine-ui.ts inside btnPermissionAllow click listener
+    // - settings-form.ts inside requestMediaPermission (invoked only from btnBatchMediaAllow / btnSingleMediaAllow click listeners)
+    expect(requestSites).toEqual(['batch-engine-ui.ts', 'settings-form.ts']);
+
+    const engineCode = stripComments(readFileSync(join(POPUP_DIR, 'batch-engine-ui.ts'), 'utf8'));
+    const allowMatch = engineCode.match(
+      /btnPermissionAllow\?\.addEventListener\(\s*'click'\s*,\s*(\([^)]*\)\s*=>\s*\{[\s\S]*?)chrome\.permissions\.request\(\s*X_ACCESS_PERMISSION/
+    );
+    expect(allowMatch).not.toBeNull();
+    // Ensure the click handler is synchronous (no async/await before permissions.request)
+    expect(engineCode).not.toMatch(/btnPermissionAllow\?\.addEventListener\(\s*'click'\s*,\s*async\b/);
+    expect(allowMatch![1]).not.toMatch(/\bawait\b/);
+
+    const settingsCode = stripComments(readFileSync(join(POPUP_DIR, 'settings-form.ts'), 'utf8'));
+    const mediaHelperMatch = settingsCode.match(
+      /const\s+requestMediaPermission\s*=\s*(async\s+)?\([\s\S]*?\)\s*:\s*void\s*=>\s*\{([\s\S]*?)chrome\.permissions\.request\(\s*X_ACCESS_PERMISSION/
+    );
+    expect(mediaHelperMatch).not.toBeNull();
+    expect(mediaHelperMatch![1]).toBeUndefined();
+    expect(mediaHelperMatch![2]).not.toMatch(/\bawait\b/);
+    // Every call to requestMediaPermission must come from a synchronous Allow click handler
+    const helperCalls = [...settingsCode.matchAll(/\brequestMediaPermission\s*\(/g)];
+    expect(helperCalls).toHaveLength(2);
+    expect(settingsCode).toMatch(
+      /btnBatchMediaAllow\?\.addEventListener\(\s*'click'\s*,\s*\(\)\s*=>\s*\{\s*requestMediaPermission\(/
+    );
+    expect(settingsCode).toMatch(
+      /btnSingleMediaAllow\?\.addEventListener\(\s*'click'\s*,\s*\(\)\s*=>\s*\{\s*requestMediaPermission\(/
+    );
+  });
+
+  it('restricts chrome.permissions.contains(X_ACCESS_PERMISSION in src/popup/ to x-access-cache.ts', () => {
+    const containsFiles = readPopupSources()
+      .filter(({ code }) => /chrome\.permissions\??\.contains\s*\(\s*X_ACCESS_PERMISSION\b/.test(code))
+      .map(({ file }) => file);
+
+    expect(containsFiles).toEqual(['x-access-cache.ts']);
+
+    const cacheCode = stripComments(readFileSync(join(POPUP_DIR, 'x-access-cache.ts'), 'utf8'));
+    expect(cacheCode).toMatch(/chrome\.permissions\?\.onAdded\?\.addListener\(/);
+    expect(cacheCode).toMatch(/chrome\.permissions\?\.onRemoved\?\.addListener\(/);
   });
 });
 
