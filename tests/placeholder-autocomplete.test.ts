@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
 import { attachPlaceholderAutocomplete } from '../src/popup/placeholder-autocomplete';
 import { FILENAME_PLACEHOLDERS } from '../src/shared/post-process';

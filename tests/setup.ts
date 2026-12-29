@@ -1,5 +1,6 @@
-// Minimal chrome-extension API shim so importing content scripts under jsdom
-// doesn't blow up when they register listeners or read storage.
+// Minimal chrome-extension API shim so importing extension modules in tests
+// (under both node and jsdom environments) doesn't blow up when they register
+// listeners or read storage.
 
 const noop = () => {};
 const listeners = new Set<unknown>();
@@ -31,6 +32,9 @@ const listeners = new Set<unknown>();
 };
 
 // jsdom doesn't implement scrollTo/scrollBy and logs a "Not implemented"
-// warning when extractor code auto-scrolls to load more tweets. Stub them.
-window.scrollTo = noop as typeof window.scrollTo;
-window.scrollBy = noop as typeof window.scrollBy;
+// warning when extractor code auto-scrolls to load more tweets. Stub them
+// only when a DOM window exists so pure-Node tests run cleanly.
+if (typeof window !== 'undefined') {
+  window.scrollTo = noop as typeof window.scrollTo;
+  window.scrollBy = noop as typeof window.scrollBy;
+}

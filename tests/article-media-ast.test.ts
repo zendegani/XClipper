@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { domToAst } from '../src/content/dom-to-ast';

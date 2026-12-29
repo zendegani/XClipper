@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import { extractInline } from '../src/content/dom-to-ast/inline';
 import type { InlineNode } from '../src/ast/types';
