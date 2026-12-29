@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { POPUP_EVENTS } from '../src/popup/events';
 import {
   CHROME_STORE_REVIEW_URL,
   FIREFOX_ADDONS_URL,
@@ -716,5 +717,50 @@ describe('Settings view navigation, accordions, coupling, inline help, and globa
     expect(storageLocal[INCOMPLETE_LEDGER_KEY]).toBeUndefined();
     expect(storageLocal[RESUME_CURSOR_KEY]).toBeUndefined();
     expect(storageLocal[DATE_CURSOR_KEY]).toBeUndefined();
+  });
+});
+
+describe('popup DOM & custom event hygiene contract', () => {
+  const POPUP_DIR = resolve(__dirname, '../src/popup');
+
+  function stripComments(source: string): string {
+    return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  }
+
+  function readPopupTsFiles(): Array<{ file: string; code: string }> {
+    return readdirSync(POPUP_DIR)
+      .filter((f) => f.endsWith('.ts'))
+      .sort()
+      .map((file) => ({
+        file,
+        code: stripComments(readFileSync(join(POPUP_DIR, file), 'utf8')),
+      }));
+  }
+
+  it('centralizes all document.getElementById calls in src/popup/ inside src/popup/dom.ts', () => {
+    const offenders = readPopupTsFiles()
+      .filter(({ file, code }) => file !== 'dom.ts' && /\bdocument\.getElementById\s*\(/.test(code))
+      .map(({ file }) => file);
+
+    expect(offenders).toEqual([]);
+  });
+
+  it('centralizes all xclipper-* custom window event names in src/popup/ inside src/popup/events.ts', () => {
+    const files = readPopupTsFiles();
+    const rawEventOffenders = files
+      .filter(({ file, code }) => file !== 'events.ts' && /['"]xclipper-[a-z0-9-]+['"]/.test(code))
+      .map(({ file }) => file);
+
+    expect(rawEventOffenders).toEqual([]);
+
+    // Every POPUP_EVENTS key must be referenced by at least one popup module
+    const nonEventsCode = files
+      .filter(({ file }) => file !== 'events.ts')
+      .map(({ code }) => code)
+      .join('\n');
+    const unusedEvents = Object.keys(POPUP_EVENTS).filter(
+      (key) => !new RegExp(`\\bPOPUP_EVENTS\\.${key}\\b`).test(nonEventsCode)
+    );
+    expect(unusedEvents).toEqual([]);
   });
 });

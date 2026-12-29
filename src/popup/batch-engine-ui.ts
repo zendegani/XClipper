@@ -11,6 +11,7 @@ import {
   X_ACCESS_PERMISSION,
 } from '../shared/x-access';
 import { hasXAccess, onXAccessChange, refreshXAccess, setXAccess } from './x-access-cache';
+import { POPUP_EVENTS } from './events';
 import {
   BATCH_ENGINE_KEY,
   FETCH_DATE_FROM_KEY,
@@ -256,10 +257,8 @@ export function updateBatchOptionsSummary(): void {
   batchOptionsSummary.textContent = `${engineLabel} · .${fmt} · ${outLabel} · ${mediaLabel}`;
 }
 
-export const BATCH_ENGINE_CHANGED_EVENT = 'xclipper-batch-engine-changed';
-
 function notifyChanged(): void {
-  window.dispatchEvent(new Event(BATCH_ENGINE_CHANGED_EVENT));
+  window.dispatchEvent(new Event(POPUP_EVENTS.batchEngineChanged));
 }
 
 function syncFetchModeUi(): void {

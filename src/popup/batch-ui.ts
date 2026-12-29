@@ -56,8 +56,8 @@ import {
   resolveInitialPopupRoute,
 } from './export-mode';
 import { dismissBatchMediaConsent } from './settings-form';
+import { POPUP_EVENTS } from './events';
 import {
-  BATCH_ENGINE_CHANGED_EVENT,
   cancelGraphqlRun,
   clearGraphqlTerminalNotice,
   getEffectiveFetchMode,
@@ -694,11 +694,11 @@ export async function initBatchUi(): Promise<void> {
     'click',
     () => void (isGraphqlRunActive() ? cancelGraphqlRun() : control('cancel'))
   );
-  window.addEventListener(BATCH_ENGINE_CHANGED_EVENT, () => {
+  window.addEventListener(POPUP_EVENTS.batchEngineChanged, () => {
     void refreshIdleUi();
   });
-  window.addEventListener('xclipper-reposts-changed', () => void refreshIdleUi());
-  window.addEventListener('xclipper-ledger-reset', () => void refreshIdleUi());
+  window.addEventListener(POPUP_EVENTS.repostsChanged, () => void refreshIdleUi());
+  window.addEventListener(POPUP_EVENTS.ledgerReset, () => void refreshIdleUi());
 
   btnBatchPause.addEventListener('click', () => {
     const resuming = lastJob?.status === 'paused';

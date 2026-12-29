@@ -18,19 +18,28 @@ import { dismissBatchResetConfirm, initBatchUi } from './batch-ui';
 import { initExportModeTabs } from './export-mode';
 import { initReviewBanner } from './review-banner';
 import { collapseBatchOptions, initBatchEngineUi } from './batch-engine-ui';
+import {
+  btnBack,
+  btnSettings,
+  headerMainBar,
+  headerSettingsBar,
+  headerVersion,
+  linkStore,
+  settingsVersion,
+  viewMain,
+  viewSettings,
+} from './dom';
 import { getStoreReviewUrl } from '../shared/review-prompt';
 
 // ─── Header version badges & browser-aware store link ─────────────────
 
 const versionText = `v${chrome.runtime.getManifest().version}`;
-for (const id of ['header-version', 'settings-version']) {
-  const el = document.getElementById(id);
+for (const el of [headerVersion, settingsVersion]) {
   if (el) el.textContent = versionText;
 }
 
-const storeLink = document.getElementById('link-store') as HTMLAnchorElement | null;
-if (storeLink) {
-  storeLink.href = getStoreReviewUrl();
+if (linkStore) {
+  linkStore.href = getStoreReviewUrl();
 }
 
 // ─── Initialize i18n ──────────────────────────────────────────────────
@@ -38,13 +47,6 @@ if (storeLink) {
 applyI18n();
 
 // ─── View switching: main ↔ settings ──────────────────────────────────
-
-const viewMain = document.getElementById('view-main');
-const viewSettings = document.getElementById('view-settings');
-const headerMainBar = document.getElementById('header-main-bar');
-const headerSettingsBar = document.getElementById('header-settings-bar');
-const btnSettings = document.getElementById('btn-settings') as HTMLButtonElement | null;
-const btnBack = document.getElementById('btn-back') as HTMLButtonElement | null;
 
 function openSettings(): void {
   dismissBatchResetConfirm(false);

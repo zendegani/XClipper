@@ -3,6 +3,24 @@
 // here. Both the settings form and the action flows import from this module so
 // neither owns the DOM lookups.
 
+// ─── Header, View Switching, Mode Tabs, & Review Banner ──────────────
+export const headerVersion = document.getElementById('header-version') as HTMLAnchorElement | null;
+export const settingsVersion = document.getElementById('settings-version') as HTMLAnchorElement | null;
+export const linkStore = document.getElementById('link-store') as HTMLAnchorElement | null;
+export const viewMain = document.getElementById('view-main') as HTMLElement | null;
+export const viewSettings = document.getElementById('view-settings') as HTMLElement | null;
+export const headerMainBar = document.getElementById('header-main-bar') as HTMLDivElement | null;
+export const headerSettingsBar = document.getElementById('header-settings-bar') as HTMLDivElement | null;
+export const btnSettings = document.getElementById('btn-settings') as HTMLButtonElement | null;
+export const btnBack = document.getElementById('btn-back') as HTMLButtonElement | null;
+export const tabSingle = document.getElementById('tab-mode-single') as HTMLButtonElement | null;
+export const tabBatch = document.getElementById('tab-mode-batch') as HTMLButtonElement | null;
+export const panelSingle = document.getElementById('panel-single') as HTMLDivElement | null;
+export const reviewBanner = document.getElementById('review-banner') as HTMLDivElement | null;
+export const reviewRate = document.getElementById('review-rate') as HTMLButtonElement | null;
+export const reviewLater = document.getElementById('review-later') as HTMLButtonElement | null;
+export const reviewClose = document.getElementById('review-close') as HTMLButtonElement | null;
+
 // ─── Single Readiness Strip ──────────────────────────────────────────
 export const singleReadiness = document.getElementById('single-readiness') as HTMLDivElement;
 export const singleReadinessPill = document.getElementById('single-readiness-pill') as HTMLSpanElement;
@@ -13,6 +31,7 @@ export const btnSingleReadinessReload = document.getElementById('btn-single-read
 
 // ─── Single Save locally + consent/reload + Obsidian note ────────────
 export const saveLocalSingleCard = document.getElementById('save-local-single-card') as HTMLDivElement;
+export const saveLocalSingle = document.getElementById('save-local-single') as HTMLDivElement | null;
 export const saveLocalSingleButtons = Array.from(
   document.querySelectorAll<HTMLButtonElement>('#save-local-single [data-save-local]')
 );
@@ -154,3 +173,12 @@ export const settingsResetConfirm = document.getElementById('settings-reset-conf
 export const btnSettingsResetConfirm = document.getElementById('btn-settings-reset-confirm') as HTMLButtonElement;
 export const btnSettingsResetCancel = document.getElementById('btn-settings-reset-cancel') as HTMLButtonElement;
 export const settingsResetStatus = document.getElementById('settings-reset-status') as HTMLSpanElement;
+
+// ─── Accessible inline placeholder disclosures ───────────────────────
+export const helpDisclosureToggles = Array.from(
+  document.querySelectorAll<HTMLButtonElement>('button.xc-help-toggle')
+).flatMap((button) => {
+  const targetId = button.getAttribute('aria-controls');
+  const panel = targetId ? document.getElementById(targetId) : null;
+  return panel ? [{ button, panel }] : [];
+});
