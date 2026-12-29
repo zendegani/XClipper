@@ -1,28 +1,29 @@
 #!/usr/bin/env node
-// Capture popup.html screenshots in every locale the extension ships.
+// Capture popup.html screenshots in every locale the extension ships, in both
+// light and dark themes (prefers-color-scheme), and run automated layout checks
+// for horizontal overflow, edge clipping, text truncation, and label collisions.
 //
 // Usage:
-//   node scripts/popup-screenshots.mjs           # all locales in src/_locales
-//   node scripts/popup-screenshots.mjs en de fa  # subset
+//   node scripts/popup-screenshots.mjs                   # all locales, light + dark
+//   node scripts/popup-screenshots.mjs en de ja          # subset of locales
+//   node scripts/popup-screenshots.mjs --check           # exit 1 on any layout issue
+//   node scripts/popup-screenshots.mjs --themes=dark en  # dark theme only for en
 //
-// Output per locale (seven shots, plus three step-light close-ups):
-//   screenshots/popup-<locale>.png            — main view (Single export)
-//   screenshots/batch-<locale>.png            — Batch export view
-//   screenshots/batch-settings-<locale>.png   — Batch view, Export settings expanded
-//   screenshots/batch-graphql-<locale>.png    — Batch view, Auto Full engine armed
-//   screenshots/graphql-steps-<locale>-<source>.png — readiness checklist,
-//                                               per source (bookmarks/likes/profile)
-//   screenshots/settings-dl-<locale>.png      — settings, Downloads + Inline open
-//   screenshots/settings-obs-<locale>.png     — Obsidian + Frontmatter open, toggle OFF
-//   screenshots/settings-obs-on-<locale>.png  — Obsidian + Frontmatter open, toggle ON
+// Output per (locale, theme):
+//   screenshots/single-<locale>-<theme>.png          — Single view (Ready state, Option D trio dock)
+//   screenshots/batch-<locale>-<theme>.png           — Batch view (collapsed Options summary)
+//   screenshots/batch-options-<locale>-<theme>.png   — Batch view (expanded 2×2 Options grid)
+//   screenshots/batch-setup-<locale>-<theme>.png     — Batch view (Auto Full setup checklist)
+//   screenshots/settings-<locale>-<theme>.png        — Settings (Export defaults + Obsidian)
+//   screenshots/settings-ledger-<locale>-<theme>.png — Settings (Inline + Export ledger)
 //
 // We drive *the real extension* (no chrome-API stubs). System Chrome 137+ stable
 // silently no-ops `--load-extension`, so we use Chrome for Testing (CfT), which
 // keeps the switch enabled for automation. CfT is auto-downloaded into
-// .puppeteer-cache/ on first run. Override the binary via CHROME_PATH=… if you
-// already have a CfT/Chromium build elsewhere.
+// .puppeteer-cache/ on first run (or reused from local cache if offline).
+// Override the binary via CHROME_PATH=… if you already have a CfT/Chromium build.
 
-import { mkdir, rm, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, rm, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { resolve, join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,9 +43,31 @@ const SRC_LOCALES = join(ROOT, 'src', '_locales');
 const SHOTS = join(ROOT, 'screenshots');
 const PROFILE_BASE = join(ROOT, '.tmp-puppeteer-profiles');
 const CHROME_CACHE = join(ROOT, '.puppeteer-cache');
+const POPUP_WIDTH = 416;
 
 const log = (...a) => console.log('[screenshots]', ...a);
 const warn = (...a) => console.warn('[screenshots]', ...a);
+
+async function findCachedChromeBinary(platform) {
+  const chromeDir = join(CHROME_CACHE, 'chrome');
+  if (!existsSync(chromeDir)) return null;
+  const entries = (await readdir(chromeDir, { withFileTypes: true }))
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .sort()
+    .reverse();
+  for (const dir of entries) {
+    const buildId = dir.replace(/^[^-]+-/, '');
+    const candidate = computeExecutablePath({
+      browser: Browser.CHROME,
+      buildId,
+      platform,
+      cacheDir: CHROME_CACHE,
+    });
+    if (existsSync(candidate)) return candidate;
+  }
+  return null;
+}
 
 async function ensureChromeBinary() {
   if (process.env.CHROME_PATH) {
@@ -55,20 +78,29 @@ async function ensureChromeBinary() {
   }
   const platform = detectBrowserPlatform();
   if (!platform) throw new Error('Unsupported platform for @puppeteer/browsers.');
-  const buildId = await resolveBuildId(Browser.CHROME, platform, 'stable');
-  const execPath = computeExecutablePath({
-    browser: Browser.CHROME,
-    buildId,
-    cacheDir: CHROME_CACHE,
-  });
-  if (existsSync(execPath)) {
-    log(`Chrome for Testing ${buildId} already present.`);
+  try {
+    const buildId = await resolveBuildId(Browser.CHROME, platform, 'stable');
+    const execPath = computeExecutablePath({
+      browser: Browser.CHROME,
+      buildId,
+      cacheDir: CHROME_CACHE,
+    });
+    if (existsSync(execPath)) {
+      log(`Chrome for Testing ${buildId} already present.`);
+      return execPath;
+    }
+    log(`Installing Chrome for Testing ${buildId} → ${CHROME_CACHE} (one-time, ~150MB)…`);
+    await install({ browser: Browser.CHROME, buildId, cacheDir: CHROME_CACHE });
+    log(`Installed → ${execPath}`);
     return execPath;
+  } catch (err) {
+    const cached = await findCachedChromeBinary(platform);
+    if (cached) {
+      log(`Using cached Chrome for Testing binary → ${cached}`);
+      return cached;
+    }
+    throw err;
   }
-  log(`Installing Chrome for Testing ${buildId} → ${CHROME_CACHE} (one-time, ~150MB)…`);
-  await install({ browser: Browser.CHROME, buildId, cacheDir: CHROME_CACHE });
-  log(`Installed → ${execPath}`);
-  return execPath;
 }
 
 async function listLocales() {
@@ -82,8 +114,10 @@ async function findExtensionId(browser, timeoutMs = 8000) {
     const targets = browser.targets();
     const ext = targets.find((t) => {
       const url = t.url();
-      return url.startsWith('chrome-extension://') &&
-        (t.type() === 'service_worker' || url.includes('background'));
+      return (
+        url.startsWith('chrome-extension://') &&
+        (t.type() === 'service_worker' || url.includes('background'))
+      );
     });
     if (ext) {
       const m = ext.url().match(/^chrome-extension:\/\/([a-p]{32})\//);
@@ -91,26 +125,258 @@ async function findExtensionId(browser, timeoutMs = 8000) {
     }
     await new Promise((r) => setTimeout(r, 100));
   }
-  // Help the caller see what Chrome *did* load.
   const seen = browser.targets().map((t) => `${t.type()}\t${t.url()}`).join('\n  ');
   throw new Error(
     `Extension service-worker target did not appear within ${timeoutMs}ms.\n` +
       `This means --load-extension was ignored (Chrome 137+ stable disables it).\n` +
-      `Targets visible to puppeteer:\n  ${seen || '(none)'}`,
+      `Targets visible to puppeteer:\n  ${seen || '(none)'}`
   );
 }
 
-async function screenshotPopup(chromePath, locale) {
+// Check the active view for horizontal overflow, right-edge clipping, button
+// label truncation, or horizontal sibling collisions inside the 416px popup.
+async function auditLayout(page, locale, theme, label) {
+  const issues = await page.evaluate((maxW) => {
+    const found = [];
+    const isVisible = (el) => {
+      if (!el || !(el instanceof HTMLElement)) return false;
+      const style = getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
+      const rect = el.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0;
+    };
+
+    if (document.documentElement.scrollWidth > maxW + 1) {
+      found.push(`documentElement.scrollWidth=${document.documentElement.scrollWidth} > ${maxW}`);
+    }
+    if (document.body.scrollWidth > maxW + 1) {
+      found.push(`body.scrollWidth=${document.body.scrollWidth} > ${maxW}`);
+    }
+
+    // Check visible interactive controls and key status strips stay within [0, maxW].
+    const edgeTargets = document.querySelectorAll(
+      'button, select, input, a, .xc-status-pill, .xc-stamp, .xc-opts-summary'
+    );
+    for (const el of edgeTargets) {
+      if (!isVisible(el)) continue;
+      // Ignore controls hidden inside a collapsed/hidden container or scrolled off below.
+      const rect = el.getBoundingClientRect();
+      if (rect.right > maxW + 1 || rect.left < -1) {
+        const tag = el.id || el.className || el.tagName;
+        found.push(`edge clip [${tag}]: left=${Math.round(rect.left)} right=${Math.round(rect.right)}`);
+      }
+    }
+
+    // Check critical button/tab labels do not clip horizontally with ellipsis.
+    const labelTargets = document.querySelectorAll(
+      '.xc-mode-tab, .xc-src-btn span, .xc-pill-btn, .xc-seg-btn, .xc-trio-copy .btn-label, .xc-trio-dl .btn-label, .xc-sec-btn .btn-label, .xc-batch-cta .btn-label, .xc-inline-reset, .xc-link-btn'
+    );
+    for (const el of labelTargets) {
+      if (!isVisible(el)) continue;
+      if (el.scrollWidth > el.clientWidth + 1.5) {
+        found.push(
+          `text clipped ["${el.textContent?.trim()}"]: scrollWidth=${Math.round(el.scrollWidth)} > clientWidth=${Math.round(el.clientWidth)}`
+        );
+      }
+    }
+
+    // Check single-line readiness pill never wraps onto multiple lines.
+    for (const pill of document.querySelectorAll('.xc-status-pill')) {
+      if (!isVisible(pill)) continue;
+      const rect = pill.getBoundingClientRect();
+      if (rect.height > 22) {
+        found.push(`readiness pill wrapped ["${pill.textContent?.trim()}"]: height=${Math.round(rect.height)}px`);
+      }
+    }
+
+    // Check horizontal sibling overlap inside key single-row containers.
+    const rowSelectors = [
+      '.xc-header-top',
+      '.xc-readiness-line1',
+      '.xc-readiness-line2',
+      '.xc-src-secondary',
+      '.xc-pair-row',
+      '.xc-opts-trigger',
+    ];
+    for (const sel of rowSelectors) {
+      for (const row of document.querySelectorAll(sel)) {
+        if (!isVisible(row)) continue;
+        const kids = [...row.children].filter(isVisible);
+        for (let i = 0; i < kids.length - 1; i++) {
+          const a = kids[i].getBoundingClientRect();
+          const b = kids[i + 1].getBoundingClientRect();
+          const sameLine = Math.abs(a.top - b.top) < Math.min(a.height, b.height);
+          if (sameLine && a.right > b.left + 1) {
+            found.push(
+              `overlap in ${sel}: "${kids[i].textContent?.trim()}" (${Math.round(a.right)}) > "${kids[i + 1].textContent?.trim()}" (${Math.round(b.left)})`
+            );
+          }
+        }
+      }
+    }
+
+    return found;
+  }, POPUP_WIDTH);
+
+  if (issues.length > 0) {
+    warn(`LAYOUT [${locale}/${theme}/${label}]:\n  - ${issues.join('\n  - ')}`);
+  }
+  return issues.map((msg) => `[${locale}/${theme}/${label}] ${msg}`);
+}
+
+async function captureView(page, locale, theme, name, allIssues) {
+  const path = join(SHOTS, `${name}-${locale}-${theme}.png`);
+  const issues = await auditLayout(page, locale, theme, name);
+  allIssues.push(...issues);
+  await page.screenshot({ path, fullPage: true });
+  log(`✓ ${locale} [${theme}/${name}] → ${path}`);
+}
+
+async function setExportTab(page, mode) {
+  await page.evaluate((m) => {
+    const id = m === 'batch' ? 'tab-mode-batch' : 'tab-mode-single';
+    document.getElementById(id)?.click();
+  }, mode);
+  await new Promise((r) => setTimeout(r, 100));
+}
+
+// Populate Single view into a realistic active-thread ready state (using the
+// active locale's real chrome.i18n strings) so we exercise enabled trio buttons,
+// Readiness Strip counts, and secondary delivery cards in every locale.
+async function setSingleReadyPreview(page) {
+  await page.evaluate(() => {
+    const t = (key, fallback, subs) => chrome.i18n.getMessage(key, subs) || fallback;
+    const pill = document.getElementById('single-readiness-pill');
+    const status = document.getElementById('single-readiness-status');
+    const counts = document.getElementById('single-readiness-counts');
+    const sub = document.getElementById('single-readiness-sub');
+    const reloadBtn = document.getElementById('btn-single-readiness-reload');
+    if (pill) pill.className = 'xc-status-pill';
+    if (status) status.textContent = t('single_status_thread_ready', 'Active thread · Ready');
+    if (counts) {
+      const posts = t('single_count_posts', '14 posts', ['14']);
+      const media = t('single_count_media', '2 media', ['2']);
+      counts.textContent = `${posts} · ${media}`;
+      counts.classList.remove('hidden');
+    }
+    if (sub) {
+      sub.textContent = '@xclipper — Archival Index Slip thread capture preview';
+      sub.classList.remove('is-muted');
+    }
+    reloadBtn?.classList.add('hidden');
+    for (const id of ['btn-download', 'btn-copy', 'btn-pdf', 'btn-obsidian', 'btn-fmt-trigger']) {
+      const el = document.getElementById(id);
+      if (el instanceof HTMLButtonElement) el.disabled = false;
+    }
+  });
+  await new Promise((r) => setTimeout(r, 60));
+}
+
+async function setBatchOptionsOpen(page, open) {
+  await page.evaluate((want) => {
+    const trigger = document.getElementById('batch-opts-trigger');
+    const box = document.getElementById('batch-opts-box');
+    const isOpen = box?.classList.contains('is-open');
+    if (Boolean(isOpen) !== want) trigger?.click();
+  }, open);
+  await new Promise((r) => setTimeout(r, 80));
+}
+
+// Show the redesigned Auto Full missing-steps checklist (without calling
+// chrome.permissions.request, which cannot be granted headlessly).
+async function setBatchSetupChecklistPreview(page, show) {
+  await page.evaluate((want) => {
+    const t = (key, fallback, subs) => chrome.i18n.getMessage(key, subs) || fallback;
+    const steps = document.getElementById('graphql-steps');
+    const title = document.getElementById('graphql-checklist-title');
+    const stepPage = document.getElementById('graphql-step-page');
+    const stepTweet = document.getElementById('graphql-step-tweet');
+    const summary = document.getElementById('batch-options-summary');
+    const engineSelect = document.getElementById('batch-engine');
+    const fetchResume = document.getElementById('fetch-mode-resume');
+    const fetchDateRange = document.getElementById('fetch-mode-daterange');
+    const caption = document.getElementById('fetch-mode-caption');
+    const btnBatch = document.getElementById('btn-batch');
+    const btnBatchLabel = document.getElementById('btn-batch-label');
+
+    if (!want) {
+      steps?.classList.add('hidden');
+      if (engineSelect instanceof HTMLSelectElement) engineSelect.value = 'scroll';
+      if (fetchResume instanceof HTMLButtonElement) fetchResume.disabled = true;
+      if (fetchDateRange instanceof HTMLButtonElement) fetchDateRange.disabled = true;
+      return;
+    }
+
+    const engineName = t('engine_auto_full', 'Auto Full');
+    if (engineSelect instanceof HTMLSelectElement) engineSelect.value = 'autoFull';
+    if (fetchResume instanceof HTMLButtonElement) fetchResume.disabled = false;
+    if (fetchDateRange instanceof HTMLButtonElement) fetchDateRange.disabled = false;
+    if (caption) {
+      caption.textContent = t(
+        'graphql_caption_recent',
+        'Exports newest posts down to the first one already in your Export ledger.'
+      );
+    }
+    if (summary) {
+      summary.textContent = `${engineName} · .md · ${t('batch_out_separate', 'One per post')} · ${t('opt_save_local_off', 'Off')}`;
+    }
+    if (title) {
+      title.textContent = t('batch_checklist_two', `2 quick steps for ${engineName}`, [engineName]);
+    }
+    const pageLabel = stepPage?.querySelector('.graphql-step-label');
+    if (pageLabel) pageLabel.textContent = t('graphql_step_page_bookmarks', 'Reload bookmarks tab');
+    if (stepPage) {
+      stepPage.dataset.state = 'missing';
+      stepPage.classList.remove('hidden');
+    }
+    if (stepTweet) {
+      stepTweet.dataset.state = 'missing';
+      stepTweet.classList.remove('hidden');
+    }
+    steps?.classList.remove('hidden');
+    if (btnBatch instanceof HTMLButtonElement) btnBatch.disabled = true;
+    if (btnBatchLabel) btnBatchLabel.textContent = t('batch_complete_steps', 'Complete steps above to export');
+  }, show);
+  await new Promise((r) => setTimeout(r, 80));
+}
+
+async function openSettings(page, open) {
+  await page.evaluate((want) => {
+    const viewSettings = document.getElementById('view-settings');
+    const isOpen = viewSettings && !viewSettings.classList.contains('hidden');
+    if (want && !isOpen) document.getElementById('btn-settings')?.click();
+    if (!want && isOpen) document.getElementById('btn-back')?.click();
+  }, open);
+  await new Promise((r) => setTimeout(r, 80));
+}
+
+async function setOpenSections(page, wanted) {
+  await page.evaluate((ids) => {
+    const all = ['exportDefaults', 'obsidian', 'downloads', 'frontmatter', 'inline', 'ledger'];
+    for (const id of all) {
+      const el = document.querySelector(`details[data-section-id="${id}"]`);
+      if (!(el instanceof HTMLDetailsElement)) continue;
+      const shouldOpen = ids.includes(id);
+      if (el.open !== shouldOpen) {
+        el.open = shouldOpen;
+        el.dispatchEvent(new Event('toggle'));
+      }
+    }
+    const body = document.getElementById('view-settings');
+    if (body) body.scrollTop = 0;
+  }, wanted);
+  await new Promise((r) => setTimeout(r, 60));
+}
+
+async function screenshotLocale(chromePath, locale, themes, allIssues) {
   const profile = join(PROFILE_BASE, locale);
   await rm(profile, { recursive: true, force: true });
   await mkdir(profile, { recursive: true });
 
   // On macOS, --lang and Local State `intl.app_locale` are both ignored — Chrome
   // resolves its UI language from CFBundlePreferredLanguages. NSUserDefaults
-  // parses `-AppleLanguages "(xx)"` from argv before Chromium does, which is
-  // the only command-line knob that actually flips chrome.i18n.getUILanguage().
+  // parses `-AppleLanguages "(xx)"` from argv before Chromium does.
   const chromeLocale = locale.replace(/_/g, '-');
-
   const args = [
     '-AppleLanguages',
     `(${chromeLocale})`,
@@ -121,11 +387,10 @@ async function screenshotPopup(chromePath, locale) {
     `--lang=${chromeLocale}`,
     '--no-first-run',
     '--no-default-browser-check',
-    '--window-size=460,800',
+    `--window-size=${POPUP_WIDTH + 24},800`,
     '--window-position=0,0',
   ];
 
-  log(`launch ${locale} args: ${args.join(' ')}`);
   const browser = await puppeteer.launch({
     executablePath: chromePath,
     headless: 'new',
@@ -134,218 +399,62 @@ async function screenshotPopup(chromePath, locale) {
   });
 
   try {
-    const version = await browser.version();
-    log(`browser: ${version}`);
     const extId = await findExtensionId(browser);
-    log(`extension id: ${extId}`);
-
     const page = await browser.newPage();
-    await page.setViewport({ width: 440, height: 800, deviceScaleFactor: 2 });
+    await page.setViewport({ width: POPUP_WIDTH, height: 200, deviceScaleFactor: 2 });
     page.on('pageerror', (err) => warn(`[popup pageerror][${locale}] ${err.message}`));
     page.on('console', (msg) => {
       if (msg.type() === 'error') warn(`[popup console.error][${locale}] ${msg.text()}`);
     });
 
-    await page.goto(`chrome-extension://${extId}/popup.html`, { waitUntil: 'networkidle0' });
-    // Let i18n DOM passes + any post-load fade settle.
-    await new Promise((r) => setTimeout(r, 400));
+    for (const theme of themes) {
+      await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }]);
+      await page.goto(`chrome-extension://${extId}/popup.html`, { waitUntil: 'networkidle0' });
+      await new Promise((r) => setTimeout(r, 350));
 
-    const i18nInfo = await page.evaluate(() => ({
-      uiLang: chrome.i18n.getUILanguage(),
-      bidiDir: chrome.i18n.getMessage('@@bidi_dir'),
-      uiLocale: chrome.i18n.getMessage('@@ui_locale'),
-      sampleTagline: chrome.i18n.getMessage('tagline'),
-      htmlLang: document.documentElement.getAttribute('lang'),
-      htmlDir: document.documentElement.getAttribute('dir'),
-    }));
-    log(`popup i18n: ${JSON.stringify(i18nInfo)}`);
+      if (theme === themes[0]) {
+        const i18nInfo = await page.evaluate(() => ({
+          uiLang: chrome.i18n.getUILanguage(),
+          uiLocale: chrome.i18n.getMessage('@@ui_locale'),
+          htmlLang: document.documentElement.getAttribute('lang'),
+          downloadLabel: chrome.i18n.getMessage('btn_download'),
+        }));
+        log(`popup i18n [${locale}]: ${JSON.stringify(i18nInfo)}`);
+      }
 
-    await captureShot(page, join(SHOTS, `popup-${locale}.png`), locale, 'main');
+      // 1. Single view (active thread ready state)
+      await setExportTab(page, 'single');
+      await setSingleReadyPreview(page);
+      await captureView(page, locale, theme, 'single', allIssues);
 
-    await setExportTab(page, 'batch');
-    await captureShot(page, join(SHOTS, `batch-${locale}.png`), locale, 'batch');
+      // 2. Batch view — collapsed Options
+      await setExportTab(page, 'batch');
+      await setBatchOptionsOpen(page, false);
+      await captureView(page, locale, theme, 'batch', allIssues);
 
-    // Batch collapses Export settings by default (mode.ts) — expand it to show
-    // the batch-only Output/Format/Include-reposts controls, then re-collapse.
-    await setExportSettingsOpen(page, true);
-    await captureShot(page, join(SHOTS, `batch-settings-${locale}.png`), locale, 'batch-settings');
-    await setExportSettingsOpen(page, false);
+      // 3. Batch view — expanded 2×2 Options grid
+      await setBatchOptionsOpen(page, true);
+      await captureView(page, locale, theme, 'batch-options', allIssues);
+      await setBatchOptionsOpen(page, false);
 
-    await setBatchEngine(page, 'autoFull');
-    await captureShot(page, join(SHOTS, `batch-graphql-${locale}.png`), locale, 'batch-graphql');
-    for (const source of ['bookmarks', 'likes', 'profile']) await captureGraphqlSteps(page, locale, source);
-    await setBatchEngine(page, 'scroll');
+      // 4. Batch view — Auto Full setup checklist
+      await setBatchSetupChecklistPreview(page, true);
+      await captureView(page, locale, theme, 'batch-setup', allIssues);
+      await setBatchSetupChecklistPreview(page, false);
 
-    await openSettings(page);
-    await setOpenSections(page, ['downloads', 'inline']);
-    await captureShot(page, join(SHOTS, `settings-dl-${locale}.png`), locale, 'settings-dl');
+      // 5. Settings — Export defaults + Obsidian
+      await openSettings(page, true);
+      await setOpenSections(page, ['exportDefaults', 'obsidian']);
+      await captureView(page, locale, theme, 'settings', allIssues);
 
-    await setOpenSections(page, ['obsidian', 'frontmatter']);
-    await setObsidianFriendly(page, false);
-    await captureShot(page, join(SHOTS, `settings-obs-${locale}.png`), locale, 'settings-obs[off]');
-
-    await setObsidianFriendly(page, true);
-    await captureShot(page, join(SHOTS, `settings-obs-on-${locale}.png`), locale, 'settings-obs[on]');
+      // 6. Settings — Inline + Export ledger
+      await setOpenSections(page, ['inline', 'ledger']);
+      await captureView(page, locale, theme, 'settings-ledger', allIssues);
+      await openSettings(page, false);
+    }
   } finally {
     await browser.close();
   }
-}
-
-async function captureShot(page, path, locale, label) {
-  await page.screenshot({ path, fullPage: true });
-  log(`✓ ${locale} [${label}] → ${path}`);
-}
-
-// Flip the Obsidian-friendly toggle to a specific state and fire `change` so the
-// popup's own listener runs — which is what swaps the Frontmatter field picker
-// to the Obsidian variant and enables the tags template input.
-async function setObsidianFriendly(page, enabled) {
-  await page.evaluate((want) => {
-    const cb = document.getElementById('chk-obsidian-friendly');
-    if (!cb || cb.checked === want) return;
-    cb.checked = want;
-    cb.dispatchEvent(new Event('change', { bubbles: true }));
-  }, enabled);
-  await new Promise((r) => setTimeout(r, 50));
-}
-
-// Switch the Tier-1 export mode by clicking the Single/Batch tab, so the
-// popup's own listener runs (panel swap + persistence) exactly as for a user.
-async function setExportTab(page, mode) {
-  await page.evaluate((m) => {
-    const id = m === 'batch' ? 'tab-mode-batch' : 'tab-mode-single';
-    document.getElementById(id)?.click();
-  }, mode);
-  await new Promise((r) => setTimeout(r, 100));
-}
-
-// Expand/collapse the "Export settings" group (a plain <details>, no popup
-// listener) so the batch shot can show the Output/Format/reposts controls.
-async function setExportSettingsOpen(page, open) {
-  await page.evaluate((want) => {
-    const el = document.getElementById('export-settings');
-    if (el) el.open = want;
-  }, open);
-  await new Promise((r) => setTimeout(r, 50));
-}
-
-// Select a batch engine ('scroll' | 'autoFull' | 'autoFast') for the screenshot.
-// The real selectEngine() path calls chrome.permissions.request('webRequest'), which
-// can't be granted headlessly, so we reproduce the exact DOM state that
-// setBatchEngine() + applyBatchView() leave in Concept A: engine controls live
-// inside #export-settings, and #graphql-steps stays hidden when ready (shown by
-// captureGraphqlSteps() when prerequisites are missing).
-async function setBatchEngine(page, engine = 'autoFull') {
-  await page.evaluate((selectedEngine) => {
-    const on = selectedEngine !== 'scroll';
-    const t = (key, fallback) => chrome.i18n.getMessage(key) || fallback;
-    const ENGINES = {
-      scroll: {
-        id: 'engine-scroll',
-        label: ['engine_scroll', 'Scroll'],
-        caption: ['engine_caption_scroll', 'You scroll and choose what loads. Saves full threads and articles.'],
-      },
-      autoFull: {
-        id: 'engine-auto-full',
-        label: ['engine_auto_full', 'Auto Full'],
-        caption: ['engine_caption_auto_full', 'No scrolling. Fetches posts with full threads and articles.'],
-      },
-      autoFast: {
-        id: 'engine-auto-fast',
-        label: ['engine_auto_fast', 'Auto Fast'],
-        caption: ['engine_caption_auto_fast', 'No scrolling. Skips thread expansion for larger, faster exports. Articles and replies to others still expand.'],
-      },
-    };
-    for (const [key, entry] of Object.entries(ENGINES)) {
-      document.getElementById(entry.id)?.classList.toggle('active', key === selectedEngine);
-    }
-    const active = ENGINES[selectedEngine];
-    const cap = document.getElementById('batch-mode-caption');
-    if (cap) cap.textContent = t(active.caption[0], active.caption[1]);
-    document.getElementById('fetch-mode')?.classList.toggle('hidden', !on);
-    document.getElementById('graphql-date-range')?.classList.add('hidden');
-    // Calm ready state hides #graphql-steps; captureGraphqlSteps() reveals it for missing states.
-    document.getElementById('graphql-steps')?.classList.add('hidden');
-    const summary = document.getElementById('batch-options-summary');
-    if (summary) {
-      const label = t(active.label[0], active.label[1]);
-      summary.textContent = on ? `${label} · ${t('fetch_mode_recent', 'Recent')} · .md · ${t('batch_out_separate', 'One per post')}` : `${label} · .md · ${t('batch_out_separate', 'One per post')}`;
-    }
-  }, engine);
-  await new Promise((r) => setTimeout(r, 50));
-}
-
-// Close-up of the actionable readiness checklist with one source's Page label
-// in its "missing" state.
-async function captureGraphqlSteps(page, locale, source) {
-  const wrapped = await page.evaluate((src) => {
-    const steps = document.getElementById('graphql-steps');
-    steps?.classList.remove('hidden', 'running');
-    steps?.querySelector('.checklist-head')?.classList.remove('hidden');
-    document.getElementById('graphql-step-page')?.classList.remove('hidden');
-    document.getElementById('graphql-step-tweet')?.classList.remove('hidden');
-    const pageEl = document.getElementById('graphql-step-page');
-    const tweetEl = document.getElementById('graphql-step-tweet');
-    const label = pageEl?.querySelector('.graphql-step-label');
-    if (label) label.textContent = chrome.i18n.getMessage(`graphql_step_page_${src}`) || label.textContent;
-    if (pageEl) pageEl.dataset.state = 'missing';
-    if (tweetEl) tweetEl.dataset.state = 'ready';
-    const labels = [...document.querySelectorAll('#graphql-step-page .graphql-step-label, #graphql-step-tweet .graphql-step-label')];
-    const oneLine = Math.min(...labels.map((l) => l.getBoundingClientRect().height));
-    return labels.filter((l) => l.getBoundingClientRect().height > oneLine * 1.5).map((l) => l.textContent);
-  }, source);
-  if (wrapped.length) warn(`${locale} [graphql-steps ${source}] labels wrap: ${wrapped.join(' · ')}`);
-  const el = await page.$('#graphql-steps');
-  const box = await el.boundingBox();
-  if (!box) {
-    warn(`${locale} [graphql-steps ${source}] skipped — element hidden`);
-    return;
-  }
-  await page.screenshot({
-    path: join(SHOTS, `graphql-steps-${locale}-${source}.png`),
-    clip: { x: box.x - 8, y: box.y - 6, width: box.width + 16, height: box.height + 12 },
-  });
-  log(`✓ ${locale} [graphql-steps ${source}]`);
-}
-
-async function openSettings(page) {
-  // Idempotent: if the settings view is already visible the click is harmless
-  // because btn-settings hides itself when settings opens.
-  await page.evaluate(() => {
-    const btn = document.getElementById('btn-settings');
-    if (btn && !btn.classList.contains('hidden')) btn.click();
-  });
-  // The settings view doesn't animate, but give the toggle one frame.
-  await new Promise((r) => setTimeout(r, 50));
-}
-
-// Drive the collapsible sections by dispatching real `toggle` events. The
-// popup's own listener then runs reconcileSections + persistAll, so we end up
-// with the exact same state a clicking user would produce — invariants and all.
-async function setOpenSections(page, wantedInOrder) {
-  await page.evaluate((wanted) => {
-    const all = ['downloads', 'obsidian', 'frontmatter', 'inline'];
-    const get = (id) => document.querySelector(`details[data-section-id="${id}"]`);
-    // Close anything not wanted first so we don't exceed the open cap mid-flight.
-    for (const id of all) {
-      const el = get(id);
-      if (el && el.open && !wanted.includes(id)) {
-        el.open = false;
-        el.dispatchEvent(new Event('toggle'));
-      }
-    }
-    // Open wanted sections in the requested order. Re-toggling an already-open
-    // section is a no-op in the listener (`if (sectionsSyncing) return`-style
-    // guard not needed here — opening an open <details> doesn't fire toggle).
-    for (const id of wanted) {
-      const el = get(id);
-      if (el && !el.open) {
-        el.open = true;
-        el.dispatchEvent(new Event('toggle'));
-      }
-    }
-  }, wantedInOrder);
-  await new Promise((r) => setTimeout(r, 50));
 }
 
 async function main() {
@@ -356,23 +465,52 @@ async function main() {
   await mkdir(SHOTS, { recursive: true });
   await mkdir(PROFILE_BASE, { recursive: true });
 
+  const rawArgs = process.argv.slice(2);
+  let checkLayout = false;
+  let themes = ['light', 'dark'];
+  const requestedLocales = [];
+  for (const arg of rawArgs) {
+    if (arg === '--check') {
+      checkLayout = true;
+    } else if (arg.startsWith('--themes=')) {
+      themes = arg
+        .slice('--themes='.length)
+        .split(',')
+        .filter((t) => t === 'light' || t === 'dark');
+    } else {
+      requestedLocales.push(arg);
+    }
+  }
+  if (themes.length === 0) {
+    console.error('Invalid --themes value. Expected light, dark, or light,dark.');
+    process.exit(1);
+  }
+
   const chromePath = await ensureChromeBinary();
+  const locales = requestedLocales.length > 0 ? requestedLocales : await listLocales();
+  log(`Capturing ${locales.length} locale(s) × ${themes.length} theme(s): ${locales.join(', ')} [${themes.join(', ')}]`);
 
-  const requested = process.argv.slice(2);
-  const locales = requested.length > 0 ? requested : await listLocales();
-  log(`Capturing ${locales.length} locale(s): ${locales.join(', ')}`);
-
+  const allIssues = [];
   let failures = 0;
   for (const locale of locales) {
     try {
-      await screenshotPopup(chromePath, locale);
+      await screenshotLocale(chromePath, locale, themes, allIssues);
     } catch (err) {
       failures += 1;
       console.error(`✗ ${locale}: ${err.message}`);
     }
   }
 
-  await rm(PROFILE_BASE, { recursive: true, force: true });
+  await rm(PROFILE_BASE, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+
+  if (allIssues.length > 0) {
+    console.error(`\nFound ${allIssues.length} layout issue(s):`);
+    for (const issue of allIssues) console.error(`  - ${issue}`);
+    if (checkLayout) process.exit(1);
+  } else {
+    log('✓ Zero clipping, overflow, or label collisions detected across all captures.');
+  }
+
   if (failures > 0) process.exit(1);
 }
 
