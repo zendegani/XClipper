@@ -86,7 +86,7 @@ const SSR_URLS: Partial<Record<GraphqlBatchSource, string>> = {
 // Matches both x-web's strict-JSON SSR stream (`{"kind":0,"requestId":2,"key":"...","name":"..."}`)
 // and the legacy seroval JS-literal stream (`{kind:0,requestId:2,key:"...",name:"..."}`).
 const SSR_QUERY_RE =
-  /\{"?kind"?\s*:\s*0\s*,\s*"?requestId"?\s*:\s*\d+\s*,\s*"?key"?\s*:\s*"((?:[^"\\]|\\.)*)"\s*,\s*"?name"?\s*:\s*"([^"]+)"\s*[,}]/g;
+  /\{\s*"?kind"?\s*:\s*0\s*,\s*"?requestId"?\s*:\s*\d+\s*,\s*"?key"?\s*:\s*"((?:[^"\\]|\\.)*)"\s*,\s*"?name"?\s*:\s*"([^"]+)"\s*[,}]/g;
 const QUERY_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
 const SSR_SEED_TIMEOUT_MS = 6_000;
 const SSR_SEED_COOLDOWN_MS = 15_000;
