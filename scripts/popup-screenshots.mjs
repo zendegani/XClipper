@@ -23,7 +23,8 @@
 // We drive *the real extension* (no chrome-API stubs). System Chrome 137+ stable
 // silently no-ops `--load-extension`, so we use Chrome for Testing (CfT), which
 // keeps the switch enabled for automation. CfT is auto-downloaded into
-// .puppeteer-cache/ on first run (or reused from local cache if offline).
+// .puppeteer-cache/ on first run and reused cache-first on subsequent runs
+// (pass --update-browser to fetch the latest stable build).
 // Override the binary via CHROME_PATH=… if you already have a CfT/Chromium build.
 
 import { mkdir, rm, readdir } from 'node:fs/promises';
@@ -511,19 +512,6 @@ export const POPUP_VIEWS = [
   },
 ];
 
-async function loadCleanPopup(page, extId, settleMs = 200) {
-  const originPrefix = `chrome-extension://${extId}/`;
-  if (page.url().startsWith(originPrefix)) {
-    await page.evaluate(
-      () => new Promise((resolveClear) => chrome.storage.local.clear(resolveClear))
-    );
-  }
-  await page.goto(`${originPrefix}popup.html`, { waitUntil: 'networkidle0' });
-  if (settleMs > 0) {
-    await new Promise((r) => setTimeout(r, settleMs));
-  }
-}
-
 export async function captureThemeViews({
   page,
   extId,
@@ -533,10 +521,19 @@ export async function captureThemeViews({
   settleMs = 200,
   onFirstLoad,
 }) {
+  const originPrefix = `chrome-extension://${extId}/`;
   await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }]);
   for (let i = 0; i < views.length; i++) {
     const view = views[i];
-    await loadCleanPopup(page, extId, settleMs);
+    if (page.url().startsWith(originPrefix)) {
+      await page.evaluate(
+        () => new Promise((resolveClear) => chrome.storage.local.clear(resolveClear))
+      );
+    }
+    await page.goto(`${originPrefix}popup.html`, { waitUntil: 'networkidle0' });
+    if (settleMs > 0) {
+      await new Promise((r) => setTimeout(r, settleMs));
+    }
     if (i === 0 && onFirstLoad) {
       await onFirstLoad(page);
     }

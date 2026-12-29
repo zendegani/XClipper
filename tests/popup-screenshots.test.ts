@@ -265,7 +265,10 @@ function extractDesignMdScreenshotViews(markdown: string): string[] {
   const views: string[] = [];
   for (const row of rows) {
     const cell = row.match(/^\|\s*`([^`]+)`\s*\|/);
-    if (cell) views.push(cell[1]);
+    if (!cell) {
+      throw new Error(`Expected backticked view name in DESIGN.md table row: ${row}`);
+    }
+    views.push(cell[1]);
   }
   return views;
 }
