@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { extname, join, relative, resolve } from 'node:path';
 // @ts-expect-error — plain ESM utility script without .d.ts
 import { findDeadLocaleKeys } from '../scripts/find-dead-locale-keys.mjs';
 
@@ -104,6 +104,96 @@ describe('shipped locale bundles contract', () => {
   it('has zero dead locale keys in en/messages.json', () => {
     const { dead } = findDeadLocaleKeys(ROOT) as { dead: string[] };
     expect(dead).toEqual([]);
+  });
+
+  it('defines every data-i18n* attribute in popup.html and every static getMessage literal in src/', () => {
+    const srcDir = join(ROOT, 'src');
+    const enKeys = new Set(Object.keys(bundles.en));
+    const missing: string[] = [];
+
+    const scanExts = new Set(['.ts', '.html', '.json', '.mjs', '.js']);
+    const files: string[] = [];
+    (function walk(dir: string): void {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const p = join(dir, entry.name);
+        if (entry.isDirectory()) {
+          if (entry.name !== '_locales') walk(p);
+        } else if (scanExts.has(extname(entry.name))) {
+          files.push(p);
+        }
+      }
+    })(srcDir);
+
+    const record = (file: string, kind: string, key: string): void => {
+      if (key.startsWith('@@')) return; // Chrome predefined built-in messages (e.g. @@ui_locale)
+      if (!enKeys.has(key)) missing.push(`${relative(ROOT, file)} (${kind}): "${key}"`);
+    };
+
+    for (const file of files) {
+      const content = readFileSync(file, 'utf8');
+      if (file.endsWith('.html')) {
+        for (const m of content.matchAll(/\bdata-i18n(?:-[a-z-]+)?="([^"]+)"/g)) {
+          record(file, 'data-i18n*', m[1]);
+        }
+      }
+      if (file.endsWith('manifest.json')) {
+        for (const m of content.matchAll(/__MSG_([A-Za-z0-9_]+)__/g)) {
+          record(file, '__MSG__', m[1]);
+        }
+      }
+      if (file.endsWith('.ts') || file.endsWith('.js') || file.endsWith('.mjs')) {
+        const code = content.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+        for (const m of code.matchAll(/chrome\.i18n\.getMessage\(\s*(['"])([^'"]+)\1/g)) {
+          record(file, 'chrome.i18n.getMessage', m[2]);
+        }
+        // Also cover thin local wrappers around chrome.i18n.getMessage (`t()`, `msg()`, `msgWith()`, `localize()`)
+        if (code.includes('chrome.i18n.getMessage')) {
+          const wrappers = [
+            { name: 't', decl: /\bconst\s+t\s*=/ },
+            { name: 'msg', decl: /\bconst\s+msg\s*=/ },
+            { name: 'msgWith', decl: /\bconst\s+msgWith\s*=/ },
+            { name: 'localize', decl: /\b(?:function|const)\s+localize\b/ },
+          ];
+          for (const { name, decl } of wrappers) {
+            if (!decl.test(code)) continue;
+            const callRe = new RegExp(`(?<![.\\w])${name}\\(\\s*(['"])([^'"]+)\\1`, 'g');
+            for (const m of code.matchAll(callRe)) {
+              record(file, `${name}()`, m[2]);
+            }
+          }
+        }
+      }
+    }
+
+    expect(missing).toEqual([]);
+  });
+
+  it('pairs every translatable static title and aria-label in src/popup/popup.html with data-i18n-*', () => {
+    const popupHtml = readFileSync(join(ROOT, 'src', 'popup', 'popup.html'), 'utf8');
+    // Explicit allowlist strictly for non-translatable brand names and URLs.
+    const NON_TRANSLATABLE_BRAND_LABELS = new Set(['x-clipper.vercel.app', 'GitHub']);
+
+    const unlocalized: string[] = [];
+    for (const tagMatch of popupHtml.matchAll(/<[a-z][a-z0-9-]*\b[^>]*>/gi)) {
+      const tag = tagMatch[0];
+      const id = tag.match(/\bid="([^"]+)"/)?.[1];
+      const tagName = tag.match(/^<([a-z][a-z0-9-]*)/i)?.[1] ?? 'element';
+      const label = id ? `<${tagName}#${id}>` : `<${tagName}>`;
+
+      const title = tag.match(/(?<![-\w])title="([^"]*)"/)?.[1];
+      if (title !== undefined && !NON_TRANSLATABLE_BRAND_LABELS.has(title)) {
+        const i18nTitle = tag.match(/(?<![-\w])data-i18n-title="([^"]+)"/)?.[1];
+        if (!i18nTitle) unlocalized.push(`${label} title="${title}" missing data-i18n-title`);
+      }
+
+      const ariaLabel = tag.match(/(?<![-\w])aria-label="([^"]*)"/)?.[1];
+      if (ariaLabel !== undefined && !NON_TRANSLATABLE_BRAND_LABELS.has(ariaLabel)) {
+        const i18nAria = tag.match(/(?<![-\w])data-i18n-aria-label="([^"]+)"/)?.[1];
+        if (!i18nAria) unlocalized.push(`${label} aria-label="${ariaLabel}" missing data-i18n-aria-label`);
+      }
+    }
+
+    expect(unlocalized).toEqual([]);
   });
 });
 

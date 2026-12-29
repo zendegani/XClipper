@@ -829,5 +829,17 @@
   },
   "batch_phase_writing": {
     "message": "ファイルを書き出し中…"
+  },
+  "header_changelog_label": {
+    "message": "更新内容"
+  },
+  "export_mode_aria": {
+    "message": "エクスポートモード"
+  },
+  "review_banner_aria": {
+    "message": "レビューのお願い"
+  },
+  "batch_source_aria": {
+    "message": "一括エクスポートのソース"
   }
 }
