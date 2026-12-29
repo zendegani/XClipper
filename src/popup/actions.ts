@@ -60,11 +60,6 @@ let statusHideTimer: ReturnType<typeof setTimeout> | undefined;
 let singleReloading = false;
 let readinessGen = 0;
 
-function syncExportButtonsDisabled(): void {
-  for (const btn of allExportButtons) btn.disabled = exportLoading;
-  if (exportLoading) closeFormatMenu(false);
-}
-
 export function closeFormatMenu(restoreFocus: boolean): boolean {
   if (!fmtMenu || fmtMenu.classList.contains('hidden')) return false;
   fmtMenu.classList.add('hidden');
@@ -139,7 +134,8 @@ const LOADING_TARGETS: Record<
 
 function setLoading(loading: boolean, target?: LoadingTarget): void {
   exportLoading = loading;
-  syncExportButtonsDisabled();
+  for (const btn of allExportButtons) btn.disabled = loading;
+  if (loading) closeFormatMenu(false);
 
   for (const [key, cfg] of Object.entries(LOADING_TARGETS) as [
     LoadingTarget,
@@ -272,7 +268,7 @@ function formatReadinessCounts(info: SingleReadinessInfo): string {
 }
 
 function renderSingleReadiness(info: SingleReadinessInfo): void {
-  if (info.ready && statusEl.classList.contains('info')) {
+  if (info.ready && (statusEl.classList.contains('info') || statusEl.classList.contains('error'))) {
     clearStatus();
   }
 
@@ -332,8 +328,6 @@ function renderSingleReadiness(info: SingleReadinessInfo): void {
     btnSingleReadinessReload.disabled = false;
     btnSingleReadinessReload.textContent = localize('single_reload_post', 'Reload post');
   }
-
-  syncExportButtonsDisabled();
 }
 
 async function querySingleReadiness(tabId: number): Promise<SingleReadinessInfo> {
@@ -435,10 +429,12 @@ async function refreshSingleReadiness(): Promise<void> {
   renderSingleReadiness(info);
 }
 
-// Confirm the active tab is a clippable x.com status page before entering
+// Confirm the active tab is a clippable x.com status page and transition into
 // loading state. Off x.com or on non-status pages, surfaces an inline info
 // hint in #status and returns null without messaging the tab.
-async function resolveClipTargetTab(): Promise<number | null> {
+async function beginSingleExport(target: LoadingTarget): Promise<number | null> {
+  if (exportLoading || resolvingTarget) return null;
+  closeFormatMenu(false);
   resolvingTarget = true;
   try {
     const [tab] = await chrome.tabs.query({
@@ -468,6 +464,8 @@ async function resolveClipTargetTab(): Promise<number | null> {
       return null;
     }
 
+    setLoading(true, target);
+    clearStatus();
     return tab.id;
   } finally {
     resolvingTarget = false;
@@ -475,7 +473,7 @@ async function resolveClipTargetTab(): Promise<number | null> {
 }
 
 // Ask the active tab's content script for the extracted post. Caller must have
-// confirmed the active tab is an x.com status page via resolveClipTargetTab().
+// entered loading state on a verified x.com status tab via beginSingleExport().
 async function extractContent(
   delivery: Delivery,
   format: BatchFormat,
@@ -586,15 +584,9 @@ function showDeliveryStatus(result: DeliveryResult): void {
 }
 
 async function runSingleExport(delivery: Delivery, format: BatchFormat): Promise<void> {
-  if (exportLoading || resolvingTarget) return;
-  closeFormatMenu(false);
-
   try {
-    const tabId = await resolveClipTargetTab();
+    const tabId = await beginSingleExport(delivery);
     if (tabId === null) return;
-
-    setLoading(true, delivery);
-    clearStatus();
 
     const settings = readSettingsForm();
     const data = await extractContent(delivery, format, settings);
@@ -634,7 +626,6 @@ function handleExtractionError(err: unknown): void {
 
 // Wires the four export buttons. Call once on popup open.
 export function initActions(): void {
-  syncExportButtonsDisabled();
   tabPortReady = connectToTab();
   void refreshSingleReadiness();
 
@@ -715,15 +706,10 @@ export function initActions(): void {
 
   // ─── PDF Export Flow ───
   btnPdf.addEventListener('click', async () => {
-    if (exportLoading || resolvingTarget) return;
-    closeFormatMenu(false);
-
     try {
-      const tabId = await resolveClipTargetTab();
+      const tabId = await beginSingleExport('pdf');
       if (tabId === null) return;
 
-      setLoading(true, 'pdf');
-      clearStatus();
       chrome.tabs.sendMessage(tabId, { action: 'EXPORT_PDF' }, (resp) => {
         if (chrome.runtime.lastError) {
           const msg = chrome.runtime.lastError.message || '';
