@@ -75,8 +75,8 @@
     --xc-ink: #EEF2F8;
     --xc-ink-secondary: #A2B2C8;
 
-    --xc-primary: #4B7BC7;
-    --xc-primary-hover: #3E6CB5;
+    --xc-primary: #4473BE;
+    --xc-primary-hover: #3C68B1;
     --xc-primary-ink: #A8C7FA;
     --xc-primary-fg: #FFFFFF;
     --xc-primary-tint: rgba(75, 123, 199, 0.18);
@@ -240,6 +240,8 @@ body {
   padding: 2px 6px;
   border-radius: 4px;
   text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: background var(--transition), color var(--transition);
 }
 
@@ -282,7 +284,7 @@ body {
 
 .xc-mode-track {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 3px;
   background: var(--xc-header-track);
   border: 1px solid var(--xc-header-border);
@@ -302,6 +304,10 @@ body {
   padding: 0 8px;
   border-radius: 6px;
   cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   transition: background var(--transition), color var(--transition);
 }
 
@@ -330,12 +336,15 @@ body {
   font-family: var(--xc-font);
   font-size: 12.5px;
   font-weight: 600;
-  padding: 5px 10px 5px 8px;
+  padding-block: 5px;
+  padding-inline: 8px 10px;
   border-radius: 6px;
   display: inline-flex;
   align-items: center;
   gap: 5px;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: background var(--transition);
 }
 
@@ -346,6 +355,10 @@ body {
 .xc-back-btn svg {
   width: 14px;
   height: 14px;
+}
+
+[dir="rtl"] .xc-back-btn svg {
+  transform: scaleX(-1);
 }
 
 .xc-settings-title {
@@ -363,7 +376,7 @@ body {
 /* ─── Single Export: Secondary Deliveries & Option D Trio Dock ─ */
 .xc-pair-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -730,11 +743,13 @@ body {
 
 .review-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .review-rate {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
   padding: 8px 10px;
   background: var(--xc-primary);
   color: var(--xc-primary-fg);
@@ -790,6 +805,7 @@ body {
   font-size: 13px;
   line-height: 1.4;
   text-align: center;
+  overflow-wrap: anywhere;
   transition:
     opacity var(--transition),
     transform var(--transition);
@@ -885,10 +901,10 @@ body {
   transform: translateX(-50%) translateY(2px);
   z-index: 30;
   width: max-content;
-  max-width: 260px;
+  max-width: min(260px, calc(100vw - 32px));
   padding: 6px 9px;
   background: var(--xc-surface);
-  border: 1px solid var(--xc-border);
+  border: 1px solid var(--xc-border-strong);
   border-radius: var(--radius-sm);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
   font-family: var(--xc-font);
@@ -899,6 +915,7 @@ body {
   color: var(--xc-ink);
   text-align: start;
   white-space: normal;
+  overflow-wrap: break-word;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -1068,7 +1085,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 6px 10px;
 }
 
 .xc-card-row.disabled {
@@ -1080,11 +1098,14 @@ body {
   font-weight: 600;
   color: var(--xc-ink);
   white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .xc-src-primary {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 3px;
   background: var(--xc-surface);
   border: 1px solid var(--xc-border);
@@ -1204,6 +1225,8 @@ body {
 
 .xc-seg {
   display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
   background: var(--xc-control-track);
   border: 1px solid var(--xc-border);
   border-radius: var(--radius-sm);
@@ -1290,6 +1313,11 @@ body {
   flex-shrink: 0;
 }
 
+[dir="rtl"] .xc-date-sep {
+  display: inline-block;
+  transform: scaleX(-1);
+}
+
 /* ─── Collapsible 2x2 Options Grid ─────────────────────────── */
 .xc-opts-box {
   background: var(--xc-surface);
@@ -1334,6 +1362,7 @@ body {
   font-variant-numeric: tabular-nums;
   font-size: 11px;
   color: var(--xc-ink-secondary);
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1352,7 +1381,7 @@ body {
   border-top: 1px solid var(--xc-border);
   padding: 10px 12px 12px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 9px 10px;
 }
 
@@ -1422,6 +1451,7 @@ body {
   font-size: 12px;
   line-height: 1.45;
   color: var(--xc-ink);
+  overflow-wrap: anywhere;
 }
 
 .xc-notice.hidden {
@@ -1447,9 +1477,14 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   font-weight: 700;
   color: var(--xc-ink);
+}
+
+.xc-notice-head > * {
+  min-width: 0;
 }
 
 .xc-notice-actions {
@@ -1535,6 +1570,12 @@ body {
   display: none;
 }
 
+.xc-step-row .xc-btn-sm,
+.xc-readiness-line2 .xc-btn-sm {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .xc-step-left {
   display: inline-flex;
   align-items: center;
@@ -1542,6 +1583,11 @@ body {
   font-weight: 500;
   color: var(--xc-ink);
   min-width: 0;
+}
+
+.graphql-step-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .xc-step-num {
@@ -1660,6 +1706,7 @@ body {
 .xc-drawer {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   background: var(--xc-surface);
   border: 1px solid var(--xc-border);
   border-radius: var(--radius);
@@ -1694,6 +1741,7 @@ body {
   font-size: 12.5px;
   font-weight: 700;
   color: var(--xc-ink);
+  min-width: 0;
 }
 
 .xc-chev {
@@ -1714,12 +1762,14 @@ details[open] > .xc-drawer-sum .xc-chev {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
 }
 
 .xc-setting-item {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 
 .xc-setting-item + .xc-setting-item {
@@ -1764,25 +1814,29 @@ details[open] > .xc-drawer-sum .xc-chev {
   font-size: 12px;
   line-height: 1.4;
   color: var(--xc-ink-secondary);
+  overflow-wrap: anywhere;
 }
 
 .xc-field-stack {
   display: flex;
   flex-direction: column;
   gap: 5px;
+  min-width: 0;
 }
 
 .xc-field-head {
   font-size: 12px;
   font-weight: 600;
   color: var(--xc-ink);
+  min-width: 0;
 }
 
 .xc-field-head-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
 }
 
 .xc-field-head-actions {
@@ -1903,6 +1957,10 @@ details[open] > .xc-drawer-sum .xc-chev {
   background: var(--xc-surface-subtle);
   color: var(--xc-ink-secondary);
   font-variant-numeric: tabular-nums;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* ─── Input + popover wrapper, host for the autocomplete dropdown ─ */
@@ -1988,6 +2046,7 @@ details[open] > .xc-drawer-sum .xc-chev {
   padding: 2px 0 4px;
   font-size: 11px;
   color: var(--xc-ink-secondary);
+  min-width: 0;
 }
 
 .field-preview-label {
@@ -2004,6 +2063,7 @@ details[open] > .xc-drawer-sum .xc-chev {
   padding: 2px 7px;
   border-radius: 5px;
   border: 1px solid var(--xc-border);
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2100,6 +2160,7 @@ details[open] > .xc-drawer-sum .xc-chev {
   font-family: var(--xc-mono);
   font-variant-numeric: tabular-nums;
   font-size: 12px;
+  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2276,6 +2337,10 @@ details[open] > .xc-drawer-sum .xc-chev {
   transition: transform 250ms ease;
 }
 
+[dir="rtl"] .xc-progress-fill {
+  transform-origin: right center;
+}
+
 .xc-progress-fill.is-paused {
   background: repeating-linear-gradient(
     -45deg,
@@ -2334,10 +2399,51 @@ details[open] > .xc-drawer-sum .xc-chev {
   min-width: 0;
 }
 
+.batch-controls {
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+}
+
 .batch-controls.hidden {
   display: none;
 }
 
 .btn-icon.hidden {
   display: none;
+}
+
+/* ─── High Contrast / Forced Colors Resilience ──────────────── */
+@media (forced-colors: active) {
+  .xc-switch-track {
+    border: 1px solid ButtonBorder;
+    forced-color-adjust: none;
+    background: Canvas;
+  }
+
+  .xc-switch-track::after {
+    background: ButtonText;
+    box-shadow: none;
+  }
+
+  .xc-switch input:checked + .xc-switch-track {
+    background: SelectedItem;
+    border-color: SelectedItem;
+  }
+
+  .xc-switch input:checked + .xc-switch-track::after {
+    background: SelectedItemText;
+  }
+
+  .xc-progress-track {
+    border: 1px solid ButtonBorder;
+  }
+
+  .xc-progress-fill {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  .xc-dot {
+    border: 3.5px solid currentColor;
+  }
 }
