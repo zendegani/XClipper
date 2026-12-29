@@ -115,17 +115,17 @@ const FETCH_MODE_CAPTION: Record<FetchMode, { key: string; text: string }> = {
   },
   resume: {
     key: 'graphql_caption_resume',
-    text: 'Continues through older posts where your last Backfill stopped until exhausted.',
+    text: 'Continues exporting older posts from where your last Backfill stopped.',
   },
   dateRange: {
     key: 'graphql_caption_daterange',
-    text: 'Exports posts published inside the date window below without moving Backfill.',
+    text: 'Exports posts from the date window below without changing your Backfill position.',
   },
 };
 
 const SCROLL_FETCH_CAPTION = {
   key: 'batch_scroll_catchup_caption',
-  text: 'Exports newest loaded posts down to your Export ledger. Backfill and Date range require Auto Full or Auto Fast.',
+  text: 'Exports loaded posts down to your Export ledger. Pick Auto Full or Auto Fast in Options for Backfill or Date range.',
 };
 
 // User's preferred engine for primary archive sources (bookmarks, likes, profile).
@@ -382,18 +382,18 @@ function setFetchMode(fetch: FetchMode): void {
 const PAGE_STEP: Record<GraphqlBatchSource, { key: string; text: string; hint: string }> = {
   bookmarks: {
     key: 'graphql_step_page_bookmarks',
-    text: 'Reload bookmarks tab',
-    hint: 'Open x.com/i/history and reload it so its feed request is captured',
+    text: 'Reload Bookmarks tab',
+    hint: 'Open x.com/i/history and reload it so its feed is captured',
   },
   likes: {
     key: 'graphql_step_page_likes',
-    text: 'Reload likes tab',
-    hint: 'Open x.com/i/history/likes and reload it so its feed request is captured',
+    text: 'Reload Likes tab',
+    hint: 'Open x.com/i/history/likes and reload it so its feed is captured',
   },
   profile: {
     key: 'graphql_step_page_profile',
-    text: 'Reload profile tab',
-    hint: 'Open the profile you are exporting and reload it so its feed request is captured',
+    text: 'Reload Profile tab',
+    hint: 'Open the profile you are exporting and reload it so its feed is captured',
   },
 };
 
@@ -418,7 +418,7 @@ export async function updateGraphqlSteps(source: GraphqlBatchSource): Promise<vo
   const wantReposts = source === 'profile' && chkIncludeReposts.checked;
   if (pageLabel) {
     pageLabel.textContent = wantReposts
-      ? t('graphql_step_page_profile_reposts', 'Reload profile & reposts tab')
+      ? t('graphql_step_page_profile_reposts', 'Reload Profile & Reposts tabs')
       : t(page.key, page.text);
   }
   let r: GraphqlBatchReadyResponse | undefined;
@@ -444,12 +444,12 @@ export async function updateGraphqlSteps(source: GraphqlBatchSource): Promise<vo
   if (!r.feed && repostsMissing) {
     pageHint = t(
       'graphql_step_page_profile_and_reposts',
-      'Reload this profile, then open its Reposts tab and reload that page too'
+      'Reload this profile, then open its Reposts tab and reload that page too.'
     );
   } else if (repostsMissing) {
     pageHint = t(
       'graphql_step_page_reposts',
-      "Open the profile's Reposts tab and reload it so its feed request is captured"
+      'Open this profile’s Reposts tab and reload it so its feed is captured.'
     );
   }
   setStep(graphqlStepPage, pageReady ? 'ready' : 'missing', pageReady ? '' : pageHint);
@@ -471,7 +471,7 @@ export async function updateGraphqlSteps(source: GraphqlBatchSource): Promise<vo
       ? ''
       : t(
           'batch_step_tweet_help',
-          'Captures your local session query so threads and articles can be expanded.'
+          'Lets XClipper read your local X session so it can expand full threads and articles.'
         )
   );
   setChecklistBadge(graphqlStepTweet, tweetReady ? 'ready' : 'missing', pageReady ? '1' : '2');
@@ -927,7 +927,7 @@ function render(p: GraphqlBatchProgress): void {
   } else if (p.status === 'done' || p.status === 'cancelled') {
     const prefix = who ? `${who} · ` : '';
     const label =
-      p.status === 'cancelled' ? t('batch_cancelled', 'Cancelled') : t('batch_done', 'Done');
+      p.status === 'cancelled' ? t('batch_cancelled', 'Stopped') : t('batch_done', 'Done');
     const skipped = p.skipped ? ` · ${p.skipped.toLocaleString()} ${skippedWord}` : '';
     showProgressMessage(
       `${prefix}${label} — ${p.exported.toLocaleString()} ${exportedWord}${skipped}`

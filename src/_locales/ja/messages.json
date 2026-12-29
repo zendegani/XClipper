@@ -12,7 +12,7 @@
     "message": "コピー"
   },
   "btn_pdf": {
-    "message": ".pdf にエクスポート"
+    "message": "PDF にエクスポート"
   },
   "rendering_pdf": {
     "message": "PDFを作成中…"
@@ -36,7 +36,7 @@
     "message": "ブックマークを差分取得"
   },
   "btn_batch_hint": {
-    "message": "このページに読み込まれたすべてのブックマークをMarkdownファイルとして1つのフォルダにエクスポートします。さらに読み込むにはブックマークページをスクロールしてください。"
+    "message": "このページに読み込まれたすべてのブックマークを書き出します。さらに読み込むにはスクロールしてください。"
   },
   "batch_mode": {
     "message": "一括処理方式"
@@ -51,16 +51,16 @@
     "message": "自動（高速）"
   },
   "btn_batch_graphql_hint": {
-    "message": "Xセッション経由ですべてのブックマークを取得します。大幅に高速で、スレッドと記事を展開します。"
+    "message": "Xセッション経由でブックマークを直接取得します（スクロール不要）。"
   },
   "btn_batch_graphql_profile_hint": {
-    "message": "Xセッション経由でこのプロフィール自身の投稿を取得します。大幅に高速です。リポストはスキップされます。"
+    "message": "Xセッション経由でこのプロフィール自身の投稿を取得します。リポストはスキップされます。"
   },
   "btn_batch_graphql_profile_reposts_hint": {
-    "message": "Xセッション経由でこのプロフィールの投稿とリポストタブを取得します。リクエストを取得するため、リポストタブを一度開いてください。"
+    "message": "Xセッション経由でこのプロフィールの投稿とリポストタブを取得します。フィードを取得するため、リポストタブを一度開いてください。"
   },
   "btn_batch_graphql_likes_hint": {
-    "message": "Xセッション経由でいいねした投稿を取得します。大幅に高速で、スレッドと記事を展開します。"
+    "message": "Xセッション経由で「いいね」を直接取得します（スクロール不要）。"
   },
   "fetch_mode_date_range": {
     "message": "日付範囲"
@@ -111,7 +111,7 @@
     "message": "プロフィールのリポストタブを開いて再読み込みし、フィードのリクエストを取得してください。"
   },
   "graphql_step_tweet": {
-    "message": "このセッションでツイートを1件開く"
+    "message": "このセッションで投稿を1件開く"
   },
   "batch_exporting_queue": {
     "message": "キューをエクスポート中…"
@@ -147,7 +147,7 @@
     "message": "リセット"
   },
   "btn_batch_open_x": {
-    "message": "x.comを開いて、ブックマーク、プロフィール、選択項目を一括エクスポートします。"
+    "message": "x.comを開いて一括エクスポートを開始してください。"
   },
   "btn_batch_open_bookmarks": {
     "message": "ブックマークページを開き、スクロールして投稿を読み込んでからエクスポートします。"
@@ -156,13 +156,13 @@
     "message": "x.comのプロフィールページを開いて投稿をエクスポートします。リポストはスキップされます。"
   },
   "btn_batch_profile_hint": {
-    "message": "このプロフィール自身の読み込み済み投稿をMarkdownファイルとして1つのフォルダにエクスポートします。リポストはスキップされます。さらに読み込むにはスクロールしてください。"
+    "message": "このプロフィール自身の読み込み済み投稿を書き出します。リポストはスキップされます。さらに読み込むにはスクロールしてください。"
   },
   "btn_batch_profile_reposts_hint": {
-    "message": "このプロフィールの投稿（読み込み済みのリポストタブを含む）をエクスポートします。さらに読み込むにはスクロールしてください。"
+    "message": "このプロフィールの投稿（読み込み済みのリポストタブを含む）を書き出します。さらに読み込むにはスクロールしてください。"
   },
   "btn_batch_likes_hint": {
-    "message": "このページに読み込まれたいいね済み投稿をすべてMarkdownファイルとして1つのフォルダにエクスポートします。さらに読み込むには「いいね」ページをスクロールしてください。"
+    "message": "このページに読み込まれたいいね済み投稿をすべて書き出します。さらに読み込むには「いいね」ページをスクロールしてください。"
   },
   "btn_batch_open_likes": {
     "message": "x.comの「いいね」ページを開いて、いいねした投稿をエクスポートします。"
@@ -171,7 +171,7 @@
     "message": "タイムラインを書き出し"
   },
   "btn_batch_timeline_hint": {
-    "message": "ホームタイムラインに読み込まれた各投稿をMarkdownファイルとして1つのフォルダにエクスポートします。さらに読み込むにはスクロールしてください。"
+    "message": "ホームタイムラインに読み込まれた投稿をすべて書き出します。さらに読み込むにはスクロールしてください。"
   },
   "btn_batch_open_timeline": {
     "message": "ホームタイムラインを開き、スクロールして投稿を読み込んでからエクスポートします。"
@@ -237,7 +237,7 @@
     "message": "エクスポートを1つの.zipにまとめます。一括処理では数千回の代わりに1回のダウンロード、単体ではMarkdownファイルとメディアフォルダの代わりに1つのアーカイブになります。"
   },
   "flood_hint": {
-    "message": "多数の個別ファイル書き出しは大量のダウンロードを発生させます。"
+    "message": "「投稿ごとに1つ」では大量のブラウザダウンロードが発生することがあります。"
   },
   "flood_fix_zip": {
     "message": "ZIPをオン"
@@ -282,7 +282,7 @@
     "message": "サブフォルダ"
   },
   "opt_download_folder_title": {
-    "message": "Markdownファイルと画像をダウンロードフォルダ内のこのサブフォルダに保存します。空欄にすると、ダウンロードフォルダ直下に保存されます。"
+    "message": "エクスポートをダウンロードフォルダ内のこのサブフォルダに保存します。空欄にすると、ダウンロードフォルダ直下に保存されます。"
   },
   "opt_download_folder_placeholder": {
     "message": "例: xclipper"
@@ -330,7 +330,7 @@
     "message": "フロントマターのフィールド"
   },
   "opt_frontmatter_help": {
-    "message": "YAMLフロントマターに含める項目を選択します。選択はモードごとに保存されます。"
+    "message": "YAMLフロントマターに含めるフィールドを選択します。デフォルトモードとObsidian向けモードで個別に保存されます。"
   },
   "opt_frontmatter_mode_default": {
     "message": "デフォルトモード"
@@ -354,13 +354,13 @@
     "message": "Obsidian向けフロントマター"
   },
   "opt_obsidian_friendly_title": {
-    "message": "Obsidian向けに最適化されたフロントマターを生成します：wikilink著者、タグ、公開日/作成日"
+    "message": "Obsidian向けにフロントマターを整形します（wikilink著者、タグ、公開日/作成日）。"
   },
   "opt_obsidian_vault": {
     "message": "Vault名"
   },
   "opt_obsidian_vault_title": {
-    "message": "「Obsidianに追加」ボタンで使用されます。空欄にすると、Obsidianが最後に使用したVaultを選択します。"
+    "message": "「Obsidianに追加」で使用されます。空欄にすると最後に開いたVaultを使います。"
   },
   "opt_obsidian_vault_placeholder": {
     "message": "（任意）"
@@ -402,13 +402,13 @@
     "message": "メディア"
   },
   "opt_metadata_title": {
-    "message": "いいね、リポスト、閲覧数をYAMLフロントマターとして追加"
+    "message": "著者・日時・リンク・エンゲージメント数をYAMLフロントマターに追加します。"
   },
   "opt_metadata": {
     "message": "メタデータを含める（YAMLフロントマター）"
   },
   "opt_inline_stats_title": {
-    "message": "いいね、リポスト、返信、ブックマーク、表示回数を Markdown 本文に1行で表示します"
+    "message": "いいね、リポスト、返信、ブックマーク、表示回数を Markdown 本文に1行で表示します。"
   },
   "opt_inline_stats": {
     "message": "エンゲージメント数を本文に表示"
@@ -417,7 +417,7 @@
     "message": "リポストを含める"
   },
   "opt_close_tab_title": {
-    "message": "ツイートのインラインボタンまたは右クリックメニューからエクスポートした後、タブを自動的に閉じます。"
+    "message": "インラインボタンや右クリックメニューで開いたタブを、エクスポート完了後に自動で閉じます。"
   },
   "opt_close_tab": {
     "message": "エクスポート後に新しいタブを閉じる"
@@ -453,34 +453,34 @@
     "message": "ツイートをCSVでダウンロード"
   },
   "opt_show_inline_title": {
-    "message": "各ツイートのアクションバーの共有ボタンの横にダウンロードボタンを追加します"
+    "message": "各投稿のアクションバーの共有ボタン横にXClipperボタンを追加します。"
   },
   "opt_show_inline": {
     "message": "ツイートにインラインボタンを表示"
   },
   "opt_inline_copies_title": {
-    "message": "有効にすると、インラインのダウンロードアイコンはファイルをダウンロードする代わりにMarkdownをクリップボードへコピーします。"
+    "message": "インラインボタンをクリックした際、ファイルをダウンロードする代わりにMarkdownをクリップボードへコピーします。"
   },
   "opt_inline_copies": {
     "message": "インラインボタンでコピーする"
   },
   "footer_hint": {
-    "message": "X.comでツイートまたは記事を開いて開始してください"
+    "message": "先に x.com で投稿または記事を開いてください。"
   },
   "error_reload": {
     "message": "ページを再読み込みして、やり直してください。"
   },
   "error_specific_page": {
-    "message": "特定のツイートまたは記事のページ（URL に /status/ を含む）を開いてください。"
+    "message": "特定の投稿または記事ページ（URLに /status/ を含む）を開いてください。"
   },
   "error_failed": {
-    "message": "コンテンツの抽出に失敗しました。"
+    "message": "この投稿を読み取れませんでした。ページを再読み込みしてお試しください。"
   },
   "error_unexpected": {
-    "message": "予期しないエラーが発生しました。"
+    "message": "問題が発生しました。ページを再読み込みしてお試しください。"
   },
   "error_no_tab": {
-    "message": "アクティブなタブがありません。"
+    "message": "現在のタブにアクセスできませんでした。ポップアップを開き直してください。"
   },
   "download_failed": {
     "message": "ダウンロードに失敗しました。"
@@ -501,7 +501,7 @@
     "message": "ダウンロード完了！"
   },
   "pdf_downloaded": {
-    "message": "PDFをダウンロードしました！"
+    "message": "印刷プレビューを開きました — PDFとして保存してください。"
   },
   "article_copied": {
     "message": "記事をコピーしました！"
@@ -553,7 +553,7 @@
     "message": "理由"
   },
   "batch_step_tweet_help": {
-    "message": "スレッドや記事の全文展開に必要なローカルセッション情報を取得します。"
+    "message": "スレッドや記事の全文展開のため、XClipperがローカルのXセッションを読み取れるようにします。"
   },
   "batch_complete_steps": {
     "message": "上の手順を完了してください"
@@ -570,13 +570,13 @@
     }
   },
   "batch_rate_limit_body": {
-    "message": "Xセッション保護のため停止しました。未取得の投稿は次回取得されます（目安として約15分後に再試行してください）。"
+    "message": "Xセッション保護のため停止しました。約15分待ってから再実行すると未取得の投稿を取得できます。"
   },
   "batch_rate_limit_dismiss": {
     "message": "了解"
   },
   "batch_reset_confirm_btn": {
-    "message": "消去"
+    "message": "台帳を消去"
   },
   "batch_cancel": {
     "message": "キャンセル"
@@ -588,7 +588,7 @@
     "message": "件スキップ"
   },
   "batch_cancelled": {
-    "message": "キャンセル済み"
+    "message": "停止済み"
   },
   "batch_auto_failed": {
     "message": "自動（全文）/自動（高速）のエクスポートに失敗しました"
@@ -612,19 +612,25 @@
     "message": "全ソースをリセット"
   },
   "settings_reset_all_desc": {
-    "message": "ブックマーク・いいね・プロフィールの記録済みIDをクリアします。ローカルファイルは削除されません。"
+    "message": "ブックマーク・いいね・プロフィールの書き出し記録をリセットし、再エクスポートできるようにします。保存済みファイルは削除されません。"
+  },
+  "settings_reset_confirm_msg": {
+    "message": "ブックマーク・いいね・プロフィールの書き出し台帳をすべて消去しますか？保存済みファイルは削除されません。"
+  },
+  "settings_reset_confirm_btn": {
+    "message": "すべて消去"
   },
   "settings_reset_done": {
-    "message": "すべてのソース台帳をクリアしました。"
+    "message": "すべての書き出し台帳を消去しました。"
   },
   "batch_scroll_catchup_caption": {
-    "message": "読み込んだ新着投稿を書き出し台帳の地点まで書き出します。過去分取得と日付範囲には自動（全文）または自動（高速）が必要です。"
+    "message": "読み込んだ投稿を書き出し台帳の地点まで書き出します。過去分取得・日付範囲はオプションで自動（全文）または自動（高速）を選択してください。"
   },
   "batch_on_this_page_scroll": {
     "message": "このページ (スクロール):"
   },
   "batch_one_off_note": {
-    "message": "このページで読み込んだ投稿または選択した投稿をスクロール方式で1回書き出します。"
+    "message": "このページの投稿をスクロール方式で書き出します。書き出し台帳は更新されません。"
   },
   "batch_options_title": {
     "message": "オプション"
@@ -742,10 +748,10 @@
     "message": "Xの投稿を開いてください"
   },
   "single_status_reload": {
-    "message": "投稿の再読み込みが必要"
+    "message": "再読み込みが必要"
   },
   "single_waiting_sub": {
-    "message": "x.com でツイート・スレッド・記事を開くと書き出せます。"
+    "message": "x.com で投稿・スレッド・記事を開くと書き出せます。"
   },
   "single_reload_sub": {
     "message": "XClipper が読み取れるように、この投稿を再読み込みしてください。"
@@ -796,7 +802,7 @@
     "message": "スタイル付きHTML"
   },
   "single_fmt_json_desc": {
-    "message": "ドキュメントAST"
+    "message": "構造化データ"
   },
   "single_fmt_txt_desc": {
     "message": "プレーンテキスト"
@@ -819,7 +825,7 @@
     "message": "投稿とリポストを取得中…"
   },
   "batch_phase_expanding_earlier": {
-    "message": "以前の項目を展開中…"
+    "message": "未完了の投稿を再取得中…"
   },
   "batch_phase_expanding_threads": {
     "message": "スレッドと記事を展開中…"
@@ -841,5 +847,17 @@
   },
   "batch_source_aria": {
     "message": "一括エクスポートのソース"
+  },
+  "inline_btn_download_aria": {
+    "message": "Markdownでダウンロード (XClipper)"
+  },
+  "inline_btn_copy_aria": {
+    "message": "Markdownでコピー (XClipper)"
+  },
+  "inline_btn_download_title": {
+    "message": "Markdownでダウンロード (XClipper)\nShift/Alt+クリック: この投稿のみ"
+  },
+  "inline_btn_copy_title": {
+    "message": "Markdownでコピー (XClipper)\nShift/Alt+クリック: この投稿のみ"
   }
 }

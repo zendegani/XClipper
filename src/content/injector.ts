@@ -33,6 +33,34 @@ function extensionAlive(): boolean {
   }
 }
 
+function inlineButtonLabels(): { aria: string; title: string } {
+  const msg = (key: string, fallback: string): string => {
+    try {
+      return chrome.i18n?.getMessage(key) || fallback;
+    } catch {
+      return fallback;
+    }
+  };
+  if (inlineButtonCopies) {
+    return {
+      aria: msg('inline_btn_copy_aria', 'Copy as Markdown (XClipper)'),
+      title: msg('inline_btn_copy_title', 'Copy as Markdown (XClipper)\nShift/Alt-click: just this post'),
+    };
+  }
+  return {
+    aria: msg('inline_btn_download_aria', 'Download as Markdown (XClipper)'),
+    title: msg('inline_btn_download_title', 'Download as Markdown (XClipper)\nShift/Alt-click: just this post'),
+  };
+}
+
+function syncInjectedButtonLabels(): void {
+  const { aria, title } = inlineButtonLabels();
+  document.querySelectorAll(`[${BUTTON_ATTR}]`).forEach((btn) => {
+    btn.setAttribute('aria-label', aria);
+    (btn as HTMLElement).title = title;
+  });
+}
+
 function loadInlineMode(): void {
   if (!extensionAlive()) return;
   try {
@@ -44,6 +72,7 @@ function loadInlineMode(): void {
         includeReposts?: boolean;
       };
       includeReposts = s.includeReposts === true;
+      const prevCopies = inlineButtonCopies;
       inlineButtonCopies = s.inlineButtonCopies === true;
       const wasShown = showInlineButton;
       showInlineButton = s.showInlineButton === true; // default false in v2.0.0
@@ -51,6 +80,8 @@ function loadInlineMode(): void {
         removeAllInjectedButtons();
       } else if (!wasShown && showInlineButton) {
         scan();
+      } else if (showInlineButton && prevCopies !== inlineButtonCopies) {
+        syncInjectedButtonLabels();
       }
     });
   } catch {
@@ -126,11 +157,12 @@ function singleFromEvent(e: Event): boolean {
 
 function makeButton(onClick: (e: Event) => void): HTMLElement {
   const wrapper = document.createElement('div');
+  const { aria, title } = inlineButtonLabels();
   wrapper.setAttribute(BUTTON_ATTR, '1');
   wrapper.setAttribute('role', 'button');
   wrapper.setAttribute('tabindex', '0');
-  wrapper.setAttribute('aria-label', 'Save as Markdown');
-  wrapper.title = 'Save as Markdown (XClipper)\nShift/Alt-click: just this tweet';
+  wrapper.setAttribute('aria-label', aria);
+  wrapper.title = title;
   wrapper.style.cssText = [
     'display:inline-flex',
     'align-items:center',

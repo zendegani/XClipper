@@ -17,6 +17,7 @@ let selectionCountEl: HTMLElement | null = null;
 
 function syncMark(mark: HTMLElement, selected: boolean): void {
   mark.textContent = selected ? '✓' : '';
+  mark.setAttribute('aria-checked', String(selected));
   mark.style.background = selected ? ACCENT : 'rgba(15,20,25,0.55)';
   mark.style.borderColor = selected ? ACCENT : '#fff';
 }
@@ -32,6 +33,8 @@ export function decorateSelection(): void {
       if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
       mark = document.createElement('div');
       mark.setAttribute(SELECT_MARK_ATTR, '1');
+      mark.setAttribute('role', 'checkbox');
+      mark.setAttribute('aria-checked', 'false');
       mark.style.cssText = [
         'position:absolute',
         'top:10px',
@@ -82,10 +85,16 @@ function updateSelectionBar(): void {
       : `${selectedUrls.size} ${chrome.i18n.getMessage('batch_bar_selected') || 'selected'}`;
 }
 
-function barButton(label: string, solid: boolean, onClick: () => void): HTMLElement {
+function barButton(
+  label: string,
+  solid: boolean,
+  onClick: () => void,
+  ariaLabel?: string
+): HTMLElement {
   const b = document.createElement('button');
   b.type = 'button';
   b.textContent = label;
+  if (ariaLabel) b.setAttribute('aria-label', ariaLabel);
   b.style.cssText = [
     'font:600 14px/1 system-ui,sans-serif',
     'padding:10px 18px',
@@ -152,7 +161,8 @@ export function enterSelection(): void {
               }
               setTimeout(exitSelection, 1200);
             } else if (selectionCountEl) {
-              selectionCountEl.textContent = resp?.error || 'Could not start the batch.';
+              selectionCountEl.textContent =
+                resp?.error || chrome.i18n.getMessage('batch_start_failed') || 'Could not start the batch.';
             }
           }
         );
@@ -161,7 +171,9 @@ export function enterSelection(): void {
       }
     })
   );
-  selectionBar.appendChild(barButton('✕', false, exitSelection));
+  selectionBar.appendChild(
+    barButton('✕', false, exitSelection, chrome.i18n.getMessage('batch_cancel') || 'Cancel')
+  );
   document.body.appendChild(selectionBar);
 
   updateSelectionBar();

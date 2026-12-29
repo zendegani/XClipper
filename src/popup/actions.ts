@@ -108,7 +108,7 @@ function setLoading(loading: boolean, target?: 'download' | 'copy' | 'obsidian' 
   if (target === 'pdf' || !target) {
     btnPdf.classList.toggle('loading', loading);
     const pdfLabel = btnPdf.querySelector('.btn-label');
-    if (pdfLabel) pdfLabel.textContent = loading ? (chrome.i18n.getMessage('rendering_pdf') || 'Rendering PDF…') : (chrome.i18n.getMessage('btn_pdf') || 'Export .pdf');
+    if (pdfLabel) pdfLabel.textContent = loading ? (chrome.i18n.getMessage('rendering_pdf') || 'Rendering PDF…') : (chrome.i18n.getMessage('btn_pdf') || 'Export PDF');
   }
 
   // When stopping, always reset all four to default state
@@ -124,7 +124,7 @@ function setLoading(loading: boolean, target?: 'download' | 'copy' | 'obsidian' 
     if (dlLabel) dlLabel.textContent = chrome.i18n.getMessage('btn_download') || 'Download';
     if (cpLabel) cpLabel.textContent = chrome.i18n.getMessage('btn_copy') || 'Copy';
     if (obLabel) obLabel.textContent = chrome.i18n.getMessage('btn_obsidian') || 'Add to Obsidian';
-    if (pdfLabel) pdfLabel.textContent = chrome.i18n.getMessage('btn_pdf') || 'Export .pdf';
+    if (pdfLabel) pdfLabel.textContent = chrome.i18n.getMessage('btn_pdf') || 'Export PDF';
   }
 }
 
@@ -236,14 +236,14 @@ function renderSingleReadiness(info: SingleReadinessInfo): void {
   if (singleReadinessStatus) {
     if (info.ready) {
       if (info.kind === 'thread') {
-        singleReadinessStatus.textContent = localize('single_status_thread_ready', 'Active thread · Ready');
+        singleReadinessStatus.textContent = localize('single_status_thread_ready', 'Thread ready');
       } else if (info.kind === 'article') {
         singleReadinessStatus.textContent = localize('single_status_article_ready', 'Article ready');
       } else {
         singleReadinessStatus.textContent = localize('single_status_post_ready', 'Post ready');
       }
     } else if (info.needsReload) {
-      singleReadinessStatus.textContent = localize('single_status_reload', 'Reload post needed');
+      singleReadinessStatus.textContent = localize('single_status_reload', 'Reload needed');
     } else {
       singleReadinessStatus.textContent = localize('single_status_waiting', 'Waiting for X post');
     }
@@ -274,7 +274,7 @@ function renderSingleReadiness(info: SingleReadinessInfo): void {
     } else {
       singleReadinessSub.textContent = localize(
         'single_waiting_sub',
-        'Open a tweet, thread, or article on x.com to clip.'
+        'Open a post, thread, or article on x.com to clip.'
       );
       singleReadinessSub.removeAttribute('title');
       singleReadinessSub.classList.add('is-muted');
@@ -378,17 +378,17 @@ async function extractContent(
   });
 
   if (!tab?.id) {
-    throw new Error('Unable to access the current tab.');
+    throw new Error(localize('error_no_tab', 'Couldn’t access the current tab. Try reopening the popup.'));
   }
 
   const url = tab.url || '';
   if (!hostMatches(url, 'x.com', 'www.x.com')) {
-    throw new Error(localize('footer_hint', 'Navigate to a tweet or article on X.com first.'));
+    throw new Error(localize('footer_hint', 'Open a post or article on x.com first.'));
   }
 
   if (!url.includes('/status/')) {
     throw new Error(
-      localize('error_specific_page', 'Open a specific tweet or article page (with /status/ in the URL).')
+      localize('error_specific_page', 'Open a specific post or article page (URL with /status/).')
     );
   }
 
@@ -415,7 +415,11 @@ async function extractContent(
     throw new Error(chrome.i18n.getMessage('error_reload') || 'Reload the page and try again.');
   }
   if (!response.success || !response.data) {
-    throw new Error(response.error || chrome.i18n.getMessage('error_failed') || 'Failed to extract content.');
+    throw new Error(
+      response.error ||
+        chrome.i18n.getMessage('error_failed') ||
+        'Couldn’t read this post. Reload the page and try again.'
+    );
   }
 
   return response.data;
@@ -520,7 +524,10 @@ function handleExtractionError(err: unknown): void {
   // again when the popup closes.
   claimExport();
   const message =
-    err instanceof Error ? err.message : (chrome.i18n.getMessage('error_unexpected') || 'An unexpected error occurred.');
+    err instanceof Error
+      ? err.message
+      : chrome.i18n.getMessage('error_unexpected') ||
+        'Something went wrong. Reload the page and try again.';
 
   if (message.includes('Receiving end does not exist')) {
     showStatus(chrome.i18n.getMessage('error_reload') || 'Reload the page and try again.', 'error');
@@ -620,7 +627,10 @@ export function initActions(): void {
         chrome.tabs.query({ active: true, currentWindow: true }, resolve)
       );
       if (!tab?.id) {
-        showStatus(chrome.i18n.getMessage('error_no_tab') || 'No active tab.', 'error');
+        showStatus(
+          chrome.i18n.getMessage('error_no_tab') || 'Couldn’t access the current tab. Try reopening the popup.',
+          'error'
+        );
         setLoading(false);
         return;
       }
@@ -630,7 +640,7 @@ export function initActions(): void {
       const url = tab.url || '';
       if (!hostMatches(url, 'x.com', 'www.x.com')) {
         showStatus(
-          chrome.i18n.getMessage('footer_hint') || 'Navigate to a tweet or article on X.com first.',
+          chrome.i18n.getMessage('footer_hint') || 'Open a post or article on x.com first.',
           'error',
         );
         setLoading(false);
@@ -639,7 +649,7 @@ export function initActions(): void {
       if (!url.includes('/status/')) {
         showStatus(
           chrome.i18n.getMessage('error_specific_page') ||
-            'Open a specific tweet or article page (with /status/ in the URL).',
+            'Open a specific post or article page (URL with /status/).',
           'error',
         );
         setLoading(false);
@@ -653,12 +663,15 @@ export function initActions(): void {
           if (msg.includes('Receiving end does not exist')) {
             showStatus(chrome.i18n.getMessage('error_reload') || 'Reload the page and try again.', 'error');
           } else {
-            showStatus(msg || 'PDF export failed.', 'error');
+            showStatus(msg || chrome.i18n.getMessage('pdf_failed') || 'PDF export failed.', 'error');
           }
         } else if (!resp?.success) {
           showStatus(resp?.error || chrome.i18n.getMessage('pdf_failed') || 'PDF export failed.', 'error');
         } else {
-          showStatus(`✓ ${chrome.i18n.getMessage('pdf_downloaded') || 'PDF downloaded!'}`, 'success');
+          showStatus(
+            `✓ ${chrome.i18n.getMessage('pdf_downloaded') || 'Print preview opened — save as PDF.'}`,
+            'success'
+          );
           void recordExport();
         }
         setLoading(false);

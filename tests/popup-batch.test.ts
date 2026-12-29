@@ -326,7 +326,7 @@ describe('Batch Readiness Strip & per-source Reset', () => {
 
     expect(confirmBar.classList.contains('hidden')).toBe(false);
     expect(confirmBar.textContent).toContain(
-      "Clear this source's Export ledger? Saved files are never deleted."
+      'Clear this source’s Export ledger? Your saved files won’t be deleted.'
     );
     expect(document.activeElement).toBe(btnCancel);
 
@@ -631,7 +631,7 @@ describe('Missing-only Auto setup checklist & conditional recovery cards', () =>
     expect(steps.classList.contains('hidden')).toBe(false);
     expect(pageRow.classList.contains('hidden')).toBe(false);
     expect(tweetRow.classList.contains('hidden')).toBe(true);
-    expect(pageRow.textContent).toContain('Reload likes tab');
+    expect(pageRow.textContent).toContain('Reload Likes tab');
 
     // Switch to Profile: both ready -> checklist completely hidden
     document.getElementById('tab-batch-profile')!.click();
@@ -669,7 +669,7 @@ describe('Missing-only Auto setup checklist & conditional recovery cards', () =>
     const card = document.getElementById('batch-rate-limit')!;
     expect(card.classList.contains('hidden')).toBe(false);
     expect(card.textContent).toContain('protect your X session');
-    expect(card.textContent).toContain('Unfinished posts');
+    expect(card.textContent).toContain('unfinished posts');
     expect(card.textContent).toContain('15 minutes');
     expect(card.textContent?.toLowerCase()).not.toContain('soft');
     expect(card.textContent?.toLowerCase()).not.toContain('resume mode');

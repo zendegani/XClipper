@@ -26,14 +26,14 @@ async function main(): Promise<void> {
   const params = new URLSearchParams(window.location.search);
   const key = params.get('key');
   if (!key) {
-    showError('Missing print key in URL');
+    showError('This print preview link is missing required data. Return to the post and export PDF again.');
     return;
   }
   const storageKey = STORAGE_PREFIX + key;
   const stored = await chrome.storage.session.get(storageKey);
   const payload = stored[storageKey] as PrintPayload | undefined;
   if (!payload?.html) {
-    showError('Print payload not found (expired?)');
+    showError('This print preview has expired. Return to the post and export PDF again.');
     return;
   }
   pLog('payload received, html length =', payload.html.length);
@@ -77,7 +77,7 @@ async function main(): Promise<void> {
 function showError(message: string): void {
   document.body.innerHTML =
     `<div style="font:14px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;` +
-    `color:#b91c1c;padding:40px;text-align:center">XClipper print error: ${escapeHtml(message)}</div>`;
+    `color:#b91c1c;padding:40px;text-align:center">${escapeHtml(message)}</div>`;
 }
 
 function escapeHtml(s: string): string {
