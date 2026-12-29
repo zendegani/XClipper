@@ -83,7 +83,10 @@ const SSR_URLS: Partial<Record<GraphqlBatchSource, string>> = {
   bookmarks: 'https://x.com/i/history',
   likes: 'https://x.com/i/history/likes',
 };
-const SSR_QUERY_RE = /\{kind:0,requestId:\d+,key:"((?:[^"\\]|\\.)*)",name:"([^"]+)"\}/g;
+// Matches both x-web's strict-JSON SSR stream (`{"kind":0,"requestId":2,"key":"...","name":"..."}`)
+// and the legacy seroval JS-literal stream (`{kind:0,requestId:2,key:"...",name:"..."}`).
+const SSR_QUERY_RE =
+  /\{"?kind"?\s*:\s*0\s*,\s*"?requestId"?\s*:\s*\d+\s*,\s*"?key"?\s*:\s*"((?:[^"\\]|\\.)*)"\s*,\s*"?name"?\s*:\s*"([^"]+)"\s*[,}]/g;
 const QUERY_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
 const SSR_SEED_TIMEOUT_MS = 6_000;
 const SSR_SEED_COOLDOWN_MS = 15_000;
@@ -142,7 +145,9 @@ function classify(err: unknown): ErrorKind {
 
 // x-web server-side renders initial pages (such as /i/history Bookmarks)
 // directly into the HTML stream without firing a client-side GraphQL fetch on
-// reload. Each SSR'd query embeds its live queryId + variables as:
+// reload. Each SSR'd query embeds its live queryId + variables as either:
+//   {"kind":0,"requestId":<n>,"key":"<queryId><jsonVariables>","name":"<OperationName>"}
+// or the older unquoted seroval form:
 //   {kind:0,requestId:<n>,key:"<queryId><jsonVariables>",name:"<OperationName>"}
 // Reconstruct the exact api.x.com/graphql URL from those entries so reloading
 // an SSR'd page still captures the feed template.
