@@ -190,11 +190,16 @@ export function getGraphqlTerminalState(source: BatchSource): 'rateLimit' | 'exh
   return null;
 }
 
-export function clearGraphqlTerminalNotice(): void {
+export function clearGraphqlTerminalNotice(persist = false): void {
   if (graphqlRunActive) return;
   lastGraphqlProgress = undefined;
   batchRateLimit?.classList.add('hidden');
   batchExhausted?.classList.add('hidden');
+  if (persist) {
+    void Promise.resolve(
+      chrome.runtime.sendMessage({ action: 'GRAPHQL_BATCH_DISMISS_NOTICE' })
+    ).catch(() => {});
+  }
 }
 
 function selectScrollEngine(): void {
@@ -690,12 +695,12 @@ export function initBatchEngineUi(): void {
   });
 
   btnRateLimitDismiss?.addEventListener('click', () => {
-    clearGraphqlTerminalNotice();
+    clearGraphqlTerminalNotice(true);
     notifyChanged();
   });
 
   btnExhaustedDismiss?.addEventListener('click', () => {
-    clearGraphqlTerminalNotice();
+    clearGraphqlTerminalNotice(true);
     notifyChanged();
   });
 

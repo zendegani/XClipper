@@ -490,6 +490,15 @@ export function createGraphqlBatchRoutes(deps: GraphqlBatchDeps = {}): Routes {
         return {};
       },
     },
+    GRAPHQL_BATCH_DISMISS_NOTICE: {
+      trust: ['extension-page'],
+      handle: () => {
+        if (progress.status !== 'running') {
+          setProgress({ rateLimited: false, exhausted: false });
+        }
+        return {};
+      },
+    },
     GRAPHQL_BATCH_READY: {
       trust: ['extension-page'],
       handle: (msg: GraphqlBatchReadyRequest): Promise<GraphqlBatchReadyResponse> =>
