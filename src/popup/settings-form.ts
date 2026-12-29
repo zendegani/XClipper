@@ -106,12 +106,22 @@ export function readSingleFormat(): BatchFormat {
 }
 
 export function applySingleFormat(fmt: BatchFormat): void {
+  let activeBtn: HTMLButtonElement | undefined;
   for (const b of fmtButtons) {
     const active = b.dataset.format === fmt;
     b.setAttribute('aria-checked', String(active));
     b.classList.toggle('active', active);
+    if (active) activeBtn = b;
   }
-  if (fmtTriggerValue) fmtTriggerValue.textContent = `.${fmt}`;
+  if (fmtTriggerValue) {
+    const icon = activeBtn?.querySelector('.xc-fmt-icon');
+    const ext = activeBtn?.querySelector('.xc-fmt-ext');
+    if (icon && ext) {
+      fmtTriggerValue.replaceChildren(icon.cloneNode(true), ext.cloneNode(true));
+    } else {
+      fmtTriggerValue.textContent = `.${fmt}`;
+    }
+  }
   syncSingleFormatDependents(fmt);
 }
 

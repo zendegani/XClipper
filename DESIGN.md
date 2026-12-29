@@ -4,14 +4,14 @@ This document captures the **shipped** visual design system, token contract, lay
 
 ## 1. Visual Direction & Principles
 
-- **Identity — Archival Index Slip:** Calm, permanent archival-library utility built around XClipper's tri-band clip mark (`assets/xclipper-mark.svg`) and deep archival-blue header. Replaces X/Twitter's bird-blue and dim-slate skin with a neutral paper-and-ink palette in light mode and deep slate-navy surfaces in dark mode.
-- **Operating surface:** Fixed `416px` width Chrome & Firefox Manifest V3 toolbar popup (`min-height: 200px`), respecting OS/browser `prefers-color-scheme` (light and dark) and `prefers-reduced-motion: reduce`.
-- **Single vertical rhythm:** The bottom footer is removed (version badge, GitHub, browser-aware store review/support, and Settings gear live in the header). Both **Single** and **Batch** views follow one predictable flow:
-  1. **Shared Deep Archival-Blue Header** + `Single | Batch` Export mode switcher
+- **Identity — Archival Index Slip:** Calm, permanent archival-library utility built around XClipper's tri-band clip mark (`assets/xclipper-mark.svg`) and soft archival-blue header. Replaces X/Twitter's bird-blue and dim-slate skin with a neutral paper-and-ink palette in light mode and calm slate-navy surfaces in dark mode.
+- **Operating surface:** Fixed `416px` width Chrome & Firefox Manifest V3 toolbar popup (`min-height: 200px`, `max-height: 600px`), respecting OS/browser `prefers-color-scheme` (light and dark) and `prefers-reduced-motion: reduce`.
+- **Single vertical rhythm with frozen header & dock:** The bottom footer is removed (version badge, GitHub, browser-aware store review/support, and Settings gear live in the header). Both **Single** and **Batch** views follow one predictable flow where `.xc-header` stays frozen at the top, `.xc-dock` stays frozen at the bottom, and only `.xc-body` scrolls when content exceeds `600px`:
+  1. **Frozen Archival-Blue Header** + `Single | Batch` Export mode switcher
   2. **Two-Line Catalog Index Readiness Strip**
   3. **Optional Review Banner slot** (`#review-banner`, when triggered)
-  4. **Task & Controls Body** (`.xc-body`)
-  5. **Bottom-Anchored Primary Action / Progress Dock** (`.xc-dock`)
+  4. **Scrollable Task & Controls Body** (`.xc-body`)
+  5. **Frozen Bottom-Anchored Primary Action / Progress Dock** (`.xc-dock`)
 - **Non-negotiable guardrails:**
   - Never hide critical caveats (Obsidian clipboard handoff, Reset non-destructive scope, Settings help) behind hover-only tooltips; surface them inline or via accessible disclosures.
   - Never call `chrome.tabs.reload()` silently after a permission grant; always offer an explicit reload button.
@@ -29,11 +29,14 @@ All popup components consume `--xc-*` semantic CSS custom properties defined on 
 
 | Token | Light (default) | Dark (`prefers-color-scheme: dark`) | Role |
 |---|---|---|---|
-| `--xc-header-bg` | `#1A3256` | `#152744` | Committed deep archival-blue header bar |
-| `--xc-header-track` | `#122440` | `#0E1C33` | Recessed `Single \| Batch` switcher track |
-| `--xc-header-ink` | `#F6F8FB` | `#F0F4FA` | Header wordmark, active text, Back button, focus ring |
-| `--xc-header-muted` | `#B6CAE6` | `#9BB6DC` | Blue-tinted secondary header icons, version badge, inactive tab |
-| `--xc-header-border` | `rgba(182, 202, 230, 0.16)` | `rgba(155, 182, 220, 0.15)` | Recessed switcher track hairline border |
+| `--xc-header-bg` | `#E8EFF8` | `#1B2940` | Soft archival-blue header bar |
+| `--xc-header-track` | `#DAE4F2` | `#111B2C` | Recessed `Single \| Batch` switcher track |
+| `--xc-header-ink` | `#172233` | `#F0F4FA` | Header wordmark, active text, Back button, focus ring |
+| `--xc-header-muted` | `#465B78` | `#9DB6DB` | Slate-blue secondary header icons, version badge, inactive tab |
+| `--xc-header-border` | `rgba(43, 76, 126, 0.14)` | `rgba(155, 182, 220, 0.16)` | Recessed switcher track hairline border |
+| `--xc-header-badge-bg` | `rgba(43, 76, 126, 0.10)` | `rgba(157, 182, 219, 0.14)` | Version badge & Back button rest fill |
+| `--xc-header-hover` | `rgba(43, 76, 126, 0.14)` | `rgba(255, 255, 255, 0.14)` | Header icon, version badge, and Back hover fill |
+| `--xc-header-active-bg` | `#FFFFFF` | `#253652` | Elevated active `Single \| Batch` mode tab fill |
 | `--xc-bg` | `#F6F7F5` | `#121823` | Popup ground, dock background, input/select fills, trio moat |
 | `--xc-surface` | `#FFFFFF` | `#192231` | Cards, Readiness Strip, Settings drawers, secondary buttons |
 | `--xc-surface-subtle` | `#EFF2EE` | `#202B3D` | Disabled selects, progress track, chips |
@@ -120,11 +123,11 @@ Directly beneath `.xc-header` on `--xc-surface` with a bottom hairline border. N
 2. **Secondary Delivery row (`.xc-pair-row`):** Equal 2-column calm `.xc-sec-btn` cards (`min-height: 42px`) for `#btn-pdf` (crimson icon) and `#btn-obsidian` (violet icon). No full-button colored outlines. Shows inline `#single-obsidian-md-note` when a non-Markdown format is active.
 3. **Status toast slot (`#status`):** Inline `.status` (`success` auto-hides after 3s, `error`, `info`).
 4. **Bottom-Anchored Option D Concave-Hug Trio Dock (`#single-dock`):**
-   - Grid template: `minmax(92px, 1fr) auto minmax(126px, 1.32fr)` (`--moat: 5px`, `--tuck: 14px`) giving `Download` flexible priority so long German (`Herunterladen`) and Japanese (`ダウンロード`) labels never clip.
+   - Grid template: `minmax(0, 1fr) auto minmax(0, 1fr)` (`--moat: 5px`, `--tuck: 14px`) giving `Copy` and `Download` equal, symmetric widths flanking the centered format pill across all 6 locales.
    - Left (`#btn-copy`, `.xc-trio-copy`): neutral surface, `height: 46px`, tucked behind center pill.
-   - Center (`#btn-fmt-trigger`, `.xc-trio-fmt`): compact auto-sized pill (`min-width: 78px`, `z-index: 2`) with opaque `::before` box-shadow moat (`0 0 0 5px var(--xc-bg)`) carving concave edges into Copy and Download. Disabled state dims children (`opacity: 0.45`) while keeping the pill and moat opaque so tucked borders never bleed through.
+   - Center (`#btn-fmt-trigger`, `.xc-trio-fmt`): compact auto-sized pill (`min-width: 82px`, `z-index: 2`) displaying `FORMAT`, the active format icon + extension (`.md`), and rotating chevron, with an opaque `::before` box-shadow moat (`0 0 0 5px var(--xc-bg)`) carving concave edges into Copy and Download. Disabled state dims children (`opacity: 0.45`) while keeping the pill and moat opaque so tucked borders never bleed through.
    - Right (`#btn-download`, `.xc-trio-dl`): solid `--xc-primary` CTA, `height: 46px`.
-   - **Format popover (`#fmt-menu`, `.xc-fmt-pop`):** Opens upward (`bottom: calc(100% + 6px)`), centered and viewport-clamped (`width: min(260px, calc(100% - 32px))`), listing `.md`, `.html`, `.json`, `.txt`, `.csv` as `role="radiogroup"` with arrow-key navigation, outside-click dismissal, and `Escape` dismissal.
+   - **Format popover (`#fmt-menu`, `.xc-fmt-pop`):** Opens upward (`bottom: calc(100% + 6px)`), centered and viewport-clamped (`width: max-content; max-width: calc(100% - 32px)`), arranged as a horizontal 5-tile icon+extension row (`.html`, `.json`, **`.md` centered**, `.csv`, `.txt`) with `role="radiogroup"`, arrow-key navigation, localized hover/screen-reader descriptions, outside-click dismissal, and `Escape` dismissal.
    - All Single export buttons disable cleanly when `singleReady` is false (non-`/status/` tabs or reload-needed tabs).
 
 ### 4.4 Batch Export View (`#batch-section`)

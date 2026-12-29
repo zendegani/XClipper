@@ -432,15 +432,20 @@ describe('Single Option D dock, format popover, secondary deliveries, and Save l
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
 
     const opts = Array.from(menu.querySelectorAll<HTMLButtonElement>('.btn-fmt'));
-    expect(opts.map((b) => b.dataset.format)).toEqual(['md', 'html', 'json', 'txt', 'csv']);
+    expect(opts.map((b) => b.dataset.format)).toEqual(['html', 'json', 'md', 'csv', 'txt']);
     expect(opts.every((b) => (b.querySelector('.xc-fmt-desc')?.textContent || '').length > 0)).toBe(true);
-    expect(document.activeElement).toBe(opts[0]);
+    expect(opts.every((b) => b.querySelector('.xc-fmt-icon') !== null)).toBe(true);
+    expect(document.activeElement).toBe(opts[2]); // .md centered
 
-    // Arrow key navigation
+    // Arrow key navigation (horizontal + vertical)
+    menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    expect(document.activeElement).toBe(opts[3]); // .csv
+    menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    expect(document.activeElement).toBe(opts[2]); // .md
+    menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    expect(document.activeElement).toBe(opts[1]); // .json
     menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
-    expect(document.activeElement).toBe(opts[1]); // .html
-    menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
-    expect(document.activeElement).toBe(opts[0]); // .md
+    expect(document.activeElement).toBe(opts[2]); // .md
 
     // Escape closes popover without closing popup and returns focus to trigger
     const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
@@ -457,11 +462,12 @@ describe('Single Option D dock, format popover, secondary deliveries, and Save l
     );
     expect(menu.classList.contains('hidden')).toBe(true);
 
-    // Select .json -> trigger updates, Save locally disabled + clarified, Obsidian MD note shown
+    // Select .json -> trigger updates (icon + extension), Save locally disabled + clarified, Obsidian MD note shown
     trigger.click();
     document.getElementById('btn-fmt-json')!.click();
     expect(menu.classList.contains('hidden')).toBe(true);
-    expect(triggerVal.textContent).toBe('.json');
+    expect(triggerVal.textContent?.trim()).toBe('.json');
+    expect(triggerVal.querySelector('.xc-fmt-icon')).not.toBeNull();
     expect(obsidianNote.classList.contains('hidden')).toBe(false);
     expect(mediaNote.classList.contains('hidden')).toBe(false);
     expect(document.getElementById('save-local-single')!.getAttribute('aria-describedby')).toBe(
@@ -473,7 +479,7 @@ describe('Single Option D dock, format popover, secondary deliveries, and Save l
     // Switch back to .md -> notes hide and Save locally re-enables
     trigger.click();
     document.getElementById('btn-fmt-md')!.click();
-    expect(triggerVal.textContent).toBe('.md');
+    expect(triggerVal.textContent?.trim()).toBe('.md');
     expect(obsidianNote.classList.contains('hidden')).toBe(true);
     expect(mediaNote.classList.contains('hidden')).toBe(true);
     expect(document.getElementById('save-local-single')!.hasAttribute('aria-describedby')).toBe(false);
@@ -580,11 +586,12 @@ describe('Single Option D dock, format popover, secondary deliveries, and Save l
     expect(reloadCard.classList.contains('hidden')).toBe(true);
   });
 
-  it('uses calm secondary cards, Option D concave-hug trio flexible columns, and upward viewport-safe popover in CSS', async () => {
+  it('uses calm secondary cards, equal-width Option D concave-hug trio columns, and upward viewport-safe horizontal popover in CSS', async () => {
     await bootSinglePopup();
     const css = readFileSync(POPUP_CSS_PATH, 'utf8');
-    expect(css).toContain('minmax(126px, 1.32fr)');
+    expect(css).toContain('minmax(0, 1fr) auto minmax(0, 1fr)');
     expect(css).toContain('bottom: calc(100% + 6px)');
+    expect(css).toContain('repeat(5, minmax(58px, 1fr))');
     expect(css).not.toContain('position-anchor: --fmt-trigger');
     expect(document.getElementById('btn-pdf')!.hasAttribute('data-tooltip')).toBe(false);
     expect(document.getElementById('btn-obsidian')!.hasAttribute('data-tooltip')).toBe(false);

@@ -196,25 +196,62 @@
 
         <div id="single-dock" class="xc-dock xc-single-dock">
           <div id="fmt-menu" class="xc-fmt-pop hidden" role="radiogroup" aria-label="Export format" data-i18n-aria-label="batch_format">
-            <button id="btn-fmt-md" class="xc-fmt-opt btn-fmt active" type="button" role="radio" aria-checked="true" data-format="md">
-              <span class="xc-fmt-ext">.md</span>
-              <small class="xc-fmt-desc" data-i18n="single_fmt_md_desc">Markdown</small>
-            </button>
-            <button id="btn-fmt-html" class="xc-fmt-opt btn-fmt" type="button" role="radio" aria-checked="false" data-format="html">
+            <button id="btn-fmt-html" class="xc-fmt-opt btn-fmt" type="button" role="radio" aria-checked="false"
+              data-format="html" title="Styled HTML" data-i18n-title="single_fmt_html_desc">
+              <svg class="xc-fmt-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m18 16 4-4-4-4" />
+                <path d="m6 8-4 4 4 4" />
+                <path d="m14.5 4-5 16" />
+              </svg>
               <span class="xc-fmt-ext">.html</span>
-              <small class="xc-fmt-desc" data-i18n="single_fmt_html_desc">Styled HTML</small>
+              <span class="xc-fmt-desc sr-only" data-i18n="single_fmt_html_desc">Styled HTML</span>
             </button>
-            <button id="btn-fmt-json" class="xc-fmt-opt btn-fmt" type="button" role="radio" aria-checked="false" data-format="json">
+            <button id="btn-fmt-json" class="xc-fmt-opt btn-fmt" type="button" role="radio" aria-checked="false"
+              data-format="json" title="Structured data" data-i18n-title="single_fmt_json_desc">
+              <svg class="xc-fmt-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 3H7a2 2 0 0 0-2 2v4a2 2 0 0 1-2 2 2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h1" />
+                <path d="M16 3h1a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2 2 2 0 0 0-2 2v4a2 2 0 0 1-2 2h-1" />
+              </svg>
               <span class="xc-fmt-ext">.json</span>
-              <small class="xc-fmt-desc" data-i18n="single_fmt_json_desc">Structured data</small>
+              <span class="xc-fmt-desc sr-only" data-i18n="single_fmt_json_desc">Structured data</span>
             </button>
-            <button id="btn-fmt-txt" class="xc-fmt-opt btn-fmt" type="button" role="radio" aria-checked="false" data-format="txt">
-              <span class="xc-fmt-ext">.txt</span>
-              <small class="xc-fmt-desc" data-i18n="single_fmt_txt_desc">Plain text</small>
+            <button id="btn-fmt-md" class="xc-fmt-opt btn-fmt active" type="button" role="radio" aria-checked="true"
+              data-format="md" title="Markdown" data-i18n-title="single_fmt_md_desc">
+              <svg class="xc-fmt-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="5" width="20" height="14" rx="2" />
+                <path d="M6 15V9l3 3 3-3v6" />
+                <path d="M17 9v6" />
+                <path d="m14.5 12.5 2.5 2.5 2.5-2.5" />
+              </svg>
+              <span class="xc-fmt-ext">.md</span>
+              <span class="xc-fmt-desc sr-only" data-i18n="single_fmt_md_desc">Markdown</span>
             </button>
-            <button id="btn-fmt-csv" class="xc-fmt-opt btn-fmt" type="button" role="radio" aria-checked="false" data-format="csv">
+            <button id="btn-fmt-csv" class="xc-fmt-opt btn-fmt" type="button" role="radio" aria-checked="false"
+              data-format="csv" title="Metadata row" data-i18n-title="single_fmt_csv_desc">
+              <svg class="xc-fmt-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+                <line x1="9" y1="4" x2="9" y2="20" />
+                <line x1="15" y1="4" x2="15" y2="20" />
+              </svg>
               <span class="xc-fmt-ext">.csv</span>
-              <small class="xc-fmt-desc" data-i18n="single_fmt_csv_desc">Metadata row</small>
+              <span class="xc-fmt-desc sr-only" data-i18n="single_fmt_csv_desc">Metadata row</span>
+            </button>
+            <button id="btn-fmt-txt" class="xc-fmt-opt btn-fmt" type="button" role="radio" aria-checked="false"
+              data-format="txt" title="Plain text" data-i18n-title="single_fmt_txt_desc">
+              <svg class="xc-fmt-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="8" y1="13" x2="16" y2="13" />
+                <line x1="8" y1="17" x2="16" y2="17" />
+              </svg>
+              <span class="xc-fmt-ext">.txt</span>
+              <span class="xc-fmt-desc sr-only" data-i18n="single_fmt_txt_desc">Plain text</span>
             </button>
           </div>
 
@@ -231,7 +268,16 @@
               aria-haspopup="true" aria-expanded="false" aria-controls="fmt-menu" disabled>
               <span class="xc-fmt-cap" data-i18n="batch_format">Format</span>
               <span class="xc-fmt-val">
-                <span id="fmt-trigger-value">.md</span>
+                <span id="fmt-trigger-value" class="xc-fmt-trigger-val">
+                  <svg class="xc-fmt-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="5" width="20" height="14" rx="2" />
+                    <path d="M6 15V9l3 3 3-3v6" />
+                    <path d="M17 9v6" />
+                    <path d="m14.5 12.5 2.5 2.5 2.5-2.5" />
+                  </svg>
+                  <span class="xc-fmt-ext">.md</span>
+                </span>
                 <svg class="xc-fmt-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                   stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <polyline points="6 9 12 15 18 9" />
