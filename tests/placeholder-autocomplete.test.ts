@@ -73,4 +73,31 @@ describe('placeholder autocomplete (filename template)', () => {
     expect(popover.hidden).toBe(true);
     expect(selects()).toBe(1);
   });
+
+  it('maintains combobox ARIA attributes and active descendant during keyboard navigation', () => {
+    const { input, popover, type } = mount();
+    expect(input.getAttribute('role')).toBe('combobox');
+    expect(input.getAttribute('aria-autocomplete')).toBe('list');
+    expect(input.getAttribute('aria-controls')).toBe('pop');
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+
+    type('{da');
+    expect(input.getAttribute('aria-expanded')).toBe('true');
+    const items = [...popover.querySelectorAll<HTMLButtonElement>('[role="option"]')];
+    expect(items).toHaveLength(2);
+    expect(items[0].getAttribute('aria-selected')).toBe('true');
+    expect(items[1].getAttribute('aria-selected')).toBe('false');
+    expect(input.getAttribute('aria-activedescendant')).toBe(items[0].id);
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    const updated = [...popover.querySelectorAll<HTMLButtonElement>('[role="option"]')];
+    expect(updated[0].getAttribute('aria-selected')).toBe('false');
+    expect(updated[1].getAttribute('aria-selected')).toBe('true');
+    expect(input.getAttribute('aria-activedescendant')).toBe(updated[1].id);
+
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(popover.hidden).toBe(true);
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    expect(input.hasAttribute('aria-activedescendant')).toBe(false);
+  });
 });

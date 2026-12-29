@@ -333,7 +333,9 @@ const PREVIEW_SAMPLE = {
 function updateFilenamePreview(): void {
   if (!filenamePreview) return;
   const template = txtFilenameTemplate.value.trim();
-  filenamePreview.textContent = buildFilename(PREVIEW_SAMPLE, template);
+  const preview = buildFilename(PREVIEW_SAMPLE, template);
+  filenamePreview.textContent = preview;
+  filenamePreview.title = preview;
 }
 
 function isTagsFieldEnabledInPicker(): boolean {
@@ -388,10 +390,11 @@ function updateTagsPreview(): void {
   const template = txtObsidianTags.value.trim() || DEFAULT_TAGS_TEMPLATE;
   const tags = applyTagsTemplate(template, PREVIEW_SAMPLE);
   tagsPreview.replaceChildren(
-    ...tags.map((t) => {
+    ...tags.map((tag) => {
       const chip = document.createElement('span');
       chip.className = 'tag-chip';
-      chip.textContent = `#${t}`;
+      chip.textContent = `#${tag}`;
+      chip.title = `#${tag}`;
       return chip;
     })
   );
@@ -480,7 +483,18 @@ export function initSettingsForm(): void {
     },
   });
 
+  let tagsBlurTimer: ReturnType<typeof setTimeout> | undefined;
+  txtObsidianTags.addEventListener('focus', () => {
+    if (tagsBlurTimer !== undefined) {
+      clearTimeout(tagsBlurTimer);
+      tagsBlurTimer = undefined;
+    }
+  });
   txtObsidianTags.addEventListener('input', () => {
+    if (tagsBlurTimer !== undefined) {
+      clearTimeout(tagsBlurTimer);
+      tagsBlurTimer = undefined;
+    }
     updateTagsPreview();
     tagsAutocompleteWidget.handleInput();
   });
@@ -488,7 +502,9 @@ export function initSettingsForm(): void {
   txtObsidianTags.addEventListener('blur', () => {
     // Delay just enough to let an autocomplete click register before the popover
     // is forced shut by the blur.
-    setTimeout(() => {
+    if (tagsBlurTimer !== undefined) clearTimeout(tagsBlurTimer);
+    tagsBlurTimer = setTimeout(() => {
+      tagsBlurTimer = undefined;
       tagsAutocompleteWidget.close();
       persistAll();
     }, 120);
@@ -695,7 +711,18 @@ export function initSettingsForm(): void {
     },
   });
 
+  let filenameBlurTimer: ReturnType<typeof setTimeout> | undefined;
+  txtFilenameTemplate.addEventListener('focus', () => {
+    if (filenameBlurTimer !== undefined) {
+      clearTimeout(filenameBlurTimer);
+      filenameBlurTimer = undefined;
+    }
+  });
   txtFilenameTemplate.addEventListener('input', () => {
+    if (filenameBlurTimer !== undefined) {
+      clearTimeout(filenameBlurTimer);
+      filenameBlurTimer = undefined;
+    }
     updateFilenamePreview();
     filenameAutocompleteWidget.handleInput();
   });
@@ -703,7 +730,9 @@ export function initSettingsForm(): void {
   txtFilenameTemplate.addEventListener('blur', () => {
     // Delay just enough to let an autocomplete click register before the popover
     // is forced shut by the blur.
-    setTimeout(() => {
+    if (filenameBlurTimer !== undefined) clearTimeout(filenameBlurTimer);
+    filenameBlurTimer = setTimeout(() => {
+      filenameBlurTimer = undefined;
       filenameAutocompleteWidget.close();
       persistAll();
     }, 120);
@@ -730,13 +759,19 @@ export function initSettingsForm(): void {
   });
   btnSettingsResetConfirm?.addEventListener('click', () => {
     settingsResetConfirm?.classList.add('hidden');
-    void resetHistory().finally(() => {
-      if (settingsResetStatus) {
-        settingsResetStatus.textContent = t('settings_reset_done', 'All Export ledgers cleared.');
-        settingsResetStatus.classList.remove('hidden');
+    void (async () => {
+      try {
+        await resetHistory();
+        if (settingsResetStatus) {
+          settingsResetStatus.textContent = t('settings_reset_done', 'All Export ledgers cleared.');
+          settingsResetStatus.classList.remove('hidden');
+        }
+        window.dispatchEvent(new Event(POPUP_EVENTS.ledgerReset));
+      } catch {
+        // storage failure — avoid claiming ledgers were cleared
+      } finally {
+        btnSettingsResetAll?.focus();
       }
-      window.dispatchEvent(new Event(POPUP_EVENTS.ledgerReset));
-      btnSettingsResetAll?.focus();
-    });
+    })();
   });
 }
