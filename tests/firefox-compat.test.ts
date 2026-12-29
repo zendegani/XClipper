@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { readdirSync, readFileSync } from 'fs';
-import { join, resolve } from 'path';
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
+import { extractBalanced, readPopupTsFiles } from './ts-scan';
 
 // Firefox is stricter than Chrome in two places Auto Full/Auto Fast depend on:
 // permissions.request() is only honoured while the click is being dispatched
@@ -336,68 +337,75 @@ describe('popup permission requests under Firefox rules', () => {
 });
 
 describe('popup permission and X-access cache static contract', () => {
-  const POPUP_DIR = resolve(__dirname, '../src/popup');
-
-  function stripComments(source: string): string {
-    return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  function extractSyncListenerBody(code: string, targetIdent: string, eventName: string): string | null {
+    const re = new RegExp(
+      `\\b${targetIdent}\\?\\.addEventListener\\(\\s*['"]${eventName}['"]\\s*,\\s*(async\\s+)?\\([^)]*\\)\\s*=>\\s*\\{`
+    );
+    const m = re.exec(code);
+    if (!m || m[1]) return null; // absent or async
+    return extractBalanced(code, m.index + m[0].length - 1, '{', '}');
   }
 
-  function readPopupSources(): Array<{ file: string; code: string }> {
-    return readdirSync(POPUP_DIR)
-      .filter((f) => f.endsWith('.ts'))
-      .sort()
-      .map((file) => ({
-        file,
-        code: stripComments(readFileSync(join(POPUP_DIR, file), 'utf8')),
-      }));
+  function assertSyncBeforeRequest(body: string | null): void {
+    expect(body).not.toBeNull();
+    const reqIdx = body!.search(/chrome\.permissions\??\.request\s*\(\s*X_ACCESS_PERMISSION\b/);
+    expect(reqIdx).toBeGreaterThanOrEqual(0);
+    const prefix = body!.slice(0, reqIdx);
+    // No async/await or nested callback (e.g. storage.get / .then / setTimeout) may precede permissions.request
+    expect(prefix).not.toMatch(/\bawait\b|=>|\bfunction\b|\.then\s*\(/);
   }
 
   it('restricts chrome.permissions.request( in src/popup/ to explicit direct-click consent helpers', () => {
-    const requestSites = readPopupSources().flatMap(({ file, code }) => {
-      const matches = [...code.matchAll(/chrome\.permissions\??\.request\s*\(/g)];
-      return matches.map(() => file);
-    });
+    const files = readPopupTsFiles();
+    const requestSites: string[] = [];
+    for (const [file, code] of files) {
+      for (const _ of code.matchAll(/chrome\.permissions\??\.request\s*\(/g)) {
+        requestSites.push(file);
+      }
+    }
 
-    // Exactly two allowed call sites in src/popup/:
-    // - batch-engine-ui.ts inside btnPermissionAllow click listener
-    // - settings-form.ts inside requestMediaPermission (invoked only from btnBatchMediaAllow / btnSingleMediaAllow click listeners)
     expect(requestSites).toEqual(['batch-engine-ui.ts', 'settings-form.ts']);
 
-    const engineCode = stripComments(readFileSync(join(POPUP_DIR, 'batch-engine-ui.ts'), 'utf8'));
-    const allowMatch = engineCode.match(
-      /btnPermissionAllow\?\.addEventListener\(\s*'click'\s*,\s*(\([^)]*\)\s*=>\s*\{[\s\S]*?)chrome\.permissions\.request\(\s*X_ACCESS_PERMISSION/
-    );
-    expect(allowMatch).not.toBeNull();
-    // Ensure the click handler is synchronous (no async/await before permissions.request)
-    expect(engineCode).not.toMatch(/btnPermissionAllow\?\.addEventListener\(\s*'click'\s*,\s*async\b/);
-    expect(allowMatch![1]).not.toMatch(/\bawait\b/);
+    const engineBody = extractSyncListenerBody(files.get('batch-engine-ui.ts')!, 'btnPermissionAllow', 'click');
+    assertSyncBeforeRequest(engineBody);
 
-    const settingsCode = stripComments(readFileSync(join(POPUP_DIR, 'settings-form.ts'), 'utf8'));
-    const mediaHelperMatch = settingsCode.match(
-      /const\s+requestMediaPermission\s*=\s*(async\s+)?\([\s\S]*?\)\s*:\s*void\s*=>\s*\{([\s\S]*?)chrome\.permissions\.request\(\s*X_ACCESS_PERMISSION/
+    const settingsCode = files.get('settings-form.ts')!;
+    const helperMatch = /const\s+requestMediaPermission\s*=\s*(async\s+)?\([\s\S]*?\)\s*:\s*void\s*=>\s*\{/.exec(
+      settingsCode
     );
-    expect(mediaHelperMatch).not.toBeNull();
-    expect(mediaHelperMatch![1]).toBeUndefined();
-    expect(mediaHelperMatch![2]).not.toMatch(/\bawait\b/);
-    // Every call to requestMediaPermission must come from a synchronous Allow click handler
+    expect(helperMatch).not.toBeNull();
+    expect(helperMatch![1]).toBeUndefined();
+    const helperBody = extractBalanced(
+      settingsCode,
+      helperMatch!.index + helperMatch![0].length - 1,
+      '{',
+      '}'
+    );
+    assertSyncBeforeRequest(helperBody);
+
     const helperCalls = [...settingsCode.matchAll(/\brequestMediaPermission\s*\(/g)];
     expect(helperCalls).toHaveLength(2);
-    expect(settingsCode).toMatch(
-      /btnBatchMediaAllow\?\.addEventListener\(\s*'click'\s*,\s*\(\)\s*=>\s*\{\s*requestMediaPermission\(/
-    );
-    expect(settingsCode).toMatch(
-      /btnSingleMediaAllow\?\.addEventListener\(\s*'click'\s*,\s*\(\)\s*=>\s*\{\s*requestMediaPermission\(/
-    );
+    for (const target of ['btnBatchMediaAllow', 'btnSingleMediaAllow']) {
+      const clickBody = extractSyncListenerBody(settingsCode, target, 'click');
+      expect(clickBody).not.toBeNull();
+      const callIdx = clickBody!.search(/\brequestMediaPermission\s*\(/);
+      expect(callIdx).toBeGreaterThanOrEqual(0);
+      expect(clickBody!.slice(0, callIdx)).not.toMatch(/\bawait\b|=>|\bfunction\b|\.then\s*\(/);
+    }
   });
 
   it('restricts chrome.permissions.contains(X_ACCESS_PERMISSION in src/popup/ to x-access-cache.ts', () => {
-    const containsFiles = readPopupSources()
-      .filter(({ code }) => /chrome\.permissions\??\.contains\s*\(\s*X_ACCESS_PERMISSION\b/.test(code))
-      .map(({ file }) => file);
+    const files = readPopupTsFiles();
+    const containsFiles: string[] = [];
+    for (const [file, code] of files) {
+      if (/chrome\.permissions\??\.contains\s*\(\s*X_ACCESS_PERMISSION\b/.test(code)) {
+        containsFiles.push(file);
+      }
+    }
 
     expect(containsFiles).toEqual(['x-access-cache.ts']);
 
-    const cacheCode = stripComments(readFileSync(join(POPUP_DIR, 'x-access-cache.ts'), 'utf8'));
+    const cacheCode = files.get('x-access-cache.ts')!;
     expect(cacheCode).toMatch(/chrome\.permissions\?\.onAdded\?\.addListener\(/);
     expect(cacheCode).toMatch(/chrome\.permissions\?\.onRemoved\?\.addListener\(/);
   });

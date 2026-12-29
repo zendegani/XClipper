@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
-import { extname, join, relative, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 // @ts-expect-error — plain ESM utility script without .d.ts
-import { findDeadLocaleKeys } from '../scripts/find-dead-locale-keys.mjs';
+import { findDeadLocaleKeys, listLocaleScanFiles } from '../scripts/find-dead-locale-keys.mjs';
+import { stripCommentsPreservingStrings } from './ts-scan';
 
 interface LocaleEntry {
   message: string;
@@ -107,22 +108,9 @@ describe('shipped locale bundles contract', () => {
   });
 
   it('defines every data-i18n* attribute in popup.html and every static getMessage literal in src/', () => {
-    const srcDir = join(ROOT, 'src');
     const enKeys = new Set(Object.keys(bundles.en));
     const missing: string[] = [];
-
-    const scanExts = new Set(['.ts', '.html', '.json', '.mjs', '.js']);
-    const files: string[] = [];
-    (function walk(dir: string): void {
-      for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        const p = join(dir, entry.name);
-        if (entry.isDirectory()) {
-          if (entry.name !== '_locales') walk(p);
-        } else if (scanExts.has(extname(entry.name))) {
-          files.push(p);
-        }
-      }
-    })(srcDir);
+    const files = listLocaleScanFiles(ROOT) as string[];
 
     const record = (file: string, kind: string, key: string): void => {
       if (key.startsWith('@@')) return; // Chrome predefined built-in messages (e.g. @@ui_locale)
@@ -142,24 +130,17 @@ describe('shipped locale bundles contract', () => {
         }
       }
       if (file.endsWith('.ts') || file.endsWith('.js') || file.endsWith('.mjs')) {
-        const code = content.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-        for (const m of code.matchAll(/chrome\.i18n\.getMessage\(\s*(['"])([^'"]+)\1/g)) {
+        const code = stripCommentsPreservingStrings(content);
+        for (const m of code.matchAll(/chrome\.i18n\??\.getMessage\s*\(\s*(['"`])([^'"`$]+)\1/g)) {
           record(file, 'chrome.i18n.getMessage', m[2]);
         }
-        // Also cover thin local wrappers around chrome.i18n.getMessage (`t()`, `msg()`, `msgWith()`, `localize()`)
-        if (code.includes('chrome.i18n.getMessage')) {
-          const wrappers = [
-            { name: 't', decl: /\bconst\s+t\s*=/ },
-            { name: 'msg', decl: /\bconst\s+msg\s*=/ },
-            { name: 'msgWith', decl: /\bconst\s+msgWith\s*=/ },
-            { name: 'localize', decl: /\b(?:function|const)\s+localize\b/ },
-          ];
-          for (const { name, decl } of wrappers) {
-            if (!decl.test(code)) continue;
-            const callRe = new RegExp(`(?<![.\\w])${name}\\(\\s*(['"])([^'"]+)\\1`, 'g');
-            for (const m of code.matchAll(callRe)) {
-              record(file, `${name}()`, m[2]);
-            }
+        for (const m of code.matchAll(/(?<![.\w])(localize|localizeWith)\s*\(\s*(['"`])([^'"`$]+)\2/g)) {
+          record(file, `${m[1]}()`, m[3]);
+        }
+        // Only treat `t()` as an i18n helper in files where `t` is declared as an arrow wrapper over chrome.i18n.getMessage.
+        if (/\bconst\s+t\s*=\s*\([^)]*\)\s*(?::\s*string\s*)?=>\s*chrome\.i18n/.test(code)) {
+          for (const m of code.matchAll(/(?<![.\w])t\s*\(\s*(['"`])([^'"`$]+)\1/g)) {
+            record(file, 't()', m[2]);
           }
         }
       }
@@ -172,6 +153,10 @@ describe('shipped locale bundles contract', () => {
     const popupHtml = readFileSync(join(ROOT, 'src', 'popup', 'popup.html'), 'utf8');
     // Explicit allowlist strictly for non-translatable brand names and URLs.
     const NON_TRANSLATABLE_BRAND_LABELS = new Set(['x-clipper.vercel.app', 'GitHub']);
+    const ATTR_PAIRS: ReadonlyArray<readonly [string, string]> = [
+      ['title', 'data-i18n-title'],
+      ['aria-label', 'data-i18n-aria-label'],
+    ];
 
     const unlocalized: string[] = [];
     for (const tagMatch of popupHtml.matchAll(/<[a-z][a-z0-9-]*\b[^>]*>/gi)) {
@@ -180,16 +165,11 @@ describe('shipped locale bundles contract', () => {
       const tagName = tag.match(/^<([a-z][a-z0-9-]*)/i)?.[1] ?? 'element';
       const label = id ? `<${tagName}#${id}>` : `<${tagName}>`;
 
-      const title = tag.match(/(?<![-\w])title="([^"]*)"/)?.[1];
-      if (title !== undefined && !NON_TRANSLATABLE_BRAND_LABELS.has(title)) {
-        const i18nTitle = tag.match(/(?<![-\w])data-i18n-title="([^"]+)"/)?.[1];
-        if (!i18nTitle) unlocalized.push(`${label} title="${title}" missing data-i18n-title`);
-      }
-
-      const ariaLabel = tag.match(/(?<![-\w])aria-label="([^"]*)"/)?.[1];
-      if (ariaLabel !== undefined && !NON_TRANSLATABLE_BRAND_LABELS.has(ariaLabel)) {
-        const i18nAria = tag.match(/(?<![-\w])data-i18n-aria-label="([^"]+)"/)?.[1];
-        if (!i18nAria) unlocalized.push(`${label} aria-label="${ariaLabel}" missing data-i18n-aria-label`);
+      for (const [attr, i18nAttr] of ATTR_PAIRS) {
+        const value = tag.match(new RegExp(`(?<![-\\w])${attr}="([^"]*)"`))?.[1];
+        if (value === undefined || NON_TRANSLATABLE_BRAND_LABELS.has(value)) continue;
+        const i18nKey = tag.match(new RegExp(`(?<![-\\w])${i18nAttr}="([^"]+)"`))?.[1];
+        if (!i18nKey) unlocalized.push(`${label} ${attr}="${value}" missing ${i18nAttr}`);
       }
     }
 
