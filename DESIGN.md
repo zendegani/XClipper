@@ -51,7 +51,8 @@ All popup components consume `--xc-*` semantic CSS custom properties defined on 
 | `--xc-primary-hover` | `#223E68` | `#3C68B1` | Primary CTA hover fill |
 | `--xc-primary-ink` | `#2B4C7E` | `#A8C7FA` | Contrast-safe archival-blue ink on tinted and dark surfaces |
 | `--xc-primary-fg` | `#FFFFFF` | `#FFFFFF` | Label ink on `--xc-primary` |
-| `--xc-primary-tint` | `rgba(43, 76, 126, 0.10)` | `rgba(75, 123, 199, 0.18)` | Active source pill, info notices, active format option, review banner fill |
+| `--xc-primary-tint` | `rgba(43, 76, 126, 0.10)` | `rgba(75, 123, 199, 0.18)` | Active source pill, Single trio `Copy` / `Download` fill, info notices, active format option, review banner fill |
+| `--xc-primary-tint-hover` | `rgba(43, 76, 126, 0.16)` | `rgba(75, 123, 199, 0.26)` | Single trio `Copy` / `Download` hover fill |
 | `--xc-ready` | `#047857` | `#34D399` | Ready status pill, success toast, completed checklist badge |
 | `--xc-ready-bg` | `rgba(4, 120, 87, 0.09)` | `rgba(52, 211, 153, 0.12)` | Ready notice / exhausted / success status fill |
 | `--xc-warn` | `#B45309` | `#F59E0B` | Rate limit, paused state, reload needed, warning notices |
@@ -124,9 +125,8 @@ Directly beneath `.xc-header` on `--xc-surface` with a bottom hairline border. N
 3. **Status toast slot (`#status`):** Inline `.status` (`success` auto-hides after 3s, `error`, `info`).
 4. **Bottom-Anchored Option D Concave-Hug Trio Dock (`#single-dock`):**
    - Grid template: `minmax(0, 1fr) auto minmax(0, 1fr)` (`--moat: 5px`, `--tuck: 14px`) giving `Copy` and `Download` equal, symmetric widths flanking the centered format pill across all 6 locales.
-   - Left (`#btn-copy`, `.xc-trio-copy`): neutral surface, `height: 46px`, tucked behind center pill.
-   - Center (`#btn-fmt-trigger`, `.xc-trio-fmt`): compact auto-sized pill (`min-width: 82px`, `z-index: 2`) displaying `FORMAT`, the active format icon + extension (`.md`), and rotating chevron, with an opaque `::before` box-shadow moat (`0 0 0 5px var(--xc-bg)`) carving concave edges into Copy and Download. Disabled state dims children (`opacity: 0.45`) while keeping the pill and moat opaque so tucked borders never bleed through.
-   - Right (`#btn-download`, `.xc-trio-dl`): solid `--xc-primary` CTA, `height: 46px`.
+   - Left (`#btn-copy`, `.xc-trio-copy`) & Right (`#btn-download`, `.xc-trio-dl`): symmetric archival-blue tinted surfaces (`--xc-primary-tint` fill, `--xc-primary-ink` label/icon, subtle primary hairline border, `--xc-primary-tint-hover` on hover), `height: 46px`, tucked behind the center pill.
+   - Center (`#btn-fmt-trigger`, `.xc-trio-fmt`): compact auto-sized neutral elevated pill (`--xc-surface`, `min-width: 82px`, `z-index: 2`) displaying `FORMAT`, the active format icon + extension (`.md`), and rotating chevron, with an opaque `::before` box-shadow moat (`0 0 0 5px var(--xc-bg)`) carving concave edges into Copy and Download. Disabled state dims children (`opacity: 0.45`) while keeping the pill and moat opaque so tucked borders never bleed through.
    - **Format popover (`#fmt-menu`, `.xc-fmt-pop`):** Opens upward (`bottom: calc(100% + 6px)`), centered and viewport-clamped (`width: max-content; max-width: calc(100% - 32px)`), arranged as a horizontal 5-tile icon+extension row (`.html`, `.json`, **`.md` centered**, `.csv`, `.txt`) with `role="radiogroup"`, arrow-key navigation, localized hover/screen-reader descriptions, outside-click dismissal, and `Escape` dismissal.
    - All Single export controls stay visually active/ungreyed off `x.com` (and disable only while an export is running); clicking an export action on a non-`x.com` or non-`/status/` tab surfaces an inline `.status.info` hint above the dock instructing the user to open a post on `x.com` first.
 
