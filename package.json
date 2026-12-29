@@ -20,6 +20,8 @@
     "test:watch": "vitest",
     "dead-locales": "node scripts/find-dead-locale-keys.mjs",
     "screenshots": "npm run build && node scripts/popup-screenshots.mjs",
+    "screenshots:check": "npm run build && node scripts/popup-screenshots.mjs --check",
+    "screenshots:smoke": "npm run build && node scripts/popup-screenshots.mjs --check en de",
     "promo-screenshots": "node scripts/promo-screenshots.mjs",
     "05-html-to-markdown-output": "node scripts/05-html-to-markdown-output.mjs",
     "01-product-overview": "node scripts/01-product-overview.mjs",
