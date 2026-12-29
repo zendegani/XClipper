@@ -55,6 +55,9 @@ const allExportButtons = [btnDownload, btnCopy, btnPdf, btnObsidian, btnFmtTrigg
 let singleReady = false;
 let exportLoading = false;
 let probedTabId: number | undefined;
+let statusHideTimer: ReturnType<typeof setTimeout> | undefined;
+let singleReloading = false;
+let readinessGen = 0;
 
 function syncExportButtonsDisabled(): void {
   const disabled = exportLoading || !singleReady;
@@ -70,16 +73,29 @@ export function closeFormatMenu(restoreFocus: boolean): boolean {
   return true;
 }
 
+function clearStatus(): void {
+  if (statusHideTimer !== undefined) {
+    clearTimeout(statusHideTimer);
+    statusHideTimer = undefined;
+  }
+  statusEl.className = 'status hidden';
+}
+
 function showStatus(
   message: string,
   type: 'success' | 'error' | 'info'
 ): void {
+  if (statusHideTimer !== undefined) {
+    clearTimeout(statusHideTimer);
+    statusHideTimer = undefined;
+  }
   statusEl.textContent = message;
   statusEl.className = `status ${type}`;
 
   // Auto-hide success messages after 3 seconds
   if (type === 'success') {
-    setTimeout(() => {
+    statusHideTimer = setTimeout(() => {
+      statusHideTimer = undefined;
       statusEl.className = 'status hidden';
     }, 3000);
   }
@@ -92,21 +108,29 @@ function setLoading(loading: boolean, target?: 'download' | 'copy' | 'obsidian' 
   // Only animate the button that was actually clicked
   if (target === 'download' || !target) {
     btnDownload.classList.toggle('loading', loading);
+    if (loading) btnDownload.setAttribute('aria-busy', 'true');
+    else btnDownload.removeAttribute('aria-busy');
     const dlLabel = btnDownload.querySelector('.btn-label');
     if (dlLabel) dlLabel.textContent = loading ? (chrome.i18n.getMessage('extracting') || 'Extracting…') : (chrome.i18n.getMessage('btn_download') || 'Download');
   }
   if (target === 'copy' || !target) {
     btnCopy.classList.toggle('loading', loading);
+    if (loading) btnCopy.setAttribute('aria-busy', 'true');
+    else btnCopy.removeAttribute('aria-busy');
     const cpLabel = btnCopy.querySelector('.btn-label');
     if (cpLabel) cpLabel.textContent = loading ? (chrome.i18n.getMessage('extracting') || 'Extracting…') : (chrome.i18n.getMessage('btn_copy') || 'Copy');
   }
   if (target === 'obsidian' || !target) {
     btnObsidian.classList.toggle('loading', loading);
+    if (loading) btnObsidian.setAttribute('aria-busy', 'true');
+    else btnObsidian.removeAttribute('aria-busy');
     const obLabel = btnObsidian.querySelector('.btn-label');
     if (obLabel) obLabel.textContent = loading ? (chrome.i18n.getMessage('extracting') || 'Extracting…') : (chrome.i18n.getMessage('btn_obsidian') || 'Add to Obsidian');
   }
   if (target === 'pdf' || !target) {
     btnPdf.classList.toggle('loading', loading);
+    if (loading) btnPdf.setAttribute('aria-busy', 'true');
+    else btnPdf.removeAttribute('aria-busy');
     const pdfLabel = btnPdf.querySelector('.btn-label');
     if (pdfLabel) pdfLabel.textContent = loading ? (chrome.i18n.getMessage('rendering_pdf') || 'Rendering PDF…') : (chrome.i18n.getMessage('btn_pdf') || 'Export PDF');
   }
@@ -117,6 +141,10 @@ function setLoading(loading: boolean, target?: 'download' | 'copy' | 'obsidian' 
     btnCopy.classList.remove('loading');
     btnObsidian.classList.remove('loading');
     btnPdf.classList.remove('loading');
+    btnDownload.removeAttribute('aria-busy');
+    btnCopy.removeAttribute('aria-busy');
+    btnObsidian.removeAttribute('aria-busy');
+    btnPdf.removeAttribute('aria-busy');
     const dlLabel = btnDownload.querySelector('.btn-label');
     const cpLabel = btnCopy.querySelector('.btn-label');
     const obLabel = btnObsidian.querySelector('.btn-label');
@@ -137,12 +165,23 @@ let onExtractResult: ((response: ExtractResponse | 'busy' | undefined) => void) 
 let onDownloadResult: ((error: string | null) => void) | null = null;
 
 async function connectToTab(): Promise<void> {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  let tab: chrome.tabs.Tab | undefined;
+  try {
+    [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  } catch {
+    return;
+  }
   // Not only on /status/ pages: the user can move to another x.com page while
   // an export runs, and the content script stays in that tab.
   if (!tab?.id || !hostMatches(tab.url || '', 'x.com', 'www.x.com')) return;
 
-  const port = chrome.tabs.connect(tab.id, { name: SINGLE_EXPORT_PORT });
+  let port: chrome.runtime.Port;
+  try {
+    port = chrome.tabs.connect(tab.id, { name: SINGLE_EXPORT_PORT });
+  } catch {
+    tabPort = null;
+    return;
+  }
   port.onMessage.addListener((msg: SingleExportResultMessage | SingleExportDownloadedMessage | SingleExportState) => {
     if (msg.action === 'SINGLE_EXPORT_RESULT') {
       onExtractResult?.(msg.response);
@@ -211,17 +250,19 @@ function localizeWith(key: string, fallback: string, subs: string[]): string {
 function formatReadinessCounts(info: SingleReadinessInfo): string {
   const parts: string[] = [];
   if ((info.kind === 'tweet' || info.kind === 'thread') && typeof info.postCount === 'number' && info.postCount > 0) {
+    const formattedPosts = info.postCount.toLocaleString();
     parts.push(
       info.postCount === 1
-        ? localizeWith('single_count_post', '$1 post', [String(info.postCount)])
-        : localizeWith('single_count_posts', '$1 posts', [String(info.postCount)])
+        ? localizeWith('single_count_post', '$1 post', [formattedPosts])
+        : localizeWith('single_count_posts', '$1 posts', [formattedPosts])
     );
   }
   if (typeof info.mediaCount === 'number' && info.mediaCount > 0) {
+    const formattedMedia = info.mediaCount.toLocaleString();
     parts.push(
       info.mediaCount === 1
-        ? localizeWith('single_count_media_one', '$1 media', [String(info.mediaCount)])
-        : localizeWith('single_count_media', '$1 media', [String(info.mediaCount)])
+        ? localizeWith('single_count_media_one', '$1 media', [formattedMedia])
+        : localizeWith('single_count_media', '$1 media', [formattedMedia])
     );
   }
   return parts.join(' · ');
@@ -305,14 +346,18 @@ async function querySingleReadiness(tabId: number): Promise<SingleReadinessInfo>
 const SINGLE_RELOAD_TIMEOUT_MS = 10_000;
 
 async function reloadSingleStatusTab(): Promise<void> {
+  if (singleReloading) return;
+  singleReloading = true;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const targetId = tab?.id ?? probedTabId;
   if (targetId === undefined || (tab?.url && !isStatusUrl(tab.url))) {
+    singleReloading = false;
     window.dispatchEvent(new Event(POPUP_EVENTS.singleReloadDone));
     return;
   }
 
   const finishReload = async (): Promise<void> => {
+    singleReloading = false;
     tabPortReady = connectToTab();
     await tabPortReady;
     await refreshSingleReadiness();
@@ -355,13 +400,16 @@ async function reloadSingleStatusTab(): Promise<void> {
 }
 
 async function refreshSingleReadiness(): Promise<void> {
+  const gen = ++readinessGen;
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (gen !== readinessGen) return;
   probedTabId = tab?.id;
   if (!tab?.id || !isStatusUrl(tab.url)) {
     renderSingleReadiness({ ready: false });
     return;
   }
   const info = await querySingleReadiness(tab.id);
+  if (gen !== readinessGen) return;
   renderSingleReadiness(info);
 }
 
@@ -498,7 +546,7 @@ function showDeliveryStatus(result: DeliveryResult): void {
 
 async function runSingleExport(delivery: Delivery, format: BatchFormat): Promise<void> {
   setLoading(true, delivery);
-  statusEl.className = 'status hidden';
+  clearStatus();
 
   try {
     const settings = readSettingsForm();
@@ -621,7 +669,7 @@ export function initActions(): void {
   // ─── PDF Export Flow ───
   btnPdf.addEventListener('click', async () => {
     setLoading(true, 'pdf');
-    statusEl.className = 'status hidden';
+    clearStatus();
     try {
       const [tab] = await new Promise<chrome.tabs.Tab[]>((resolve) =>
         chrome.tabs.query({ active: true, currentWindow: true }, resolve)

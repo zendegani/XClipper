@@ -609,12 +609,14 @@ describe('Single export handoff, reopen busy state, and PDF flow', () => {
     const busyMsg: SingleExportState = { action: 'SINGLE_EXPORT_STATE', busy: 'copy' };
     ports[0].emitMessage(busyMsg);
     expect(btnCopy.classList.contains('loading')).toBe(true);
+    expect(btnCopy.getAttribute('aria-busy')).toBe('true');
     expect(btnCopy.disabled).toBe(true);
     expect(btnDownload.disabled).toBe(true);
 
     const idleMsg: SingleExportState = { action: 'SINGLE_EXPORT_STATE', busy: null };
     ports[0].emitMessage(idleMsg);
     expect(btnCopy.classList.contains('loading')).toBe(false);
+    expect(btnCopy.hasAttribute('aria-busy')).toBe(false);
     expect(btnCopy.disabled).toBe(false);
     expect(btnDownload.disabled).toBe(false);
   });
@@ -633,5 +635,43 @@ describe('Single export handoff, reopen busy state, and PDF flow', () => {
       expect.any(Function)
     );
     expect(document.getElementById('status')!.textContent).toContain('Print preview opened — save as PDF.');
+  });
+
+  it('cancels a prior success auto-hide timer when a subsequent export fails', async () => {
+    vi.useFakeTimers();
+    try {
+      let pdfCall = 0;
+      const { flush } = await bootSinglePopup({
+        pdfResponse: { success: true },
+      });
+      const origSendMessage = chrome.tabs.sendMessage as ReturnType<typeof vi.fn>;
+      origSendMessage.mockImplementation((_tabId, msg, cb) => {
+        if ((msg as { action?: string }).action === 'EXPORT_PDF') {
+          pdfCall += 1;
+          const resp = pdfCall === 1 ? { success: true } : { success: false, error: 'Print blocked' };
+          cb?.(resp);
+          return Promise.resolve(resp);
+        }
+        return Promise.resolve({ ready: true });
+      });
+
+      const status = document.getElementById('status')!;
+      document.getElementById('btn-pdf')!.click();
+      await flush();
+      expect(status.classList.contains('success')).toBe(true);
+
+      vi.advanceTimersByTime(1500);
+      document.getElementById('btn-pdf')!.click();
+      await flush();
+      expect(status.classList.contains('error')).toBe(true);
+      expect(status.textContent).toContain('Print blocked');
+
+      // Advance past the first export's 3s timer: error message must remain visible
+      vi.advanceTimersByTime(2000);
+      expect(status.classList.contains('hidden')).toBe(false);
+      expect(status.classList.contains('error')).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
