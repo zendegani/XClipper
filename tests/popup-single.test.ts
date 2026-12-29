@@ -674,4 +674,26 @@ describe('Single export handoff, reopen busy state, and PDF flow', () => {
       vi.useRealTimers();
     }
   });
+
+  it('recovers from chrome.tabs.query failure during singleReloadRequest without deadlocking subsequent reloads', async () => {
+    const { flush } = await bootSinglePopup();
+    const queryMock = chrome.tabs.query as ReturnType<typeof vi.fn>;
+    const reloadMock = chrome.tabs.reload as ReturnType<typeof vi.fn>;
+    let doneCount = 0;
+    window.addEventListener('xclipper-single-reload-done', () => {
+      doneCount += 1;
+    });
+
+    // First reload fails during chrome.tabs.query
+    queryMock.mockRejectedValueOnce(new Error('Tab query failed'));
+    window.dispatchEvent(new CustomEvent('xclipper-single-reload-request', { cancelable: true }));
+    await flush();
+    expect(doneCount).toBe(1);
+
+    // Subsequent reload must not be deadlocked
+    reloadMock.mockClear();
+    window.dispatchEvent(new CustomEvent('xclipper-single-reload-request', { cancelable: true }));
+    await flush();
+    expect(reloadMock).toHaveBeenCalledWith(10);
+  });
 });

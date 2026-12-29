@@ -101,58 +101,61 @@ function showStatus(
   }
 }
 
-function setLoading(loading: boolean, target?: 'download' | 'copy' | 'obsidian' | 'pdf'): void {
+type LoadingTarget = 'download' | 'copy' | 'obsidian' | 'pdf';
+
+const LOADING_TARGETS: Record<
+  LoadingTarget,
+  { button: HTMLButtonElement; idleKey: string; idleFallback: string; busyKey: string; busyFallback: string }
+> = {
+  download: {
+    button: btnDownload,
+    idleKey: 'btn_download',
+    idleFallback: 'Download',
+    busyKey: 'extracting',
+    busyFallback: 'Extracting…',
+  },
+  copy: {
+    button: btnCopy,
+    idleKey: 'btn_copy',
+    idleFallback: 'Copy',
+    busyKey: 'extracting',
+    busyFallback: 'Extracting…',
+  },
+  obsidian: {
+    button: btnObsidian,
+    idleKey: 'btn_obsidian',
+    idleFallback: 'Add to Obsidian',
+    busyKey: 'extracting',
+    busyFallback: 'Extracting…',
+  },
+  pdf: {
+    button: btnPdf,
+    idleKey: 'btn_pdf',
+    idleFallback: 'Export PDF',
+    busyKey: 'rendering_pdf',
+    busyFallback: 'Rendering PDF…',
+  },
+};
+
+function setLoading(loading: boolean, target?: LoadingTarget): void {
   exportLoading = loading;
   syncExportButtonsDisabled();
 
-  // Only animate the button that was actually clicked
-  if (target === 'download' || !target) {
-    btnDownload.classList.toggle('loading', loading);
-    if (loading) btnDownload.setAttribute('aria-busy', 'true');
-    else btnDownload.removeAttribute('aria-busy');
-    const dlLabel = btnDownload.querySelector('.btn-label');
-    if (dlLabel) dlLabel.textContent = loading ? (chrome.i18n.getMessage('extracting') || 'Extracting…') : (chrome.i18n.getMessage('btn_download') || 'Download');
-  }
-  if (target === 'copy' || !target) {
-    btnCopy.classList.toggle('loading', loading);
-    if (loading) btnCopy.setAttribute('aria-busy', 'true');
-    else btnCopy.removeAttribute('aria-busy');
-    const cpLabel = btnCopy.querySelector('.btn-label');
-    if (cpLabel) cpLabel.textContent = loading ? (chrome.i18n.getMessage('extracting') || 'Extracting…') : (chrome.i18n.getMessage('btn_copy') || 'Copy');
-  }
-  if (target === 'obsidian' || !target) {
-    btnObsidian.classList.toggle('loading', loading);
-    if (loading) btnObsidian.setAttribute('aria-busy', 'true');
-    else btnObsidian.removeAttribute('aria-busy');
-    const obLabel = btnObsidian.querySelector('.btn-label');
-    if (obLabel) obLabel.textContent = loading ? (chrome.i18n.getMessage('extracting') || 'Extracting…') : (chrome.i18n.getMessage('btn_obsidian') || 'Add to Obsidian');
-  }
-  if (target === 'pdf' || !target) {
-    btnPdf.classList.toggle('loading', loading);
-    if (loading) btnPdf.setAttribute('aria-busy', 'true');
-    else btnPdf.removeAttribute('aria-busy');
-    const pdfLabel = btnPdf.querySelector('.btn-label');
-    if (pdfLabel) pdfLabel.textContent = loading ? (chrome.i18n.getMessage('rendering_pdf') || 'Rendering PDF…') : (chrome.i18n.getMessage('btn_pdf') || 'Export PDF');
-  }
-
-  // When stopping, always reset all four to default state
-  if (!loading) {
-    btnDownload.classList.remove('loading');
-    btnCopy.classList.remove('loading');
-    btnObsidian.classList.remove('loading');
-    btnPdf.classList.remove('loading');
-    btnDownload.removeAttribute('aria-busy');
-    btnCopy.removeAttribute('aria-busy');
-    btnObsidian.removeAttribute('aria-busy');
-    btnPdf.removeAttribute('aria-busy');
-    const dlLabel = btnDownload.querySelector('.btn-label');
-    const cpLabel = btnCopy.querySelector('.btn-label');
-    const obLabel = btnObsidian.querySelector('.btn-label');
-    const pdfLabel = btnPdf.querySelector('.btn-label');
-    if (dlLabel) dlLabel.textContent = chrome.i18n.getMessage('btn_download') || 'Download';
-    if (cpLabel) cpLabel.textContent = chrome.i18n.getMessage('btn_copy') || 'Copy';
-    if (obLabel) obLabel.textContent = chrome.i18n.getMessage('btn_obsidian') || 'Add to Obsidian';
-    if (pdfLabel) pdfLabel.textContent = chrome.i18n.getMessage('btn_pdf') || 'Export PDF';
+  for (const [key, cfg] of Object.entries(LOADING_TARGETS) as [
+    LoadingTarget,
+    (typeof LOADING_TARGETS)[LoadingTarget],
+  ][]) {
+    const active = loading && (!target || target === key);
+    if (loading && target && target !== key) continue;
+    cfg.button.classList.toggle('loading', active);
+    if (active) cfg.button.setAttribute('aria-busy', 'true');
+    else cfg.button.removeAttribute('aria-busy');
+    const label = cfg.button.querySelector('.btn-label');
+    if (label) {
+      label.textContent = active
+        ? chrome.i18n.getMessage(cfg.busyKey) || cfg.busyFallback
+        : chrome.i18n.getMessage(cfg.idleKey) || cfg.idleFallback;
+    }
   }
 }
 
@@ -348,7 +351,16 @@ const SINGLE_RELOAD_TIMEOUT_MS = 10_000;
 async function reloadSingleStatusTab(): Promise<void> {
   if (singleReloading) return;
   singleReloading = true;
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+
+  let tab: chrome.tabs.Tab | undefined;
+  try {
+    [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  } catch {
+    singleReloading = false;
+    window.dispatchEvent(new Event(POPUP_EVENTS.singleReloadDone));
+    return;
+  }
+
   const targetId = tab?.id ?? probedTabId;
   if (targetId === undefined || (tab?.url && !isStatusUrl(tab.url))) {
     singleReloading = false;
@@ -357,11 +369,14 @@ async function reloadSingleStatusTab(): Promise<void> {
   }
 
   const finishReload = async (): Promise<void> => {
-    singleReloading = false;
-    tabPortReady = connectToTab();
-    await tabPortReady;
-    await refreshSingleReadiness();
-    window.dispatchEvent(new Event(POPUP_EVENTS.singleReloadDone));
+    try {
+      tabPortReady = connectToTab();
+      await tabPortReady;
+      await refreshSingleReadiness();
+    } finally {
+      singleReloading = false;
+      window.dispatchEvent(new Event(POPUP_EVENTS.singleReloadDone));
+    }
   };
 
   let settled = false;
@@ -401,7 +416,12 @@ async function reloadSingleStatusTab(): Promise<void> {
 
 async function refreshSingleReadiness(): Promise<void> {
   const gen = ++readinessGen;
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  let tab: chrome.tabs.Tab | undefined;
+  try {
+    [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  } catch {
+    return;
+  }
   if (gen !== readinessGen) return;
   probedTabId = tab?.id;
   if (!tab?.id || !isStatusUrl(tab.url)) {
