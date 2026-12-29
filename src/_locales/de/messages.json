@@ -829,5 +829,17 @@
   },
   "batch_phase_writing": {
     "message": "Dateien werden geschrieben…"
+  },
+  "header_changelog_label": {
+    "message": "Änderungsprotokoll"
+  },
+  "export_mode_aria": {
+    "message": "Exportmodus"
+  },
+  "review_banner_aria": {
+    "message": "Bewertungsanfrage"
+  },
+  "batch_source_aria": {
+    "message": "Batch-Quelle"
   }
 }

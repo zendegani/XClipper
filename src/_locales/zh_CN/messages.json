@@ -829,5 +829,17 @@
   },
   "batch_phase_writing": {
     "message": "正在写入文件…"
+  },
+  "header_changelog_label": {
+    "message": "更新日志"
+  },
+  "export_mode_aria": {
+    "message": "导出模式"
+  },
+  "review_banner_aria": {
+    "message": "评价请求"
+  },
+  "batch_source_aria": {
+    "message": "批量导出源"
   }
 }
