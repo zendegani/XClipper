@@ -29,7 +29,7 @@ let currentSingle = true;
 let userChoseMode = false;
 
 export interface InitialPopupRouteInput {
-  activeScrollOrigin?: BatchSource;
+  activeScrollRun?: { active: boolean; origin?: BatchSource };
   activeGraphqlRun?: { active: boolean; source?: GraphqlBatchSource };
   activeTabUrl?: string;
   savedExportMode?: unknown;
@@ -41,8 +41,8 @@ export interface InitialPopupRoute {
 }
 
 export function resolveInitialPopupRoute(input: InitialPopupRouteInput): InitialPopupRoute {
-  if (input.activeScrollOrigin) {
-    return { mode: 'batch', batchSource: input.activeScrollOrigin };
+  if (input.activeScrollRun?.active) {
+    return { mode: 'batch', batchSource: input.activeScrollRun.origin };
   }
   if (input.activeGraphqlRun?.active) {
     return { mode: 'batch', batchSource: input.activeGraphqlRun.source };
