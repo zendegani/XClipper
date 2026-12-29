@@ -113,7 +113,13 @@
         </div>
         <div class="xc-readiness-line2">
           <span id="batch-readiness-count" class="xc-stamp">0 archived</span>
-          <button id="btn-batch-reset" class="xc-inline-reset" type="button" data-i18n="batch_reset">Reset</button>
+          <span class="xc-readiness-actions">
+            <button id="btn-batch-reset-queue" class="xc-inline-reset is-neutral hidden" type="button"
+              data-i18n="batch_reset_queue"
+              title="Empty the gathered posts and restart collecting from where you’ve scrolled to — so you can begin at a specific post instead of the top."
+              data-i18n-title="batch_reset_queue_hint">Reset queue</button>
+            <button id="btn-batch-reset" class="xc-inline-reset" type="button" data-i18n="batch_reset">Reset</button>
+          </span>
         </div>
         <div id="batch-reset-confirm" class="xc-notice is-warn xc-readiness-confirm hidden" role="alertdialog"
           aria-label="Confirm reset Export ledger" data-i18n-aria-label="batch_reset_confirm_aria">

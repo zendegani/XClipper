@@ -115,7 +115,7 @@ Directly beneath `.xc-header` on `--xc-surface` with a bottom hairline border. N
   - **Line 2:** Single-line truncated subject summary (`@handle — opening text / title`) or muted guidance, plus `#btn-single-readiness-reload` when reload is needed.
 - **Batch (`#batch-readiness`):**
   - **Line 1:** Full-width single-line `.xc-status-pill` showing `<Source> · <State>` (e.g., `Bookmarks · Catch-up`, `Bookmarks · Running` `.is-run`, `Bookmarks · Paused` / `Bookmarks · Rate limit` `.is-warn`, `Bookmarks · Complete`, `Timeline · Scroll`).
-  - **Line 2:** Tabular `#batch-readiness-count` (`412 archived` for ledger sources, `24 loaded on page` for Scroll-only sources) on left; quiet underlined `#btn-batch-reset` on right (hidden on Scroll-only sources and when `0 archived`; disabled while running).
+  - **Line 2:** Tabular `#batch-readiness-count` (`412 archived` for ledger sources, `24 loaded on page` for Scroll-only sources) on left; quiet underlined `#btn-batch-reset-queue` (`Reset queue`, shown in idle Scroll when posts are harvested on the current page, sending `XCLIPPER_HARVEST_RESET`) and `#btn-batch-reset` (`Reset`, hidden on Scroll-only sources and when `0 archived`; disabled while running) on right.
   - **Inline Reset confirmation (`#batch-reset-confirm`):** Warning alertdialog expanding beneath Line 2 (`Clear this source's Export ledger? Saved files are never deleted.`) with `Clear` (`.is-danger`) and `Cancel` (focused by default).
 
 ### 4.3 Single Export View (`#panel-single`)

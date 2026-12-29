@@ -146,6 +146,12 @@
   "batch_reset": {
     "message": "Reset"
   },
+  "batch_reset_queue": {
+    "message": "Reset queue"
+  },
+  "batch_reset_queue_hint": {
+    "message": "Empty the gathered posts and restart collecting from where you’ve scrolled to — so you can begin at a specific post instead of the top."
+  },
   "btn_batch_open_x": {
     "message": "Open x.com to run a batch export."
   },

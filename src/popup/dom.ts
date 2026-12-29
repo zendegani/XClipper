@@ -66,6 +66,7 @@ export const batchReadiness = document.getElementById('batch-readiness') as HTML
 export const batchReadinessPill = document.getElementById('batch-readiness-pill') as HTMLSpanElement;
 export const batchReadinessStatus = document.getElementById('batch-readiness-status') as HTMLSpanElement;
 export const batchReadinessCount = document.getElementById('batch-readiness-count') as HTMLSpanElement;
+export const btnBatchResetQueue = document.getElementById('btn-batch-reset-queue') as HTMLButtonElement;
 export const btnBatchReset = document.getElementById('btn-batch-reset') as HTMLButtonElement;
 export const batchResetConfirm = document.getElementById('batch-reset-confirm') as HTMLDivElement;
 export const batchResetConfirmText = document.getElementById('batch-reset-confirm-text') as HTMLDivElement;

@@ -146,6 +146,12 @@
   "batch_reset": {
     "message": "Restablecer"
   },
+  "batch_reset_queue": {
+    "message": "Restablecer cola"
+  },
+  "batch_reset_queue_hint": {
+    "message": "Vacía las publicaciones reunidas y reinicia la recopilación desde donde te hayas desplazado, para empezar en una publicación concreta en lugar de arriba."
+  },
   "btn_batch_open_x": {
     "message": "Abre x.com para iniciar una exportación por lote."
   },

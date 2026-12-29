@@ -146,6 +146,12 @@
   "batch_reset": {
     "message": "Réinitialiser"
   },
+  "batch_reset_queue": {
+    "message": "Réinitialiser la file"
+  },
+  "batch_reset_queue_hint": {
+    "message": "Videz les posts collectés et reprenez la collecte là où vous avez fait défiler la page, pour commencer à un post précis plutôt qu’en haut."
+  },
   "btn_batch_open_x": {
     "message": "Ouvrez x.com pour lancer un export en lot."
   },
