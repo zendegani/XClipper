@@ -10,6 +10,7 @@ import {
   SESSION_TEMPLATES_KEY,
   X_ACCESS_PERMISSION,
 } from '../shared/x-access';
+import { hasXAccess, onXAccessChange, refreshXAccess, setXAccess } from './x-access-cache';
 import {
   BATCH_ENGINE_KEY,
   FETCH_DATE_FROM_KEY,
@@ -39,6 +40,7 @@ import {
   batchExhaustedBody,
   batchExhaustedTitle,
   batchFormatSelect,
+  batchMediaPermissionCard,
   batchOneOffNote,
   batchOptionsSummary,
   batchOptsBody,
@@ -127,7 +129,6 @@ const SCROLL_FETCH_CAPTION = {
 // Visiting Scroll-only sources (timeline, selection) never overwrites this.
 let preferredEngine: BatchEngine = 'scroll';
 let activeSource: BatchSource = 'bookmarks';
-let hasXAccessPermission = false;
 let pendingConsentEngine: 'autoFull' | 'autoFast' | null = null;
 let graphqlRunActive = false;
 let inBatchMode = false;
@@ -300,7 +301,10 @@ function applyBatchView(): void {
     batchEngineSelect.disabled = !primary || running;
   }
 
-  if (running) setBatchOptionsOpen(false);
+  if (running) {
+    setBatchOptionsOpen(false);
+    batchMediaPermissionCard?.classList.add('hidden');
+  }
   if (graphqlRunActive) btnBatch.classList.add('hidden');
 
   syncFetchModeUi();
@@ -512,25 +516,30 @@ export function initBatchEngineUi(): void {
     [BATCH_ENGINE_KEY, LEGACY_GRAPHQL_FLAG_KEY, LEGACY_AUTO_FAST_FLAG_KEY],
     (res) => {
       const engine = resolveStoredBatchEngine(res);
-      chrome.permissions.contains(X_ACCESS_PERMISSION, (granted) => {
-        hasXAccessPermission = Boolean(granted);
+      refreshXAccess((granted) => {
         if (engine === 'scroll') {
           setBatchEngine('scroll');
         } else {
-          setBatchEngine(hasXAccessPermission ? engine : 'scroll');
+          setBatchEngine(granted ? engine : 'scroll');
         }
       });
     }
   );
 
-  // Keep permission cache synchronized if Save locally grants X access.
-  window.addEventListener('xclipper-x-access-granted', () => {
-    hasXAccessPermission = true;
-  });
-  chrome.permissions.onAdded?.addListener(() => {
-    chrome.permissions.contains(X_ACCESS_PERMISSION, (granted) => {
-      if (granted) hasXAccessPermission = true;
-    });
+  // Keep engine state synchronized with shared X-access permission cache
+  // (grants from Save locally -> Media, chrome.permissions.onAdded, onRemoved).
+  onXAccessChange((granted) => {
+    if (granted) {
+      if (pendingConsentEngine) {
+        const target = pendingConsentEngine;
+        pendingConsentEngine = null;
+        batchPermissionCard?.classList.add('hidden');
+        setBatchEngine(target);
+      }
+    } else if (!graphqlRunActive && preferredEngine !== 'scroll') {
+      pendingConsentEngine = null;
+      setBatchEngine('scroll');
+    }
   });
 
   // Collapsible 2x2 Options trigger + outside-click auto-collapse.
@@ -581,7 +590,7 @@ export function initBatchEngineUi(): void {
       setBatchEngine('scroll');
       return;
     }
-    if (hasXAccessPermission) {
+    if (hasXAccess()) {
       pendingConsentEngine = null;
       batchPermissionCard?.classList.add('hidden');
       setBatchEngine(val);
@@ -603,10 +612,9 @@ export function initBatchEngineUi(): void {
     chrome.storage.local.set({ [BATCH_ENGINE_KEY]: targetEngine });
     chrome.permissions.request(X_ACCESS_PERMISSION, (granted) => {
       void chrome.runtime.lastError;
-      hasXAccessPermission = Boolean(granted);
-      if (granted) window.dispatchEvent(new Event('xclipper-x-access-granted'));
       pendingConsentEngine = null;
       batchPermissionCard?.classList.add('hidden');
+      setXAccess(Boolean(granted));
       setBatchEngine(granted ? targetEngine : 'scroll');
     });
   });

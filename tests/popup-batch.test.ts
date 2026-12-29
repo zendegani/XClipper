@@ -51,6 +51,7 @@ interface BatchHarness {
   sendMessageMock: ReturnType<typeof vi.fn>;
   permissionsRequestMock: ReturnType<typeof vi.fn>;
   tabsReloadMock: ReturnType<typeof vi.fn>;
+  setPermissionsGranted: (granted: boolean) => void;
   flush: () => Promise<void>;
 }
 
@@ -158,6 +159,8 @@ async function bootBatchPopup(opts: BatchBootOptions = {}): Promise<BatchHarness
     },
   };
 
+  const permissionsAddedListeners: Array<() => void> = [];
+  const permissionsRemovedListeners: Array<() => void> = [];
   const permissionsRequestMock = vi.fn((_p: unknown, cb: (granted: boolean) => void) => {
     if (allowRequest) permissionsGranted = true;
     cb(allowRequest);
@@ -166,6 +169,15 @@ async function bootBatchPopup(opts: BatchBootOptions = {}): Promise<BatchHarness
   chromeGlobal.permissions = {
     contains: (_p: unknown, cb: (has: boolean) => void) => cb(permissionsGranted),
     request: permissionsRequestMock,
+    onAdded: { addListener: (fn: () => void) => permissionsAddedListeners.push(fn) },
+    onRemoved: { addListener: (fn: () => void) => permissionsRemovedListeners.push(fn) },
+  };
+
+  const setPermissionsGranted = (granted: boolean): void => {
+    const prev = permissionsGranted;
+    permissionsGranted = granted;
+    if (granted && !prev) permissionsAddedListeners.forEach((fn) => fn());
+    if (!granted && prev) permissionsRemovedListeners.forEach((fn) => fn());
   };
 
   const tabsReloadMock = vi.fn(async () => {});
@@ -203,6 +215,7 @@ async function bootBatchPopup(opts: BatchBootOptions = {}): Promise<BatchHarness
     sendMessageMock,
     permissionsRequestMock,
     tabsReloadMock,
+    setPermissionsGranted,
     flush,
   };
 }
@@ -1103,5 +1116,122 @@ describe('Batch review-fix regressions', () => {
     expect(document.getElementById('batch-readiness-count')!.textContent?.trim()).toBe(
       '3 archived'
     );
+  });
+
+  it('shows inline Batch Save locally -> Media consent card, collapses Options, and dismisses on Cancel, Escape, source/mode switch, and Settings', async () => {
+    const { permissionsRequestMock, flush } = await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      permissionsGranted: false,
+      permissionRequestAllows: true,
+      storageLocal: { [BATCH_ENGINE_KEY]: 'scroll' },
+    });
+
+    const optsBox = document.getElementById('batch-opts-box')!;
+    const trigger = document.getElementById('batch-opts-trigger') as HTMLButtonElement;
+    const card = document.getElementById('batch-media-permission-card')!;
+
+    // 1. Selecting Media without permission collapses Options and reveals inline consent card (no request yet)
+    trigger.click();
+    expect(optsBox.classList.contains('is-open')).toBe(true);
+    selectOption('save-local', 'media');
+    await flush();
+    expect(permissionsRequestMock).not.toHaveBeenCalled();
+    expect(optsBox.classList.contains('is-open')).toBe(false);
+    expect(card.classList.contains('hidden')).toBe(false);
+    expect((document.getElementById('save-local') as HTMLSelectElement).value).toBe('off');
+
+    // 2. Cancel hides card and restores focus to Options trigger
+    document.getElementById('btn-batch-media-cancel')!.click();
+    expect(card.classList.contains('hidden')).toBe(true);
+    expect(document.activeElement).toBe(trigger);
+
+    // 3. Escape dismisses card without closing popup and restores focus
+    selectOption('save-local', 'media');
+    expect(card.classList.contains('hidden')).toBe(false);
+    const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    document.dispatchEvent(esc);
+    expect(esc.defaultPrevented).toBe(true);
+    expect(card.classList.contains('hidden')).toBe(true);
+    expect(document.activeElement).toBe(trigger);
+
+    // 4. Switching source dismisses card
+    selectOption('save-local', 'media');
+    expect(card.classList.contains('hidden')).toBe(false);
+    document.getElementById('tab-batch-likes')!.click();
+    await flush();
+    expect(card.classList.contains('hidden')).toBe(true);
+
+    // 5. Switching mode (Batch -> Single) dismisses card
+    selectOption('save-local', 'media');
+    expect(card.classList.contains('hidden')).toBe(false);
+    document.getElementById('tab-mode-single')!.click();
+    await flush();
+    expect(card.classList.contains('hidden')).toBe(true);
+    document.getElementById('tab-mode-batch')!.click();
+    await flush();
+
+    // 6. Opening Settings dismisses card
+    selectOption('save-local', 'media');
+    expect(card.classList.contains('hidden')).toBe(false);
+    document.getElementById('btn-settings')!.click();
+    expect(card.classList.contains('hidden')).toBe(true);
+    document.getElementById('btn-back')!.click();
+
+    // 7. Switching Batch format away from Markdown dismisses card
+    selectOption('save-local', 'media');
+    expect(card.classList.contains('hidden')).toBe(false);
+    selectOption('batch-format', 'html');
+    expect(card.classList.contains('hidden')).toBe(true);
+    selectOption('batch-format', 'md');
+
+    // 8. Allow & continue grants access, commits Media, and syncs to Single + Auto engine
+    selectOption('save-local', 'media');
+    document.getElementById('btn-batch-media-allow')!.click();
+    await flush();
+    expect(permissionsRequestMock).toHaveBeenCalledTimes(1);
+    expect(card.classList.contains('hidden')).toBe(true);
+    expect((document.getElementById('save-local') as HTMLSelectElement).value).toBe('media');
+    expect(document.getElementById('btn-save-local-media')!.getAttribute('aria-pressed')).toBe('true');
+
+    // Picking Auto Full now skips consent because shared permission cache is updated
+    selectOption('batch-engine', 'autoFull');
+    await flush();
+    expect(document.getElementById('batch-permission-card')!.classList.contains('hidden')).toBe(true);
+  });
+
+  it('syncs permission revocation (onRemoved) across both Single and Batch while the popup is open', async () => {
+    const { setPermissionsGranted, flush } = await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      permissionsGranted: true,
+      permissionRequestAllows: false,
+      storageLocal: { [BATCH_ENGINE_KEY]: 'scroll' },
+    });
+
+    // Initially granted -> picking Auto Full succeeds without consent
+    selectOption('batch-engine', 'autoFull');
+    await flush();
+    expect(document.getElementById('batch-permission-card')!.classList.contains('hidden')).toBe(true);
+    expect((document.getElementById('batch-engine') as HTMLSelectElement).value).toBe('autoFull');
+
+    // Revoke permission while popup stays open
+    setPermissionsGranted(false);
+    await flush();
+
+    // Batch engine falls back to Scroll and re-selecting Auto Full requires consent
+    expect((document.getElementById('batch-engine') as HTMLSelectElement).value).toBe('scroll');
+    selectOption('batch-engine', 'autoFull');
+    await flush();
+    expect(document.getElementById('batch-permission-card')!.classList.contains('hidden')).toBe(false);
+
+    // Batch Save locally -> Media now requires consent
+    selectOption('save-local', 'media');
+    await flush();
+    expect(document.getElementById('batch-media-permission-card')!.classList.contains('hidden')).toBe(false);
+
+    // Single Save locally -> Media also reflects revoked state and shows Single consent
+    document.getElementById('tab-mode-single')!.click();
+    await flush();
+    document.getElementById('btn-save-local-media')!.click();
+    expect(document.getElementById('single-media-permission-card')!.classList.contains('hidden')).toBe(false);
   });
 });

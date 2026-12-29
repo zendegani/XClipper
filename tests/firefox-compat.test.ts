@@ -220,6 +220,73 @@ describe('popup permission requests under Firefox rules', () => {
     ).toBe('true');
     expect(reloaded).toEqual([]);
   });
+
+  it('shows inline consent for Batch Save locally -> Media and requests synchronously on Allow & continue', async () => {
+    const { initSettingsForm } = await import('../src/popup/settings-form');
+    initSettingsForm();
+    await new Promise((r) => setTimeout(r));
+
+    // Selecting Media in Batch #save-local shows consent card first without requesting permission
+    const saveLocal = document.getElementById('save-local') as HTMLSelectElement;
+    saveLocal.value = 'media';
+    saveLocal.dispatchEvent(new Event('change'));
+    expect(
+      document.getElementById('batch-media-permission-card')!.classList.contains('hidden')
+    ).toBe(false);
+    expect(saveLocal.value).toBe('off');
+
+    // Request runs synchronously inside Allow & continue click (Firefox user-gesture rule)
+    click('btn-batch-media-allow');
+    await vi.waitFor(() =>
+      expect(
+        document.getElementById('batch-media-permission-card')!.classList.contains('hidden')
+      ).toBe(true)
+    );
+    expect(saveLocal.value).toBe('media');
+    expect(stored.xclipper_settings).toMatchObject({ downloadImages: true, saveVideos: true });
+  });
+
+  it('reverts Batch Save locally to previous value when user declines Media permission under Firefox rules', async () => {
+    userAllows = false;
+    stored.xclipper_settings = { downloadImages: true, saveVideos: false };
+    const { initSettingsForm } = await import('../src/popup/settings-form');
+    initSettingsForm();
+    await new Promise((r) => setTimeout(r));
+
+    const saveLocal = document.getElementById('save-local') as HTMLSelectElement;
+    expect(saveLocal.value).toBe('images');
+
+    saveLocal.value = 'media';
+    saveLocal.dispatchEvent(new Event('change'));
+    expect(saveLocal.value).toBe('images');
+    expect(
+      document.getElementById('batch-media-permission-card')!.classList.contains('hidden')
+    ).toBe(false);
+
+    click('btn-batch-media-allow');
+    await vi.waitFor(() =>
+      expect(
+        document.getElementById('batch-media-permission-card')!.classList.contains('hidden')
+      ).toBe(true)
+    );
+    expect(saveLocal.value).toBe('images');
+    expect(stored.xclipper_settings).toMatchObject({ downloadImages: true, saveVideos: false });
+  });
+
+  it('persists Batch Save locally -> Media optimistically if Firefox closes popup during permission prompt', async () => {
+    popupClosesOnPrompt = true;
+    const { initSettingsForm } = await import('../src/popup/settings-form');
+    initSettingsForm();
+    await new Promise((r) => setTimeout(r));
+
+    const saveLocal = document.getElementById('save-local') as HTMLSelectElement;
+    saveLocal.value = 'media';
+    saveLocal.dispatchEvent(new Event('change'));
+    click('btn-batch-media-allow');
+
+    expect(stored.xclipper_settings).toMatchObject({ downloadImages: true, saveVideos: true });
+    expect(saveLocal.value).toBe('media');
+  });
 });
 
 describe('file downloads', () => {

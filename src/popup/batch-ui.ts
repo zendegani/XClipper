@@ -55,6 +55,7 @@ import {
   loadSavedExportMode,
   resolveInitialPopupRoute,
 } from './export-mode';
+import { dismissBatchMediaConsent } from './settings-form';
 import {
   BATCH_ENGINE_CHANGED_EVENT,
   cancelGraphqlRun,
@@ -477,6 +478,7 @@ function setActiveTab(tab: BatchSource, userInitiated = false): void {
   activeTab = tab;
   if (isLedgerSource(tab)) lastPrimaryTab = tab;
   dismissBatchResetConfirm(false);
+  dismissBatchMediaConsent(false);
   if (userInitiated && prevTab !== tab) {
     clearGraphqlTerminalNotice();
   }
@@ -523,6 +525,7 @@ function render(job: JobSnapshot): void {
 
   const active = job.status === 'running' || job.status === 'paused';
   jobIsActive = active;
+  if (active) dismissBatchMediaConsent(false);
   setScrollJobActive(active);
   if (active && !appendable) btnBatch.classList.add('hidden');
   else if (!active) btnBatch.classList.remove('hidden');
