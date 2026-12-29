@@ -811,5 +811,23 @@
         "content": "$1"
       }
     }
+  },
+  "batch_phase_fetching": {
+    "message": "Récupération des posts…"
+  },
+  "batch_phase_fetching_reposts": {
+    "message": "Récupération des posts et reposts…"
+  },
+  "batch_phase_expanding_earlier": {
+    "message": "Développement des éléments précédents…"
+  },
+  "batch_phase_expanding_threads": {
+    "message": "Développement des fils et articles…"
+  },
+  "batch_phase_expanding_articles": {
+    "message": "Développement des articles et réponses…"
+  },
+  "batch_phase_writing": {
+    "message": "Écriture des fichiers…"
   }
 }

@@ -811,5 +811,23 @@
         "content": "$1"
       }
     }
+  },
+  "batch_phase_fetching": {
+    "message": "正在获取帖子…"
+  },
+  "batch_phase_fetching_reposts": {
+    "message": "正在获取帖子和转帖…"
+  },
+  "batch_phase_expanding_earlier": {
+    "message": "正在展开较早条目…"
+  },
+  "batch_phase_expanding_threads": {
+    "message": "正在展开推文串和文章…"
+  },
+  "batch_phase_expanding_articles": {
+    "message": "正在展开文章和回复…"
+  },
+  "batch_phase_writing": {
+    "message": "正在写入文件…"
   }
 }
