@@ -8,6 +8,7 @@
 //   node scripts/popup-screenshots.mjs en de ja          # subset of locales
 //   node scripts/popup-screenshots.mjs --check           # exit 1 on any layout issue
 //   node scripts/popup-screenshots.mjs --themes=dark en  # dark theme only for en
+//   node scripts/popup-screenshots.mjs --update-browser  # fetch latest stable CfT build
 //
 // Output per (locale, theme):
 //   screenshots/single-<locale>-<theme>.png          — Single view (Ready state, Option D trio dock)
@@ -50,59 +51,91 @@ const POPUP_WIDTH = 416;
 const log = (...a) => console.log('[screenshots]', ...a);
 const warn = (...a) => console.warn('[screenshots]', ...a);
 
-async function findCachedChromeBinary(platform) {
-  const chromeDir = join(CHROME_CACHE, 'chrome');
+export async function findCachedChromeBinary(platform, cacheDir = CHROME_CACHE) {
+  const chromeDir = join(cacheDir, 'chrome');
   if (!existsSync(chromeDir)) return null;
+  const prefix = `${platform}-`;
   const entries = (await readdir(chromeDir, { withFileTypes: true }))
-    .filter((e) => e.isDirectory())
+    .filter((e) => e.isDirectory() && e.name.startsWith(prefix))
     .map((e) => e.name)
-    .sort()
-    .reverse();
+    .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
   for (const dir of entries) {
-    const buildId = dir.replace(/^[^-]+-/, '');
+    const buildId = dir.slice(prefix.length);
     const candidate = computeExecutablePath({
       browser: Browser.CHROME,
       buildId,
       platform,
-      cacheDir: CHROME_CACHE,
+      cacheDir,
     });
     if (existsSync(candidate)) return candidate;
   }
   return null;
 }
 
-async function ensureChromeBinary() {
-  if (process.env.CHROME_PATH) {
-    const p = process.env.CHROME_PATH;
-    if (!existsSync(p)) throw new Error(`CHROME_PATH does not exist: ${p}`);
-    log(`Using CHROME_PATH override → ${p}`);
-    return p;
+export async function ensureChromeBinary({
+  updateBrowser = false,
+  chromePath = process.env.CHROME_PATH,
+  cacheDir = CHROME_CACHE,
+} = {}) {
+  if (chromePath) {
+    if (!existsSync(chromePath)) throw new Error(`CHROME_PATH does not exist: ${chromePath}`);
+    log(`Using CHROME_PATH override → ${chromePath}`);
+    return chromePath;
   }
   const platform = detectBrowserPlatform();
   if (!platform) throw new Error('Unsupported platform for @puppeteer/browsers.');
-  try {
-    const buildId = await resolveBuildId(Browser.CHROME, platform, 'stable');
-    const execPath = computeExecutablePath({
-      browser: Browser.CHROME,
-      buildId,
-      cacheDir: CHROME_CACHE,
-    });
-    if (existsSync(execPath)) {
-      log(`Chrome for Testing ${buildId} already present.`);
-      return execPath;
-    }
-    log(`Installing Chrome for Testing ${buildId} → ${CHROME_CACHE} (one-time, ~150MB)…`);
-    await install({ browser: Browser.CHROME, buildId, cacheDir: CHROME_CACHE });
-    log(`Installed → ${execPath}`);
-    return execPath;
-  } catch (err) {
-    const cached = await findCachedChromeBinary(platform);
+  if (!updateBrowser) {
+    const cached = await findCachedChromeBinary(platform, cacheDir);
     if (cached) {
       log(`Using cached Chrome for Testing binary → ${cached}`);
       return cached;
     }
-    throw err;
   }
+  const buildId = await resolveBuildId(Browser.CHROME, platform, 'stable');
+  const execPath = computeExecutablePath({
+    browser: Browser.CHROME,
+    buildId,
+    platform,
+    cacheDir,
+  });
+  if (existsSync(execPath)) {
+    log(`Chrome for Testing ${buildId} already present.`);
+    return execPath;
+  }
+  log(`Installing Chrome for Testing ${buildId} → ${cacheDir} (one-time, ~150MB)…`);
+  await install({ browser: Browser.CHROME, buildId, cacheDir });
+  log(`Installed → ${execPath}`);
+  return execPath;
+}
+
+export function parseCliArgs(rawArgs) {
+  let checkLayout = false;
+  let updateBrowser = false;
+  let themes = ['light', 'dark'];
+  const requestedLocales = [];
+
+  for (const arg of rawArgs) {
+    if (arg === '--check') {
+      checkLayout = true;
+    } else if (arg === '--update-browser') {
+      updateBrowser = true;
+    } else if (arg.startsWith('--themes=')) {
+      const tokens = arg
+        .slice('--themes='.length)
+        .split(',')
+        .filter((t) => t.length > 0);
+      if (tokens.length === 0 || tokens.some((t) => t !== 'light' && t !== 'dark')) {
+        throw new Error('Invalid --themes value. Expected light, dark, or light,dark.');
+      }
+      themes = [...new Set(tokens)];
+    } else if (arg.startsWith('-')) {
+      throw new Error(`Unknown option: ${arg}`);
+    } else {
+      requestedLocales.push(arg);
+    }
+  }
+
+  return { checkLayout, updateBrowser, themes, requestedLocales };
 }
 
 async function listLocales() {
@@ -576,28 +609,11 @@ async function main() {
   await mkdir(SHOTS, { recursive: true });
   await mkdir(PROFILE_BASE, { recursive: true });
 
-  const rawArgs = process.argv.slice(2);
-  let checkLayout = false;
-  let themes = ['light', 'dark'];
-  const requestedLocales = [];
-  for (const arg of rawArgs) {
-    if (arg === '--check') {
-      checkLayout = true;
-    } else if (arg.startsWith('--themes=')) {
-      themes = arg
-        .slice('--themes='.length)
-        .split(',')
-        .filter((t) => t === 'light' || t === 'dark');
-    } else {
-      requestedLocales.push(arg);
-    }
-  }
-  if (themes.length === 0) {
-    console.error('Invalid --themes value. Expected light, dark, or light,dark.');
-    process.exit(1);
-  }
+  const { checkLayout, updateBrowser, themes, requestedLocales } = parseCliArgs(
+    process.argv.slice(2)
+  );
 
-  const chromePath = await ensureChromeBinary();
+  const chromePath = await ensureChromeBinary({ updateBrowser });
   const locales = requestedLocales.length > 0 ? requestedLocales : await listLocales();
   log(`Capturing ${locales.length} locale(s) × ${themes.length} theme(s): ${locales.join(', ')} [${themes.join(', ')}]`);
 
@@ -625,7 +641,9 @@ async function main() {
   if (failures > 0) process.exit(1);
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}
