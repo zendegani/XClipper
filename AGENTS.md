@@ -6,27 +6,24 @@ XClipper is a Chrome/Firefox Manifest V3 extension that exports x.com posts, thr
 
 ## Commands
 
-```bash
-npm run build        # production build → dist/ (minified)
-npm run watch        # rebuild on save + inline sourcemaps
-npm test             # vitest run (snapshot + unit tests)
-npm run test:watch   # vitest watch mode
-npm run typecheck    # tsc --noEmit (strict; noUnusedLocals/Parameters)
-npm run package      # build + zip dist/ → xclipper.zip
-npm run clean        # rm -rf dist xclipper.zip
+See `package.json` for standard scripts (`build`, `watch`, `test`, `typecheck`, `package`, `clean`). Non-obvious invocations:
 
-npx vitest run tests/post-process.test.ts   # single test file
-npx vitest run -t "thread"                  # filter by test name
+```bash
+npm run check                               # Biome lint + Knip dead-code/unused-export check
+npm run build:firefox                       # Firefox MV3 bundle → dist-firefox/
+npm run screenshots:smoke                   # build + Chrome layout check on en & de (light/dark)
+npx vitest run tests/post-process.test.ts   # single test file (or -t "pattern")
 ```
 
-CI (`.github/workflows/ci.yml`) runs `tsc --noEmit`, `npm test`, then `npm run build` on Node 22. `src/manifest.json` is the source of truth copied to `dist/` by `build.mjs` (no root `manifest.json`). Content/injector/popup/print bundles are IIFE; the MV3 background service worker is ESM.
+CI (`.github/workflows/ci.yml`) runs `tsc --noEmit`, `npm run check`, `npm test`, `npm run build`, and `npm run build:firefox` on Node 22. `src/manifest.json` is the source of truth copied to `dist/` by `build.mjs` (no root `manifest.json`). Content/injector/popup/print bundles are IIFE; the MV3 background service worker is ESM.
 
 ## Read before changing
 
 - **Architecture, AST planes, extraction DAG, output pipelines, batch engines, or legacy identifiers**: read `docs/architecture.md` (and `docs/ast-schema.md` for AST node fields).
 - **Domain terms (engines, sources, fetch modes, acquisition paths) and ADRs**: read `GLOSSARY.md` and relevant `docs/adr/*.md` (see `docs/agents/domain.md`).
+- **Popup UI, CSS tokens, `src/_locales/`, or screenshots**: read `DESIGN.md` and verify visual/layout changes with `npm run screenshots:smoke`.
 - **Snapshot fixtures, extractor scope, frontmatter policy, code style, or permissions**: read `CONTRIBUTING.md`.
-- **Code exploration ("how does X work" / call paths)**: use `codegraph_explore` (`.codegraph/` index) before grep+read loops.
+- **Code exploration ("how does X work" / call paths)**: when `.codegraph/` exists, use `codegraph_explore` MCP (or `codegraph explore "<query>"` CLI) before grep+read loops.
 
 ## Guardrails
 
