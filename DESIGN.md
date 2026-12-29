@@ -89,7 +89,8 @@ Core spacing rhythm:
 | Secondary buttons, body labels, inputs, drawers, readiness subtitle | `12.5px` | `500`–`700` | Sans (`line-height: 1.4`–`1.45`) |
 | Segmented buttons, notices, small buttons, selects | `12px` | `600` (notice body `400`) | Sans |
 | Inline notes, help text, stamps, secondary pills, field names | `11.5px` | `400`–`600` | Sans (stamps & field names: Mono) |
-| Status pills, version badge, options summary, mini labels, date inputs | `11px` | `500`–`700` | Mono (status pills uppercase, `0.04em` tracking) |
+| Status pills, version badge, options summary, date inputs | `11px` | `500`–`700` | Mono (status pills uppercase, `0.04em` tracking) |
+| Mini field labels (`.xc-mini-field label`) | `11px` | `600` | Sans |
 | Format trigger caption (`.xc-fmt-cap`) | `9.5px` | `700` | Sans, uppercase, `0.06em` tracking |
 
 ---
@@ -138,10 +139,10 @@ Directly beneath `.xc-header` on `--xc-surface` with a bottom hairline border. N
    - Auto-collapses on outside `pointerdown` or `Escape`; defers collapse until after `click` when the user clicks an interactive control below `#batch-opts-box` so layout shrinkage cannot swallow clicks.
 4. **Conditional Notice / Recovery Stack:**
    - `#batch-permission-card` (`.xc-notice.is-info`): Local-first explanation before requesting optional `webRequest` + X host permissions for Auto Full / Auto Fast (`Allow & continue` + `Use Scroll instead`).
-   - `#graphql-steps` (`.xc-notice.is-info`): Missing-only Auto setup checklist (`Reload <source> tab` + `Open any single tweet once this session` with expandable `Why?` help + `Use Scroll instead`). Ready steps stay hidden.
+   - `#graphql-steps` (`.xc-notice.is-info`): Missing-only Auto Full / Auto Fast setup checklist (`Reload <source> tab` + `Open any single tweet once this session` with expandable `Why?` help + `Use Scroll instead`). Ready steps stay hidden.
    - `#batch-rate-limit` (`.xc-notice.is-warn`): Honest X Rate limit session-protection recovery card.
    - `#batch-exhausted` (`.xc-notice.is-ready`): Backfill completion notice when a source reaches its end.
-   - `#flood-hint` (`.xc-notice.is-warn`): Proactive warning for loose Auto Full/Fast per-post downloads with 1-click fix (`Turn on Zip` or `Use One for all`).
+   - `#flood-hint` (`.xc-notice.is-warn`): Proactive warning for loose Auto Full / Auto Fast per-post downloads with 1-click fix (`Turn on Zip` or `Use One for all`).
 5. **Bottom-Anchored Action / Live Progress Dock (`.xc-dock`):**
    - Idle: Full-width `.xc-batch-cta` (`height: 44px`, `--xc-primary`) reflecting active source + Fetch mode (`Catch up Bookmarks`, `Backfill Bookmarks`, `Export Timeline`, etc.).
    - Running: Replaces CTA with `#batch-progress` (`.xc-progress-card`) showing label, tabular count (`84 / 136`), GPU-composited `transform: scaleX(...)` progress bar (`.xc-progress-fill` — amber diagonal stripes when `.is-paused`; sweeping or static striped under `prefers-reduced-motion: reduce` when `.indeterminate`), always-visible `"Stopping keeps saved files."`, and `Pause` / `Resume` + `Stop` (`.is-danger`) controls.
@@ -166,9 +167,9 @@ Scrollable container (`max-height: 500px; overflow-y: auto`) holding six `<detai
 - **Deterministic mode routing (`resolveInitialPopupRoute`):**
   1. Active Scroll or GraphQL batch run → **Batch** on that run's source.
   2. Active tab on Bookmarks, Likes, or Profile → **Batch** with that source selected.
-  3. Otherwise restore `lastExportMode` (never auto-exit Batch when navigating to `/status/` pages, so users can open a tweet to satisfy Auto setup).
+  3. Otherwise restore `lastExportMode` (never auto-exit Batch when navigating to `/status/` pages, so users can open a tweet to satisfy Auto Full / Auto Fast setup).
 - **Layered `Escape` dismissal (`src/popup/popup.ts`):** Prevents Chrome from closing the popup while dismissing the innermost open surface, in order: Settings reset confirm → Settings view → Single format menu → Single media consent → Batch reset confirm → Batch Options grid.
-- **Keyboard & ARIA:** Every interactive control carries a `:focus-visible` `2px` outline (`--xc-header-ink` on header, `--xc-primary` on body). Mode and primary source tablists implement roving `tabindex` + arrow/Home/End navigation. Status banners use `role="status"` / `aria-live="polite"`; errors and rate limits use `role="alert"`; destructive confirmations use `role="alertdialog"`.
+- **Keyboard & ARIA:** Buttons, tabs, selects, switches, and links carry a `:focus-visible` `2px` outline (`--xc-header-ink` on header, `--xc-primary` on body); text inputs (`.xc-input:focus`) use a `border-color: var(--xc-primary)` + `2px` `--xc-primary-tint` ring. Mode and primary source tablists implement roving `tabindex` + arrow/Home/End navigation. Single `#status` and live progress use `role="status"` / `aria-live="polite"`; `#batch-rate-limit` and Batch progress errors use `role="alert"`; destructive confirmations use `role="alertdialog"`.
 - **Reduced motion (`@media (prefers-reduced-motion: reduce)`):** Collapses all transitions and animations to `0.01ms` and renders indeterminate batch progress as a static diagonal-striped bar instead of a sweeping animation.
 
 ---
@@ -177,4 +178,4 @@ Scrollable container (`max-height: 500px; overflow-y: auto`) holding six `<detai
 
 - **6 shipped locales:** `en`, `de`, `es`, `fr`, `ja`, `zh_CN` (`src/_locales/*/messages.json`), aligned strictly to [`GLOSSARY.md`](./GLOSSARY.md).
 - **Automated locale integrity:** `tests/locales.test.ts` and `npm run dead-locales -- --ci` verify 100% key and placeholder parity against `en`, Chrome Web Store length limits, zero dead keys, retired glossary term guards, and consistent right-click context menu wording.
-- **Visual regression workflow:** `npm run screenshots` (`scripts/popup-screenshots.mjs --check`) loads the real built extension in Chrome for Testing across all 6 locales in both `light` and `dark` themes (`416px`, `2×` DPR), capturing Single, Batch (collapsed Options, expanded Options, Auto setup checklist), and Settings views while asserting zero horizontal overflow, edge clipping, text truncation, or label collisions.
+- **Visual regression workflow:** `npm run screenshots -- --check` (or `node scripts/popup-screenshots.mjs --check` after `npm run build`) loads the real built extension in Chrome for Testing across all 6 locales in both `light` and `dark` themes (`416px`, `2×` DPR), capturing Single, Batch (collapsed Options, expanded Options, Auto Full / Auto Fast setup checklist), and Settings views while asserting zero horizontal overflow, edge clipping, text truncation, or label collisions.

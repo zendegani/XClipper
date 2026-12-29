@@ -133,9 +133,7 @@ async function findExtensionId(browser, timeoutMs = 8000) {
   );
 }
 
-// Check the active view for horizontal overflow, right-edge clipping, button
-// label truncation, or horizontal sibling collisions inside the 416px popup.
-async function auditLayout(page, locale, theme, label) {
+async function auditLayout(page, tag) {
   const issues = await page.evaluate((maxW) => {
     const found = [];
     const isVisible = (el) => {
@@ -153,21 +151,18 @@ async function auditLayout(page, locale, theme, label) {
       found.push(`body.scrollWidth=${document.body.scrollWidth} > ${maxW}`);
     }
 
-    // Check visible interactive controls and key status strips stay within [0, maxW].
     const edgeTargets = document.querySelectorAll(
       'button, select, input, a, .xc-status-pill, .xc-stamp, .xc-opts-summary'
     );
     for (const el of edgeTargets) {
       if (!isVisible(el)) continue;
-      // Ignore controls hidden inside a collapsed/hidden container or scrolled off below.
       const rect = el.getBoundingClientRect();
       if (rect.right > maxW + 1 || rect.left < -1) {
-        const tag = el.id || el.className || el.tagName;
-        found.push(`edge clip [${tag}]: left=${Math.round(rect.left)} right=${Math.round(rect.right)}`);
+        const id = el.id || el.className || el.tagName;
+        found.push(`edge clip [${id}]: left=${Math.round(rect.left)} right=${Math.round(rect.right)}`);
       }
     }
 
-    // Check critical button/tab labels do not clip horizontally with ellipsis.
     const labelTargets = document.querySelectorAll(
       '.xc-mode-tab, .xc-src-btn span, .xc-pill-btn, .xc-seg-btn, .xc-trio-copy .btn-label, .xc-trio-dl .btn-label, .xc-sec-btn .btn-label, .xc-batch-cta .btn-label, .xc-inline-reset, .xc-link-btn'
     );
@@ -180,7 +175,6 @@ async function auditLayout(page, locale, theme, label) {
       }
     }
 
-    // Check single-line readiness pill never wraps onto multiple lines.
     for (const pill of document.querySelectorAll('.xc-status-pill')) {
       if (!isVisible(pill)) continue;
       const rect = pill.getBoundingClientRect();
@@ -189,7 +183,6 @@ async function auditLayout(page, locale, theme, label) {
       }
     }
 
-    // Check horizontal sibling overlap inside key single-row containers.
     const rowSelectors = [
       '.xc-header-top',
       '.xc-readiness-line1',
@@ -219,17 +212,9 @@ async function auditLayout(page, locale, theme, label) {
   }, POPUP_WIDTH);
 
   if (issues.length > 0) {
-    warn(`LAYOUT [${locale}/${theme}/${label}]:\n  - ${issues.join('\n  - ')}`);
+    warn(`LAYOUT [${tag}]:\n  - ${issues.join('\n  - ')}`);
   }
-  return issues.map((msg) => `[${locale}/${theme}/${label}] ${msg}`);
-}
-
-async function captureView(page, locale, theme, name, allIssues) {
-  const path = join(SHOTS, `${name}-${locale}-${theme}.png`);
-  const issues = await auditLayout(page, locale, theme, name);
-  allIssues.push(...issues);
-  await page.screenshot({ path, fullPage: true });
-  log(`✓ ${locale} [${theme}/${name}] → ${path}`);
+  return issues.map((msg) => `[${tag}] ${msg}`);
 }
 
 async function setExportTab(page, mode) {
@@ -350,8 +335,8 @@ async function openSettings(page, open) {
   await new Promise((r) => setTimeout(r, 80));
 }
 
-async function setOpenSections(page, wanted) {
-  await page.evaluate((ids) => {
+async function setOpenSections(page, wanted, scrollToBottom = false) {
+  await page.evaluate(({ ids, toBottom }) => {
     const all = ['exportDefaults', 'obsidian', 'downloads', 'frontmatter', 'inline', 'ledger'];
     for (const id of all) {
       const el = document.querySelector(`details[data-section-id="${id}"]`);
@@ -363,8 +348,8 @@ async function setOpenSections(page, wanted) {
       }
     }
     const body = document.getElementById('view-settings');
-    if (body) body.scrollTop = 0;
-  }, wanted);
+    if (body) body.scrollTop = toBottom ? body.scrollHeight : 0;
+  }, { ids: wanted, toBottom: scrollToBottom });
   await new Promise((r) => setTimeout(r, 60));
 }
 
@@ -422,34 +407,42 @@ async function screenshotLocale(chromePath, locale, themes, allIssues) {
         log(`popup i18n [${locale}]: ${JSON.stringify(i18nInfo)}`);
       }
 
+      const capture = async (name) => {
+        const path = join(SHOTS, `${name}-${locale}-${theme}.png`);
+        const issues = await auditLayout(page, `${locale}/${theme}/${name}`);
+        allIssues.push(...issues);
+        await page.screenshot({ path, fullPage: true });
+        log(`✓ ${locale} [${theme}/${name}] → ${path}`);
+      };
+
       // 1. Single view (active thread ready state)
       await setExportTab(page, 'single');
       await setSingleReadyPreview(page);
-      await captureView(page, locale, theme, 'single', allIssues);
+      await capture('single');
 
       // 2. Batch view — collapsed Options
       await setExportTab(page, 'batch');
       await setBatchOptionsOpen(page, false);
-      await captureView(page, locale, theme, 'batch', allIssues);
+      await capture('batch');
 
       // 3. Batch view — expanded 2×2 Options grid
       await setBatchOptionsOpen(page, true);
-      await captureView(page, locale, theme, 'batch-options', allIssues);
+      await capture('batch-options');
       await setBatchOptionsOpen(page, false);
 
       // 4. Batch view — Auto Full setup checklist
       await setBatchSetupChecklistPreview(page, true);
-      await captureView(page, locale, theme, 'batch-setup', allIssues);
+      await capture('batch-setup');
       await setBatchSetupChecklistPreview(page, false);
 
       // 5. Settings — Export defaults + Obsidian
       await openSettings(page, true);
-      await setOpenSections(page, ['exportDefaults', 'obsidian']);
-      await captureView(page, locale, theme, 'settings', allIssues);
+      await setOpenSections(page, ['exportDefaults', 'obsidian'], false);
+      await capture('settings');
 
-      // 6. Settings — Inline + Export ledger
-      await setOpenSections(page, ['inline', 'ledger']);
-      await captureView(page, locale, theme, 'settings-ledger', allIssues);
+      // 6. Settings — Inline + Export ledger (scrolled so Export ledger is in view)
+      await setOpenSections(page, ['inline', 'ledger'], true);
+      await capture('settings-ledger');
       await openSettings(page, false);
     }
   } finally {

@@ -51,7 +51,7 @@
     "message": "Auto Schnell"
   },
   "btn_batch_graphql_hint": {
-    "message": "Ruft alle deine Lesezeichen über deine X-Sitzung ab - viel schneller. Erweitert Threads & Artikel."
+    "message": "Ruft alle deine Lesezeichen über deine X-Sitzung ab — viel schneller. Erweitert Threads & Artikel."
   },
   "btn_batch_graphql_profile_hint": {
     "message": "Ruft die eigenen Posts dieses Profils über deine X-Sitzung ab — viel schneller. Reposts werden übersprungen."
@@ -576,7 +576,7 @@
     "message": "Verstanden"
   },
   "batch_reset_confirm_btn": {
-    "message": "Löschen"
+    "message": "Leeren"
   },
   "batch_cancel": {
     "message": "Abbrechen"

@@ -39,7 +39,7 @@
     "message": "Exportez tous les signets chargés sur cette page sous forme de fichiers Markdown dans un dossier. Faites défiler la page des signets pour en charger davantage."
   },
   "batch_mode": {
-    "message": "Moteur Batch"
+    "message": "Moteur de lot"
   },
   "engine_scroll": {
     "message": "Scroll"
@@ -402,7 +402,7 @@
     "message": "Médias"
   },
   "opt_metadata_title": {
-    "message": "Ajouter les j'aime, reposts, vues en tant que YAML frontmatter"
+    "message": "Ajouter les J’aime, reposts et vues en frontmatter YAML"
   },
   "opt_metadata": {
     "message": "Inclure les métadonnées (frontmatter YAML)"
