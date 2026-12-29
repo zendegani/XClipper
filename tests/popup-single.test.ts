@@ -419,6 +419,40 @@ describe('Single export Readiness Strip and URL gating', () => {
     expect(exportCalls).toHaveLength(0);
   });
 
+  it('re-probes Single readiness when switching from Batch to Single so a newly hydrated tweet does not stay stuck on Reload needed', async () => {
+    const { tabsSendMessage, flush } = await bootSinglePopup({
+      activeTabUrl: 'https://x.com/alice/status/222',
+      storageLocal: { lastExportMode: 'batch' },
+      readiness: { ready: false, needsReload: true },
+    });
+
+    // Popup started in Batch mode; initial probe saw unhydrated DOM
+    expect(document.getElementById('tab-mode-batch')!.classList.contains('active')).toBe(true);
+    expect(document.getElementById('single-readiness-status')!.textContent).toBe('Reload needed');
+
+    // Tweet finishes hydrating in DOM before user switches to Single
+    tabsSendMessage.mockImplementation((_tabId: number, msg: { action: string }) => {
+      if (msg.action === 'SINGLE_READINESS_PROBE') {
+        return Promise.resolve({
+          ready: true,
+          kind: 'tweet',
+          handle: '@alice',
+          summary: 'Hydrated post',
+          postCount: 1,
+          mediaCount: 0,
+        });
+      }
+      return Promise.resolve(undefined);
+    });
+
+    document.getElementById('tab-mode-single')!.click();
+    await flush();
+
+    expect(document.getElementById('single-readiness-status')!.textContent).toBe('Post ready');
+    expect(document.getElementById('single-readiness-sub')!.textContent).toBe('@alice — Hydrated post');
+    expect(document.getElementById('btn-single-readiness-reload')!.classList.contains('hidden')).toBe(true);
+  });
+
   it('shows reload-needed state with an explicit Reload post button when the content script does not answer on a status tab', async () => {
     const { tabsReload, tabsSendMessage, emitTabComplete, ports, flush } = await bootSinglePopup({
       activeTabUrl: 'https://x.com/alice/status/999',
