@@ -48,21 +48,21 @@ import {
   statusEl,
 } from './dom';
 
-// Every button the export flows disable while one of them is running or while
-// the active tab is not a ready x.com status post.
+// Every button the export flows disable while one of them is running.
+// Controls stay visually active/clickable off x.com so clicking surfaces an
+// inline hint instead of greying out the Single export surface.
 const allExportButtons = [btnDownload, btnCopy, btnPdf, btnObsidian, btnFmtTrigger, ...fmtButtons];
 
-let singleReady = false;
 let exportLoading = false;
+let resolvingTarget = false;
 let probedTabId: number | undefined;
 let statusHideTimer: ReturnType<typeof setTimeout> | undefined;
 let singleReloading = false;
 let readinessGen = 0;
 
 function syncExportButtonsDisabled(): void {
-  const disabled = exportLoading || !singleReady;
-  for (const btn of allExportButtons) btn.disabled = disabled;
-  if (disabled) closeFormatMenu(false);
+  for (const btn of allExportButtons) btn.disabled = exportLoading;
+  if (exportLoading) closeFormatMenu(false);
 }
 
 export function closeFormatMenu(restoreFocus: boolean): boolean {
@@ -272,7 +272,9 @@ function formatReadinessCounts(info: SingleReadinessInfo): string {
 }
 
 function renderSingleReadiness(info: SingleReadinessInfo): void {
-  singleReady = info.ready;
+  if (info.ready && statusEl.classList.contains('info')) {
+    clearStatus();
+  }
 
   singleReadinessPill?.classList.toggle('is-idle', !info.ready && !info.needsReload);
   singleReadinessPill?.classList.toggle('is-warn', !info.ready && Boolean(info.needsReload));
@@ -433,33 +435,52 @@ async function refreshSingleReadiness(): Promise<void> {
   renderSingleReadiness(info);
 }
 
-// Shared up-front guard + extraction: resolve the active tab, confirm it's a
-// specific X.com status page, and ask the content script for the post.
+// Confirm the active tab is a clippable x.com status page before entering
+// loading state. Off x.com or on non-status pages, surfaces an inline info
+// hint in #status and returns null without messaging the tab.
+async function resolveClipTargetTab(): Promise<number | null> {
+  resolvingTarget = true;
+  try {
+    const [tab] = await chrome.tabs.query({
+      active: true,
+      currentWindow: true,
+    });
+
+    if (!tab?.id) {
+      showStatus(
+        localize('error_no_tab', 'Couldn’t access the current tab. Try reopening the popup.'),
+        'error'
+      );
+      return null;
+    }
+
+    const url = tab.url || '';
+    if (!hostMatches(url, 'x.com', 'www.x.com')) {
+      showStatus(localize('footer_hint', 'Open a post or article on x.com first.'), 'info');
+      return null;
+    }
+
+    if (!isStatusUrl(url)) {
+      showStatus(
+        localize('error_specific_page', 'Open a specific post or article page (URL with /status/).'),
+        'info'
+      );
+      return null;
+    }
+
+    return tab.id;
+  } finally {
+    resolvingTarget = false;
+  }
+}
+
+// Ask the active tab's content script for the extracted post. Caller must have
+// confirmed the active tab is an x.com status page via resolveClipTargetTab().
 async function extractContent(
   delivery: Delivery,
   format: BatchFormat,
   settings: Settings
 ): Promise<ExtractedContent> {
-  const [tab] = await chrome.tabs.query({
-    active: true,
-    currentWindow: true,
-  });
-
-  if (!tab?.id) {
-    throw new Error(localize('error_no_tab', 'Couldn’t access the current tab. Try reopening the popup.'));
-  }
-
-  const url = tab.url || '';
-  if (!hostMatches(url, 'x.com', 'www.x.com')) {
-    throw new Error(localize('footer_hint', 'Open a post or article on x.com first.'));
-  }
-
-  if (!url.includes('/status/')) {
-    throw new Error(
-      localize('error_specific_page', 'Open a specific post or article page (URL with /status/).')
-    );
-  }
-
   await tabPortReady;
   if (!tabPort) {
     // Reconnect lazily if the tab was reloaded while the popup stayed open.
@@ -565,10 +586,16 @@ function showDeliveryStatus(result: DeliveryResult): void {
 }
 
 async function runSingleExport(delivery: Delivery, format: BatchFormat): Promise<void> {
-  setLoading(true, delivery);
-  clearStatus();
+  if (exportLoading || resolvingTarget) return;
+  closeFormatMenu(false);
 
   try {
+    const tabId = await resolveClipTargetTab();
+    if (tabId === null) return;
+
+    setLoading(true, delivery);
+    clearStatus();
+
     const settings = readSettingsForm();
     const data = await extractContent(delivery, format, settings);
     const result = await deliver(data, { delivery, format }, settings, popupDeliveryHost);
@@ -688,42 +715,16 @@ export function initActions(): void {
 
   // ─── PDF Export Flow ───
   btnPdf.addEventListener('click', async () => {
-    setLoading(true, 'pdf');
-    clearStatus();
+    if (exportLoading || resolvingTarget) return;
+    closeFormatMenu(false);
+
     try {
-      const [tab] = await new Promise<chrome.tabs.Tab[]>((resolve) =>
-        chrome.tabs.query({ active: true, currentWindow: true }, resolve)
-      );
-      if (!tab?.id) {
-        showStatus(
-          chrome.i18n.getMessage('error_no_tab') || 'Couldn’t access the current tab. Try reopening the popup.',
-          'error'
-        );
-        setLoading(false);
-        return;
-      }
-      // Same up-front host check as the markdown/copy/obsidian flow — without
-      // it, sendMessage falls through to "Receiving end does not exist" and the
-      // user gets the misleading "Reload the page and try again" hint.
-      const url = tab.url || '';
-      if (!hostMatches(url, 'x.com', 'www.x.com')) {
-        showStatus(
-          chrome.i18n.getMessage('footer_hint') || 'Open a post or article on x.com first.',
-          'error',
-        );
-        setLoading(false);
-        return;
-      }
-      if (!url.includes('/status/')) {
-        showStatus(
-          chrome.i18n.getMessage('error_specific_page') ||
-            'Open a specific post or article page (URL with /status/).',
-          'error',
-        );
-        setLoading(false);
-        return;
-      }
-      chrome.tabs.sendMessage(tab.id, { action: 'EXPORT_PDF' }, (resp) => {
+      const tabId = await resolveClipTargetTab();
+      if (tabId === null) return;
+
+      setLoading(true, 'pdf');
+      clearStatus();
+      chrome.tabs.sendMessage(tabId, { action: 'EXPORT_PDF' }, (resp) => {
         if (chrome.runtime.lastError) {
           const msg = chrome.runtime.lastError.message || '';
           // Same friendly hint as the markdown flow: content script isn't on
