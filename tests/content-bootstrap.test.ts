@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PdfPrintResponse } from '../src/types/messages';
+import type { PdfPrintResponse, SingleReadinessInfo } from '../src/types/messages';
 
 const runtime = (globalThis as unknown as { chrome: { runtime: Record<string, unknown> } }).chrome
   .runtime;
@@ -113,6 +115,66 @@ describe('content bootstrap', () => {
       expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Hello world'))
     );
     expect(closeSpy).not.toHaveBeenCalled();
+  });
+
+  it('registers content.js on *://x.com/* in manifest.json so SPA navigation to /status/ needs no reload', () => {
+    const manifest = JSON.parse(
+      readFileSync(resolve(__dirname, '../src/manifest.json'), 'utf8')
+    ) as {
+      content_scripts: Array<{ matches: string[]; js: string[] }>;
+    };
+    const contentEntry = manifest.content_scripts.find((entry) => entry.js.includes('content.js'));
+    expect(contentEntry).toBeDefined();
+    expect(contentEntry!.matches).toEqual(['*://x.com/*']);
+  });
+
+  it('answers SINGLE_READINESS_PROBE after SPA navigation from a non-status page and ignores hash triggers off /status/', async () => {
+    // Load content.ts while sitting on Bookmarks (which also renders <article> cells) with a hash marker
+    const replaceState = vi.spyOn(history, 'replaceState').mockImplementation(() => {});
+    try {
+      vi.resetModules();
+      messageListeners.length = 0;
+      document.body.innerHTML = `<main><article role="article"><div data-testid="tweetText"><span>Bookmark cell</span></div></article></main>`;
+      Object.defineProperty(window, 'location', {
+        value: {
+          ...window.location,
+          pathname: '/i/history',
+          search: '',
+          hash: '#xclipper=copy',
+          href: 'https://x.com/i/history#xclipper=copy',
+        },
+        writable: true,
+        configurable: true,
+      });
+
+      await import('../src/content/content');
+      await Promise.resolve();
+      expect(replaceState).not.toHaveBeenCalled();
+      expect(writeText).not.toHaveBeenCalled();
+
+      const probe = (): SingleReadinessInfo | undefined => {
+        let result: SingleReadinessInfo | undefined;
+        messageListeners[0]({ action: 'SINGLE_READINESS_PROBE' }, {}, (res) => {
+          result = res as SingleReadinessInfo;
+        });
+        return result;
+      };
+
+      expect(probe()).toEqual({ ready: false });
+
+      // Simulate X SPA navigation from Bookmarks to a single tweet without reloading
+      buildTweet('/alice/status/222');
+      expect(probe()).toEqual({
+        ready: true,
+        kind: 'tweet',
+        handle: '@alice',
+        summary: 'Hello world',
+        postCount: 1,
+        mediaCount: 0,
+      });
+    } finally {
+      replaceState.mockRestore();
+    }
   });
 });
 
