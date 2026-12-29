@@ -199,6 +199,14 @@ function selectScrollEngine(): void {
   setBatchEngine('scroll');
 }
 
+export function dismissBatchEngineConsent(): void {
+  if (!pendingConsentEngine) return;
+  pendingConsentEngine = null;
+  batchPermissionCard?.classList.add('hidden');
+  applyBatchView();
+  notifyChanged();
+}
+
 // Local media in Batch Markdown blocks Zip because hundreds of images/videos
 // cannot fit through the base64 data: URL used to deliver the archive.
 function isBatchZipUnavailable(): boolean {
@@ -311,6 +319,7 @@ function applyBatchView(): void {
 
   const showConsent = !running && primary && pendingConsentEngine !== null;
   batchPermissionCard?.classList.toggle('hidden', !showConsent);
+  if (showConsent) batchMediaPermissionCard?.classList.add('hidden');
 
   const showGraphqlExtras = inBatchMode && !running && primary && preferredEngine !== 'scroll' && !showConsent;
   if (!showGraphqlExtras) {

@@ -1223,10 +1223,18 @@ describe('Batch review-fix regressions', () => {
     await flush();
     expect(document.getElementById('batch-permission-card')!.classList.contains('hidden')).toBe(false);
 
-    // Batch Save locally -> Media now requires consent
+    // Batch Save locally -> Media requires consent and dismisses #batch-permission-card (no stacked consent cards)
     selectOption('save-local', 'media');
     await flush();
     expect(document.getElementById('batch-media-permission-card')!.classList.contains('hidden')).toBe(false);
+    expect(document.getElementById('batch-permission-card')!.classList.contains('hidden')).toBe(true);
+    expect((document.getElementById('batch-engine') as HTMLSelectElement).value).toBe('scroll');
+
+    // Re-selecting Auto Full dismisses #batch-media-permission-card in the opposite direction
+    selectOption('batch-engine', 'autoFull');
+    await flush();
+    expect(document.getElementById('batch-permission-card')!.classList.contains('hidden')).toBe(false);
+    expect(document.getElementById('batch-media-permission-card')!.classList.contains('hidden')).toBe(true);
 
     // Single Save locally -> Media also reflects revoked state and shows Single consent
     document.getElementById('tab-mode-single')!.click();

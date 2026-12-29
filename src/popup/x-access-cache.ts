@@ -10,28 +10,20 @@ let cachedAccess = false;
 let listenersAttached = false;
 const subscribers = new Set<PermissionListener>();
 
-function notify(granted: boolean): void {
-  for (const fn of subscribers) fn(granted);
-}
-
 export function hasXAccess(): boolean {
   return cachedAccess;
 }
 
 export function setXAccess(granted: boolean): void {
-  const changed = cachedAccess !== granted;
+  if (cachedAccess === granted) return;
   cachedAccess = granted;
-  if (changed) notify(granted);
+  for (const fn of subscribers) fn(granted);
 }
 
 function attachBrowserListeners(): void {
   if (listenersAttached) return;
   listenersAttached = true;
-  const syncFromBrowser = (): void => {
-    chrome.permissions?.contains(X_ACCESS_PERMISSION, (has) => {
-      setXAccess(Boolean(has));
-    });
-  };
+  const syncFromBrowser = (): void => refreshXAccess();
   chrome.permissions?.onAdded?.addListener(syncFromBrowser);
   chrome.permissions?.onRemoved?.addListener(syncFromBrowser);
 }
@@ -45,10 +37,7 @@ export function refreshXAccess(cb?: (granted: boolean) => void): void {
   });
 }
 
-export function onXAccessChange(listener: PermissionListener): () => void {
+export function onXAccessChange(listener: PermissionListener): void {
   attachBrowserListeners();
   subscribers.add(listener);
-  return () => {
-    subscribers.delete(listener);
-  };
 }
