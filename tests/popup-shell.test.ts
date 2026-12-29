@@ -451,6 +451,30 @@ describe('Archival Index Slip shell, shared header, and store URL parity', () =>
     expect(css).not.toContain('scrollbar-width: none');
     expect(css.toLowerCase()).not.toContain('#7c3aed');
     expect(css).not.toMatch(/border-(?:left|inline-start)\s*:\s*[2-9]\d*px/i);
+
+    // Zero legacy non-`--xc-*` token aliases and zero unused `.xc-select-inline` rules
+    const allowedNonXcTokens = new Set([
+      '--radius',
+      '--radius-sm',
+      '--radius-xs',
+      '--transition',
+      '--tooltip-delay',
+      '--tooltip-fade',
+      '--moat',
+      '--tuck',
+    ]);
+    const definedTokens = [...css.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]);
+    const legacyDefs = [...new Set(definedTokens)].filter(
+      (tok) => !tok.startsWith('--xc-') && !allowedNonXcTokens.has(tok)
+    );
+    expect(legacyDefs).toEqual([]);
+
+    const definedSet = new Set(definedTokens);
+    const usedTokens = [...css.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1]);
+    const undefinedUses = [...new Set(usedTokens)].filter((tok) => !definedSet.has(tok));
+    expect(undefinedUses).toEqual([]);
+
+    expect(css).not.toContain('.xc-select-inline');
   });
 });
 
