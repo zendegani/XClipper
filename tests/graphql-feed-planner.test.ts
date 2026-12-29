@@ -495,6 +495,7 @@ describe('collectFeedPages', () => {
       ...baseFilter(),
       maxItems: 10,
     });
+    // biome-ignore lint/correctness/useYield: intentional immediate-throw async iterable stub
     async function* immediateError(): AsyncGenerator<FeedPage> {
       throw new Error('429');
     }

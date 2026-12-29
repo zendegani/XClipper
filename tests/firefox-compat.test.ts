@@ -334,7 +334,10 @@ describe('file downloads', () => {
   it('hands Firefox a blob: URL with the same bytes and frees it once written', async () => {
     actLikeFirefox();
     let blob: Blob | undefined;
-    URL.createObjectURL = (b: Blob) => ((blob = b), 'blob:moz-extension://uuid/1');
+    URL.createObjectURL = (b: Blob) => {
+      blob = b;
+      return 'blob:moz-extension://uuid/1';
+    };
     const { downloadData } = await import('../src/background/batch-sink');
     await downloadData('XClipper', 'post.md', '# héllo', 'text/markdown');
     expect(urls).toEqual(['blob:moz-extension://uuid/1']);

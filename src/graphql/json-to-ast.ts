@@ -805,7 +805,7 @@ function author(t: RawTweet): AuthorInfo {
   if (avatar) info.avatarUrl = avatar;
   if (
     u.verification?.is_blue_verified ||
-    Boolean(u.verification?.verified_type) ||
+    u.verification?.verified_type ||
     u.is_blue_verified ||
     u.legacy?.verified
   ) {

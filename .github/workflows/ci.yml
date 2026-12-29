@@ -29,6 +29,8 @@ jobs:
 
       - run: npx tsc --noEmit
 
+      - run: npm run check
+
       - run: npm test
 
       - run: npm run build

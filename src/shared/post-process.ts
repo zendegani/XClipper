@@ -56,7 +56,7 @@ export const FRONTMATTER_FIELDS_OBSIDIAN = [
 ] as const;
 
 export const FILENAME_PLACEHOLDERS = ['date', 'datetime', 'handle', 'author', 'id', 'slug', 'type'] as const;
-export const TAGS_PLACEHOLDERS = FILENAME_PLACEHOLDERS;
+export const TAGS_PLACEHOLDERS = [...FILENAME_PLACEHOLDERS] as const;
 
 // Reproduces the pre-feature behavior exactly: `tags: [clippings, x, <type>]`
 // in the Obsidian-friendly frontmatter. Persisted as the empty-string sentinel
@@ -195,7 +195,7 @@ function slugify(text: string, max = 60): string {
 // (Windows) and spaces.
 function isoToDateTime(iso: string): string {
   const d = new Date(iso);
-  if (isNaN(d.getTime())) return isoToDateOnly(iso);
+  if (Number.isNaN(d.getTime())) return isoToDateOnly(iso);
   const pad = (n: number) => String(n).padStart(2, '0');
   return (
     `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}` +

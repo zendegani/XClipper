@@ -20,7 +20,7 @@ import {
 import { closeFormatMenu } from './actions';
 import { batchReadiness, batchResetConfirm, batchSection, singleReadiness } from './dom';
 
-export const EXPORT_MODE_KEY = 'lastExportMode';
+const EXPORT_MODE_KEY = 'lastExportMode';
 
 const tabSingle = document.getElementById('tab-mode-single') as HTMLButtonElement | null;
 const tabBatch = document.getElementById('tab-mode-batch') as HTMLButtonElement | null;
@@ -71,7 +71,7 @@ export function applyInitialExportMode(single: boolean): void {
   setExportMode(single, false);
 }
 
-export function setExportMode(single: boolean, persist = true): void {
+function setExportMode(single: boolean, persist = true): void {
   currentSingle = single;
   tabSingle?.classList.toggle('active', single);
   tabBatch?.classList.toggle('active', !single);

@@ -15,6 +15,7 @@
     "package:firefox": "npm run build:firefox && rm -f xclipper-firefox.zip && cd dist-firefox && zip -r ../xclipper-firefox.zip . && echo '📦 xclipper-firefox.zip created'",
     "clean": "rm -rf dist dist-firefox xclipper.zip xclipper-firefox.zip",
     "typecheck": "tsc --noEmit",
+    "check": "biome lint --error-on-warnings && knip",
     "test": "CI=true vitest run",
     "test:watch": "vitest",
     "dead-locales": "node scripts/find-dead-locale-keys.mjs",
@@ -28,11 +29,13 @@
     "07-batch-export": "node scripts/store-screenshot.mjs store/mockups/07-batch-export.html assets/07-batch-export.png"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
     "@puppeteer/browsers": "^3.3.3",
     "@types/chrome": "^0.3.10",
     "@types/jsdom": "^30.0.0",
     "esbuild": "^0.28.2",
     "jsdom": "^31.3.0",
+    "knip": "^6.59.0",
     "puppeteer-core": "^26.3.0",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"

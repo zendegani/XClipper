@@ -5,6 +5,7 @@
 import { decorateSelection, enterSelection, exitSelection } from './selection';
 import { normalizeStatusUrl, pageSourceOfPath, type XPage } from '../shared/x-routes';
 import { closestPostArticle, findActionBar, getStatusUrl, queryPostArticles } from './dom';
+import type { HarvestResetResponse } from '../types/messages';
 
 const BUTTON_ATTR = 'data-xclipper-injected';
 let decorated = new WeakSet<Element>();
@@ -355,7 +356,8 @@ try {
       // so the collection restarts at wherever the user has scrolled to.
       harvested.clear();
       harvestTimeline();
-      sendResponse({ count: harvested.size });
+      const resp: HarvestResetResponse = { count: harvested.size };
+      sendResponse(resp);
       return false;
     }
     if (msg && msg.action === 'XCLIPPER_SELECTION') {

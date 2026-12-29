@@ -68,7 +68,7 @@ export const SECTION_IDS = [
   'ledger',
 ] as const;
 
-export function allEnabled(keys: readonly string[]): FieldMap {
+function allEnabled(keys: readonly string[]): FieldMap {
   return Object.fromEntries(keys.map((k) => [k, true]));
 }
 
