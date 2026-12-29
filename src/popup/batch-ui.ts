@@ -181,8 +181,9 @@ function updateReadinessStrip(): void {
     batchReadinessCount.textContent =
       chrome.i18n.getMessage('batch_archived_count', [count.toLocaleString()]) ||
       `${count.toLocaleString()} archived`;
-    btnBatchReset.classList.remove('hidden');
-    btnBatchReset.disabled = jobIsActive || isGraphqlRunActive() || count === 0;
+    const hasHistory = count > 0;
+    btnBatchReset.classList.toggle('hidden', !hasHistory);
+    btnBatchReset.disabled = jobIsActive || isGraphqlRunActive() || !hasHistory;
   } else {
     const count = displaySource === activeTab ? lastLoadedCount : (lastJob?.total ?? 0);
     batchReadinessCount.textContent =
