@@ -410,7 +410,7 @@ async function reloadSingleStatusTab(): Promise<void> {
   }
 }
 
-async function refreshSingleReadiness(): Promise<void> {
+export async function refreshSingleReadiness(): Promise<void> {
   const gen = ++readinessGen;
   let tab: chrome.tabs.Tab | undefined;
   try {

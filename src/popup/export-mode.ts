@@ -17,7 +17,7 @@ import {
   syncBatchEngineVisibility,
   updateBatchOptionsSummary,
 } from './batch-engine-ui';
-import { closeFormatMenu } from './actions';
+import { closeFormatMenu, refreshSingleReadiness } from './actions';
 import {
   batchReadiness,
   batchResetConfirm,
@@ -77,6 +77,7 @@ export function applyInitialExportMode(single: boolean): void {
 }
 
 function setExportMode(single: boolean, persist = true): void {
+  const wasSingle = currentSingle;
   currentSingle = single;
   tabSingle?.classList.toggle('active', single);
   tabBatch?.classList.toggle('active', !single);
@@ -92,6 +93,7 @@ function setExportMode(single: boolean, persist = true): void {
     batchResetConfirm?.classList.add('hidden');
     dismissBatchMediaConsent(false);
     collapseBatchOptions(false);
+    if (!wasSingle) void refreshSingleReadiness();
   } else {
     closeFormatMenu(false);
     dismissSingleMediaConsent(false);
