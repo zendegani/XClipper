@@ -59,6 +59,46 @@ describe('GRAPHQL_BATCH_READY — SSR seeding via x-graphql-client', () => {
       (sessionStore.graphqlTemplates as Record<string, string>)?.BookmarkTimeline
     ).toContain('https://api.x.com/graphql/8fb_Ypfw1vc2CjzqfpDvng/BookmarkTimeline?variables=');
   });
+
+  it('seeds BookmarkTimeline from strict-JSON /i/history SSR stream (quoted keys)', async () => {
+    const sessionStore: Record<string, unknown> = {
+      graphqlAuth: { authorization: 'Bearer tok', csrf: 'csrf1' },
+    };
+    chromeGlobal.webRequest = {
+      onBeforeSendHeaders: { addListener: vi.fn() },
+      OnBeforeSendHeadersOptions: { EXTRA_HEADERS: 'extraHeaders' },
+    };
+    chromeGlobal.permissions = {
+      contains: vi.fn(async () => true),
+      onAdded: { addListener: vi.fn() },
+    };
+    chromeGlobal.storage = {
+      ...(chromeGlobal.storage as Record<string, unknown>),
+      session: {
+        get: vi.fn(async () => ({ ...sessionStore })),
+        set: vi.fn(async (items: Record<string, unknown>) => {
+          Object.assign(sessionStore, items);
+        }),
+      },
+    };
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      text: async () =>
+        `[{"kind":0,"requestId":2,"key":"MfXK6PqYnzWaScnwYGVd5A{\\"count\\":20,\\"cursor\\":null}","name":"BookmarkTimeline"}]`,
+    }));
+    globalThis.fetch = fetchMock as unknown as typeof fetch;
+
+    const { graphqlBatchRoutes } = await import('../src/background/graphql-batch');
+    const ready = (await graphqlBatchRoutes.GRAPHQL_BATCH_READY!.handle(
+      { action: 'GRAPHQL_BATCH_READY', source: 'bookmarks' } as never,
+      {} as chrome.runtime.MessageSender
+    )) as { feed: boolean; tweetDetail: boolean };
+
+    expect(ready.feed).toBe(true);
+    expect(
+      (sessionStore.graphqlTemplates as Record<string, string>)?.BookmarkTimeline
+    ).toContain('https://api.x.com/graphql/MfXK6PqYnzWaScnwYGVd5A/BookmarkTimeline?variables=');
+  });
 });
 
 describe('initGraphqlBatch — synchronous MV3 webRequest registration', () => {

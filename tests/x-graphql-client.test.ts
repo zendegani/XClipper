@@ -233,6 +233,48 @@ describe('x-graphql-client — readiness & SSR Relay template seeding', () => {
     });
   });
 
+  it('seeds BookmarkTimeline from strict-JSON x-web SSR stream format (quoted keys)', async () => {
+    sessionStore = { graphqlAuth: { authorization: 'Bearer tok', csrf: 'csrf1' } };
+    const html = `<script data-relay-stream="">${JSON.stringify([
+      {
+        kind: 0,
+        requestId: 0,
+        key: 'sUuqkmiut_Gy0VhiipdyZw{"__relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider":true}',
+        name: 'viewerQuery',
+      },
+      {
+        kind: 0,
+        requestId: 2,
+        key: 'MfXK6PqYnzWaScnwYGVd5A{"__relay_internal__pv__brandpartnerlabelenabledrelayprovider":false,"count":20,"cursor":null}',
+        name: 'BookmarkTimeline',
+      },
+    ])}</script>`;
+
+    const fetchSpy = vi.fn(async (url: string) => {
+      if (url === 'https://x.com/i/history') return { ok: true, text: async () => html };
+      return new Response(JSON.stringify(timelineJson(['200'])), { status: 200 });
+    });
+    globalThis.fetch = fetchSpy as unknown as typeof fetch;
+
+    const client = createXGraphqlClient();
+    const ready = await client.readiness('bookmarks');
+
+    expect(ready).toEqual({ feed: true, tweetDetail: false });
+    expect(Object.keys(sessionStore.graphqlTemplates as Record<string, string>)).toEqual(['BookmarkTimeline']);
+
+    const pages: FeedPage[] = [];
+    for await (const page of client.openFeed('bookmarks', 'recent')) pages.push(page);
+    expect(pages).toHaveLength(1);
+    const feedUrl = new URL(fetchSpy.mock.calls[1][0]);
+    expect(feedUrl.origin + feedUrl.pathname).toBe(
+      'https://api.x.com/graphql/MfXK6PqYnzWaScnwYGVd5A/BookmarkTimeline'
+    );
+    expect(JSON.parse(feedUrl.searchParams.get('variables')!)).toEqual({
+      __relay_internal__pv__brandpartnerlabelenabledrelayprovider: false,
+      count: 20,
+    });
+  });
+
   it('seeds TweetDetail and ArticleByTweetId from real captured x-web SSR HTML fixture', async () => {
     const htmlPath = resolve(__dirname, 'fixtures/xweb/xweb-article-ssr-deronin.html');
     if (!existsSync(htmlPath)) return;
