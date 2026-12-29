@@ -33,6 +33,7 @@ import {
   updateFloodHint,
 } from './batch-engine-ui';
 import { hasXAccess, onXAccessChange, refreshXAccess, setXAccess } from './x-access-cache';
+import { POPUP_EVENTS } from './events';
 import {
   fmtButtons,
   fmtTriggerValue,
@@ -45,8 +46,10 @@ import {
   btnBatchMediaAllow,
   btnBatchMediaCancel,
   chkZip,
+  helpDisclosureToggles,
   saveLocalField,
   saveLocalSelect,
+  saveLocalSingle,
   saveLocalSingleButtons,
   saveLocalSingleCard,
   singleMediaMdNote,
@@ -116,9 +119,8 @@ export function applySingleFormat(fmt: BatchFormat): void {
 function syncSingleFormatDependents(fmt: BatchFormat): void {
   const nonMd = fmt !== 'md';
   saveLocalSingleCard?.classList.toggle('disabled', nonMd);
-  const segGroup = document.getElementById('save-local-single');
-  if (nonMd) segGroup?.setAttribute('aria-describedby', 'single-media-md-note');
-  else segGroup?.removeAttribute('aria-describedby');
+  if (nonMd) saveLocalSingle?.setAttribute('aria-describedby', 'single-media-md-note');
+  else saveLocalSingle?.removeAttribute('aria-describedby');
   for (const btn of saveLocalSingleButtons) btn.disabled = nonMd;
   singleMediaMdNote?.classList.toggle('hidden', !nonMd);
   singleObsidianMdNote?.classList.toggle('hidden', !nonMd);
@@ -598,17 +600,17 @@ export function initSettingsForm(): void {
   btnSingleMediaReload?.addEventListener('click', () => {
     btnSingleMediaReload.disabled = true;
     btnSingleMediaReload.textContent = t('batch_step_reloading', 'Reloading…');
-    const req = new CustomEvent('xclipper-single-reload-request', { cancelable: true });
+    const req = new CustomEvent(POPUP_EVENTS.singleReloadRequest, { cancelable: true });
     window.dispatchEvent(req);
     if (!req.defaultPrevented) {
       void chrome.tabs.query({ active: true, currentWindow: true }).then(async ([tab]) => {
         if (tab?.id && isStatusUrl(tab.url)) await chrome.tabs.reload(tab.id);
-        window.dispatchEvent(new Event('xclipper-single-reload-done'));
+        window.dispatchEvent(new Event(POPUP_EVENTS.singleReloadDone));
       });
     }
   });
 
-  window.addEventListener('xclipper-single-reload-done', () => {
+  window.addEventListener(POPUP_EVENTS.singleReloadDone, () => {
     if (btnSingleMediaReload) {
       btnSingleMediaReload.disabled = false;
       btnSingleMediaReload.textContent = t('single_reload_post', 'Reload post');
@@ -653,7 +655,7 @@ export function initSettingsForm(): void {
   chkIncludeReposts.addEventListener('change', () => {
     updateFieldPickerEnabled();
     persistAll();
-    window.dispatchEvent(new Event('xclipper-reposts-changed'));
+    window.dispatchEvent(new Event(POPUP_EVENTS.repostsChanged));
   });
   chkObsidianFriendly.addEventListener('change', () => {
     // Obsidian-friendly only reshapes the frontmatter — turning it on while
@@ -699,17 +701,14 @@ export function initSettingsForm(): void {
   });
 
   // ─── Accessible inline placeholder disclosures (filename template, Obsidian tags) ───
-  document.querySelectorAll<HTMLButtonElement>('button.xc-help-toggle').forEach((btn) => {
-    const targetId = btn.getAttribute('aria-controls');
-    const panel = targetId ? document.getElementById(targetId) : null;
-    if (!panel) return;
-    btn.addEventListener('click', (e) => {
+  for (const { button, panel } of helpDisclosureToggles) {
+    button.addEventListener('click', (e) => {
       e.preventDefault();
       const willOpen = panel.hidden;
       panel.hidden = !willOpen;
-      btn.setAttribute('aria-expanded', String(willOpen));
+      button.setAttribute('aria-expanded', String(willOpen));
     });
-  });
+  }
 
   // ─── Settings Export ledger: global Reset all sources ───
   btnSettingsResetAll?.addEventListener('click', () => {
@@ -727,7 +726,7 @@ export function initSettingsForm(): void {
         settingsResetStatus.textContent = t('settings_reset_done', 'All source ledgers cleared.');
         settingsResetStatus.classList.remove('hidden');
       }
-      window.dispatchEvent(new Event('xclipper-ledger-reset'));
+      window.dispatchEvent(new Event(POPUP_EVENTS.ledgerReset));
       btnSettingsResetAll?.focus();
     });
   });

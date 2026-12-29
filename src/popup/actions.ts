@@ -30,6 +30,7 @@ import { recordExport } from '../shared/review-prompt';
 import { hostMatches } from '../shared/media';
 import { isStatusUrl } from '../shared/x-routes';
 import { readSingleFormat, applySingleFormat, persistAll, readSettingsForm } from './settings-form';
+import { POPUP_EVENTS } from './events';
 import type { BatchFormat, Settings } from '../shared/settings';
 import {
   btnDownload,
@@ -307,7 +308,7 @@ async function reloadSingleStatusTab(): Promise<void> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const targetId = tab?.id ?? probedTabId;
   if (targetId === undefined || (tab?.url && !isStatusUrl(tab.url))) {
-    window.dispatchEvent(new Event('xclipper-single-reload-done'));
+    window.dispatchEvent(new Event(POPUP_EVENTS.singleReloadDone));
     return;
   }
 
@@ -315,7 +316,7 @@ async function reloadSingleStatusTab(): Promise<void> {
     tabPortReady = connectToTab();
     await tabPortReady;
     await refreshSingleReadiness();
-    window.dispatchEvent(new Event('xclipper-single-reload-done'));
+    window.dispatchEvent(new Event(POPUP_EVENTS.singleReloadDone));
   };
 
   let settled = false;
@@ -542,7 +543,7 @@ export function initActions(): void {
     void reloadSingleStatusTab();
   });
 
-  window.addEventListener('xclipper-single-reload-request', (e) => {
+  window.addEventListener(POPUP_EVENTS.singleReloadRequest, (e) => {
     e.preventDefault();
     void reloadSingleStatusTab();
   });

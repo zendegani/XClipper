@@ -18,13 +18,18 @@ import {
   updateBatchOptionsSummary,
 } from './batch-engine-ui';
 import { closeFormatMenu } from './actions';
-import { batchReadiness, batchResetConfirm, batchSection, singleReadiness } from './dom';
+import {
+  batchReadiness,
+  batchResetConfirm,
+  batchSection,
+  panelSingle,
+  singleReadiness,
+  tabBatch,
+  tabSingle,
+} from './dom';
 
 const EXPORT_MODE_KEY = 'lastExportMode';
 
-const tabSingle = document.getElementById('tab-mode-single') as HTMLButtonElement | null;
-const tabBatch = document.getElementById('tab-mode-batch') as HTMLButtonElement | null;
-const panelSingle = document.getElementById('panel-single');
 let currentSingle = true;
 let userChoseMode = false;
 
