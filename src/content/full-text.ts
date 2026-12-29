@@ -46,18 +46,15 @@ import { extractTweetWithHints } from './tweet';
 // stream (`"result":{"kind":0,"value":{"data":...}}`) or as JSON strings in the
 // older seroval stream (`result:$R[...]={kind:0,value:"{\"data\":...}"}`).
 
-const SSR_STRING_PREFIX = '"{\\"data\\":';
-const SSR_STRING_MARKERS = [`value:${SSR_STRING_PREFIX}`, `"value":${SSR_STRING_PREFIX}`] as const;
 const SSR_OBJECT_PREFIX = '{"data":';
-const SSR_OBJECT_MARKERS = [`"value":${SSR_OBJECT_PREFIX}`, `value:${SSR_OBJECT_PREFIX}`] as const;
+const SSR_STRING_PREFIX = '"{\\"data\\":';
+const SSR_PAYLOAD_MARKERS = [
+  { marker: `"value":${SSR_OBJECT_PREFIX}`, offset: '"value":'.length, kind: 'object' },
+  { marker: `value:${SSR_OBJECT_PREFIX}`, offset: 'value:'.length, kind: 'object' },
+  { marker: `value:${SSR_STRING_PREFIX}`, offset: 'value:'.length, kind: 'string' },
+  { marker: `"value":${SSR_STRING_PREFIX}`, offset: '"value":'.length, kind: 'string' },
+] as const;
 const SSR_FETCH_TIMEOUT_MS = 8_000;
-
-function hasSsrPayloadMarker(html: string): boolean {
-  return (
-    SSR_OBJECT_MARKERS.some((marker) => html.includes(marker)) ||
-    SSR_STRING_MARKERS.some((marker) => html.includes(marker))
-  );
-}
 
 function extractJsonObject(
   src: string,
@@ -175,20 +172,12 @@ export function extractSsrGraphqlPayloads(html: string): unknown[] {
     let kind: 'string' | 'object' = 'string';
     let valueOffset = 0;
 
-    for (const marker of SSR_OBJECT_MARKERS) {
-      const idx = html.indexOf(marker, pos);
+    for (const entry of SSR_PAYLOAD_MARKERS) {
+      const idx = html.indexOf(entry.marker, pos);
       if (idx !== -1 && (nextIdx === -1 || idx < nextIdx)) {
         nextIdx = idx;
-        kind = 'object';
-        valueOffset = idx + marker.indexOf(SSR_OBJECT_PREFIX);
-      }
-    }
-    for (const marker of SSR_STRING_MARKERS) {
-      const idx = html.indexOf(marker, pos);
-      if (idx !== -1 && (nextIdx === -1 || idx < nextIdx)) {
-        nextIdx = idx;
-        kind = 'string';
-        valueOffset = idx + marker.indexOf(SSR_STRING_PREFIX);
+        kind = entry.kind;
+        valueOffset = idx + entry.offset;
       }
     }
     if (nextIdx === -1) break;
@@ -201,12 +190,13 @@ export function extractSsrGraphqlPayloads(html: string): unknown[] {
       pos = valueOffset + 1;
       continue;
     }
-    pos = extracted.endIndex + 1;
     try {
       const parsed: unknown = JSON.parse(extracted.value);
       if (parsed && typeof parsed === 'object') payloads.push(parsed);
+      pos = extracted.endIndex + 1;
     } catch {
-      // Skip malformed chunks without aborting the rest of the stream.
+      // Skip malformed/unclosed chunks without swallowing later valid payloads.
+      pos = valueOffset + 1;
     }
   }
   return payloads;
@@ -223,7 +213,7 @@ async function fetchSsrHtml(path: string): Promise<string | null> {
     });
     if (!res.ok) return null;
     const text = await res.text();
-    return hasSsrPayloadMarker(text) ? text : null;
+    return SSR_PAYLOAD_MARKERS.some((entry) => text.includes(entry.marker)) ? text : null;
   } catch {
     return null;
   } finally {

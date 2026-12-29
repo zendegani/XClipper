@@ -371,11 +371,12 @@ describe('x-web SSR full-text resolution (#206)', () => {
       },
     };
     const streamHtml =
+      '<main><article>quoted snippet: "value":{"data":unclosed</article></main>' +
       '<script data-relay-stream="">[{"kind":1,"result":{"kind":0,"value":{"data":bad}}}]</script>' +
       `<script data-relay-stream="">${JSON.stringify([
         { kind: 1, requestId: 1, key: 'k1{}', result: { kind: 0, value: { data: { ok: true } } } },
         { kind: 1, requestId: 2, key: 'k2{}', result: { kind: 0, value: tweetPayload } },
-      ])}</script>`;
+      ])}</script>}`;
 
     expect(extractSsrGraphqlPayloads(streamHtml)).toEqual([{ data: { ok: true } }, tweetPayload]);
 
