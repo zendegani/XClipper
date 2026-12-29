@@ -188,7 +188,7 @@ async function exportGraphqlBatch(
 
   if (!(await client.requestAccess())) {
     log('permission denied — Auto Full/Auto Fast need the optional webRequest access');
-    setProgress({ status: 'error', error: 'Permission denied — select Auto Full or Auto Fast first.' });
+    setProgress({ status: 'error', error: 'Browser permission was declined. Allow access or switch to Scroll.' });
     return null;
   }
 
@@ -204,10 +204,10 @@ async function exportGraphqlBatch(
     const steps = [
       needFeed ? `reload your ${label} page` : '',
       needReposts ? (handleRaw ? `open x.com/${handleRaw}/reposts` : "open this profile's Reposts tab") : '',
-      needTweetDetail ? 'open any one tweet' : '',
+      needTweetDetail ? 'open any single post once' : '',
     ].filter(Boolean);
     steps[0] = steps[0].charAt(0).toUpperCase() + steps[0].slice(1);
-    const msg = `${steps.join(' and ')}, then click Export again.`;
+    const msg = `${steps.join(' and ')}, then try again.`;
     log(
       `preconditions missing (feed missing:${needFeed}, reposts missing:${needReposts}, tweetDetail missing:${needTweetDetail})`
     );
@@ -352,7 +352,7 @@ async function exportGraphqlBatch(
       setProgress({
         status: 'error',
         needTweetDetail: true,
-        error: 'Open any one tweet, then click Export again.',
+        error: 'Open any single post once, then try again.',
       });
       return null;
     }
@@ -463,7 +463,7 @@ export function createGraphqlBatchRoutes(deps: GraphqlBatchDeps = {}): Routes {
       trust: ['extension-page'],
       handle: (m: GraphqlBatchStartRequest): GraphqlBatchStartResponse => {
         if (progress.status === 'running') {
-          return { success: false, error: 'An Auto Full/Auto Fast run is already in progress.' };
+          return { success: false, error: 'A batch export is already running.' };
         }
         void runGraphqlBatchExport(
           {

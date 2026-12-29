@@ -12,7 +12,7 @@
     "message": "Copier"
   },
   "btn_pdf": {
-    "message": "Exporter .pdf"
+    "message": "Exporter PDF"
   },
   "rendering_pdf": {
     "message": "Génération du PDF…"
@@ -36,7 +36,7 @@
     "message": "Rattraper Signets"
   },
   "btn_batch_hint": {
-    "message": "Exportez tous les signets chargés sur cette page sous forme de fichiers Markdown dans un dossier. Faites défiler la page des signets pour en charger davantage."
+    "message": "Exportez tous les signets chargés sur cette page. Faites défiler pour en charger davantage."
   },
   "batch_mode": {
     "message": "Moteur de lot"
@@ -51,16 +51,16 @@
     "message": "Auto rapide"
   },
   "btn_batch_graphql_hint": {
-    "message": "Récupère tous vos signets via votre session X, beaucoup plus vite. Développe les fils et articles."
+    "message": "Récupère vos Signets directement via votre session X, sans faire défiler."
   },
   "btn_batch_graphql_profile_hint": {
-    "message": "Récupère les propres posts de ce profil via votre session X, beaucoup plus vite. Les reposts sont ignorés."
+    "message": "Récupère les propres posts de ce profil via votre session X. Les reposts sont ignorés."
   },
   "btn_batch_graphql_profile_reposts_hint": {
-    "message": "Récupère les posts et l’onglet Reposts de ce profil via votre session X. Ouvrez l’onglet Reposts une fois pour capturer sa requête."
+    "message": "Récupère les posts et l’onglet Reposts de ce profil via votre session X. Ouvrez l’onglet Reposts une fois pour capturer son flux."
   },
   "btn_batch_graphql_likes_hint": {
-    "message": "Récupère vos posts J’aime via votre session X, beaucoup plus vite. Développe les fils et articles."
+    "message": "Récupère vos J’aime directement via votre session X, sans faire défiler."
   },
   "fetch_mode_date_range": {
     "message": "Plage de dates"
@@ -87,10 +87,10 @@
     "message": "Exporte les posts les plus récents jusqu’au premier déjà présent dans le registre d’export."
   },
   "graphql_caption_resume": {
-    "message": "Poursuit les posts plus anciens depuis le dernier arrêt jusqu’à épuisement de la source."
+    "message": "Poursuit l’export des posts plus anciens à partir du dernier arrêt d’Archivage."
   },
   "graphql_caption_daterange": {
-    "message": "Exporte les posts publiés dans la plage choisie sans déplacer la position d’Archivage."
+    "message": "Exporte les posts de la plage choisie sans modifier votre position d’Archivage."
   },
   "graphql_step_page_bookmarks": {
     "message": "Recharger l’onglet Signets"
@@ -102,16 +102,16 @@
     "message": "Recharger l’onglet Profil"
   },
   "graphql_step_page_profile_reposts": {
-    "message": "Recharger l’onglet Profil et reposts"
+    "message": "Recharger les onglets Profil et Reposts"
   },
   "graphql_step_page_profile_and_reposts": {
     "message": "Rechargez ce profil, puis ouvrez son onglet Reposts et rechargez-le aussi."
   },
   "graphql_step_page_reposts": {
-    "message": "Ouvrez l’onglet Reposts du profil et rechargez-le pour capturer sa requête de flux."
+    "message": "Ouvrez l’onglet Reposts du profil et rechargez-le pour capturer son flux."
   },
   "graphql_step_tweet": {
-    "message": "Ouvrir un tweet une fois cette session"
+    "message": "Ouvrir un post une fois cette session"
   },
   "batch_exporting_queue": {
     "message": "Exportation de la file…"
@@ -147,7 +147,7 @@
     "message": "Réinitialiser"
   },
   "btn_batch_open_x": {
-    "message": "Ouvrez x.com pour exporter en lot des signets, un profil ou une sélection."
+    "message": "Ouvrez x.com pour lancer un export en lot."
   },
   "btn_batch_open_bookmarks": {
     "message": "Ouvrez votre page Signets, faites défiler pour charger les posts, puis exportez."
@@ -156,13 +156,13 @@
     "message": "Ouvrez une page de profil sur x.com pour exporter ses posts. Les reposts sont ignorés."
   },
   "btn_batch_profile_hint": {
-    "message": "Exportez les posts de ce profil chargés sur la page sous forme de fichiers Markdown dans un dossier. Les reposts sont ignorés ; faites défiler pour en charger davantage."
+    "message": "Exportez les propres posts de ce profil chargés sur cette page. Les reposts sont ignorés ; faites défiler pour en charger davantage."
   },
   "btn_batch_profile_reposts_hint": {
     "message": "Exportez les posts de ce profil, y compris l’onglet Reposts lorsqu’il est chargé. Faites défiler pour en charger davantage."
   },
   "btn_batch_likes_hint": {
-    "message": "Exportez tous les posts de J’aime chargés sur cette page sous forme de fichiers Markdown dans un dossier. Faites défiler votre page J’aime pour en charger davantage."
+    "message": "Exportez tous les posts de J’aime chargés sur cette page. Faites défiler votre page J’aime pour en charger davantage."
   },
   "btn_batch_open_likes": {
     "message": "Ouvrez votre page J’aime sur x.com pour exporter les posts que vous avez aimés."
@@ -171,7 +171,7 @@
     "message": "Exporter Fil"
   },
   "btn_batch_timeline_hint": {
-    "message": "Exportez chaque post chargé dans votre fil d’accueil sous forme de fichier Markdown dans un dossier. Faites défiler pour en charger davantage."
+    "message": "Exportez chaque post chargé dans votre fil d’accueil. Faites défiler pour en charger davantage."
   },
   "btn_batch_open_timeline": {
     "message": "Ouvrez votre fil d’accueil, faites défiler pour charger les posts, puis exportez."
@@ -237,7 +237,7 @@
     "message": "Regroupe l’export dans un seul .zip : en lot, un téléchargement au lieu de milliers ; en export unique, une archive au lieu d’un fichier Markdown et d’un dossier de médias."
   },
   "flood_hint": {
-    "message": "Exporter de nombreux fichiers séparés peut déclencher des centaines de téléchargements."
+    "message": "« Un par post » peut déclencher des centaines de téléchargements du navigateur."
   },
   "flood_fix_zip": {
     "message": "Activer ZIP"
@@ -282,7 +282,7 @@
     "message": "Sous-dossier"
   },
   "opt_download_folder_title": {
-    "message": "Enregistre les fichiers Markdown et les images dans ce sous-dossier de votre dossier Téléchargements. Laissez vide pour enregistrer directement dans Téléchargements."
+    "message": "Enregistre vos exports dans ce sous-dossier de Téléchargements. Laissez vide pour enregistrer directement dans Téléchargements."
   },
   "opt_download_folder_placeholder": {
     "message": "ex. xclipper"
@@ -330,7 +330,7 @@
     "message": "Champs du frontmatter"
   },
   "opt_frontmatter_help": {
-    "message": "Choisissez quelles entrées apparaissent dans le frontmatter YAML. Les sélections sont enregistrées par mode."
+    "message": "Choisissez quels champs apparaissent dans le frontmatter YAML. Enregistré séparément pour les modes par défaut et Obsidian."
   },
   "opt_frontmatter_mode_default": {
     "message": "Mode par défaut"
@@ -354,13 +354,13 @@
     "message": "Frontmatter compatible Obsidian"
   },
   "opt_obsidian_friendly_title": {
-    "message": "Génère un frontmatter optimisé pour Obsidian : auteur en wikilink, tags et dates de publication/création"
+    "message": "Met en forme le frontmatter pour Obsidian : auteur en wikilink, tags et dates de publication/création."
   },
   "opt_obsidian_vault": {
     "message": "Nom du vault"
   },
   "opt_obsidian_vault_title": {
-    "message": "Utilisé par le bouton 'Ajouter à Obsidian'. Laissez vide pour qu'Obsidian utilise le dernier vault ouvert."
+    "message": "Utilisé par Ajouter à Obsidian. Laissez vide pour utiliser votre dernier vault ouvert."
   },
   "opt_obsidian_vault_placeholder": {
     "message": "(optionnel)"
@@ -378,7 +378,7 @@
     "message": "Tags"
   },
   "opt_obsidian_tags_title": {
-    "message": "Tags séparés par des virgules pour le frontmatter Obsidian. Tapez { pour insérer une variable. Vide = valeur par défaut (clippings, x, {type})."
+    "message": "Tags séparés par des virgules ajoutés au frontmatter Obsidian. Tapez { pour insérer une variable. Laissez vide pour la valeur par défaut (clippings, x, {type})."
   },
   "opt_obsidian_tags_placeholder": {
     "message": "clippings, x, {type}"
@@ -402,13 +402,13 @@
     "message": "Médias"
   },
   "opt_metadata_title": {
-    "message": "Ajouter les J’aime, reposts et vues en frontmatter YAML"
+    "message": "Ajoute auteur, date, lien et statistiques en frontmatter YAML."
   },
   "opt_metadata": {
     "message": "Inclure les métadonnées (frontmatter YAML)"
   },
   "opt_inline_stats_title": {
-    "message": "Afficher les J’aime, reposts, réponses, signets et vues sur une ligne dans le corps Markdown"
+    "message": "Affiche les J’aime, reposts, réponses, signets et vues sur une ligne dans le corps Markdown."
   },
   "opt_inline_stats": {
     "message": "Afficher les statistiques d’engagement en ligne"
@@ -417,7 +417,7 @@
     "message": "Inclure les reposts"
   },
   "opt_close_tab_title": {
-    "message": "Fermer automatiquement l’onglet après l’export depuis le bouton intégré ou le menu contextuel d’un tweet"
+    "message": "Ferme automatiquement l’onglet ouvert par le bouton intégré ou le menu contextuel une fois l’export terminé."
   },
   "opt_close_tab": {
     "message": "Fermer le nouvel onglet après l’export"
@@ -453,34 +453,34 @@
     "message": "Télécharger le tweet en CSV"
   },
   "opt_show_inline_title": {
-    "message": "Ajoutez un bouton de téléchargement à côté du bouton de partage dans la barre d’actions de chaque tweet"
+    "message": "Ajoute un bouton XClipper à côté de Partager dans la barre d’actions de chaque post."
   },
   "opt_show_inline": {
     "message": "Afficher le bouton intégré sur les tweets"
   },
   "opt_inline_copies_title": {
-    "message": "Lorsque cette option est activée, le bouton intégré sur chaque tweet copie le Markdown dans le presse-papiers au lieu de télécharger un fichier."
+    "message": "Copie le Markdown dans le presse-papiers au lieu de télécharger un fichier lors du clic sur le bouton intégré."
   },
   "opt_inline_copies": {
     "message": "Le bouton intégré copie à la place"
   },
   "footer_hint": {
-    "message": "Ouvrez un tweet ou un article sur X.com pour commencer"
+    "message": "Ouvrez d’abord un post ou un article sur x.com."
   },
   "error_reload": {
     "message": "Rechargez la page et réessayez."
   },
   "error_specific_page": {
-    "message": "Ouvrez la page d’un tweet ou d’un article précis (avec /status/ dans l’URL)."
+    "message": "Ouvrez la page d’un post ou d’un article précis (URL avec /status/)."
   },
   "error_failed": {
-    "message": "Échec de l'extraction du contenu."
+    "message": "Impossible de lire ce post. Rechargez la page et réessayez."
   },
   "error_unexpected": {
-    "message": "Une erreur inattendue s'est produite."
+    "message": "Une erreur est survenue. Rechargez la page et réessayez."
   },
   "error_no_tab": {
-    "message": "Aucun onglet actif."
+    "message": "Impossible d’accéder à l’onglet actif. Rouvrez la fenêtre contextuelle."
   },
   "download_failed": {
     "message": "Échec du téléchargement."
@@ -501,7 +501,7 @@
     "message": "Téléchargé !"
   },
   "pdf_downloaded": {
-    "message": "PDF téléchargé !"
+    "message": "Aperçu d’impression ouvert — enregistrez en PDF."
   },
   "article_copied": {
     "message": "Article copié !"
@@ -553,7 +553,7 @@
     "message": "Pourquoi ?"
   },
   "batch_step_tweet_help": {
-    "message": "Capture votre requête locale de session afin d’étendre les fils complets et articles."
+    "message": "Permet à XClipper de lire votre session X locale pour développer les fils complets et les articles."
   },
   "batch_complete_steps": {
     "message": "Terminez les étapes ci-dessus"
@@ -570,13 +570,13 @@
     }
   },
   "batch_rate_limit_body": {
-    "message": "XClipper s’est arrêté pour protéger votre session X. Les posts restants seront récupérés au prochain lancement — patientez environ 15 minutes avant de réessayer."
+    "message": "Arrêté pour protéger votre session X. Patientez environ 15 minutes, puis relancez pour récupérer les posts restants."
   },
   "batch_rate_limit_dismiss": {
     "message": "Compris"
   },
   "batch_reset_confirm_btn": {
-    "message": "Effacer"
+    "message": "Vider le registre"
   },
   "batch_cancel": {
     "message": "Annuler"
@@ -588,7 +588,7 @@
     "message": "ignorés"
   },
   "batch_cancelled": {
-    "message": "Annulé"
+    "message": "Arrêté"
   },
   "batch_auto_failed": {
     "message": "Échec de l’export Auto complet/Auto rapide"
@@ -612,19 +612,25 @@
     "message": "Réinitialiser toutes les sources"
   },
   "settings_reset_all_desc": {
-    "message": "Efface les ID enregistrés pour Signets, J’aime et Profil. Ne supprime jamais les fichiers locaux."
+    "message": "Réinitialise les entrées d’export pour Signets, J’aime et Profil afin de pouvoir réexporter les posts. Les fichiers locaux ne sont jamais supprimés."
+  },
+  "settings_reset_confirm_msg": {
+    "message": "Vider les registres d’export pour Signets, J’aime et Profil ? Vos fichiers enregistrés ne seront pas supprimés."
+  },
+  "settings_reset_confirm_btn": {
+    "message": "Tout vider"
   },
   "settings_reset_done": {
-    "message": "Tous les registres de sources ont été effacés."
+    "message": "Tous les registres d’export ont été vidés."
   },
   "batch_scroll_catchup_caption": {
-    "message": "Exporte les nouveaux posts chargés jusqu’au registre d’export. Archivage et Plage de dates nécessitent Auto complet ou Auto rapide."
+    "message": "Exporte les posts chargés jusqu’au registre d’export. Choisissez Auto complet ou Auto rapide dans Options pour Archivage ou Plage de dates."
   },
   "batch_on_this_page_scroll": {
     "message": "Sur cette page (Scroll) :"
   },
   "batch_one_off_note": {
-    "message": "Export ponctuel des posts chargés ou sélectionnés sur cette page via Scroll."
+    "message": "Exporte les posts de cette page avec Scroll. Ne met pas à jour le registre d’export."
   },
   "batch_options_title": {
     "message": "Options"
@@ -645,7 +651,7 @@
     "message": "Confirmer la réinitialisation du registre"
   },
   "batch_reset_confirm_ledger": {
-    "message": "Vider le registre d’export de cette source ? Les fichiers enregistrés ne sont jamais supprimés."
+    "message": "Vider le registre d’export de cette source ? Vos fichiers enregistrés ne seront pas supprimés."
   },
   "batch_archived_count": {
     "message": "$COUNT$ archivés",
@@ -733,7 +739,7 @@
     "message": "Post prêt"
   },
   "single_status_thread_ready": {
-    "message": "Fil actif · Prêt"
+    "message": "Fil prêt"
   },
   "single_status_article_ready": {
     "message": "Article prêt"
@@ -745,7 +751,7 @@
     "message": "Rechargement requis"
   },
   "single_waiting_sub": {
-    "message": "Ouvrez un tweet, un fil ou un article sur x.com pour l’enregistrer."
+    "message": "Ouvrez un post, un fil ou un article sur x.com pour l’enregistrer."
   },
   "single_reload_sub": {
     "message": "Rechargez ce post pour que XClipper puisse le lire."
@@ -796,7 +802,7 @@
     "message": "HTML mis en forme"
   },
   "single_fmt_json_desc": {
-    "message": "AST du document"
+    "message": "Données structurées"
   },
   "single_fmt_txt_desc": {
     "message": "Texte brut"
@@ -819,7 +825,7 @@
     "message": "Récupération des posts et reposts…"
   },
   "batch_phase_expanding_earlier": {
-    "message": "Développement des éléments précédents…"
+    "message": "Reprise des posts inachevés…"
   },
   "batch_phase_expanding_threads": {
     "message": "Développement des fils et articles…"
@@ -841,5 +847,17 @@
   },
   "batch_source_aria": {
     "message": "Source du lot"
+  },
+  "inline_btn_download_aria": {
+    "message": "Télécharger en Markdown (XClipper)"
+  },
+  "inline_btn_copy_aria": {
+    "message": "Copier en Markdown (XClipper)"
+  },
+  "inline_btn_download_title": {
+    "message": "Télécharger en Markdown (XClipper)\nMaj/Alt-clic : ce post uniquement"
+  },
+  "inline_btn_copy_title": {
+    "message": "Copier en Markdown (XClipper)\nMaj/Alt-clic : ce post uniquement"
   }
 }

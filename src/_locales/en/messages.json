@@ -12,7 +12,7 @@
     "message": "Copy"
   },
   "btn_pdf": {
-    "message": "Export .pdf"
+    "message": "Export PDF"
   },
   "rendering_pdf": {
     "message": "Rendering PDF…"
@@ -36,7 +36,7 @@
     "message": "Catch up Bookmarks"
   },
   "btn_batch_hint": {
-    "message": "Export every bookmark loaded on this page as Markdown files into one folder. Scroll the bookmarks page to load more."
+    "message": "Export every bookmark loaded on this page. Scroll to load more."
   },
   "batch_mode": {
     "message": "Batch engine"
@@ -51,16 +51,16 @@
     "message": "Auto Fast"
   },
   "btn_batch_graphql_hint": {
-    "message": "Fetch all your bookmarks through your X session — much faster. Expands threads & articles."
+    "message": "Fetch your Bookmarks directly through your X session — no scrolling needed."
   },
   "btn_batch_graphql_profile_hint": {
-    "message": "Fetch this profile's own posts through your X session — much faster. Reposts are skipped."
+    "message": "Fetch this profile’s own posts through your X session. Reposts are skipped."
   },
   "btn_batch_graphql_profile_reposts_hint": {
-    "message": "Fetch this profile's posts and Reposts tab through your X session. Open the Reposts tab once so that request is captured."
+    "message": "Fetch this profile’s posts and Reposts tab through your X session. Open the Reposts tab once so its feed is captured."
   },
   "btn_batch_graphql_likes_hint": {
-    "message": "Fetch your liked posts through your X session — much faster. Expands threads & articles."
+    "message": "Fetch your Likes directly through your X session — no scrolling needed."
   },
   "fetch_mode_date_range": {
     "message": "Date range"
@@ -87,31 +87,31 @@
     "message": "Exports newest posts down to the first one already in your Export ledger."
   },
   "graphql_caption_resume": {
-    "message": "Continues through older posts where your last Backfill stopped until exhausted."
+    "message": "Continues exporting older posts from where your last Backfill stopped."
   },
   "graphql_caption_daterange": {
-    "message": "Exports posts published inside the date window below without moving Backfill."
+    "message": "Exports posts from the date window below without changing your Backfill position."
   },
   "graphql_step_page_bookmarks": {
-    "message": "Reload bookmarks tab"
+    "message": "Reload Bookmarks tab"
   },
   "graphql_step_page_likes": {
-    "message": "Reload likes tab"
+    "message": "Reload Likes tab"
   },
   "graphql_step_page_profile": {
-    "message": "Reload profile tab"
+    "message": "Reload Profile tab"
   },
   "graphql_step_page_profile_reposts": {
-    "message": "Reload profile & reposts tab"
+    "message": "Reload Profile & Reposts tabs"
   },
   "graphql_step_page_profile_and_reposts": {
-    "message": "Reload this profile, then open its Reposts tab and reload that page too"
+    "message": "Reload this profile, then open its Reposts tab and reload that page too."
   },
   "graphql_step_page_reposts": {
-    "message": "Open the profile's Reposts tab and reload it so its feed request is captured"
+    "message": "Open this profile’s Reposts tab and reload it so its feed is captured."
   },
   "graphql_step_tweet": {
-    "message": "Open any single tweet once this session"
+    "message": "Open any single post once this session"
   },
   "batch_exporting_queue": {
     "message": "Exporting queue…"
@@ -147,7 +147,7 @@
     "message": "Reset"
   },
   "btn_batch_open_x": {
-    "message": "Open x.com to batch-export bookmarks, a profile, or a selection."
+    "message": "Open x.com to run a batch export."
   },
   "btn_batch_open_bookmarks": {
     "message": "Open your Bookmarks page, then scroll to load posts and export."
@@ -156,22 +156,22 @@
     "message": "Open a profile page on x.com to export its posts. Reposts are skipped."
   },
   "btn_batch_profile_hint": {
-    "message": "Export this profile's own posts loaded on the page as Markdown files into one folder. Reposts are skipped; scroll to load more."
+    "message": "Export this profile’s own posts loaded on this page. Reposts are skipped; scroll to load more."
   },
   "btn_batch_profile_reposts_hint": {
-    "message": "Export this profile's posts, including the Reposts tab when it is loaded. Scroll to load more."
+    "message": "Export this profile’s posts, including the Reposts tab when loaded. Scroll to load more."
   },
   "btn_batch_likes_hint": {
-    "message": "Export every liked post loaded on this page as Markdown files into one folder. Scroll your Likes page to load more."
+    "message": "Export every liked post loaded on this page. Scroll your Likes page to load more."
   },
   "btn_batch_open_likes": {
-    "message": "Open your Likes page on x.com to export the posts you have liked."
+    "message": "Open your Likes page on x.com to export posts you have liked."
   },
   "btn_batch_timeline": {
     "message": "Export Timeline"
   },
   "btn_batch_timeline_hint": {
-    "message": "Export every post loaded in your home timeline as Markdown files into one folder. Scroll to load more."
+    "message": "Export every post loaded in your home timeline. Scroll to load more."
   },
   "btn_batch_open_timeline": {
     "message": "Open your home timeline, then scroll to load posts and export."
@@ -237,7 +237,7 @@
     "message": "Pack the export into a single .zip. In Batch, one download instead of thousands; in Single, one archive instead of a Markdown file plus a media folder."
   },
   "flood_hint": {
-    "message": "Exporting many separate files may trigger hundreds of downloads."
+    "message": "One per post may trigger hundreds of browser downloads."
   },
   "flood_fix_zip": {
     "message": "Turn on Zip"
@@ -282,7 +282,7 @@
     "message": "Subfolder"
   },
   "opt_download_folder_title": {
-    "message": "Save Markdown and images under this subfolder inside your Downloads folder. Leave blank to save directly in Downloads."
+    "message": "Save exports under this subfolder in Downloads. Leave blank to save directly in Downloads."
   },
   "opt_download_folder_placeholder": {
     "message": "e.g. xclipper"
@@ -330,7 +330,7 @@
     "message": "Frontmatter fields"
   },
   "opt_frontmatter_help": {
-    "message": "Pick which entries appear in the YAML frontmatter. Selections are saved per mode."
+    "message": "Choose which fields appear in YAML frontmatter. Saved separately for Default and Obsidian-friendly modes."
   },
   "opt_frontmatter_mode_default": {
     "message": "Default mode"
@@ -339,7 +339,7 @@
     "message": "Obsidian-friendly mode"
   },
   "opt_frontmatter_select_all": {
-    "message": "Activate all"
+    "message": "Enable all"
   },
   "nav_settings": {
     "message": "Settings"
@@ -354,13 +354,13 @@
     "message": "Obsidian-friendly frontmatter"
   },
   "opt_obsidian_friendly_title": {
-    "message": "Emit frontmatter optimized for Obsidian: wikilink author, tags, published/created dates"
+    "message": "Format frontmatter for Obsidian: wikilink author, tags, and published/created dates."
   },
   "opt_obsidian_vault": {
     "message": "Vault name"
   },
   "opt_obsidian_vault_title": {
-    "message": "Used by the 'Add to Obsidian' button. Leave blank to let Obsidian pick the last-used vault."
+    "message": "Used by Add to Obsidian. Leave blank to use your last-opened vault."
   },
   "opt_obsidian_vault_placeholder": {
     "message": "(optional)"
@@ -378,7 +378,7 @@
     "message": "Tags"
   },
   "opt_obsidian_tags_title": {
-    "message": "Comma-separated tags emitted in the Obsidian-friendly frontmatter. Type { to insert a placeholder. Leave empty for the default (clippings, x, {type})."
+    "message": "Comma-separated tags added to Obsidian-friendly frontmatter. Type { to insert a placeholder. Leave blank for the default (clippings, x, {type})."
   },
   "opt_obsidian_tags_placeholder": {
     "message": "clippings, x, {type}"
@@ -402,13 +402,13 @@
     "message": "Media"
   },
   "opt_metadata_title": {
-    "message": "Add likes, reposts, views as YAML frontmatter"
+    "message": "Add author, date, link, and engagement counts as YAML frontmatter."
   },
   "opt_metadata": {
     "message": "Include metadata (YAML frontmatter)"
   },
   "opt_inline_stats_title": {
-    "message": "Render likes, reposts, replies, bookmarks, and views as a row in the Markdown body"
+    "message": "Show likes, reposts, replies, bookmarks, and views as a row in the Markdown body."
   },
   "opt_inline_stats": {
     "message": "Show engagement stats inline"
@@ -417,7 +417,7 @@
     "message": "Include reposts"
   },
   "opt_close_tab_title": {
-    "message": "Close the tab automatically after exporting from a tweet's inline button or right-click menu"
+    "message": "Automatically close the tab opened by the inline button or right-click menu after export finishes."
   },
   "opt_close_tab": {
     "message": "Close the new tab after export"
@@ -453,34 +453,34 @@
     "message": "Download tweet as CSV"
   },
   "opt_show_inline_title": {
-    "message": "Add a download button next to share on each tweet's action bar"
+    "message": "Add an XClipper button next to Share on each post’s action bar."
   },
   "opt_show_inline": {
     "message": "Show inline button on tweets"
   },
   "opt_inline_copies_title": {
-    "message": "When enabled, the inline icon on each tweet copies markdown to the clipboard instead of downloading a file"
+    "message": "Copy Markdown to the clipboard instead of downloading when you click the inline button."
   },
   "opt_inline_copies": {
     "message": "Inline button copies instead"
   },
   "footer_hint": {
-    "message": "Open a tweet or article on X.com to get started"
+    "message": "Open a post or article on x.com first."
   },
   "error_reload": {
     "message": "Reload the page and try again."
   },
   "error_specific_page": {
-    "message": "Open a specific tweet or article page (with /status/ in the URL)."
+    "message": "Open a specific post or article page (URL with /status/)."
   },
   "error_failed": {
-    "message": "Failed to extract content."
+    "message": "Couldn’t read this post. Reload the page and try again."
   },
   "error_unexpected": {
-    "message": "An unexpected error occurred."
+    "message": "Something went wrong. Reload the page and try again."
   },
   "error_no_tab": {
-    "message": "No active tab."
+    "message": "Couldn’t access the current tab. Try reopening the popup."
   },
   "download_failed": {
     "message": "Download failed."
@@ -501,7 +501,7 @@
     "message": "Downloaded!"
   },
   "pdf_downloaded": {
-    "message": "PDF downloaded!"
+    "message": "Print preview opened — save as PDF."
   },
   "article_copied": {
     "message": "Article copied!"
@@ -553,7 +553,7 @@
     "message": "Why?"
   },
   "batch_step_tweet_help": {
-    "message": "Captures your local session query so threads and articles can be expanded."
+    "message": "Lets XClipper read your local X session so it can expand full threads and articles."
   },
   "batch_complete_steps": {
     "message": "Complete steps above to export"
@@ -570,13 +570,13 @@
     }
   },
   "batch_rate_limit_body": {
-    "message": "XClipper stopped to protect your X session. Unfinished posts will be fetched on your next run — wait roughly 15 minutes before retrying."
+    "message": "Stopped to protect your X session. Wait about 15 minutes, then run again to fetch unfinished posts."
   },
   "batch_rate_limit_dismiss": {
     "message": "Got it"
   },
   "batch_reset_confirm_btn": {
-    "message": "Clear"
+    "message": "Clear ledger"
   },
   "batch_cancel": {
     "message": "Cancel"
@@ -588,7 +588,7 @@
     "message": "skipped"
   },
   "batch_cancelled": {
-    "message": "Cancelled"
+    "message": "Stopped"
   },
   "batch_auto_failed": {
     "message": "Auto Full/Auto Fast export failed"
@@ -612,19 +612,25 @@
     "message": "Reset all sources"
   },
   "settings_reset_all_desc": {
-    "message": "Clears tracked IDs across Bookmarks, Likes, and Profile. Never deletes local files."
+    "message": "Reset export records for Bookmarks, Likes, and Profile so posts can be exported again. Saved files are never deleted."
+  },
+  "settings_reset_confirm_msg": {
+    "message": "Clear Export ledgers for Bookmarks, Likes, and Profile? Your saved files won’t be deleted."
+  },
+  "settings_reset_confirm_btn": {
+    "message": "Clear all ledgers"
   },
   "settings_reset_done": {
-    "message": "All source ledgers cleared."
+    "message": "All Export ledgers cleared."
   },
   "batch_scroll_catchup_caption": {
-    "message": "Exports newest loaded posts down to your Export ledger. Backfill and Date range require Auto Full or Auto Fast."
+    "message": "Exports loaded posts down to your Export ledger. Pick Auto Full or Auto Fast in Options for Backfill or Date range."
   },
   "batch_on_this_page_scroll": {
     "message": "On this page (Scroll):"
   },
   "batch_one_off_note": {
-    "message": "One-off export of loaded or picked posts on this page using Scroll."
+    "message": "Exports posts from this page with Scroll. Doesn’t update your Export ledger."
   },
   "batch_options_title": {
     "message": "Options"
@@ -645,7 +651,7 @@
     "message": "Confirm reset Export ledger"
   },
   "batch_reset_confirm_ledger": {
-    "message": "Clear this source's Export ledger? Saved files are never deleted."
+    "message": "Clear this source’s Export ledger? Your saved files won’t be deleted."
   },
   "batch_archived_count": {
     "message": "$COUNT$ archived",
@@ -733,7 +739,7 @@
     "message": "Post ready"
   },
   "single_status_thread_ready": {
-    "message": "Active thread · Ready"
+    "message": "Thread ready"
   },
   "single_status_article_ready": {
     "message": "Article ready"
@@ -742,10 +748,10 @@
     "message": "Waiting for X post"
   },
   "single_status_reload": {
-    "message": "Reload post needed"
+    "message": "Reload needed"
   },
   "single_waiting_sub": {
-    "message": "Open a tweet, thread, or article on x.com to clip."
+    "message": "Open a post, thread, or article on x.com to clip."
   },
   "single_reload_sub": {
     "message": "Reload this post so XClipper can read it."
@@ -796,7 +802,7 @@
     "message": "Styled HTML"
   },
   "single_fmt_json_desc": {
-    "message": "Document AST"
+    "message": "Structured data"
   },
   "single_fmt_txt_desc": {
     "message": "Plain text"
@@ -819,7 +825,7 @@
     "message": "Fetching posts & reposts…"
   },
   "batch_phase_expanding_earlier": {
-    "message": "Expanding earlier items…"
+    "message": "Retrying unfinished posts…"
   },
   "batch_phase_expanding_threads": {
     "message": "Expanding threads & articles…"
@@ -841,5 +847,17 @@
   },
   "batch_source_aria": {
     "message": "Batch source"
+  },
+  "inline_btn_download_aria": {
+    "message": "Download as Markdown (XClipper)"
+  },
+  "inline_btn_copy_aria": {
+    "message": "Copy as Markdown (XClipper)"
+  },
+  "inline_btn_download_title": {
+    "message": "Download as Markdown (XClipper)\nShift/Alt-click: just this post"
+  },
+  "inline_btn_copy_title": {
+    "message": "Copy as Markdown (XClipper)\nShift/Alt-click: just this post"
   }
 }

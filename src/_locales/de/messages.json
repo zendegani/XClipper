@@ -12,7 +12,7 @@
     "message": "Kopieren"
   },
   "btn_pdf": {
-    "message": ".pdf exportieren"
+    "message": "PDF exportieren"
   },
   "rendering_pdf": {
     "message": "PDF wird erstellt…"
@@ -36,7 +36,7 @@
     "message": "Lesezeichen aufholen"
   },
   "btn_batch_hint": {
-    "message": "Exportiert alle auf dieser Seite geladenen Lesezeichen als Markdown-Dateien in einen Ordner. Scrolle auf der Lesezeichen-Seite, um mehr zu laden."
+    "message": "Exportiert alle auf dieser Seite geladenen Lesezeichen. Scrolle, um mehr zu laden."
   },
   "batch_mode": {
     "message": "Batch-Engine"
@@ -51,16 +51,16 @@
     "message": "Auto Schnell"
   },
   "btn_batch_graphql_hint": {
-    "message": "Ruft alle deine Lesezeichen über deine X-Sitzung ab — viel schneller. Erweitert Threads & Artikel."
+    "message": "Ruft deine Lesezeichen direkt über deine X-Sitzung ab — ohne zu scrollen."
   },
   "btn_batch_graphql_profile_hint": {
-    "message": "Ruft die eigenen Posts dieses Profils über deine X-Sitzung ab — viel schneller. Reposts werden übersprungen."
+    "message": "Ruft die eigenen Posts dieses Profils über deine X-Sitzung ab. Reposts werden übersprungen."
   },
   "btn_batch_graphql_profile_reposts_hint": {
-    "message": "Ruft die Posts und den Reposts-Tab dieses Profils über deine X-Sitzung ab. Öffne den Reposts-Tab einmal, damit die Anfrage erfasst wird."
+    "message": "Ruft die Posts und den Reposts-Tab dieses Profils über deine X-Sitzung ab. Öffne den Reposts-Tab einmal, damit sein Feed erfasst wird."
   },
   "btn_batch_graphql_likes_hint": {
-    "message": "Ruft deine gelikten Posts über deine X-Sitzung ab — viel schneller. Erweitert Threads & Artikel."
+    "message": "Ruft deine Likes direkt über deine X-Sitzung ab — ohne zu scrollen."
   },
   "fetch_mode_date_range": {
     "message": "Datumsbereich"
@@ -87,10 +87,10 @@
     "message": "Exportiert neue Posts bis zum ersten bereits erfassten Eintrag im Export-Verzeichnis."
   },
   "graphql_caption_resume": {
-    "message": "Setzt ältere Posts ab dem letzten Nachholen-Stopp fort, bis alles gesichert ist."
+    "message": "Exportiert ältere Posts ab dem letzten Nachholen-Stopp weiter."
   },
   "graphql_caption_daterange": {
-    "message": "Exportiert Posts innerhalb des Datumsbereichs, ohne die Nachholen-Position zu verschieben."
+    "message": "Exportiert Posts aus dem Datumsbereich unten, ohne deine Nachholen-Position zu ändern."
   },
   "graphql_step_page_bookmarks": {
     "message": "Lesezeichen-Tab neu laden"
@@ -108,10 +108,10 @@
     "message": "Lade dieses Profil neu, öffne dann den Reposts-Tab und lade ihn ebenfalls neu."
   },
   "graphql_step_page_reposts": {
-    "message": "Öffne den Reposts-Tab des Profils und lade ihn neu, damit die Feed-Anfrage erfasst wird."
+    "message": "Öffne den Reposts-Tab des Profils und lade ihn neu, damit sein Feed erfasst wird."
   },
   "graphql_step_tweet": {
-    "message": "Einen einzelnen Tweet in dieser Sitzung öffnen"
+    "message": "Einen einzelnen Post in dieser Sitzung öffnen"
   },
   "batch_exporting_queue": {
     "message": "Warteschlange wird exportiert…"
@@ -147,7 +147,7 @@
     "message": "Zurücksetzen"
   },
   "btn_batch_open_x": {
-    "message": "Öffne x.com, um Lesezeichen, ein Profil oder eine Auswahl im Batch zu exportieren."
+    "message": "Öffne x.com, um einen Batch-Export zu starten."
   },
   "btn_batch_open_bookmarks": {
     "message": "Öffne deine Lesezeichen-Seite, scrolle zum Laden von Posts und exportiere dann."
@@ -156,13 +156,13 @@
     "message": "Öffne eine Profilseite auf x.com, um dessen Posts zu exportieren. Reposts werden übersprungen."
   },
   "btn_batch_profile_hint": {
-    "message": "Exportiert die eigenen auf der Seite geladenen Posts dieses Profils als Markdown-Dateien in einen Ordner. Reposts werden übersprungen; scrolle, um mehr zu laden."
+    "message": "Exportiert die eigenen auf dieser Seite geladenen Posts dieses Profils. Reposts werden übersprungen; scrolle, um mehr zu laden."
   },
   "btn_batch_profile_reposts_hint": {
     "message": "Exportiert die Posts dieses Profils, einschließlich des geladenen Reposts-Tabs. Scrolle, um mehr zu laden."
   },
   "btn_batch_likes_hint": {
-    "message": "Exportiert alle auf dieser Seite geladenen gelikten Posts als Markdown-Dateien in einen Ordner. Scrolle auf deiner Likes-Seite, um mehr zu laden."
+    "message": "Exportiert alle auf dieser Seite geladenen gelikten Posts. Scrolle auf deiner Likes-Seite, um mehr zu laden."
   },
   "btn_batch_open_likes": {
     "message": "Öffne deine Likes-Seite auf x.com, um die von dir gelikten Posts zu exportieren."
@@ -171,7 +171,7 @@
     "message": "Timeline exportieren"
   },
   "btn_batch_timeline_hint": {
-    "message": "Exportiert jeden in deiner Home-Timeline geladenen Post als Markdown-Datei in einen Ordner. Scrolle, um mehr zu laden."
+    "message": "Exportiert jeden in deiner Home-Timeline geladenen Post. Scrolle, um mehr zu laden."
   },
   "btn_batch_open_timeline": {
     "message": "Öffne deine Home-Timeline, scrolle zum Laden von Posts und exportiere dann."
@@ -237,7 +237,7 @@
     "message": "Packt den Export in eine einzige .zip. Im Batch erhältst du einen statt Tausender Downloads; beim Einzelexport ein Archiv statt einer Markdown-Datei plus Medienordner."
   },
   "flood_hint": {
-    "message": "Viele einzelne Dateien können hunderte Downloads auslösen."
+    "message": "„Eine pro Post“ kann hunderte Browser-Downloads auslösen."
   },
   "flood_fix_zip": {
     "message": "ZIP aktivieren"
@@ -282,7 +282,7 @@
     "message": "Unterordner"
   },
   "opt_download_folder_title": {
-    "message": "Speichert Markdown-Dateien und Bilder in diesem Unterordner innerhalb deines Downloads-Ordners. Leer lassen, um direkt in Downloads zu speichern."
+    "message": "Speichert Exporte in diesem Unterordner innerhalb deines Downloads-Ordners. Leer lassen, um direkt in Downloads zu speichern."
   },
   "opt_download_folder_placeholder": {
     "message": "z. B. xclipper"
@@ -330,7 +330,7 @@
     "message": "Frontmatter-Felder"
   },
   "opt_frontmatter_help": {
-    "message": "Wähle, welche Einträge im YAML-Frontmatter erscheinen. Die Auswahl wird pro Modus gespeichert."
+    "message": "Wähle, welche Felder im YAML-Frontmatter erscheinen. Wird getrennt für Standard- und Obsidian-Modus gespeichert."
   },
   "opt_frontmatter_mode_default": {
     "message": "Standardmodus"
@@ -354,13 +354,13 @@
     "message": "Obsidian-optimiertes Frontmatter"
   },
   "opt_obsidian_friendly_title": {
-    "message": "Erzeugt für Obsidian optimiertes Frontmatter: Wikilink-Autor, Tags sowie Veröffentlichungs-/Erstellungsdaten"
+    "message": "Formatiert Frontmatter für Obsidian: Wikilink-Autor, Tags sowie Veröffentlichungs- und Erstellungsdaten."
   },
   "opt_obsidian_vault": {
     "message": "Vault-Name"
   },
   "opt_obsidian_vault_title": {
-    "message": "Wird vom Button 'Zu Obsidian hinzufügen' verwendet. Leer lassen, damit Obsidian den zuletzt verwendeten Vault auswählt."
+    "message": "Wird von „Zu Obsidian hinzufügen“ genutzt. Leer lassen für den zuletzt geöffneten Vault."
   },
   "opt_obsidian_vault_placeholder": {
     "message": "(optional)"
@@ -378,7 +378,7 @@
     "message": "Tags"
   },
   "opt_obsidian_tags_title": {
-    "message": "Kommagetrennte Tags im Obsidian-optimierten Frontmatter. Tippe { für einen Platzhalter. Leer = Standard (clippings, x, {type})."
+    "message": "Kommagetrennte Tags für das Obsidian-optimierte Frontmatter. Tippe { für einen Platzhalter. Leer lassen für den Standard (clippings, x, {type})."
   },
   "opt_obsidian_tags_placeholder": {
     "message": "clippings, x, {type}"
@@ -402,13 +402,13 @@
     "message": "Medien"
   },
   "opt_metadata_title": {
-    "message": "Likes, Reposts, Aufrufe als YAML-Frontmatter hinzufügen"
+    "message": "Fügt Autor, Datum, Link und Engagement-Zahlen als YAML-Frontmatter hinzu."
   },
   "opt_metadata": {
     "message": "Metadaten einschließen (YAML-Frontmatter)"
   },
   "opt_inline_stats_title": {
-    "message": "Likes, Reposts, Antworten, Lesezeichen und Aufrufe als Zeile im Markdown-Text einfügen"
+    "message": "Zeigt Likes, Reposts, Antworten, Lesezeichen und Aufrufe als Zeile im Markdown-Text an."
   },
   "opt_inline_stats": {
     "message": "Engagement-Statistiken inline anzeigen"
@@ -417,7 +417,7 @@
     "message": "Reposts einschließen"
   },
   "opt_close_tab_title": {
-    "message": "Tab nach dem Export über Inline-Button oder Rechtsklick-Menü automatisch schließen"
+    "message": "Schließt den über Inline-Button oder Rechtsklick-Menü geöffneten Tab automatisch nach dem Export."
   },
   "opt_close_tab": {
     "message": "Neuen Tab nach dem Export schließen"
@@ -453,34 +453,34 @@
     "message": "Tweet als CSV herunterladen"
   },
   "opt_show_inline_title": {
-    "message": "Fügt einen Download-Button neben dem Teilen-Button in der Aktionsleiste jedes Tweets hinzu"
+    "message": "Fügt einen XClipper-Button neben „Teilen“ in der Aktionsleiste jedes Posts hinzu."
   },
   "opt_show_inline": {
     "message": "Inline-Button auf Tweets anzeigen"
   },
   "opt_inline_copies_title": {
-    "message": "Wenn aktiviert, kopiert der Inline-Button auf jedem Tweet das Markdown in die Zwischenablage, statt eine Datei herunterzuladen."
+    "message": "Kopiert beim Klick auf den Inline-Button Markdown in die Zwischenablage, statt eine Datei herunterzuladen."
   },
   "opt_inline_copies": {
     "message": "Inline-Button kopiert stattdessen"
   },
   "footer_hint": {
-    "message": "Öffne einen Tweet oder Artikel auf X.com, um zu beginnen"
+    "message": "Öffne zuerst einen Post oder Artikel auf x.com."
   },
   "error_reload": {
     "message": "Lade die Seite neu und versuche es erneut."
   },
   "error_specific_page": {
-    "message": "Öffne die Seite eines bestimmten Tweets oder Artikels (mit /status/ in der URL)."
+    "message": "Öffne eine bestimmte Post- oder Artikelseite (URL mit /status/)."
   },
   "error_failed": {
-    "message": "Inhalt konnte nicht extrahiert werden."
+    "message": "Post konnte nicht gelesen werden. Lade die Seite neu und versuche es erneut."
   },
   "error_unexpected": {
-    "message": "Ein unerwarteter Fehler ist aufgetreten."
+    "message": "Etwas ist schiefgelaufen. Lade die Seite neu und versuche es erneut."
   },
   "error_no_tab": {
-    "message": "Kein aktiver Tab."
+    "message": "Kein Zugriff auf den aktuellen Tab. Öffne das Popup erneut."
   },
   "download_failed": {
     "message": "Fehler beim Herunterladen."
@@ -501,7 +501,7 @@
     "message": "Heruntergeladen!"
   },
   "pdf_downloaded": {
-    "message": "PDF heruntergeladen!"
+    "message": "Druckvorschau geöffnet — als PDF speichern."
   },
   "article_copied": {
     "message": "Artikel kopiert!"
@@ -553,7 +553,7 @@
     "message": "Warum?"
   },
   "batch_step_tweet_help": {
-    "message": "Erfasst deine lokale Sitzungsanfrage, damit vollständige Threads und Artikel erweitert werden können."
+    "message": "Ermöglicht XClipper den lokalen Zugriff auf deine X-Sitzung, um vollständige Threads und Artikel zu erweitern."
   },
   "batch_complete_steps": {
     "message": "Obige Schritte abschließen"
@@ -570,13 +570,13 @@
     }
   },
   "batch_rate_limit_body": {
-    "message": "XClipper hat zum Schutz deiner X-Sitzung gestoppt. Offene Posts werden beim nächsten Lauf geholt — warte ca. 15 Minuten vor dem nächsten Versuch."
+    "message": "Zum Schutz deiner X-Sitzung gestoppt. Warte etwa 15 Minuten und starte erneut, um offene Posts nachzuholen."
   },
   "batch_rate_limit_dismiss": {
     "message": "Verstanden"
   },
   "batch_reset_confirm_btn": {
-    "message": "Leeren"
+    "message": "Verzeichnis leeren"
   },
   "batch_cancel": {
     "message": "Abbrechen"
@@ -588,7 +588,7 @@
     "message": "übersprungen"
   },
   "batch_cancelled": {
-    "message": "Abgebrochen"
+    "message": "Gestoppt"
   },
   "batch_auto_failed": {
     "message": "Export mit Auto Voll/Auto Schnell fehlgeschlagen"
@@ -612,19 +612,25 @@
     "message": "Alle Quellen zurücksetzen"
   },
   "settings_reset_all_desc": {
-    "message": "Löscht gemerkte IDs für Lesezeichen, Likes und Profil. Lokale Dateien werden nie gelöscht."
+    "message": "Setzt Export-Einträge für Lesezeichen, Likes und Profil zurück, damit Posts erneut exportiert werden können. Gespeicherte Dateien werden nie gelöscht."
+  },
+  "settings_reset_confirm_msg": {
+    "message": "Export-Verzeichnisse für Lesezeichen, Likes und Profil leeren? Gespeicherte Dateien werden nicht gelöscht."
+  },
+  "settings_reset_confirm_btn": {
+    "message": "Alle leeren"
   },
   "settings_reset_done": {
-    "message": "Alle Quellen-Verzeichnisse geleert."
+    "message": "Alle Export-Verzeichnisse geleert."
   },
   "batch_scroll_catchup_caption": {
-    "message": "Exportiert geladene neue Posts bis zum Export-Verzeichnis. Nachholen und Datumsbereich erfordern Auto Voll oder Auto Schnell."
+    "message": "Exportiert geladene Posts bis zum Export-Verzeichnis. Wähle Auto Voll oder Auto Schnell in den Optionen für Nachholen oder Datumsbereich."
   },
   "batch_on_this_page_scroll": {
     "message": "Diese Seite (Scroll):"
   },
   "batch_one_off_note": {
-    "message": "Einmaliger Export geladener oder ausgewählter Posts auf dieser Seite per Scroll."
+    "message": "Exportiert Posts dieser Seite per Scroll. Aktualisiert dein Export-Verzeichnis nicht."
   },
   "batch_options_title": {
     "message": "Optionen"
@@ -645,7 +651,7 @@
     "message": "Export-Verzeichnis zurücksetzen bestätigen"
   },
   "batch_reset_confirm_ledger": {
-    "message": "Export-Verzeichnis dieser Quelle leeren? Gespeicherte Dateien werden nie gelöscht."
+    "message": "Export-Verzeichnis dieser Quelle leeren? Gespeicherte Dateien werden nicht gelöscht."
   },
   "batch_archived_count": {
     "message": "$COUNT$ archiviert",
@@ -733,7 +739,7 @@
     "message": "Post bereit"
   },
   "single_status_thread_ready": {
-    "message": "Aktiver Thread · Bereit"
+    "message": "Thread bereit"
   },
   "single_status_article_ready": {
     "message": "Artikel bereit"
@@ -745,7 +751,7 @@
     "message": "Neuladen erforderlich"
   },
   "single_waiting_sub": {
-    "message": "Öffne einen Tweet, Thread oder Artikel auf x.com zum Speichern."
+    "message": "Öffne einen Post, Thread oder Artikel auf x.com zum Speichern."
   },
   "single_reload_sub": {
     "message": "Lade diesen Post neu, damit XClipper ihn lesen kann."
@@ -796,7 +802,7 @@
     "message": "Gestaltetes HTML"
   },
   "single_fmt_json_desc": {
-    "message": "Dokument-AST"
+    "message": "Strukturierte Daten"
   },
   "single_fmt_txt_desc": {
     "message": "Klartext"
@@ -819,7 +825,7 @@
     "message": "Posts & Reposts werden geladen…"
   },
   "batch_phase_expanding_earlier": {
-    "message": "Frühere Einträge werden erweitert…"
+    "message": "Offene Posts werden wiederholt…"
   },
   "batch_phase_expanding_threads": {
     "message": "Threads & Artikel werden erweitert…"
@@ -841,5 +847,17 @@
   },
   "batch_source_aria": {
     "message": "Batch-Quelle"
+  },
+  "inline_btn_download_aria": {
+    "message": "Als Markdown herunterladen (XClipper)"
+  },
+  "inline_btn_copy_aria": {
+    "message": "Als Markdown kopieren (XClipper)"
+  },
+  "inline_btn_download_title": {
+    "message": "Als Markdown herunterladen (XClipper)\nShift/Alt-Klick: nur diesen Post"
+  },
+  "inline_btn_copy_title": {
+    "message": "Als Markdown kopieren (XClipper)\nShift/Alt-Klick: nur diesen Post"
   }
 }

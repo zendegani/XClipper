@@ -118,7 +118,7 @@ export async function startScrollBatch(
 ): Promise<ScrollBatchStartResponse> {
   const existing = await loadJob();
   if (existing && (existing.status === 'running' || existing.status === 'paused')) {
-    return { success: false, error: 'A batch job is already running' };
+    return { success: false, error: 'A batch export is already running.' };
   }
   if (!Array.isArray(rawUrls)) {
     return { success: false, error: 'urls must be an array of status permalinks' };
@@ -140,7 +140,7 @@ export async function startScrollBatch(
     const ledger = new Set(await loadExported(origin));
     fresh = filterScrollCatchUpUrls(job.urls, ledger);
     if (fresh.length === 0) {
-      return { success: false, error: 'Everything loaded was already exported — use Reset to export again' };
+      return { success: false, error: 'All loaded posts are already in your Export ledger. Use Reset to export them again.' };
     }
     if (fresh.length < job.urls.length) {
       log(`${job.urls.length - fresh.length} already-exported item(s) skipped`);
@@ -182,7 +182,7 @@ export async function appendScrollBatch(rawUrls: unknown): Promise<ScrollBatchSt
     candidates = filterScrollCatchUpUrls(urls, exportedIds, queuedIds);
   }
   const { job: next, added } = appendUrls(job, candidates, exportedIds);
-  if (added === 0) return { success: false, error: 'Nothing new to add' };
+  if (added === 0) return { success: false, error: 'No new posts to add to the queue.' };
   await saveJob(next);
   log(`appended ${added} item(s) to job ${job.id}: ${next.urls.length} total`);
   // If the job had drained to its last item and was idling between dispatches,
@@ -340,7 +340,7 @@ async function continueAfter(job: ScrollBatchJob): Promise<void> {
   // or serving walls (ADR 0002 #7) — pause instead of grinding the rest of the
   // queue into the same wall. Resume clears the counter for a fresh attempt.
   if (job.consecutiveFailures >= FAILURE_PAUSE_THRESHOLD) {
-    const reason = `${job.consecutiveFailures} items failed in a row — X may be rate-limiting`;
+    const reason = `${job.consecutiveFailures} posts failed in a row — X may be rate-limiting.`;
     log(`auto-paused — ${reason}`);
     await saveJob({ ...pauseJob(job), pauseReason: reason });
     return;

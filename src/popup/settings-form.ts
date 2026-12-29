@@ -722,7 +722,7 @@ export function initSettingsForm(): void {
     settingsResetConfirm?.classList.add('hidden');
     void resetHistory().finally(() => {
       if (settingsResetStatus) {
-        settingsResetStatus.textContent = t('settings_reset_done', 'All source ledgers cleared.');
+        settingsResetStatus.textContent = t('settings_reset_done', 'All Export ledgers cleared.');
         settingsResetStatus.classList.remove('hidden');
       }
       window.dispatchEvent(new Event(POPUP_EVENTS.ledgerReset));

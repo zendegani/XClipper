@@ -275,7 +275,7 @@ async function setSingleReadyPreview(page) {
     const sub = document.getElementById('single-readiness-sub');
     const reloadBtn = document.getElementById('btn-single-readiness-reload');
     if (pill) pill.className = 'xc-status-pill';
-    if (status) status.textContent = t('single_status_thread_ready', 'Active thread · Ready');
+    if (status) status.textContent = t('single_status_thread_ready', 'Thread ready');
     if (counts) {
       const posts = t('single_count_posts', '14 posts', ['14']);
       const media = t('single_count_media', '2 media', ['2']);
@@ -338,7 +338,7 @@ async function applyBatchSetupChecklistPreview(page) {
       title.textContent = t('batch_checklist_two', `2 quick steps for ${engineName}`, [engineName]);
     }
     const pageLabel = stepPage?.querySelector('.graphql-step-label');
-    if (pageLabel) pageLabel.textContent = t('graphql_step_page_bookmarks', 'Reload bookmarks tab');
+    if (pageLabel) pageLabel.textContent = t('graphql_step_page_bookmarks', 'Reload Bookmarks tab');
     if (stepPage) {
       stepPage.dataset.state = 'missing';
       stepPage.classList.remove('hidden');

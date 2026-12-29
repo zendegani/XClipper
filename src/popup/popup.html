@@ -99,7 +99,7 @@
           <span id="single-readiness-counts" class="xc-stamp hidden"></span>
         </div>
         <div class="xc-readiness-line2">
-          <span id="single-readiness-sub" class="xc-readiness-sub is-muted" data-i18n="single_waiting_sub">Open a tweet, thread, or article on x.com to clip.</span>
+          <span id="single-readiness-sub" class="xc-readiness-sub is-muted" data-i18n="single_waiting_sub">Open a post, thread, or article on x.com to clip.</span>
           <button id="btn-single-readiness-reload" class="xc-btn-sm hidden" type="button" data-i18n="single_reload_post">Reload post</button>
         </div>
       </div>
@@ -117,9 +117,9 @@
         </div>
         <div id="batch-reset-confirm" class="xc-notice is-warn xc-readiness-confirm hidden" role="alertdialog"
           aria-label="Confirm reset Export ledger" data-i18n-aria-label="batch_reset_confirm_aria">
-          <div id="batch-reset-confirm-text" data-i18n="batch_reset_confirm_ledger">Clear this source's Export ledger? Saved files are never deleted.</div>
+          <div id="batch-reset-confirm-text" data-i18n="batch_reset_confirm_ledger">Clear this source’s Export ledger? Your saved files won’t be deleted.</div>
           <div class="xc-notice-actions">
-            <button id="btn-batch-reset-confirm" class="xc-btn-sm is-danger" type="button" data-i18n="batch_reset_confirm_btn">Clear</button>
+            <button id="btn-batch-reset-confirm" class="xc-btn-sm is-danger" type="button" data-i18n="batch_reset_confirm_btn">Clear ledger</button>
             <button id="btn-batch-reset-cancel" class="xc-btn-sm" type="button" data-i18n="batch_cancel">Cancel</button>
           </div>
         </div>
@@ -179,7 +179,7 @@
                 <polyline points="14 2 14 8 20 8" />
                 <text x="6.5" y="18" font-size="6.5" font-weight="800" fill="currentColor" stroke="none">PDF</text>
               </svg>
-              <span class="btn-label" data-i18n="btn_pdf">Export .pdf</span>
+              <span class="btn-label" data-i18n="btn_pdf">Export PDF</span>
             </button>
 
             <button id="btn-obsidian" class="xc-sec-btn btn-action" type="button" disabled>
@@ -206,7 +206,7 @@
             </button>
             <button id="btn-fmt-json" class="xc-fmt-opt btn-fmt" type="button" role="radio" aria-checked="false" data-format="json">
               <span class="xc-fmt-ext">.json</span>
-              <small class="xc-fmt-desc" data-i18n="single_fmt_json_desc">Document AST</small>
+              <small class="xc-fmt-desc" data-i18n="single_fmt_json_desc">Structured data</small>
             </button>
             <button id="btn-fmt-txt" class="xc-fmt-opt btn-fmt" type="button" role="radio" aria-checked="false" data-format="txt">
               <span class="xc-fmt-ext">.txt</span>
@@ -320,7 +320,7 @@
             </div>
           </div>
 
-          <p id="batch-one-off-note" class="xc-inline-note hidden" data-i18n="batch_one_off_note">One-off export of loaded or picked posts on this page using Scroll.</p>
+          <p id="batch-one-off-note" class="xc-inline-note hidden" data-i18n="batch_one_off_note">Exports posts from this page with Scroll. Doesn’t update your Export ledger.</p>
 
           <div id="batch-opts-box" class="xc-opts-box">
             <button type="button" id="batch-opts-trigger" class="xc-opts-trigger" aria-expanded="false" aria-controls="batch-opts-body">
@@ -406,23 +406,23 @@
             <div class="xc-step-row graphql-step" id="graphql-step-page">
               <span class="xc-step-left">
                 <span class="xc-step-num graphql-step-dot" aria-hidden="true">1</span>
-                <span class="graphql-step-label" data-i18n="graphql_step_page_bookmarks">Reload bookmarks tab</span>
+                <span class="graphql-step-label" data-i18n="graphql_step_page_bookmarks">Reload Bookmarks tab</span>
               </span>
               <button id="btn-fix-step-page" class="xc-btn-sm" type="button" data-i18n="batch_step_reload">Reload</button>
             </div>
             <div class="xc-step-row graphql-step" id="graphql-step-tweet">
               <span class="xc-step-left">
                 <span class="xc-step-num graphql-step-dot" aria-hidden="true">2</span>
-                <span class="graphql-step-label" data-i18n="graphql_step_tweet">Open any single tweet once this session</span>
+                <span class="graphql-step-label" data-i18n="graphql_step_tweet">Open any single post once this session</span>
               </span>
               <button id="btn-fix-step-tweet" class="xc-btn-sm" type="button" aria-expanded="false" aria-controls="graphql-step-tweet-help" data-i18n="batch_step_how">Why?</button>
             </div>
-            <p id="graphql-step-tweet-help" class="xc-inline-note hidden" data-i18n="batch_step_tweet_help">Captures your local session query so threads and articles can be expanded.</p>
+            <p id="graphql-step-tweet-help" class="xc-inline-note hidden" data-i18n="batch_step_tweet_help">Lets XClipper read your local X session so it can expand full threads and articles.</p>
           </div>
 
           <div id="batch-rate-limit" class="xc-notice is-warn hidden" role="alert">
             <div class="xc-notice-head" id="batch-rate-limit-title">Stopped for X rate limit</div>
-            <div id="batch-rate-limit-body" data-i18n="batch_rate_limit_body">XClipper stopped to protect your X session. Unfinished posts will be fetched on your next run — wait roughly 15 minutes before retrying.</div>
+            <div id="batch-rate-limit-body" data-i18n="batch_rate_limit_body">Stopped to protect your X session. Wait about 15 minutes, then run again to fetch unfinished posts.</div>
             <div class="xc-notice-actions">
               <button id="btn-rate-limit-dismiss" class="xc-btn-sm" type="button" data-i18n="batch_rate_limit_dismiss">Got it</button>
             </div>
@@ -437,7 +437,7 @@
           </div>
 
           <div id="flood-hint" class="xc-notice is-warn hidden" role="status">
-            <div data-i18n="flood_hint">Exporting many separate files may trigger hundreds of downloads.</div>
+            <div data-i18n="flood_hint">One per post may trigger hundreds of browser downloads.</div>
             <div class="xc-notice-actions">
               <button id="flood-fix" class="xc-btn-sm is-primary" type="button"></button>
             </div>
@@ -503,7 +503,7 @@
                 <span class="xc-switch-track"></span>
               </span>
             </label>
-            <p id="help-inline-stats" class="xc-setting-help" data-i18n="opt_inline_stats_title">Render likes, reposts, replies, bookmarks, and views as a row in the Markdown body</p>
+            <p id="help-inline-stats" class="xc-setting-help" data-i18n="opt_inline_stats_title">Show likes, reposts, replies, bookmarks, and views as a row in the Markdown body.</p>
           </div>
           <div class="xc-setting-item">
             <label class="xc-toggle-row">
@@ -513,7 +513,7 @@
                 <span class="xc-switch-track"></span>
               </span>
             </label>
-            <p id="help-metadata" class="xc-setting-help" data-i18n="opt_metadata_title">Add likes, reposts, views as YAML frontmatter</p>
+            <p id="help-metadata" class="xc-setting-help" data-i18n="opt_metadata_title">Add author, date, link, and engagement counts as YAML frontmatter.</p>
           </div>
         </div>
       </details>
@@ -540,7 +540,7 @@
                 <span class="xc-switch-track"></span>
               </span>
             </label>
-            <p id="help-obsidian-friendly" class="xc-setting-help" data-i18n="opt_obsidian_friendly_title">Emit frontmatter optimized for Obsidian: wikilink author, tags, published/created dates</p>
+            <p id="help-obsidian-friendly" class="xc-setting-help" data-i18n="opt_obsidian_friendly_title">Format frontmatter for Obsidian: wikilink author, tags, and published/created dates.</p>
           </div>
 
           <div class="xc-setting-item">
@@ -549,7 +549,7 @@
               <input type="text" id="txt-obsidian-vault" class="xc-input" autocomplete="off" spellcheck="false"
                 placeholder="(optional)" data-i18n-placeholder="opt_obsidian_vault_placeholder" aria-describedby="help-obsidian-vault" />
             </label>
-            <p id="help-obsidian-vault" class="xc-setting-help" data-i18n="opt_obsidian_vault_title">Used by the 'Add to Obsidian' button. Leave blank to let Obsidian pick the last-used vault.</p>
+            <p id="help-obsidian-vault" class="xc-setting-help" data-i18n="opt_obsidian_vault_title">Used by Add to Obsidian. Leave blank to use your last-opened vault.</p>
           </div>
 
           <div class="xc-setting-item">
@@ -579,7 +579,7 @@
               </span>
               <div id="obsidian-tags-preview" class="tag-preview" aria-live="polite"></div>
             </div>
-            <p id="help-obsidian-tags" class="xc-setting-help" data-i18n="opt_obsidian_tags_title">Comma-separated tags emitted in the Obsidian-friendly frontmatter. Type { to insert a placeholder. Leave empty for the default (clippings, x, {type}).</p>
+            <p id="help-obsidian-tags" class="xc-setting-help" data-i18n="opt_obsidian_tags_title">Comma-separated tags added to Obsidian-friendly frontmatter. Type { to insert a placeholder. Leave blank for the default (clippings, x, {type}).</p>
             <div id="obsidian-tags-hint" class="xc-inline-placeholders" hidden>
               <ul class="field-hint-list">
                 <li><code>{date}</code><span data-i18n="opt_filename_hint_date">publish date (YYYY-MM-DD)</span></li>
@@ -610,7 +610,7 @@
               <input type="text" id="txt-download-folder" class="xc-input" autocomplete="off" spellcheck="false"
                 placeholder="e.g. xclipper" data-i18n-placeholder="opt_download_folder_placeholder" aria-describedby="help-download-folder" />
             </label>
-            <p id="help-download-folder" class="xc-setting-help" data-i18n="opt_download_folder_title">Save Markdown and images under this subfolder inside your Downloads folder. Leave blank to save directly in Downloads.</p>
+            <p id="help-download-folder" class="xc-setting-help" data-i18n="opt_download_folder_title">Save exports under this subfolder in Downloads. Leave blank to save directly in Downloads.</p>
           </div>
 
           <div class="xc-setting-item">
@@ -655,11 +655,11 @@
           </svg>
         </summary>
         <div class="xc-drawer-body">
-          <p class="xc-setting-help" data-i18n="opt_frontmatter_help">Pick which entries appear in the YAML frontmatter. Selections are saved per mode.</p>
+          <p class="xc-setting-help" data-i18n="opt_frontmatter_help">Choose which fields appear in YAML frontmatter. Saved separately for Default and Obsidian-friendly modes.</p>
           <div class="fm-picker-list" data-mode="default">
             <div class="fm-picker-mode-header">
               <span class="fm-picker-mode-label" data-i18n="opt_frontmatter_mode_default">Default mode</span>
-              <button type="button" class="fm-picker-select-all" data-mode="default" data-i18n="opt_frontmatter_select_all">Activate all</button>
+              <button type="button" class="fm-picker-select-all" data-mode="default" data-i18n="opt_frontmatter_select_all">Enable all</button>
             </div>
             <div class="fm-picker-fields">
               <label class="fm-field"><span class="fm-field-name">author</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="author" /><span class="xc-switch-track"></span></span></label>
@@ -679,7 +679,7 @@
           <div class="fm-picker-list" data-mode="obsidian" hidden>
             <div class="fm-picker-mode-header">
               <span class="fm-picker-mode-label" data-i18n="opt_frontmatter_mode_obsidian">Obsidian-friendly mode</span>
-              <button type="button" class="fm-picker-select-all" data-mode="obsidian" data-i18n="opt_frontmatter_select_all">Activate all</button>
+              <button type="button" class="fm-picker-select-all" data-mode="obsidian" data-i18n="opt_frontmatter_select_all">Enable all</button>
             </div>
             <div class="fm-picker-fields">
               <label class="fm-field"><span class="fm-field-name">title</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="title" /><span class="xc-switch-track"></span></span></label>
@@ -721,7 +721,7 @@
                 <span class="xc-switch-track"></span>
               </span>
             </label>
-            <p id="help-show-inline" class="xc-setting-help" data-i18n="opt_show_inline_title">Add a download button next to share on each tweet's action bar</p>
+            <p id="help-show-inline" class="xc-setting-help" data-i18n="opt_show_inline_title">Add an XClipper button next to Share on each post’s action bar.</p>
           </div>
           <div class="xc-setting-item">
             <label class="xc-toggle-row">
@@ -731,17 +731,17 @@
                 <span class="xc-switch-track"></span>
               </span>
             </label>
-            <p id="help-inline-copies" class="xc-setting-help" data-i18n="opt_inline_copies_title">When enabled, the inline icon on each tweet copies markdown to the clipboard instead of downloading a file</p>
+            <p id="help-inline-copies" class="xc-setting-help" data-i18n="opt_inline_copies_title">Copy Markdown to the clipboard instead of downloading when you click the inline button.</p>
           </div>
           <div class="xc-setting-item">
             <label class="xc-toggle-row">
-              <span class="xc-toggle-label" data-i18n="opt_close_tab">Close tab after export</span>
+              <span class="xc-toggle-label" data-i18n="opt_close_tab">Close the new tab after export</span>
               <span class="xc-switch">
                 <input type="checkbox" id="chk-close-tab" class="toggle-input" aria-describedby="help-close-tab" />
                 <span class="xc-switch-track"></span>
               </span>
             </label>
-            <p id="help-close-tab" class="xc-setting-help" data-i18n="opt_close_tab_title">Close the tab automatically after exporting from a tweet's inline button or right-click menu</p>
+            <p id="help-close-tab" class="xc-setting-help" data-i18n="opt_close_tab_title">Automatically close the tab opened by the inline button or right-click menu after export finishes.</p>
           </div>
         </div>
       </details>
@@ -755,15 +755,15 @@
           </svg>
         </summary>
         <div class="xc-drawer-body">
-          <p class="xc-setting-help" data-i18n="settings_reset_all_desc">Clears tracked IDs across Bookmarks, Likes, and Profile. Never deletes local files.</p>
+          <p class="xc-setting-help" data-i18n="settings_reset_all_desc">Reset export records for Bookmarks, Likes, and Profile so posts can be exported again. Saved files are never deleted.</p>
           <div class="xc-ledger-actions">
             <button id="btn-settings-reset-all" class="xc-btn-sm is-danger" type="button" data-i18n="settings_reset_all">Reset all sources</button>
             <span id="settings-reset-status" class="xc-setting-status hidden" role="status" aria-live="polite"></span>
           </div>
           <div id="settings-reset-confirm" class="xc-notice is-warn hidden" role="alertdialog" aria-labelledby="settings-reset-confirm-text">
-            <p id="settings-reset-confirm-text" data-i18n="settings_reset_all_desc">Clears tracked IDs across Bookmarks, Likes, and Profile. Never deletes local files.</p>
+            <p id="settings-reset-confirm-text" data-i18n="settings_reset_confirm_msg">Clear Export ledgers for Bookmarks, Likes, and Profile? Your saved files won’t be deleted.</p>
             <div class="xc-notice-actions">
-              <button id="btn-settings-reset-confirm" class="xc-btn-sm is-danger" type="button" data-i18n="batch_reset_confirm_btn">Clear</button>
+              <button id="btn-settings-reset-confirm" class="xc-btn-sm is-danger" type="button" data-i18n="settings_reset_confirm_btn">Clear all ledgers</button>
               <button id="btn-settings-reset-cancel" class="xc-btn-sm" type="button" data-i18n="batch_cancel">Cancel</button>
             </div>
           </div>

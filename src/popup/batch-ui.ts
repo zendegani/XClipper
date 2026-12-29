@@ -294,23 +294,23 @@ async function refreshGraphqlIdle(source: LedgerSource): Promise<void> {
     hint = chkIncludeReposts.checked
       ? t(
           'btn_batch_graphql_profile_reposts_hint',
-          "Fetch this profile's posts and Reposts tab through your X session. Open the Reposts tab once so that request is captured."
+          'Fetch this profile’s posts and Reposts tab through your X session. Open the Reposts tab once so its feed is captured.'
         )
       : t(
           'btn_batch_graphql_profile_hint',
-          "Fetch this profile's own posts through your X session — much faster. Reposts are skipped."
+          'Fetch this profile’s own posts through your X session. Reposts are skipped.'
         );
   } else if (source === 'likes') {
     label = taskCtaLabel('likes');
     hint = t(
       'btn_batch_graphql_likes_hint',
-      'Fetch your liked posts through your X session — much faster. Expands threads & articles.'
+      'Fetch your Likes directly through your X session — no scrolling needed.'
     );
   } else {
     label = taskCtaLabel('bookmarks');
     hint = t(
       'btn_batch_graphql_hint',
-      'Fetch all your bookmarks through your X session — much faster. Expands threads & articles.'
+      'Fetch your Bookmarks directly through your X session — no scrolling needed.'
     );
   }
 
@@ -342,7 +342,7 @@ async function refreshScrollIdle(): Promise<void> {
             'btn_batch_select_hint',
             'Pick individual tweets on the current page with checkboxes, then export the selection.'
           )
-        : t('btn_batch_open_x', 'Open x.com to batch-export bookmarks, a profile, or a selection.')
+        : t('btn_batch_open_x', 'Open x.com to run a batch export.')
     );
     return;
   }
@@ -450,25 +450,25 @@ async function renderOnSourceButton(
       ? chkIncludeReposts.checked
         ? t(
             'btn_batch_profile_reposts_hint',
-            "Export this profile's posts, including the Reposts tab when it is loaded. Scroll to load more."
+            'Export this profile’s posts, including the Reposts tab when loaded. Scroll to load more.'
           )
         : t(
             'btn_batch_profile_hint',
-            "Export this profile's own posts loaded on the page as Markdown files into one folder. Reposts are skipped; scroll to load more."
+            'Export this profile’s own posts loaded on this page. Reposts are skipped; scroll to load more.'
           )
       : activeTab === 'likes'
         ? t(
             'btn_batch_likes_hint',
-            'Export every liked post loaded on this page as Markdown files into one folder. Scroll your Likes page to load more.'
+            'Export every liked post loaded on this page. Scroll your Likes page to load more.'
           )
         : activeTab === 'timeline'
           ? t(
               'btn_batch_timeline_hint',
-              'Export every post loaded in your home timeline as Markdown files into one folder. Scroll to load more.'
+              'Export every post loaded in your home timeline. Scroll to load more.'
             )
           : t(
               'btn_batch_hint',
-              'Export every bookmark loaded on this page as Markdown files into one folder. Scroll the bookmarks page to load more.'
+              'Export every bookmark loaded on this page. Scroll to load more.'
             );
   setButton(base + suffix, !waitingConsent && fresh.length > 0, tooltip);
 }
@@ -709,7 +709,7 @@ export async function initBatchUi(): Promise<void> {
   btnBatchReset.addEventListener('click', () => {
     batchResetConfirmText.textContent = t(
       'batch_reset_confirm_ledger',
-      "Clear this source's Export ledger? Saved files are never deleted."
+      'Clear this source’s Export ledger? Your saved files won’t be deleted.'
     );
     batchResetConfirm.classList.remove('hidden');
     btnBatchResetCancel.focus();

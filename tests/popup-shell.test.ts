@@ -688,7 +688,7 @@ describe('Settings view navigation, accordions, coupling, inline help, and globa
 
     expect(confirmBar.classList.contains('hidden')).toBe(false);
     expect(confirmBar.textContent).toContain(
-      'Clears tracked IDs across Bookmarks, Likes, and Profile. Never deletes local files.'
+      'Clear Export ledgers for Bookmarks, Likes, and Profile? Your saved files won’t be deleted.'
     );
     expect(document.activeElement).toBe(btnCancel);
 

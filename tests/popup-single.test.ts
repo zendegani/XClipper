@@ -305,7 +305,7 @@ describe('Single export Readiness Strip and URL gating', () => {
 
     const strip = document.getElementById('single-readiness')!;
     expect(strip.classList.contains('hidden')).toBe(false);
-    expect(document.getElementById('single-readiness-status')!.textContent).toBe('Active thread · Ready');
+    expect(document.getElementById('single-readiness-status')!.textContent).toBe('Thread ready');
     expect(document.getElementById('single-readiness-counts')!.textContent).toBe('14 posts · 2 media');
     expect(document.getElementById('single-readiness-sub')!.textContent).toBe(
       '@karpathy — How I organize long-form notes'
@@ -362,7 +362,7 @@ describe('Single export Readiness Strip and URL gating', () => {
 
     expect(document.getElementById('single-readiness-status')!.textContent).toBe('Waiting for X post');
     expect(document.getElementById('single-readiness-sub')!.textContent).toBe(
-      'Open a tweet, thread, or article on x.com to clip.'
+      'Open a post, thread, or article on x.com to clip.'
     );
     expect(document.getElementById('single-readiness-counts')!.classList.contains('hidden')).toBe(true);
 
@@ -378,7 +378,7 @@ describe('Single export Readiness Strip and URL gating', () => {
     });
 
     expect(document.getElementById('single-readiness-pill')!.classList.contains('is-warn')).toBe(true);
-    expect(document.getElementById('single-readiness-status')!.textContent).toBe('Reload post needed');
+    expect(document.getElementById('single-readiness-status')!.textContent).toBe('Reload needed');
     const reloadBtn = document.getElementById('btn-single-readiness-reload') as HTMLButtonElement;
     expect(reloadBtn.classList.contains('hidden')).toBe(false);
     expect(tabsReload).not.toHaveBeenCalled();
@@ -612,7 +612,7 @@ describe('Single export handoff, reopen busy state, and PDF flow', () => {
     expect(btnDownload.disabled).toBe(false);
   });
 
-  it('keeps Export .pdf working end-to-end via EXPORT_PDF message', async () => {
+  it('keeps Export PDF working end-to-end via EXPORT_PDF message', async () => {
     const { tabsSendMessage, flush } = await bootSinglePopup({
       pdfResponse: { success: true },
     });
@@ -625,6 +625,6 @@ describe('Single export handoff, reopen busy state, and PDF flow', () => {
       { action: 'EXPORT_PDF' },
       expect.any(Function)
     );
-    expect(document.getElementById('status')!.textContent).toContain('PDF downloaded!');
+    expect(document.getElementById('status')!.textContent).toContain('Print preview opened — save as PDF.');
   });
 });
