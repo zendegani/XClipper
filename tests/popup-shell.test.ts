@@ -444,8 +444,8 @@ describe('Archival Index Slip shell, shared header, and store URL parity', () =>
 
   it('implements Archival Index Slip CSS tokens, thin scrollbar, fixed obsidian contrast, and no thick border-left stripes', () => {
     const css = readFileSync(POPUP_CSS_PATH, 'utf8');
-    expect(css).toContain('--xc-header-bg: #1A3256');
-    expect(css).toContain('--xc-header-bg: #152744');
+    expect(css).toContain('--xc-header-bg: #E8EFF8');
+    expect(css).toContain('--xc-header-bg: #1B2940');
     expect(css).toContain('--xc-primary: #2B4C7E');
     expect(css).toContain('--xc-primary: #4B7BC7');
     expect(css).toContain('--xc-obsidian: #6D4AFF');
