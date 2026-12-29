@@ -302,7 +302,7 @@ describe('popup mode routing', () => {
         status: 'running',
         source: 'profile',
         handle: 'karpathy',
-        phase: 'Expanding…',
+        phase: 'Expanding threads & articles…',
         done: 5,
         total: 20,
         exported: 5,

@@ -657,7 +657,7 @@ describe('Missing-only Auto setup checklist & conditional recovery cards', () =>
       graphqlProgress: {
         status: 'done',
         source: 'bookmarks',
-        phase: 'Rate limited',
+        phase: 'Done',
         done: 42,
         total: 100,
         exported: 42,
@@ -1069,7 +1069,7 @@ describe('Batch review-fix regressions', () => {
       graphqlProgress: {
         status: 'running',
         source: 'bookmarks',
-        phase: 'Fetching…',
+        phase: 'Fetching posts…',
         done: 5,
         total: 10,
         exported: 5,

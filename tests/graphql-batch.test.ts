@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { Document } from '../src/ast/types';
 import {
@@ -720,5 +722,50 @@ describe('createGraphqlBatchRoutes — injected client and run sink', () => {
     expect(client.openedFeeds).toEqual([{ source: 'bookmarks', fetchMode: 'recent', cursor: null }]);
     expect(sink.runs[0].written).toHaveLength(3);
     expect(sink.runs[0].finalizedWith?.status).toBe('done');
+  });
+});
+
+describe('GraphQL phase localization contract', () => {
+  it('maps every running setProgress({ phase }) literal in graphql-batch.ts to a valid locale key in GRAPHQL_PHASE_I18N', () => {
+    const bgSource = readFileSync(resolve(__dirname, '../src/background/graphql-batch.ts'), 'utf8');
+    const uiSource = readFileSync(resolve(__dirname, '../src/popup/batch-engine-ui.ts'), 'utf8');
+    const enMessages = JSON.parse(
+      readFileSync(resolve(__dirname, '../src/_locales/en/messages.json'), 'utf8')
+    ) as Record<string, { message: string }>;
+
+    // Extract every string literal passed to `phase:` inside `setProgress({ ... })`
+    const TERMINAL_PHASES = new Set(['Done', 'Cancelled', '']);
+    const emittedRunningPhases = new Set<string>();
+    for (const callMatch of bgSource.matchAll(/setProgress\(\s*\{([\s\S]*?)\}\s*\)/g)) {
+      const body = callMatch[1];
+      const phaseExpr = body.match(/\bphase\s*:\s*([^,\n}]+)/);
+      if (!phaseExpr) continue;
+      for (const lit of phaseExpr[1].matchAll(/['"]([^'"]*)['"]/g)) {
+        if (!TERMINAL_PHASES.has(lit[1])) {
+          emittedRunningPhases.add(lit[1]);
+        }
+      }
+    }
+    expect(emittedRunningPhases.size).toBeGreaterThan(0);
+
+    // Parse GRAPHQL_PHASE_I18N entries from src/popup/batch-engine-ui.ts
+    const mapBlock = uiSource.match(/const\s+GRAPHQL_PHASE_I18N[\s\S]*?=\s*\{([\s\S]*?)\};/);
+    expect(mapBlock).not.toBeNull();
+    const mappedPhases = new Map<string, string>();
+    for (const entry of mapBlock![1].matchAll(/['"]([^'"]+)['"]\s*:\s*['"]([^'"]+)['"]/g)) {
+      mappedPhases.set(entry[1], entry[2]);
+    }
+
+    // Every emitted running phase must exist in GRAPHQL_PHASE_I18N
+    const unmapped = [...emittedRunningPhases].filter((p) => !mappedPhases.has(p));
+    expect(unmapped).toEqual([]);
+
+    // No stale entries in GRAPHQL_PHASE_I18N that graphql-batch.ts no longer emits
+    const stale = [...mappedPhases.keys()].filter((p) => !emittedRunningPhases.has(p));
+    expect(stale).toEqual([]);
+
+    // Every locale key referenced in GRAPHQL_PHASE_I18N must exist in en/messages.json
+    const missingLocaleKeys = [...mappedPhases.values()].filter((key) => !(key in enMessages));
+    expect(missingLocaleKeys).toEqual([]);
   });
 });

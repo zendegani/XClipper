@@ -380,10 +380,21 @@ export interface GraphqlBatchReadyResponse {
   // Profile only. True once the Reposts tab request was captured (#110).
   reposts?: boolean;
 }
+export type GraphqlActivePhase =
+  | 'Fetching posts…'
+  | 'Fetching posts & reposts…'
+  | 'Expanding earlier items…'
+  | 'Expanding threads & articles…'
+  | 'Expanding articles & replies…'
+  | 'Writing files…';
+
+export type GraphqlBatchPhase = GraphqlActivePhase | '' | 'Done' | 'Cancelled';
+
 export interface GraphqlBatchProgress {
   status: 'idle' | 'running' | 'done' | 'cancelled' | 'error';
-  // Human-readable phase for the progress label (e.g. "Fetching bookmarks").
-  phase: string;
+  // Human-readable phase for the progress label (mapped to locale keys in
+  // GRAPHQL_PHASE_I18N while running; '' / 'Done' / 'Cancelled' at rest).
+  phase: GraphqlBatchPhase;
   // Which source + (for profile) whose posts — so the popup can show who's
   // running even after navigating elsewhere / reopening.
   source?: GraphqlBatchSource;
