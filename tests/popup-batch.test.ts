@@ -1413,10 +1413,14 @@ describe('Batch review-fix regressions', () => {
     expect(document.getElementById('batch-bar')!.getAttribute('aria-valuenow')).toBe('30');
   });
 
-  it('normalizes inverted Date range inputs and recovers cleanly if batch start IPC throws', async () => {
+  it('normalizes inverted Date range inputs on load and change without cross-locking pickers, and recovers cleanly if batch start IPC throws', async () => {
     const { flush } = await bootBatchPopup({
       activeTabUrl: 'https://x.com/i/history',
-      storageLocal: { [BATCH_ENGINE_KEY]: 'autoFull' },
+      storageLocal: {
+        [BATCH_ENGINE_KEY]: 'autoFull',
+        [FETCH_DATE_FROM_KEY]: '2026-08-01',
+        [FETCH_DATE_TO_KEY]: '2026-02-01',
+      },
       graphqlReady: { feed: true, tweetDetail: true },
     });
 
@@ -1425,23 +1429,27 @@ describe('Batch review-fix regressions', () => {
 
     const fromInput = document.getElementById('graphql-date-from') as HTMLInputElement;
     const toInput = document.getElementById('graphql-date-to') as HTMLInputElement;
+    // Persisted inverted range normalizes immediately on load without setting min/max locks
+    expect(fromInput.value).toBe('2026-02-01');
+    expect(toInput.value).toBe('2026-08-01');
+    expect(fromInput.hasAttribute('max')).toBe(false);
+    expect(toInput.hasAttribute('min')).toBe(false);
+
     fromInput.value = '2026-06-01';
     fromInput.dispatchEvent(new Event('change'));
     toInput.value = '2026-01-15';
     toInput.dispatchEvent(new Event('change'));
 
-    // Inverted bounds normalize immediately so UI matches the exported window
+    // Inverted user edits normalize immediately while leaving native date pickers unlocked
     expect(fromInput.value).toBe('2026-01-15');
     expect(toInput.value).toBe('2026-06-01');
-    expect(toInput.min).toBe('2026-01-15');
-    expect(fromInput.max).toBe('2026-06-01');
+    expect(fromInput.hasAttribute('max')).toBe(false);
+    expect(toInput.hasAttribute('min')).toBe(false);
 
-    // Clearing removes min/max constraints
+    // Clearing empties both fields
     document.getElementById('graphql-date-clear')!.click();
     expect(fromInput.value).toBe('');
     expect(toInput.value).toBe('');
-    expect(fromInput.hasAttribute('max')).toBe(false);
-    expect(toInput.hasAttribute('min')).toBe(false);
 
     // If background throws during GRAPHQL_BATCH_START, CTA re-enables with error alert
     const sendMessageMock = chrome.runtime.sendMessage as ReturnType<typeof vi.fn>;
@@ -1463,5 +1471,109 @@ describe('Batch review-fix regressions', () => {
     expect(progress.classList.contains('hidden')).toBe(false);
     expect(progress.classList.contains('is-error')).toBe(true);
     expect(progress.getAttribute('role')).toBe('alert');
+  });
+
+  it('allows Stop while Pause is in flight, deduplicates GraphQL cancel, and keeps active progress intact if append IPC throws', async () => {
+    const runningJob = {
+      id: 'job-1',
+      status: 'running' as const,
+      origin: 'bookmarks' as const,
+      completed: 1,
+      failed: 0,
+      total: 3,
+      queuedIds: ['1', '2', '3'],
+    };
+    const { flush } = await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: { [BATCH_ENGINE_KEY]: 'scroll' },
+      scrollJob: runningJob,
+      harvest: {
+        source: 'bookmarks',
+        urls: [
+          'https://x.com/u/status/1',
+          'https://x.com/u/status/2',
+          'https://x.com/u/status/3',
+          'https://x.com/u/status/4',
+        ],
+      },
+    });
+
+    const sendMessageMock = chrome.runtime.sendMessage as ReturnType<typeof vi.fn>;
+    let resolvePause!: () => void;
+    const sentControls: string[] = [];
+    sendMessageMock.mockImplementation((msg: { action?: string; control?: string }) => {
+      if (msg.action === 'SCROLL_BATCH_CONTROL' && msg.control === 'pause') {
+        sentControls.push('pause');
+        return new Promise<void>((resolve) => {
+          resolvePause = resolve;
+        });
+      }
+      if (msg.action === 'SCROLL_BATCH_CONTROL' && msg.control === 'cancel') {
+        sentControls.push('cancel');
+        return Promise.resolve();
+      }
+      if (msg.action === 'SCROLL_BATCH_APPEND') {
+        return Promise.reject(new Error('Background restarting'));
+      }
+      if (msg.action === 'SCROLL_BATCH_STATUS') {
+        return Promise.resolve({ job: runningJob });
+      }
+      return Promise.resolve(undefined);
+    });
+
+    // Failing SCROLL_BATCH_APPEND must NOT clobber the active progress bar or hide Pause/Stop
+    const btnBatch = document.getElementById('btn-batch') as HTMLButtonElement;
+    expect(btnBatch.disabled).toBe(false);
+    btnBatch.click();
+    await flush();
+    expect(document.getElementById('batch-progress')!.classList.contains('is-error')).toBe(false);
+    expect(document.getElementById('batch-bar')!.classList.contains('hidden')).toBe(false);
+    expect(document.getElementById('batch-progress-actions')!.classList.contains('hidden')).toBe(false);
+
+    // Clicking Stop while Pause is still in flight must NOT be dropped
+    const btnPause = document.getElementById('btn-batch-pause') as HTMLButtonElement;
+    const btnCancel = document.getElementById('btn-batch-cancel') as HTMLButtonElement;
+    btnPause.click();
+    btnCancel.click();
+    await flush();
+    expect(sentControls).toEqual(['pause', 'cancel']);
+    resolvePause();
+    await flush();
+
+    // GraphQL Stop button deduplicates concurrent clicks while in flight
+    await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: { [BATCH_ENGINE_KEY]: 'autoFull' },
+      graphqlProgress: {
+        status: 'running',
+        source: 'bookmarks',
+        phase: 'Fetching posts…',
+        done: 5,
+        total: 20,
+        exported: 0,
+        skipped: 0,
+      },
+    });
+    let resolveGqlCancel!: () => void;
+    let gqlCancelCalls = 0;
+    (chrome.runtime.sendMessage as ReturnType<typeof vi.fn>).mockImplementation(
+      (msg: { action?: string }) => {
+        if (msg.action === 'GRAPHQL_BATCH_CANCEL') {
+          gqlCancelCalls += 1;
+          return new Promise<void>((resolve) => {
+            resolveGqlCancel = resolve;
+          });
+        }
+        return Promise.resolve(undefined);
+      }
+    );
+    const gqlCancelBtn = document.getElementById('btn-batch-cancel') as HTMLButtonElement;
+    gqlCancelBtn.click();
+    gqlCancelBtn.click();
+    expect(gqlCancelCalls).toBe(1);
+    expect(gqlCancelBtn.disabled).toBe(true);
+    resolveGqlCancel();
+    await flush();
+    expect(gqlCancelBtn.disabled).toBe(false);
   });
 });

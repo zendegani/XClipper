@@ -123,7 +123,8 @@ let pageTabId: number | undefined;
 let pageIsX = false;
 let pageUrl: string | undefined;
 let refreshIdleGen = 0;
-let controlInFlight = false;
+let pauseInFlight = false;
+let cancelInFlight = false;
 let resetQueueInFlight = false;
 
 function sourceLabel(src: BatchSource): string {
@@ -207,7 +208,7 @@ function updateReadinessStrip(): void {
     !usesGraphqlEngine(activeTab) &&
     lastLoadedCount > 0;
   btnBatchResetQueue.classList.toggle('hidden', !showResetQueue);
-  btnBatchResetQueue.disabled = !showResetQueue;
+  btnBatchResetQueue.disabled = !showResetQueue || resetQueueInFlight;
 }
 
 // Closes the per-source Reset confirmation dialog if open. Returns true when it
@@ -638,17 +639,32 @@ async function backToIdle(): Promise<void> {
 }
 
 async function control(controlAction: 'pause' | 'resume' | 'cancel'): Promise<void> {
-  if (controlInFlight) return;
-  controlInFlight = true;
-  try {
-    await chrome.runtime.sendMessage({ action: 'SCROLL_BATCH_CONTROL', control: controlAction });
-  } catch {
-    // background unreachable — next poll will reflect reality
-  } finally {
-    controlInFlight = false;
+  const isCancel = controlAction === 'cancel';
+  if (isCancel ? cancelInFlight : pauseInFlight) return;
+  if (isCancel) {
+    cancelInFlight = true;
+    btnBatchCancel.disabled = true;
+  } else {
+    pauseInFlight = true;
+    btnBatchPause.disabled = true;
   }
-  const job = await fetchJob();
-  if (job) render(job);
+  try {
+    try {
+      await chrome.runtime.sendMessage({ action: 'SCROLL_BATCH_CONTROL', control: controlAction });
+    } catch {
+      // background unreachable — next poll will reflect reality
+    }
+    const job = await fetchJob();
+    if (job) render(job);
+  } finally {
+    if (isCancel) {
+      cancelInFlight = false;
+      btnBatchCancel.disabled = false;
+    } else {
+      pauseInFlight = false;
+      btnBatchPause.disabled = false;
+    }
+  }
 }
 
 async function startExport(): Promise<void> {
@@ -691,9 +707,7 @@ async function startExport(): Promise<void> {
       ...(activeTab === 'profile' && handle ? { handle } : {}),
     })) as ScrollBatchStartResponse | undefined;
   } catch {
-    showProgressMessage(t('batch_start_failed', 'Could not start the batch.'), true);
-    await backToIdle();
-    return;
+    resp = undefined;
   }
   if (!resp?.success) {
     showProgressMessage(
@@ -714,9 +728,8 @@ async function appendExport(): Promise<void> {
   try {
     await chrome.runtime.sendMessage({ action: 'SCROLL_BATCH_APPEND', urls });
   } catch {
-    showProgressMessage(t('batch_start_failed', 'Could not start the batch.'), true);
-    await refreshIdleUi();
-    return;
+    // Keep the active run's progress bar & Pause/Stop controls intact;
+    // re-syncing job state and idle CTA restores the append button cleanly.
   }
   const job = await fetchJob();
   if (job) render(job);
@@ -742,13 +755,16 @@ async function resetQueue(): Promise<void> {
   const wasFocused = document.activeElement === btnBatchResetQueue;
   btnBatchResetQueue.disabled = true;
   try {
-    await chrome.tabs.sendMessage(pageTabId, { action: 'XCLIPPER_HARVEST_RESET' });
-  } catch {
-    // injector gone (page needs a reload) — refreshIdleUi will surface that
+    try {
+      await chrome.tabs.sendMessage(pageTabId, { action: 'XCLIPPER_HARVEST_RESET' });
+    } catch {
+      // injector gone (page needs a reload) — refreshIdleUi will surface that
+    }
+    await refreshIdleUi();
   } finally {
     resetQueueInFlight = false;
+    updateReadinessStrip();
   }
-  await refreshIdleUi();
   if (wasFocused && btnBatchResetQueue.disabled) {
     if (!btnBatch.disabled) btnBatch.focus();
     else if (isLedgerSource(activeTab)) PRIMARY_TAB_BUTTONS[activeTab].focus();

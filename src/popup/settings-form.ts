@@ -472,6 +472,37 @@ export function initSettingsForm(): void {
     });
   });
 
+  const wireAutocompleteInput = (
+    input: HTMLInputElement,
+    widget: ReturnType<typeof attachPlaceholderAutocomplete>,
+    onInput: () => void
+  ): void => {
+    let blurTimer: ReturnType<typeof setTimeout> | undefined;
+    const cancelBlur = (): void => {
+      if (blurTimer !== undefined) {
+        clearTimeout(blurTimer);
+        blurTimer = undefined;
+      }
+    };
+    input.addEventListener('focus', cancelBlur);
+    input.addEventListener('input', () => {
+      cancelBlur();
+      onInput();
+      widget.handleInput();
+    });
+    input.addEventListener('change', persistAll);
+    input.addEventListener('blur', () => {
+      // Delay just enough to let an autocomplete click register before the popover
+      // is forced shut by the blur.
+      cancelBlur();
+      blurTimer = setTimeout(() => {
+        blurTimer = undefined;
+        widget.close();
+        persistAll();
+      }, 120);
+    });
+  };
+
   // ─── Tags template: preview, autocomplete (`{` opens, filters as typed) ───
   const tagsAutocompleteWidget = attachPlaceholderAutocomplete({
     input: txtObsidianTags,
@@ -483,32 +514,7 @@ export function initSettingsForm(): void {
     },
   });
 
-  let tagsBlurTimer: ReturnType<typeof setTimeout> | undefined;
-  txtObsidianTags.addEventListener('focus', () => {
-    if (tagsBlurTimer !== undefined) {
-      clearTimeout(tagsBlurTimer);
-      tagsBlurTimer = undefined;
-    }
-  });
-  txtObsidianTags.addEventListener('input', () => {
-    if (tagsBlurTimer !== undefined) {
-      clearTimeout(tagsBlurTimer);
-      tagsBlurTimer = undefined;
-    }
-    updateTagsPreview();
-    tagsAutocompleteWidget.handleInput();
-  });
-  txtObsidianTags.addEventListener('change', persistAll);
-  txtObsidianTags.addEventListener('blur', () => {
-    // Delay just enough to let an autocomplete click register before the popover
-    // is forced shut by the blur.
-    if (tagsBlurTimer !== undefined) clearTimeout(tagsBlurTimer);
-    tagsBlurTimer = setTimeout(() => {
-      tagsBlurTimer = undefined;
-      tagsAutocompleteWidget.close();
-      persistAll();
-    }, 120);
-  });
+  wireAutocompleteInput(txtObsidianTags, tagsAutocompleteWidget, updateTagsPreview);
 
   btnTagsReset.addEventListener('click', (e) => {
     e.preventDefault();
@@ -711,32 +717,7 @@ export function initSettingsForm(): void {
     },
   });
 
-  let filenameBlurTimer: ReturnType<typeof setTimeout> | undefined;
-  txtFilenameTemplate.addEventListener('focus', () => {
-    if (filenameBlurTimer !== undefined) {
-      clearTimeout(filenameBlurTimer);
-      filenameBlurTimer = undefined;
-    }
-  });
-  txtFilenameTemplate.addEventListener('input', () => {
-    if (filenameBlurTimer !== undefined) {
-      clearTimeout(filenameBlurTimer);
-      filenameBlurTimer = undefined;
-    }
-    updateFilenamePreview();
-    filenameAutocompleteWidget.handleInput();
-  });
-  txtFilenameTemplate.addEventListener('change', persistAll);
-  txtFilenameTemplate.addEventListener('blur', () => {
-    // Delay just enough to let an autocomplete click register before the popover
-    // is forced shut by the blur.
-    if (filenameBlurTimer !== undefined) clearTimeout(filenameBlurTimer);
-    filenameBlurTimer = setTimeout(() => {
-      filenameBlurTimer = undefined;
-      filenameAutocompleteWidget.close();
-      persistAll();
-    }, 120);
-  });
+  wireAutocompleteInput(txtFilenameTemplate, filenameAutocompleteWidget, updateFilenamePreview);
 
   // ─── Accessible inline placeholder disclosures (filename template, Obsidian tags) ───
   for (const { button, panel } of helpDisclosureToggles) {

@@ -144,6 +144,7 @@ let lastGraphqlProgress: GraphqlBatchProgress | undefined;
 let reloadingSource: GraphqlBatchSource | null = null;
 let reloadResetTimer: ReturnType<typeof setTimeout> | undefined;
 let pollTimer: ReturnType<typeof setInterval> | undefined;
+let graphqlCancelInFlight = false;
 
 function clearReloadingState(): void {
   reloadingSource = null;
@@ -698,25 +699,32 @@ export function initBatchEngineUi(): void {
     notifyChanged();
   });
 
-  // Date-range filter: restore, normalize inverted bounds, persist on change, and clear.
-  const syncDateRangeBounds = (): void => {
-    if (!fetchDateFrom || !fetchDateTo) return;
-    if (fetchDateFrom.value) fetchDateTo.min = fetchDateFrom.value;
-    else fetchDateTo.removeAttribute('min');
-    if (fetchDateTo.value) fetchDateFrom.max = fetchDateTo.value;
-    else fetchDateFrom.removeAttribute('max');
-  };
-  const commitDateRange = (): void => {
-    if (fetchDateFrom && fetchDateTo && fetchDateFrom.value && fetchDateTo.value && fetchDateFrom.value > fetchDateTo.value) {
+  // Date-range filter: restore, normalize inverted bounds (without cross-locking
+  // native calendar pickers via min/max), persist on change, and clear.
+  const normalizeDateRange = (): boolean => {
+    if (
+      fetchDateFrom &&
+      fetchDateTo &&
+      fetchDateFrom.value &&
+      fetchDateTo.value &&
+      fetchDateFrom.value > fetchDateTo.value
+    ) {
       const tmp = fetchDateFrom.value;
       fetchDateFrom.value = fetchDateTo.value;
       fetchDateTo.value = tmp;
+      return true;
     }
-    syncDateRangeBounds();
+    return false;
+  };
+  const persistDateRange = (): void => {
     chrome.storage.local.set({
       [FETCH_DATE_FROM_KEY]: fetchDateFrom?.value || '',
       [FETCH_DATE_TO_KEY]: fetchDateTo?.value || '',
     });
+  };
+  const commitDateRange = (): void => {
+    normalizeDateRange();
+    persistDateRange();
   };
   chrome.storage.local.get([FETCH_DATE_FROM_KEY, FETCH_DATE_TO_KEY], (res) => {
     if (fetchDateFrom && typeof res[FETCH_DATE_FROM_KEY] === 'string') {
@@ -725,15 +733,14 @@ export function initBatchEngineUi(): void {
     if (fetchDateTo && typeof res[FETCH_DATE_TO_KEY] === 'string') {
       fetchDateTo.value = res[FETCH_DATE_TO_KEY];
     }
-    syncDateRangeBounds();
+    if (normalizeDateRange()) persistDateRange();
   });
   fetchDateFrom?.addEventListener('change', commitDateRange);
   fetchDateTo?.addEventListener('change', commitDateRange);
   fetchDateClear?.addEventListener('click', () => {
     if (fetchDateFrom) fetchDateFrom.value = '';
     if (fetchDateTo) fetchDateTo.value = '';
-    syncDateRangeBounds();
-    chrome.storage.local.set({ [FETCH_DATE_FROM_KEY]: '', [FETCH_DATE_TO_KEY]: '' });
+    persistDateRange();
   });
 
   // Fetch mode: restore, then toggle on click.
@@ -781,13 +788,7 @@ export async function startGraphqlExport(
       paginate: fetchMode,
     })) as GraphqlBatchStartResponse | undefined;
   } catch {
-    btnBatch.disabled = false;
-    btnBatch.classList.remove('hidden');
-    showProgressMessage(
-      t('batch_auto_start_failed', 'Could not start Auto Full/Auto Fast export.'),
-      true
-    );
-    return;
+    resp = undefined;
   }
   if (!resp?.success) {
     btnBatch.disabled = false;
@@ -804,10 +805,16 @@ export async function startGraphqlExport(
 }
 
 export async function cancelGraphqlRun(): Promise<void> {
+  if (graphqlCancelInFlight) return;
+  graphqlCancelInFlight = true;
+  btnBatchCancel.disabled = true;
   try {
     await chrome.runtime.sendMessage({ action: 'GRAPHQL_BATCH_CANCEL' });
   } catch {
     // background unreachable — the next poll reflects reality
+  } finally {
+    graphqlCancelInFlight = false;
+    btnBatchCancel.disabled = false;
   }
 }
 
