@@ -36,16 +36,19 @@ All popup components consume `--xc-*` semantic CSS custom properties defined on 
 | `--xc-header-border` | `rgba(182, 202, 230, 0.16)` | `rgba(155, 182, 220, 0.15)` | Recessed switcher track hairline border |
 | `--xc-bg` | `#F6F7F5` | `#121823` | Popup ground, dock background, input/select fills, trio moat |
 | `--xc-surface` | `#FFFFFF` | `#192231` | Cards, Readiness Strip, Settings drawers, secondary buttons |
-| `--xc-surface-subtle` | `#EFF2EE` | `#202B3D` | Segmented control track, disabled selects, progress track, chips |
+| `--xc-surface-subtle` | `#EFF2EE` | `#202B3D` | Disabled selects, progress track, chips |
 | `--xc-surface-hover` | `#EAEFF5` | `#27344A` | Control hover fills |
+| `--xc-control-track` | `#E7EBE6` | `#0E141E` | Recessed segmented control track |
+| `--xc-control-active` | `#FFFFFF` | `#253349` | Elevated active segmented control pill |
 | `--xc-border` | `#DCE0D9` | `rgba(203, 219, 242, 0.11)` | Default hairline card and divider borders |
 | `--xc-border-strong` | `#C4CBC4` | `rgba(203, 219, 242, 0.19)` | Interactive button/input borders, scrollbar thumb |
 | `--xc-ink` | `#172233` | `#EEF2F8` | Primary text |
 | `--xc-ink-secondary` | `#4E5D70` | `#A2B2C8` | Secondary labels, captions, help copy, tabular stamps |
-| `--xc-primary` | `#2B4C7E` | `#4B7BC7` | Primary CTA fill, active source/segment fill, focus ring |
-| `--xc-primary-hover` | `#223E68` | `#5B8AD6` | Primary CTA hover fill |
+| `--xc-primary` | `#2B4C7E` | `#4B7BC7` | Primary CTA fill, switch active track, focus ring |
+| `--xc-primary-hover` | `#223E68` | `#3E6CB5` | Primary CTA hover fill |
+| `--xc-primary-ink` | `#2B4C7E` | `#A8C7FA` | Contrast-safe archival-blue ink on tinted and dark surfaces |
 | `--xc-primary-fg` | `#FFFFFF` | `#FFFFFF` | Label ink on `--xc-primary` |
-| `--xc-primary-tint` | `rgba(43, 76, 126, 0.10)` | `rgba(75, 123, 199, 0.18)` | Info notices, active format option, review banner fill |
+| `--xc-primary-tint` | `rgba(43, 76, 126, 0.10)` | `rgba(75, 123, 199, 0.18)` | Active source pill, info notices, active format option, review banner fill |
 | `--xc-ready` | `#047857` | `#34D399` | Ready status pill, success toast, completed checklist badge |
 | `--xc-ready-bg` | `rgba(4, 120, 87, 0.09)` | `rgba(52, 211, 153, 0.12)` | Ready notice / exhausted / success status fill |
 | `--xc-warn` | `#B45309` | `#F59E0B` | Rate limit, paused state, reload needed, warning notices |
@@ -69,7 +72,7 @@ All popup components consume `--xc-*` semantic CSS custom properties defined on 
 Core spacing rhythm:
 - Header padding: `12px 16px` (`gap: 10px` between top row and mode switcher).
 - Readiness Strip padding: `10px 16px` (`gap: 5px` between Line 1 and Line 2).
-- Body padding: `14px 16px` (`gap: 10px` between cards/groups).
+- Body padding: `14px 16px` (`gap: 12px` between control groups).
 - Dock padding: `12px 16px 14px` with `1px solid var(--xc-border)` top hairline.
 - Settings body padding: `12px 16px 16px` (`gap: 10px`, `max-height: 500px; overflow-y: auto`).
 
@@ -87,11 +90,9 @@ Core spacing rhythm:
 | Primary CTAs (`.xc-trio-copy`, `.xc-trio-dl`, `.xc-batch-cta`) | `13.5px` | `650`–`700` | Sans, single-line with ellipsis fallback |
 | Mode tabs, status (`.xc-mode-tab`, `.status`) | `13px` | `600` (status `400`) | Sans |
 | Secondary buttons, body labels, inputs, drawers, readiness subtitle | `12.5px` | `500`–`700` | Sans (`line-height: 1.4`–`1.45`) |
-| Segmented buttons, notices, small buttons, selects | `12px` | `600` (notice body `400`) | Sans |
-| Inline notes, help text, stamps, secondary pills, field names | `11.5px` | `400`–`600` | Sans (stamps & field names: Mono) |
-| Status pills, version badge, options summary, date inputs | `11px` | `500`–`700` | Mono (status pills uppercase, `0.04em` tracking) |
+| Segmented buttons, notices, small buttons, selects, inline notes, help text, stamps, secondary pills, field names | `12px` | `400`–`600` | Sans (stamps & field names: Mono) |
+| Status pills, version badge, options summary, date inputs, format trigger caption | `11px` | `500`–`700` | Mono / Sans (status pills & format caption uppercase, `0.04em` tracking) |
 | Mini field labels (`.xc-mini-field label`) | `11px` | `600` | Sans |
-| Format trigger caption (`.xc-fmt-cap`) | `9.5px` | `700` | Sans, uppercase, `0.06em` tracking |
 
 ---
 
@@ -111,11 +112,11 @@ Directly beneath `.xc-header` on `--xc-surface` with a bottom hairline border. N
   - **Line 2:** Single-line truncated subject summary (`@handle — opening text / title`) or muted guidance, plus `#btn-single-readiness-reload` when reload is needed.
 - **Batch (`#batch-readiness`):**
   - **Line 1:** Full-width single-line `.xc-status-pill` showing `<Source> · <State>` (e.g., `Bookmarks · Catch-up`, `Bookmarks · Running` `.is-run`, `Bookmarks · Paused` / `Bookmarks · Rate limit` `.is-warn`, `Bookmarks · Complete`, `Timeline · Scroll`).
-  - **Line 2:** Tabular `#batch-readiness-count` (`412 archived` for ledger sources, `24 loaded on page` for Scroll-only sources) on left; quiet underlined `#btn-batch-reset` on right (hidden on Scroll-only sources; disabled at `0` or while running).
+  - **Line 2:** Tabular `#batch-readiness-count` (`412 archived` for ledger sources, `24 loaded on page` for Scroll-only sources) on left; quiet underlined `#btn-batch-reset` on right (hidden on Scroll-only sources and when `0 archived`; disabled while running).
   - **Inline Reset confirmation (`#batch-reset-confirm`):** Warning alertdialog expanding beneath Line 2 (`Clear this source's Export ledger? Saved files are never deleted.`) with `Clear` (`.is-danger`) and `Cancel` (focused by default).
 
 ### 4.3 Single Export View (`#panel-single`)
-1. **`Save locally` card (`#save-local-single-card`):** Horizontal `.xc-card-row` pairing label with 3-way `.xc-seg` (`Off | Images | Media`). Selecting `Media` without optional X access permission shows `#single-media-permission-card` (`Allow & continue` invokes `chrome.permissions.request()` synchronously); granting shows `#single-media-reload-card` with explicit `Reload post` button (no silent reload). Disabled with inline `#single-media-md-note` when a non-Markdown format is active.
+1. **`Save locally` row (`#save-local-single-card`):** Unboxed horizontal `.xc-card-row` pairing label with 3-way `.xc-seg` (`Off | Images | Media`) on a recessed `--xc-control-track` with lifted `--xc-control-active` pill. Selecting `Media` without optional X access permission shows `#single-media-permission-card` (`Allow & continue` invokes `chrome.permissions.request()` synchronously); granting shows `#single-media-reload-card` with explicit `Reload post` button (no silent reload). Disabled with inline `#single-media-md-note` when a non-Markdown format is active.
 2. **Secondary Delivery row (`.xc-pair-row`):** Equal 2-column calm `.xc-sec-btn` cards (`min-height: 42px`) for `#btn-pdf` (crimson icon) and `#btn-obsidian` (violet icon). No full-button colored outlines. Shows inline `#single-obsidian-md-note` when a non-Markdown format is active.
 3. **Status toast slot (`#status`):** Inline `.status` (`success` auto-hides after 3s, `error`, `info`).
 4. **Bottom-Anchored Option D Concave-Hug Trio Dock (`#single-dock`):**
@@ -128,25 +129,25 @@ Directly beneath `.xc-header` on `--xc-surface` with a bottom hairline border. N
 
 ### 4.4 Batch Export View (`#batch-section`)
 1. **3+2 Source Selector:**
-   - Primary 3-tab bar (`#batch-tabs`, `.xc-src-primary`, `role="tablist"`): `Bookmarks | Likes | Profile` (`grid-template-columns: repeat(3, 1fr)`). Active tab fills `--xc-primary`.
+   - Primary 3-tab bar (`#batch-tabs`, `.xc-src-primary`, `role="tablist"`): `Bookmarks | Likes | Profile` (`grid-template-columns: repeat(3, 1fr)`). Active tab uses tinted `--xc-primary-tint` with contrast-safe `--xc-primary-ink`, reserving solid `--xc-primary` for the primary CTA.
    - Quiet Scroll-only row (`#batch-scroll-sources`, `.xc-src-secondary`): `"On this page (Scroll):"` + compact `.xc-pill-btn` buttons for `Timeline` and `Selection`.
 2. **Task-first Fetch mode (`#batch-task-box`):**
-   - Visible directly for `Bookmarks`, `Likes`, and `Profile`: full-width 3-way `.xc-seg.full` (`Catch-up | Backfill | Date range`) + live 1-line `#fetch-mode-caption` + inline `#graphql-date-range` (`From → To` + `Clear`) when Date range is selected. `Backfill` and `Date range` disable with explanatory caption when `Scroll` is active.
+   - Visible directly for `Bookmarks`, `Likes`, and `Profile` with no outer card wrapper: full-width 3-way `.xc-seg.full` (`Catch-up | Backfill | Date range`, lifted `--xc-control-active` pill on `--xc-control-track`) + live 1-line `#fetch-mode-caption` + inline `#graphql-date-range` (`From → To` + `Clear`) when Date range is selected. `Backfill` and `Date range` disable with explanatory caption when `Scroll` is active.
    - Replaced by `#batch-one-off-note` for `Timeline` and `Selection`.
 3. **Collapsible 2×2 `Options` Grid (`#batch-opts-box`):**
-   - Collapsed default: single-row `#batch-opts-trigger` showing `"Options"`, tabular monospace `#batch-options-summary` (`Scroll · .md · One per post · Off`), and rotating chevron.
+   - Collapsed default: single-row `#batch-opts-trigger` showing `"Options"`, tabular monospace `#batch-options-summary` (`Scroll · .md · One per post · Off`), and rotating chevron. The summary hides while expanded so values are not repeated directly above the four controls.
    - Expanded (`.xc-grid-body`, `grid-template-columns: 1fr 1fr`): `Batch engine` (`#batch-engine`), `Format` (`#batch-format`), `Files` (`#batch-output`, locked to `One for all` with inline note for CSV), `Save locally` (`#save-local`, gated to Markdown with inline note), plus full-span `#batch-reposts-row` switch when `Profile` is active.
    - Auto-collapses on outside `pointerdown` or `Escape`; defers collapse until after `click` when the user clicks an interactive control below `#batch-opts-box` so layout shrinkage cannot swallow clicks.
 4. **Conditional Notice / Recovery Stack:**
    - `#batch-permission-card` (`.xc-notice.is-info`): Local-first explanation before requesting optional `webRequest` + X host permissions for Auto Full / Auto Fast (`Allow & continue` + `Use Scroll instead`).
    - `#batch-media-permission-card` (`.xc-notice.is-info`): Local-first explanation before requesting optional X access for Batch `Save locally` → `Media` (`Allow & continue` + `Cancel`, mutually exclusive with `#batch-permission-card`).
-   - `#graphql-steps` (`.xc-notice.is-info`): Missing-only Auto Full / Auto Fast setup checklist (`Reload <source> tab` + `Open any single tweet once this session` with expandable `Why?` help + `Use Scroll instead`). Ready steps stay hidden.
+   - `#graphql-steps` (`.xc-notice.is-info`): Missing-only Auto Full / Auto Fast setup checklist (`Reload <source> tab` + `Open any single tweet once this session` with expandable `Why?` help + `Use Scroll instead`), rendered as hairline-separated rows inside one notice container (no nested step cards). Ready steps stay hidden.
    - `#batch-rate-limit` (`.xc-notice.is-warn`): Honest X Rate limit session-protection recovery card.
    - `#batch-exhausted` (`.xc-notice.is-ready`): Backfill completion notice when a source reaches its end.
    - `#flood-hint` (`.xc-notice.is-warn`): Proactive warning for loose Auto Full / Auto Fast per-post downloads with 1-click fix (`Turn on Zip` or `Use One for all`).
 5. **Bottom-Anchored Action / Live Progress Dock (`.xc-dock`):**
    - Idle: Full-width `.xc-batch-cta` (`height: 44px`, `--xc-primary`) reflecting active source + Fetch mode (`Catch up Bookmarks`, `Backfill Bookmarks`, `Export Timeline`, etc.).
-   - Running: Replaces CTA with `#batch-progress` (`.xc-progress-card`) showing label, tabular count (`84 / 136`), GPU-composited `transform: scaleX(...)` progress bar (`.xc-progress-fill` — amber diagonal stripes when `.is-paused`; sweeping or static striped under `prefers-reduced-motion: reduce` when `.indeterminate`), always-visible `"Stopping keeps saved files."`, and `Pause` / `Resume` + `Stop` (`.is-danger`) controls.
+   - Running: Replaces CTA with `#batch-progress` (`.xc-progress-card`, unboxed directly inside `.xc-dock`, switching to a tinted danger banner only on `.is-error`) showing label, tabular count (`84 / 136`), GPU-composited `transform: scaleX(...)` progress bar (`.xc-progress-fill` — amber diagonal stripes when `.is-paused`; sweeping or static striped under `prefers-reduced-motion: reduce` when `.indeterminate`), always-visible `"Stopping keeps saved files."`, and `Pause` / `Resume` + `Stop` (`.is-danger`) controls.
 
 ### 4.5 Settings View (`#view-settings`)
 Scrollable container (`max-height: 500px; overflow-y: auto`) holding six `<details class="xc-drawer">` accordions with **no open-section cap** (all six can stay open simultaneously; state persists in `settingsSectionsOpen`):
