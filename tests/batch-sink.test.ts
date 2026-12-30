@@ -121,6 +121,59 @@ describe('itemFiles', () => {
     const { files } = filesFor({ ...DEFAULT_SETTINGS, batchZip: true }, 'md', 'separate');
     expect(files.every((f) => 'content' in f)).toBe(true);
   });
+
+  it('saves visible reply-context videos and omits folded middle context videos (#224)', () => {
+    const headPoster = 'https://pbs.twimg.com/amplify_video_thumb/10/img/head.jpg';
+    const headMp4 = 'https://video.twimg.com/amplify_video/10/vid/720/head.mp4';
+    const hiddenPoster = 'https://pbs.twimg.com/amplify_video_thumb/20/img/hidden.jpg';
+    const hiddenMp4 = 'https://video.twimg.com/amplify_video/20/vid/720/hidden.mp4';
+    const tailPoster = 'https://pbs.twimg.com/amplify_video_thumb/50/img/tail.jpg';
+    const tailMp4 = 'https://video.twimg.com/amplify_video/50/vid/720/tail.mp4';
+    const ctx = (id: string, media: { kind: 'video'; url: string; posterUrl: string }[] = []) => ({
+      type: 'tweet' as const,
+      author: { name: `U${id}`, handle: `u${id}` },
+      date: '2026-01-02T10:00:00.000Z',
+      tweetId: id,
+      text: [{ type: 'text' as const, value: `post ${id}` }],
+      media,
+    });
+    const replyWithContextVideos: Document = {
+      version: 1,
+      metadata: {
+        type: 'tweet',
+        sourceUrl: 'https://x.com/jane/status/99',
+        tweetId: '99',
+        author: { name: 'Jane', handle: 'jane' },
+        date: '2026-01-02T10:00:00.000Z',
+      },
+      context: [
+        ctx('1', [{ kind: 'video', url: headMp4, posterUrl: headPoster }]),
+        ctx('2', [{ kind: 'video', url: hiddenMp4, posterUrl: hiddenPoster }]),
+        ctx('3'),
+        ctx('4'),
+        ctx('5', [{ kind: 'video', url: tailMp4, posterUrl: tailPoster }]),
+      ],
+      body: {
+        type: 'tweet',
+        author: { name: 'Jane', handle: 'jane' },
+        date: '2026-01-02T10:00:00.000Z',
+        tweetId: '99',
+        text: [{ type: 'text', value: 'My reply' }],
+        media: [],
+      },
+    };
+
+    const plan = planBatch(MEDIA, 'md', 'separate');
+    const rendered = renderItem(replyWithContextVideos, plan);
+    const files = itemFiles(replyWithContextVideos, rendered, 'jane-99.md', plan);
+    const remote = files.filter((f) => 'url' in f).map((f) => ('url' in f ? f.url : ''));
+
+    expect(remote.sort()).toEqual([headPoster, headMp4, tailPoster, tailMp4].sort());
+    expect(rendered.markdown).toContain('> [▶ Video](jane-99/head.mp4)');
+    expect(rendered.markdown).toContain('> [▶ Video](jane-99/tail.mp4)');
+    expect(rendered.markdown).not.toContain('hidden.mp4');
+    expect(rendered.markdown).not.toContain('hidden.jpg');
+  });
 });
 
 describe('batchFolderName', () => {

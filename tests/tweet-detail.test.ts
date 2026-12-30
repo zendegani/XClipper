@@ -106,6 +106,22 @@ describe('tweetDetailToDocument', () => {
     ]);
   });
 
+  it('collects and renders a reply-context parent video for local download (#224)', () => {
+    const mp4 = 'https://video.twimg.com/ext_tw_video/6/pu/vid/640x360/parent.mp4';
+    const poster = 'https://pbs.twimg.com/ext_tw_video_thumb/6/pu/img/parent.jpg';
+    const parentVideo = {
+      type: 'video',
+      media_url_https: poster,
+      video_info: { variants: [{ content_type: 'video/mp4', bitrate: 832000, url: mp4 }] },
+    };
+    const parent = { ...mk('1', 'alice', 'parent video'), legacy: { ...mk('1', 'alice', 'parent video').legacy, extended_entities: { media: [parentVideo] } } };
+    const doc = tweetDetailToDocument(tweetDetail([parent, mk('2', 'bob', 'the reply')]), '2');
+
+    expect(collectMedia(doc).filter(isDownloadableVideo).map((m) => m.url)).toEqual([mp4]);
+    expect(renderMarkdown(doc)).not.toContain(`[▶ Video](${mp4})`);
+    expect(renderMarkdown(doc, { includeVideoLinks: true })).toContain(`> [▶ Video](${mp4})`);
+  });
+
   // The posts above the thread are what the reply answers (issue #154).
   it('carries the posts a reply answers as context, oldest first', () => {
     const raw = tweetDetail([mk('1', 'alice', 'root'), mk('2', 'carol', 'parent'), mk('3', 'bob', 'the reply'), mk('4', 'dave', 'a reply to bob')]);
