@@ -89,13 +89,6 @@ export function formatDeliveryFailure(
   }
 }
 
-// Review-prompt qualification (preserves pre-refactor behavior for #218):
-// Markdown Copy skips recordExport(), while Download, Add to Obsidian, and
-// alternate-format Copy count.
-export function shouldRecordDelivery(result: DeliverySuccess): boolean {
-  return result.delivery !== 'copy' || result.format !== 'md';
-}
-
 export async function deliver(
   data: ExtractedContent,
   spec: DeliverySpec,
