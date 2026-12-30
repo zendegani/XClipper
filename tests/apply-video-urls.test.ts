@@ -24,7 +24,8 @@ const tweet = (media: MediaItem[]): TweetNode => ({
   media,
 });
 
-const doc = (body: TweetNode): Document => ({
+const doc = (body: TweetNode, context?: TweetNode[]): Document => ({
+  version: 1,
   metadata: {
     type: 'tweet',
     author: { name: 'A', handle: 'a' },
@@ -32,6 +33,7 @@ const doc = (body: TweetNode): Document => ({
     date: '2026-01-01T00:00:00.000Z',
     tweetId: '1',
   },
+  ...(context ? { context } : {}),
   body,
 });
 
@@ -86,6 +88,31 @@ describe('applyVideoUrls()', () => {
     const d = doc({ ...tweet([]), quotedTweet: quoted });
 
     expect(applyVideoUrls(d, new Map([[posterKey(POSTER)!, MP4]]))).toBe(1);
+  });
+
+  it('reaches videos inside reply-context posts and their quoted posts', () => {
+    const quotePoster = 'https://pbs.twimg.com/amplify_video_thumb/2/img/QUOTE.jpg';
+    const quoteMp4 = 'https://video.twimg.com/amplify_video/2/vid/720x1280/QUOTE.mp4';
+    const parent: TweetNode = {
+      ...tweet([domVideo()]),
+      tweetId: '10',
+      quotedTweet: { ...tweet([domVideo(quotePoster)]), tweetId: '11' },
+    };
+    const d = doc(tweet([]), [parent]);
+
+    const applied = applyVideoUrls(
+      d,
+      new Map([
+        [posterKey(POSTER)!, MP4],
+        [posterKey(quotePoster)!, quoteMp4],
+      ])
+    );
+
+    expect(applied).toBe(2);
+    expect(d.context?.[0].media[0].url).toBe(MP4);
+    expect(d.context?.[0].quotedTweet?.media[0].url).toBe(quoteMp4);
+    expect(collectMedia(d).filter(isDownloadableVideo).map((m) => m.url)).toEqual([MP4, quoteMp4]);
+    expect(renderMarkdown(d, { includeVideoLinks: true })).toContain(`[▶ Video](${MP4})`);
   });
 
   it('is a no-op for an empty map', () => {

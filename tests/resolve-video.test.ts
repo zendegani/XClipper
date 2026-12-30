@@ -83,4 +83,31 @@ describe('resolveVideoUrls', () => {
     const map = await resolveVideoUrls('12345', { fetchTweetDetail });
     expect(map.size).toBe(0);
   });
+
+  it('maps poster keys to MP4 URLs from reply-context posts as well as the reply', async () => {
+    const parentPoster = 'https://pbs.twimg.com/ext_tw_video_thumb/111/pu/img/parent.jpg';
+    const parentMp4 = 'https://video.twimg.com/ext_tw_video/111/pu/vid/720/parent.mp4';
+    const replyPoster = 'https://pbs.twimg.com/ext_tw_video_thumb/222/pu/img/reply.jpg';
+    const replyMp4 = 'https://video.twimg.com/ext_tw_video/222/pu/vid/720/reply.mp4';
+    const parentEntry = videoTweetDetail('111', parentPoster, parentMp4).data.threaded_conversation_with_injections_v2
+      .instructions[0].entries[0];
+    const replyEntry = videoTweetDetail('222', replyPoster, replyMp4).data.threaded_conversation_with_injections_v2
+      .instructions[0].entries[0];
+    replyEntry.content.itemContent.tweet_results.result.core.user_results.result.legacy = {
+      name: 'Alice',
+      screen_name: 'alice',
+    };
+    const raw = {
+      data: {
+        threaded_conversation_with_injections_v2: {
+          instructions: [{ type: 'TimelineAddEntries', entries: [parentEntry, replyEntry] }],
+        },
+      },
+    };
+    const fetchTweetDetail = vi.fn(async () => raw);
+
+    const map = await resolveVideoUrls('222', { fetchTweetDetail });
+    expect(map.get('/ext_tw_video_thumb/111/pu/img/parent')).toBe(parentMp4);
+    expect(map.get('/ext_tw_video_thumb/222/pu/img/reply')).toBe(replyMp4);
+  });
 });

@@ -17,7 +17,7 @@ function tweet(tweetId: string, media: MediaItem[] = [], quotedTweet?: TweetNode
   };
 }
 
-function document(body: Document['body']): Document {
+function document(body: Document['body'], context?: TweetNode[]): Document {
   return {
     version: 1,
     metadata: {
@@ -27,6 +27,7 @@ function document(body: Document['body']): Document {
       author,
       date,
     },
+    ...(context ? { context } : {}),
     body,
   };
 }
@@ -144,6 +145,42 @@ describe('collectMedia()', () => {
     expect(media).toEqual({ kind: 'video', url: mp4 });
     expect(media).not.toHaveProperty('posterUrl');
     expect(isDownloadableVideo(media)).toBe(true);
+  });
+
+  it('collects reply-context media and context quotes oldest-first before the body', () => {
+    const doc = document(
+      tweet('3', [
+        { kind: 'video', url: 'https://video.twimg.com/reply.mp4', posterUrl: 'https://pbs.twimg.com/reply.jpg' },
+      ]),
+      [
+        tweet(
+          '1',
+          [{ kind: 'video', url: 'https://video.twimg.com/parent.mp4', posterUrl: 'https://pbs.twimg.com/parent.jpg' }],
+          tweet('2', [{ kind: 'gif', url: 'https://video.twimg.com/parent-quote.mp4', posterUrl: 'https://pbs.twimg.com/parent-quote.jpg' }])
+        ),
+      ]
+    );
+
+    expect(collectMedia(doc)).toEqual([
+      {
+        kind: 'video',
+        url: 'https://video.twimg.com/parent.mp4',
+        posterUrl: 'https://pbs.twimg.com/parent.jpg',
+        tweetId: '1',
+      },
+      {
+        kind: 'gif',
+        url: 'https://video.twimg.com/parent-quote.mp4',
+        posterUrl: 'https://pbs.twimg.com/parent-quote.jpg',
+        tweetId: '2',
+      },
+      {
+        kind: 'video',
+        url: 'https://video.twimg.com/reply.mp4',
+        posterUrl: 'https://pbs.twimg.com/reply.jpg',
+        tweetId: '3',
+      },
+    ]);
   });
 });
 
