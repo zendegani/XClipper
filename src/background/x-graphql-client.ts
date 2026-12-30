@@ -26,13 +26,6 @@ export interface FeedPage {
   cursor: string | null;
 }
 
-export interface FetchTweetDetailOptions {
-  // Pure-refactor bridge (#216 -> #223): single-export video resolution
-  // historically skipped GraphQL error-envelope detection and transient retry.
-  // Defaults to true.
-  retry?: boolean;
-}
-
 // Thrown when X throttles a GraphQL request (HTTP 429 or a GraphQL errors
 // envelope) and retries are exhausted. Callers treat this as a session-level
 // rate limit and stop spending their TweetDetail budget.
@@ -46,7 +39,7 @@ export class GraphqlRateLimitError extends Error {
 export interface XGraphqlClient {
   requestAccess(): Promise<boolean>;
   readiness(source: GraphqlBatchSource): Promise<GraphqlBatchReadyResponse>;
-  fetchTweetDetail(id: string, opts?: FetchTweetDetailOptions): Promise<unknown | null>;
+  fetchTweetDetail(id: string): Promise<unknown | null>;
   fetchArticle(id: string): Promise<unknown | null>;
   openFeed(
     source: GraphqlFeedSource,
@@ -410,7 +403,7 @@ export function createXGraphqlClient(): LiveXGraphqlClient {
     };
   }
 
-  async function fetchTweetDetail(id: string, opts?: FetchTweetDetailOptions): Promise<unknown | null> {
+  async function fetchTweetDetail(id: string): Promise<unknown | null> {
     await restoreSession();
     if (!(await hasAccess())) return null;
     const template = templates.TweetDetail;
@@ -419,7 +412,7 @@ export function createXGraphqlClient(): LiveXGraphqlClient {
     vars.focalTweetId = id;
     delete vars.cursor;
     const url = setVariablesParam(template, JSON.stringify(vars));
-    return opts?.retry === false ? authedFetchJson(url) : fetchGraphqlWithRetry(url);
+    return fetchGraphqlWithRetry(url);
   }
 
   async function fetchArticle(id: string): Promise<unknown | null> {

@@ -388,21 +388,6 @@ describe('x-graphql-client — fetchTweetDetail & fetchArticle', () => {
     expect(fetch404).toHaveBeenCalledTimes(1);
   });
 
-  it('skips GraphQL error-envelope detection and retry when retry: false is passed', async () => {
-    const payload = { errors: [{ message: 'soft warning' }], data: { partial: true } };
-    const fetchSpy = vi.fn(async () => new Response(JSON.stringify(payload), { status: 200 }));
-    globalThis.fetch = fetchSpy as unknown as typeof fetch;
-
-    const client = createXGraphqlClient();
-    expect(await client.fetchTweetDetail('123', { retry: false })).toEqual(payload);
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
-
-    const fetch500 = vi.fn(async () => new Response('', { status: 500 }));
-    globalThis.fetch = fetch500 as unknown as typeof fetch;
-    await expect(client.fetchTweetDetail('123', { retry: false })).rejects.toThrow('500');
-    expect(fetch500).toHaveBeenCalledTimes(1);
-  });
-
   it('fetches ArticleByTweetId using captured template, or falls back to default query id on api.x.com', async () => {
     const fetchSpy = vi.fn(async () => new Response(JSON.stringify({ data: { article: true } }), { status: 200 }));
     globalThis.fetch = fetchSpy as unknown as typeof fetch;
