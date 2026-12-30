@@ -6,7 +6,6 @@ import { DEFAULT_SETTINGS, type BatchFormat, type Settings } from '../src/shared
 import {
   deliver,
   formatDeliveryFailure,
-  shouldRecordDelivery,
   type Delivery,
   type DeliveryHost,
 } from '../src/shared/single-export';
@@ -388,12 +387,5 @@ describe('deliver() — filename templates, Obsidian options, and failure reason
     expect(
       formatDeliveryFailure({ ok: false, delivery: 'download', format: 'md', reason: 'download-failed', error: '' }, localize)
     ).toBe('download_failed');
-  });
-
-  it('excludes only Markdown copy from shouldRecordDelivery()', () => {
-    expect(shouldRecordDelivery({ ok: true, delivery: 'copy', format: 'md', ext: 'md', type: 'tweet', videoUnresolved: false })).toBe(false);
-    expect(shouldRecordDelivery({ ok: true, delivery: 'copy', format: 'txt', ext: 'txt', type: 'tweet', videoUnresolved: false })).toBe(true);
-    expect(shouldRecordDelivery({ ok: true, delivery: 'download', format: 'md', ext: 'md', type: 'tweet', videoUnresolved: false })).toBe(true);
-    expect(shouldRecordDelivery({ ok: true, delivery: 'obsidian', format: 'md', ext: 'md', type: 'tweet', videoUnresolved: false })).toBe(true);
   });
 });

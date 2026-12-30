@@ -11,7 +11,6 @@ import type { Settings } from '../shared/settings';
 import {
   deliver,
   formatDeliveryFailure,
-  shouldRecordDelivery,
   VIDEO_UNRESOLVED_NOTICE,
   type Delivery,
   type DeliveryHost,
@@ -109,9 +108,7 @@ export async function deliverSingleExport(
     return;
   }
 
-  if (shouldRecordDelivery(result)) {
-    void recordExport();
-  }
+  void recordExport();
 
   // In-place runs (inline button / context menu on the current page) get a
   // brief toast since there's no popup UI or new tab to provide feedback.

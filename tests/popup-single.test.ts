@@ -2,9 +2,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { REVIEW_KEY, type ReviewState } from '../src/shared/review-prompt';
 import { SETTINGS_KEY } from '../src/shared/settings';
 import {
   SINGLE_EXPORT_PORT,
+  type ExtractedContent,
   type SingleExportState,
   type SingleReadinessInfo,
 } from '../src/types/messages';
@@ -828,5 +830,47 @@ describe('Single export handoff, reopen busy state, and PDF flow', () => {
     window.dispatchEvent(new CustomEvent('xclipper-single-reload-request', { cancelable: true }));
     await flush();
     expect(reloadMock).toHaveBeenCalledWith(10);
+  });
+
+  it('records popup Markdown Copy as an export on success and skips recording on clipboard failure', async () => {
+    const originalClipboard = navigator.clipboard;
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    try {
+      const { ports, storageLocal, flush } = await bootSinglePopup();
+      const extracted: ExtractedContent = {
+        type: 'tweet',
+        author: { name: 'Alice', handle: '@alice' },
+        markdown: 'Hello world',
+        sourceUrl: 'https://x.com/alice/status/222',
+        date: '2026-05-01T00:01:00.000Z',
+        tweetId: '222',
+      };
+
+      document.getElementById('btn-copy')!.click();
+      await flush();
+      ports[0].emitMessage({
+        action: 'SINGLE_EXPORT_RESULT',
+        response: { success: true, data: extracted },
+      });
+      await flush();
+
+      expect(writeText).toHaveBeenCalledTimes(1);
+      expect((storageLocal[REVIEW_KEY] as ReviewState | undefined)?.count).toBe(1);
+
+      // Clipboard failure must not record an export
+      writeText.mockRejectedValueOnce(new Error('Clipboard denied'));
+      document.getElementById('btn-copy')!.click();
+      await flush();
+      ports[0].emitMessage({
+        action: 'SINGLE_EXPORT_RESULT',
+        response: { success: true, data: extracted },
+      });
+      await flush();
+
+      expect((storageLocal[REVIEW_KEY] as ReviewState | undefined)?.count).toBe(1);
+    } finally {
+      Object.defineProperty(navigator, 'clipboard', { value: originalClipboard, configurable: true });
+    }
   });
 });

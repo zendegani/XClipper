@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { REVIEW_KEY, type ReviewState } from '../src/shared/review-prompt';
 import type { DownloadRequest, DownloadResponse } from '../src/types/messages';
 
 // The XClipper button on a post and the right-click "Download tweet as …"
@@ -23,12 +24,20 @@ type Listener = (msg: unknown, sender: unknown, respond: (r: unknown) => void) =
 const listeners: Listener[] = [];
 runtime.onMessage = { addListener: (fn: Listener) => listeners.push(fn) };
 
-// The saved settings that loadSettings reads.
+// The saved settings and review state in chrome.storage.local.
 let savedSettings: Record<string, unknown> = {};
-(globalThis as unknown as { chrome: { storage: { local: Record<string, unknown> } } }).chrome.storage.local.get = (
-  _keys: unknown,
-  cb: (r: Record<string, unknown>) => void
-) => cb({ xclipper_settings: savedSettings });
+let savedReview: ReviewState | undefined;
+const storageLocal = (
+  globalThis as unknown as { chrome: { storage: { local: Record<string, unknown> } } }
+).chrome.storage.local;
+storageLocal.get = (_keys: unknown, cb: (r: Record<string, unknown>) => void) =>
+  cb({
+    xclipper_settings: savedSettings,
+    ...(savedReview ? { [REVIEW_KEY]: savedReview } : {}),
+  });
+storageLocal.set = (items: Record<string, unknown>) => {
+  if (REVIEW_KEY in items) savedReview = items[REVIEW_KEY] as ReviewState;
+};
 
 await import('../src/content/content');
 
@@ -175,6 +184,7 @@ describe('in-page clipboard exports', () => {
   beforeEach(() => {
     buildTweet();
     savedSettings = {};
+    savedReview = undefined;
     writeText.mockReset().mockResolvedValue(undefined);
     open.mockReset();
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
@@ -199,16 +209,18 @@ describe('in-page clipboard exports', () => {
   });
 
   for (const subAction of ['copy', 'copy-txt']) {
-    it(`says so when ${subAction} cannot reach the clipboard`, async () => {
+    it(`says so when ${subAction} cannot reach the clipboard and does not record an export`, async () => {
       writeText.mockRejectedValue(new Error('Document is not focused.'));
       await autoExtract(subAction);
       expect(toastText()).toBe('copy_failed');
+      expect(savedReview).toBeUndefined();
     });
 
-    it(`confirms ${subAction} when the clipboard takes it`, async () => {
+    it(`confirms ${subAction} and records the export when the clipboard takes it`, async () => {
       await autoExtract(subAction);
       expect(writeText).toHaveBeenCalledWith(expect.stringContaining('A tweet'));
       expect(toastText()).toBe('copied');
+      await vi.waitFor(() => expect(savedReview?.count).toBe(1));
     });
   }
 });

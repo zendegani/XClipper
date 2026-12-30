@@ -20,7 +20,6 @@ import { SINGLE_EXPORT_PORT } from '../types/messages';
 import {
   deliver,
   formatDeliveryFailure,
-  shouldRecordDelivery,
   VIDEO_UNRESOLVED_NOTICE,
   type Delivery,
   type DeliveryHost,
@@ -597,7 +596,7 @@ async function runSingleExport(delivery: Delivery, format: BatchFormat): Promise
     const data = await extractContent(delivery, format, settings);
     const result = await deliver(data, { delivery, format }, settings, popupDeliveryHost);
     showDeliveryStatus(result);
-    if (result.ok && shouldRecordDelivery(result)) {
+    if (result.ok) {
       void recordExport();
     }
     setLoading(false);

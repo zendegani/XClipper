@@ -1,8 +1,8 @@
-// Review-ask state. After a user has produced a number of exports (files, not
-// Copy-to-clipboard), the popup shows a one-time, dismissible banner asking for
-// a Chrome Web Store review. The counter lives in chrome.storage.local so every
-// surface (popup, inline button, context menu, batch) can add to it; the banner
-// itself only ever appears in the popup.
+// Review-ask state. After a user has produced a number of exports, the popup
+// shows a one-time, dismissible banner asking for a Chrome Web Store review.
+// The counter lives in chrome.storage.local so every surface (popup, inline
+// button, context menu, batch) can add to it; the banner itself only ever
+// appears in the popup.
 //
 // Cadence (see issue: "ask after N exports"): first ask at THRESHOLD. "Rate" or
 // "No thanks" closes it forever; "Maybe later" re-arms exactly once, SNOOZE_GAP
