@@ -609,6 +609,76 @@
         </div>
       </details>
 
+      <details class="xc-drawer option-group fm-picker" data-section-id="frontmatter">
+        <summary class="xc-drawer-sum">
+          <span class="xc-drawer-title" data-i18n="group_frontmatter">Frontmatter fields</span>
+          <svg class="xc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </summary>
+        <div class="xc-drawer-body">
+          <div class="xc-setting-item">
+            <label class="xc-toggle-row">
+              <span class="xc-toggle-label" data-i18n="opt_metadata">Include metadata (YAML frontmatter)</span>
+              <span class="xc-switch">
+                <input type="checkbox" id="chk-include-metadata" class="toggle-input" aria-describedby="help-metadata" />
+                <span class="xc-switch-track"></span>
+              </span>
+            </label>
+            <p id="help-metadata" class="xc-setting-help" data-i18n="opt_metadata_title">Add author, date, link, and engagement counts as YAML frontmatter.</p>
+          </div>
+          <div class="xc-setting-item">
+            <p class="xc-setting-help" data-i18n="opt_frontmatter_help">Choose which fields appear in YAML frontmatter. Saved separately for Default and Obsidian-friendly modes.</p>
+            <div class="fm-picker-list" data-mode="default">
+              <div class="fm-picker-mode-header">
+                <span class="fm-picker-mode-label" data-i18n="opt_frontmatter_mode_default">Default mode</span>
+                <button type="button" class="fm-picker-select-all" data-mode="default" data-i18n="opt_frontmatter_select_all">Enable all</button>
+              </div>
+              <div class="fm-picker-fields">
+                <label class="fm-field"><span class="fm-field-name">author</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="author" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">handle</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="handle" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">source</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="source" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">date</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="date" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">type</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="type" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">likes</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="likes" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">reposts</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="reposts" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">replies</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="replies" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">bookmarks</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="bookmarks" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">views</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="views" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">reposted_by</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="reposted_by" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">reposted_at</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="reposted_at" /><span class="xc-switch-track"></span></span></label>
+              </div>
+            </div>
+            <div class="fm-picker-list" data-mode="obsidian" hidden>
+              <div class="fm-picker-mode-header">
+                <span class="fm-picker-mode-label" data-i18n="opt_frontmatter_mode_obsidian">Obsidian-friendly mode</span>
+                <button type="button" class="fm-picker-select-all" data-mode="obsidian" data-i18n="opt_frontmatter_select_all">Enable all</button>
+              </div>
+              <div class="fm-picker-fields">
+                <label class="fm-field"><span class="fm-field-name">title</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="title" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">source</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="source" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">author</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="author" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">author_name</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="author_name" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">handle</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="handle" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">published</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="published" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">created</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="created" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">type</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="type" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">description</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="description" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">tags</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="tags" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">likes</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="likes" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">reposts</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="reposts" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">replies</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="replies" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">bookmarks</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="bookmarks" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">views</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="views" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">reposted_by</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="reposted_by" /><span class="xc-switch-track"></span></span></label>
+                <label class="fm-field"><span class="fm-field-name">reposted_at</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="reposted_at" /><span class="xc-switch-track"></span></span></label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+
       <details class="xc-drawer option-group" data-section-id="obsidian" open>
         <summary class="xc-drawer-sum">
           <span class="xc-drawer-title" data-i18n="group_obsidian">Obsidian</span>
@@ -681,76 +751,6 @@
                 <li><code>{slug}</code><span data-i18n="opt_filename_hint_slug">short text preview</span></li>
                 <li><code>{type}</code><span data-i18n="opt_filename_hint_type">tweet / thread / article</span></li>
               </ul>
-            </div>
-          </div>
-        </div>
-      </details>
-
-      <details class="xc-drawer option-group fm-picker" data-section-id="frontmatter">
-        <summary class="xc-drawer-sum">
-          <span class="xc-drawer-title" data-i18n="group_frontmatter">Frontmatter fields</span>
-          <svg class="xc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="6 9 12 15 18 9" />
-          </svg>
-        </summary>
-        <div class="xc-drawer-body">
-          <div class="xc-setting-item">
-            <label class="xc-toggle-row">
-              <span class="xc-toggle-label" data-i18n="opt_metadata">Include metadata (YAML frontmatter)</span>
-              <span class="xc-switch">
-                <input type="checkbox" id="chk-include-metadata" class="toggle-input" aria-describedby="help-metadata" />
-                <span class="xc-switch-track"></span>
-              </span>
-            </label>
-            <p id="help-metadata" class="xc-setting-help" data-i18n="opt_metadata_title">Add author, date, link, and engagement counts as YAML frontmatter.</p>
-          </div>
-          <div class="xc-setting-item">
-            <p class="xc-setting-help" data-i18n="opt_frontmatter_help">Choose which fields appear in YAML frontmatter. Saved separately for Default and Obsidian-friendly modes.</p>
-            <div class="fm-picker-list" data-mode="default">
-              <div class="fm-picker-mode-header">
-                <span class="fm-picker-mode-label" data-i18n="opt_frontmatter_mode_default">Default mode</span>
-                <button type="button" class="fm-picker-select-all" data-mode="default" data-i18n="opt_frontmatter_select_all">Enable all</button>
-              </div>
-              <div class="fm-picker-fields">
-                <label class="fm-field"><span class="fm-field-name">author</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="author" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">handle</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="handle" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">source</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="source" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">date</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="date" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">type</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="type" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">likes</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="likes" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">reposts</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="reposts" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">replies</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="replies" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">bookmarks</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="bookmarks" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">views</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="views" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">reposted_by</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="reposted_by" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">reposted_at</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="default" data-field="reposted_at" /><span class="xc-switch-track"></span></span></label>
-              </div>
-            </div>
-            <div class="fm-picker-list" data-mode="obsidian" hidden>
-              <div class="fm-picker-mode-header">
-                <span class="fm-picker-mode-label" data-i18n="opt_frontmatter_mode_obsidian">Obsidian-friendly mode</span>
-                <button type="button" class="fm-picker-select-all" data-mode="obsidian" data-i18n="opt_frontmatter_select_all">Enable all</button>
-              </div>
-              <div class="fm-picker-fields">
-                <label class="fm-field"><span class="fm-field-name">title</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="title" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">source</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="source" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">author</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="author" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">author_name</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="author_name" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">handle</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="handle" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">published</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="published" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">created</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="created" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">type</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="type" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">description</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="description" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">tags</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="tags" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">likes</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="likes" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">reposts</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="reposts" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">replies</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="replies" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">bookmarks</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="bookmarks" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">views</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="views" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">reposted_by</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="reposted_by" /><span class="xc-switch-track"></span></span></label>
-                <label class="fm-field"><span class="fm-field-name">reposted_at</span><span class="xc-switch"><input type="checkbox" class="fm-field-input" data-mode="obsidian" data-field="reposted_at" /><span class="xc-switch-track"></span></span></label>
-              </div>
             </div>
           </div>
         </div>

@@ -564,8 +564,8 @@ describe('Settings view navigation, accordions, coupling, inline help, and globa
     );
     expect(sections.map((s) => s.dataset.sectionId)).toEqual([
       'exportDefaults',
-      'obsidian',
       'frontmatter',
+      'obsidian',
       'inline',
       'ledger',
     ]);
@@ -573,8 +573,8 @@ describe('Settings view navigation, accordions, coupling, inline help, and globa
 
     // Remaining legacy sections all restored open without truncation
     expect(sections.filter((s) => s.open).map((s) => s.dataset.sectionId)).toEqual([
-      'obsidian',
       'frontmatter',
+      'obsidian',
       'inline',
     ]);
 
