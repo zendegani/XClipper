@@ -10,29 +10,17 @@
 // post that quotes a long one shouldn't export as mostly the quote, and a user
 // who wants all of it exports the quoted post on its own.
 
-import type { Block, Document, InlineNode, TweetNode } from './types';
+import type { Document, InlineNode, TweetNode } from './types';
+import { walkDocument } from './walk';
 
 // Every cut-off post in `doc`, as live nodes, so the caller fills them in place.
 export function truncatedTweets(doc: Document): TweetNode[] {
   const out: TweetNode[] = [];
-  const visitTweet = (tweet: TweetNode): void => {
-    if (tweet.truncated) out.push(tweet);
-    if (tweet.quotedTweet) visitTweet(tweet.quotedTweet);
-  };
-  const visitBlocks = (blocks: Block[]): void => {
-    for (const block of blocks) {
-      if (block.type === 'tweet') visitTweet(block);
-      else if (block.type === 'thread') block.tweets.forEach(visitTweet);
-      else if (
-        block.type === 'article' || block.type === 'list' ||
-        block.type === 'listItem' || block.type === 'blockquote'
-      ) {
-        visitBlocks(block.children);
-      }
-    }
-  };
-  doc.context?.forEach(visitTweet);
-  visitBlocks([doc.body]);
+  walkDocument(doc, {
+    tweet(tweet) {
+      if (tweet.truncated) out.push(tweet);
+    },
+  });
   return out;
 }
 
