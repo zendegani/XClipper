@@ -1293,10 +1293,9 @@ body {
   color: color-mix(in srgb, var(--xc-ink-secondary) 68%, transparent);
 }
 
-/* Right-align the trailing Fetch mode tooltip so it never overflows the 416px popup width. */
+/* Inline-end-align the trailing Fetch mode tooltip so it never overflows the 416px popup width. */
 .xc-seg.full .xc-seg-btn:last-child[data-tooltip]::after {
-  left: auto;
-  inset-inline-end: 0;
+  inset-inline: auto 0;
   transform: translateY(2px);
 }
 
@@ -2510,7 +2509,8 @@ details[open] > .xc-drawer-sum .xc-chev {
     border: 3.5px solid currentColor;
   }
 
-  .xc-seg-btn[aria-disabled="true"] {
+  .xc-seg-btn[aria-disabled="true"],
+  .xc-seg-btn[aria-disabled="true"]:hover {
     color: GrayText;
   }
 }

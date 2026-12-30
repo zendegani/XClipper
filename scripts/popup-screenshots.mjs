@@ -323,15 +323,13 @@ async function applyBatchSetupChecklistPreview(page) {
 
     const engineName = t('engine_auto_full', 'Auto Full');
     if (engineSelect instanceof HTMLSelectElement) engineSelect.value = 'autoFull';
-    if (fetchResume instanceof HTMLButtonElement) {
-      fetchResume.disabled = false;
-      fetchResume.removeAttribute('aria-disabled');
-      fetchResume.removeAttribute('data-tooltip');
-    }
-    if (fetchDateRange instanceof HTMLButtonElement) {
-      fetchDateRange.disabled = false;
-      fetchDateRange.removeAttribute('aria-disabled');
-      fetchDateRange.removeAttribute('data-tooltip');
+    for (const btn of [fetchResume, fetchDateRange]) {
+      if (btn instanceof HTMLButtonElement) {
+        btn.disabled = false;
+        btn.removeAttribute('aria-disabled');
+        btn.removeAttribute('aria-describedby');
+        btn.removeAttribute('data-tooltip');
+      }
     }
     if (caption) {
       caption.textContent = t(
@@ -407,6 +405,15 @@ async function applyBatchProgressPreview(page) {
     if (pill) pill.className = 'xc-status-pill is-run';
     if (status) status.textContent = `${bookmarks} · ${t('batch_state_running', 'Running')}`;
     if (resetBtn instanceof HTMLButtonElement) resetBtn.disabled = true;
+    for (const id of ['fetch-mode-recent', 'fetch-mode-resume', 'fetch-mode-daterange']) {
+      const btn = document.getElementById(id);
+      if (btn instanceof HTMLButtonElement) {
+        btn.disabled = true;
+        btn.removeAttribute('aria-disabled');
+        btn.removeAttribute('aria-describedby');
+        btn.removeAttribute('data-tooltip');
+      }
+    }
     btnBatch?.classList.add('hidden');
     if (progress) {
       progress.classList.remove('hidden', 'is-error');
