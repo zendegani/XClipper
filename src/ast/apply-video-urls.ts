@@ -13,7 +13,8 @@
 // is left exactly as it was, so an unresolved video degrades to the thumbnail
 // it renders today rather than breaking the export.
 
-import type { Block, Document, MediaItem, TweetNode } from './types';
+import type { Document, MediaItem } from './types';
+import { walkDocument } from './walk';
 
 const IMAGE_EXT_RE = /\.(?:jpe?g|png|webp)$/i;
 
@@ -37,25 +38,24 @@ export function applyVideoUrls(doc: Document, mp4ByPoster: Map<string, string>):
   for (const [key, url] of mp4ByPoster) {
     normalized.set(normalizePosterKey(key), url);
   }
-  const state = { applied: 0 };
+  let applied = 0;
 
-  switch (doc.body.type) {
-    case 'tweet':
-      applyToTweet(doc.body, normalized, state);
-      break;
-    case 'thread':
-      for (const tweet of doc.body.tweets) applyToTweet(tweet, normalized, state);
-      break;
-    case 'article':
-      applyToBlocks(doc.body.children, normalized, state);
-      break;
-  }
+  walkDocument(doc, {
+    tweet(tweet) {
+      for (const media of tweet.media) {
+        if (applyToMedia(media, normalized)) applied++;
+      }
+    },
+    video(block) {
+      if (block.sourceUrl !== block.posterUrl) return;
+      const mp4 = lookup(block.posterUrl, normalized);
+      if (!mp4) return;
+      block.sourceUrl = mp4;
+      applied++;
+    },
+  });
 
-  return state.applied;
-}
-
-interface State {
-  applied: number;
+  return applied;
 }
 
 function lookup(poster: string | undefined, map: Map<string, string>): string | undefined {
@@ -64,60 +64,12 @@ function lookup(poster: string | undefined, map: Map<string, string>): string | 
   return key ? map.get(key) : undefined;
 }
 
-function applyToMedia(media: MediaItem, map: Map<string, string>, state: State): void {
-  if (media.kind !== 'video' && media.kind !== 'gif') return;
+function applyToMedia(media: MediaItem, map: Map<string, string>): boolean {
+  if (media.kind !== 'video' && media.kind !== 'gif') return false;
   // Already carries a real source (Auto Full/Auto Fast built this node) — leave it.
-  if (media.url !== media.posterUrl) return;
+  if (media.url !== media.posterUrl) return false;
   const mp4 = lookup(media.posterUrl, map);
-  if (!mp4) return;
+  if (!mp4) return false;
   media.url = mp4;
-  state.applied++;
-}
-
-function applyToTweet(tweet: TweetNode, map: Map<string, string>, state: State): void {
-  for (const media of tweet.media) applyToMedia(media, map, state);
-  if (tweet.quotedTweet) applyToTweet(tweet.quotedTweet, map, state);
-}
-
-function applyToBlocks(blocks: Block[], map: Map<string, string>, state: State): void {
-  for (const block of blocks) applyToBlock(block, map, state);
-}
-
-function applyToBlock(block: Block, map: Map<string, string>, state: State): void {
-  switch (block.type) {
-    case 'tweet':
-      applyToTweet(block, map, state);
-      return;
-    case 'thread':
-      for (const tweet of block.tweets) applyToTweet(tweet, map, state);
-      return;
-    case 'article':
-      applyToBlocks(block.children, map, state);
-      return;
-    case 'video': {
-      if (block.sourceUrl !== block.posterUrl) return;
-      const mp4 = lookup(block.posterUrl, map);
-      if (!mp4) return;
-      block.sourceUrl = mp4;
-      state.applied++;
-      return;
-    }
-    case 'list':
-      for (const item of block.children) applyToBlocks(item.children, map, state);
-      return;
-    case 'listItem':
-    case 'blockquote':
-      applyToBlocks(block.children, map, state);
-      return;
-    case 'image':
-    case 'paragraph':
-    case 'heading':
-    case 'code':
-    case 'table':
-    case 'poll':
-    case 'linkCard':
-    case 'articleCard':
-    case 'thematicBreak':
-      return;
-  }
+  return true;
 }
