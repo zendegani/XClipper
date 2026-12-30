@@ -57,11 +57,10 @@ describe('loadSettings() upgrade behavior', () => {
 });
 
 describe('loadSettings() accordion sections (no SECTION_MAX_OPEN cap)', () => {
-  it('exposes the six redesigned Settings section IDs and removes SECTION_MAX_OPEN', () => {
+  it('exposes the five Settings section IDs without Downloads and removes SECTION_MAX_OPEN', () => {
     expect(SECTION_IDS).toEqual([
       'exportDefaults',
       'obsidian',
-      'downloads',
       'frontmatter',
       'inline',
       'ledger',
@@ -71,20 +70,20 @@ describe('loadSettings() accordion sections (no SECTION_MAX_OPEN cap)', () => {
   });
 
   it('preserves any number of open sections without truncating to 2', async () => {
-    const allSix = ['exportDefaults', 'obsidian', 'downloads', 'frontmatter', 'inline', 'ledger'];
-    withSaved({ settingsSectionsOpen: allSix });
+    const allFive = ['exportDefaults', 'obsidian', 'frontmatter', 'inline', 'ledger'];
+    withSaved({ settingsSectionsOpen: allFive });
 
     const settings = await loadSettings();
 
-    expect(settings.settingsSectionsOpen).toEqual(allSix);
+    expect(settings.settingsSectionsOpen).toEqual(allFive);
   });
 
-  it('preserves legacy saved section IDs safely on upgrade', async () => {
+  it('drops retired downloads section ID while preserving remaining legacy IDs on upgrade', async () => {
     withSaved({ settingsSectionsOpen: ['downloads', 'obsidian', 'frontmatter', 'inline'] });
 
     const settings = await loadSettings();
 
-    expect(settings.settingsSectionsOpen).toEqual(['downloads', 'obsidian', 'frontmatter', 'inline']);
+    expect(settings.settingsSectionsOpen).toEqual(['obsidian', 'frontmatter', 'inline']);
   });
 
   it('preserves an explicit empty list and filters invalid or duplicate IDs', async () => {

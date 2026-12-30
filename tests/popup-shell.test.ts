@@ -549,7 +549,7 @@ describe('Settings view navigation, accordions, coupling, inline help, and globa
     expect(document.activeElement).toBe(btnSettings);
   });
 
-  it('allows opening all six Settings accordion sections simultaneously with no eviction and preserves legacy open IDs', async () => {
+  it('allows opening all five Settings accordion sections simultaneously with no eviction and drops retired downloads ID', async () => {
     const { storageLocal } = await bootPopup({
       storageLocal: {
         [SETTINGS_KEY]: {
@@ -565,21 +565,20 @@ describe('Settings view navigation, accordions, coupling, inline help, and globa
     expect(sections.map((s) => s.dataset.sectionId)).toEqual([
       'exportDefaults',
       'obsidian',
-      'downloads',
       'frontmatter',
       'inline',
       'ledger',
     ]);
+    expect(viewSettings.querySelector('details[data-section-id="downloads"]')).toBeNull();
 
-    // Legacy 4 sections all restored open without truncation
+    // Remaining legacy sections all restored open without truncation
     expect(sections.filter((s) => s.open).map((s) => s.dataset.sectionId)).toEqual([
       'obsidian',
-      'downloads',
       'frontmatter',
       'inline',
     ]);
 
-    // Open the remaining two — all 6 stay open!
+    // Open the remaining two — all 5 stay open!
     for (const s of sections) {
       if (!s.open) {
         s.open = true;
@@ -588,7 +587,7 @@ describe('Settings view navigation, accordions, coupling, inline help, and globa
     }
     expect(sections.every((s) => s.open)).toBe(true);
     const persisted = storageLocal[SETTINGS_KEY] as { settingsSectionsOpen: string[] };
-    expect(persisted.settingsSectionsOpen).toHaveLength(6);
+    expect(persisted.settingsSectionsOpen).toHaveLength(5);
 
     // Closing Obsidian does NOT implicitly close Frontmatter
     const obsidian = sections.find((s) => s.dataset.sectionId === 'obsidian')!;
@@ -609,6 +608,7 @@ describe('Settings view navigation, accordions, coupling, inline help, and globa
     const chkObsidian = document.getElementById('chk-obsidian-friendly') as HTMLInputElement;
     const chkShowInline = document.getElementById('chk-show-inline') as HTMLInputElement;
     const chkInlineCopies = document.getElementById('chk-inline-copies') as HTMLInputElement;
+    const txtDownloadFolder = document.getElementById('txt-download-folder') as HTMLInputElement;
     const txtFilename = document.getElementById('txt-filename-template') as HTMLInputElement;
     const txtTags = document.getElementById('txt-obsidian-tags') as HTMLInputElement;
 
@@ -619,7 +619,8 @@ describe('Settings view navigation, accordions, coupling, inline help, and globa
     expect(viewSettings.contains(chkInlineStats)).toBe(true);
     expect(viewSettings.contains(chkMetadata)).toBe(true);
 
-    // Include metadata lives as the first item of Frontmatter (not in Export defaults)
+    // Include metadata lives as the first item of Frontmatter (not in Export defaults);
+    // Subfolder and Filename template live inside Export defaults
     const exportDefaultsSection = viewSettings.querySelector<HTMLDetailsElement>(
       'details[data-section-id="exportDefaults"]'
     )!;
@@ -627,6 +628,8 @@ describe('Settings view navigation, accordions, coupling, inline help, and globa
       'details[data-section-id="frontmatter"]'
     )!;
     expect(exportDefaultsSection.contains(chkMetadata)).toBe(false);
+    expect(exportDefaultsSection.contains(txtDownloadFolder)).toBe(true);
+    expect(exportDefaultsSection.contains(txtFilename)).toBe(true);
     const firstFrontmatterItem = frontmatterSection.querySelector('.xc-drawer-body > .xc-setting-item');
     expect(firstFrontmatterItem?.contains(chkMetadata)).toBe(true);
 

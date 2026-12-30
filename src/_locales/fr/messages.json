@@ -281,9 +281,6 @@
   "group_single": {
     "message": "Export unique"
   },
-  "group_downloads": {
-    "message": "Téléchargements"
-  },
   "opt_download_folder": {
     "message": "Sous-dossier"
   },
