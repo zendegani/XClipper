@@ -281,9 +281,6 @@
   "group_single": {
     "message": "Exportación individual"
   },
-  "group_downloads": {
-    "message": "Descargas"
-  },
   "opt_download_folder": {
     "message": "Subcarpeta"
   },

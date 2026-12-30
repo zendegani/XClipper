@@ -281,9 +281,6 @@
   "group_single": {
     "message": "Single export"
   },
-  "group_downloads": {
-    "message": "Downloads"
-  },
   "opt_download_folder": {
     "message": "Subfolder"
   },

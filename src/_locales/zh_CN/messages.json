@@ -281,9 +281,6 @@
   "group_single": {
     "message": "单条导出"
   },
-  "group_downloads": {
-    "message": "下载"
-  },
   "opt_download_folder": {
     "message": "子文件夹"
   },

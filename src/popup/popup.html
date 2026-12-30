@@ -567,6 +567,45 @@
             </label>
             <p id="help-inline-stats" class="xc-setting-help" data-i18n="opt_inline_stats_title">Show likes, reposts, replies, bookmarks, and views as a row in the Markdown body.</p>
           </div>
+          <div class="xc-setting-item">
+            <label class="xc-field-stack" for="txt-download-folder">
+              <span class="xc-field-head" data-i18n="opt_download_folder">Subfolder</span>
+              <input type="text" id="txt-download-folder" class="xc-input" maxlength="300" autocomplete="off" spellcheck="false"
+                placeholder="e.g. xclipper" data-i18n-placeholder="opt_download_folder_placeholder" aria-describedby="help-download-folder" />
+            </label>
+            <p id="help-download-folder" class="xc-setting-help" data-i18n="opt_download_folder_title">Save exports under this subfolder in Downloads. Leave blank to save directly in Downloads.</p>
+          </div>
+
+          <div class="xc-setting-item">
+            <div class="xc-field-stack">
+              <div class="xc-field-head-row">
+                <label class="xc-field-head" for="txt-filename-template" data-i18n="opt_filename_template">Filename template</label>
+                <button type="button" id="btn-filename-info" class="xc-help-toggle" aria-expanded="false"
+                  aria-controls="filename-template-hint" data-i18n="opt_filename_template_hint_title"
+                  aria-label="Show filename template placeholders" data-i18n-aria-label="opt_filename_template_info">Placeholders</button>
+              </div>
+              <span class="field-with-popover">
+                <input type="text" id="txt-filename-template" class="xc-input" maxlength="300" autocomplete="off" spellcheck="false"
+                  placeholder="{handle}-{id}.md" data-i18n-placeholder="opt_filename_template_placeholder" />
+                <div id="filename-template-autocomplete" class="placeholder-autocomplete" role="listbox" hidden></div>
+              </span>
+              <div class="field-preview">
+                <span class="field-preview-label" data-i18n="opt_filename_preview">Preview:</span>
+                <code id="filename-preview" class="field-preview-value"></code>
+              </div>
+            </div>
+            <div id="filename-template-hint" class="xc-inline-placeholders" hidden>
+              <ul class="field-hint-list">
+                <li><code>{date}</code><span data-i18n="opt_filename_hint_date">publish date (YYYY-MM-DD)</span></li>
+                <li><code>{datetime}</code><span data-i18n="opt_filename_hint_datetime">publish date + time</span></li>
+                <li><code>{handle}</code><span data-i18n="opt_filename_hint_handle">author handle without @</span></li>
+                <li><code>{author}</code><span data-i18n="opt_filename_hint_author">author display name</span></li>
+                <li><code>{id}</code><span data-i18n="opt_filename_hint_id">tweet ID</span></li>
+                <li><code>{slug}</code><span data-i18n="opt_filename_hint_slug">short text preview</span></li>
+                <li><code>{type}</code><span data-i18n="opt_filename_hint_type">tweet / thread / article</span></li>
+              </ul>
+            </div>
+          </div>
         </div>
       </details>
 
@@ -633,57 +672,6 @@
             </div>
             <p id="help-obsidian-tags" class="xc-setting-help" data-i18n="opt_obsidian_tags_title">Comma-separated tags added to Obsidian-friendly frontmatter. Type { to insert a placeholder. Leave blank for the default (clippings, x, {type}).</p>
             <div id="obsidian-tags-hint" class="xc-inline-placeholders" hidden>
-              <ul class="field-hint-list">
-                <li><code>{date}</code><span data-i18n="opt_filename_hint_date">publish date (YYYY-MM-DD)</span></li>
-                <li><code>{datetime}</code><span data-i18n="opt_filename_hint_datetime">publish date + time</span></li>
-                <li><code>{handle}</code><span data-i18n="opt_filename_hint_handle">author handle without @</span></li>
-                <li><code>{author}</code><span data-i18n="opt_filename_hint_author">author display name</span></li>
-                <li><code>{id}</code><span data-i18n="opt_filename_hint_id">tweet ID</span></li>
-                <li><code>{slug}</code><span data-i18n="opt_filename_hint_slug">short text preview</span></li>
-                <li><code>{type}</code><span data-i18n="opt_filename_hint_type">tweet / thread / article</span></li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </details>
-
-      <details class="xc-drawer option-group" data-section-id="downloads">
-        <summary class="xc-drawer-sum">
-          <span class="xc-drawer-title" data-i18n="group_downloads">Downloads</span>
-          <svg class="xc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polyline points="6 9 12 15 18 9" />
-          </svg>
-        </summary>
-        <div class="xc-drawer-body">
-          <div class="xc-setting-item">
-            <label class="xc-field-stack" for="txt-download-folder">
-              <span class="xc-field-head" data-i18n="opt_download_folder">Subfolder</span>
-              <input type="text" id="txt-download-folder" class="xc-input" maxlength="300" autocomplete="off" spellcheck="false"
-                placeholder="e.g. xclipper" data-i18n-placeholder="opt_download_folder_placeholder" aria-describedby="help-download-folder" />
-            </label>
-            <p id="help-download-folder" class="xc-setting-help" data-i18n="opt_download_folder_title">Save exports under this subfolder in Downloads. Leave blank to save directly in Downloads.</p>
-          </div>
-
-          <div class="xc-setting-item">
-            <div class="xc-field-stack">
-              <div class="xc-field-head-row">
-                <label class="xc-field-head" for="txt-filename-template" data-i18n="opt_filename_template">Filename template</label>
-                <button type="button" id="btn-filename-info" class="xc-help-toggle" aria-expanded="false"
-                  aria-controls="filename-template-hint" data-i18n="opt_filename_template_hint_title"
-                  aria-label="Show filename template placeholders" data-i18n-aria-label="opt_filename_template_info">Placeholders</button>
-              </div>
-              <span class="field-with-popover">
-                <input type="text" id="txt-filename-template" class="xc-input" maxlength="300" autocomplete="off" spellcheck="false"
-                  placeholder="{handle}-{id}.md" data-i18n-placeholder="opt_filename_template_placeholder" />
-                <div id="filename-template-autocomplete" class="placeholder-autocomplete" role="listbox" hidden></div>
-              </span>
-              <div class="field-preview">
-                <span class="field-preview-label" data-i18n="opt_filename_preview">Preview:</span>
-                <code id="filename-preview" class="field-preview-value"></code>
-              </div>
-            </div>
-            <div id="filename-template-hint" class="xc-inline-placeholders" hidden>
               <ul class="field-hint-list">
                 <li><code>{date}</code><span data-i18n="opt_filename_hint_date">publish date (YYYY-MM-DD)</span></li>
                 <li><code>{datetime}</code><span data-i18n="opt_filename_hint_datetime">publish date + time</span></li>
