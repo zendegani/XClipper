@@ -17,7 +17,7 @@
 //   screenshots/batch-setup-<locale>-<theme>.png     — Batch view (Auto Full setup checklist)
 //   screenshots/batch-rate-limit-<locale>-<theme>.png — Batch view (Rate limit recovery card)
 //   screenshots/batch-progress-<locale>-<theme>.png  — Batch view (Live Progress Card with phase)
-//   screenshots/settings-<locale>-<theme>.png        — Settings (Export defaults + Obsidian)
+//   screenshots/settings-<locale>-<theme>.png        — Settings (Export defaults + Frontmatter)
 //   screenshots/settings-ledger-<locale>-<theme>.png — Settings (Inline + Export ledger)
 //
 // We drive *the real extension* (no chrome-API stubs). System Chrome 137+ stable
@@ -453,7 +453,7 @@ async function openSettings(page) {
 
 async function setOpenSections(page, wanted, scrollToBottom = false) {
   await page.evaluate(({ ids, toBottom }) => {
-    const all = ['exportDefaults', 'obsidian', 'downloads', 'frontmatter', 'inline', 'ledger'];
+    const all = ['exportDefaults', 'frontmatter', 'obsidian', 'inline', 'ledger'];
     for (const id of all) {
       const el = document.querySelector(`details[data-section-id="${id}"]`);
       if (!(el instanceof HTMLDetailsElement)) continue;
@@ -515,7 +515,7 @@ export const POPUP_VIEWS = [
     name: 'settings',
     prepare: async (page) => {
       await openSettings(page);
-      await setOpenSections(page, ['exportDefaults', 'obsidian'], false);
+      await setOpenSections(page, ['exportDefaults', 'frontmatter'], false);
     },
   },
   {
