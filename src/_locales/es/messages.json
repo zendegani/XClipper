@@ -635,6 +635,9 @@
   "batch_scroll_catchup_caption": {
     "message": "Exporta las publicaciones cargadas hasta tu registro de exportación. Elige Auto Completo o Auto Rápido en Opciones para Completar o Rango de fechas."
   },
+  "fetch_mode_scroll_hint": {
+    "message": "Requiere Auto Completo o Auto Rápido. Haz clic para abrir Opciones."
+  },
   "batch_on_this_page_scroll": {
     "message": "En esta página (Scroll):"
   },

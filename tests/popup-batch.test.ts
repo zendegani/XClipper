@@ -526,7 +526,7 @@ describe('3+2 Sources & task-first Fetch mode', () => {
     expect(document.getElementById('batch-one-off-note')!.classList.contains('hidden')).toBe(true);
   });
 
-  it('shows Fetch mode directly for primary sources, disables Backfill/Date range in Scroll with inline reason, and reveals inline Date range inputs', async () => {
+  it('shows Fetch mode directly for primary sources, marks Backfill/Date range aria-disabled with tooltip & click-to-Options in Scroll, and reveals inline Date range inputs', async () => {
     const { storageLocal, flush } = await bootBatchPopup({
       activeTabUrl: 'https://x.com/i/history',
       storageLocal: {
@@ -539,13 +539,42 @@ describe('3+2 Sources & task-first Fetch mode', () => {
     const btnDateRange = document.getElementById('fetch-mode-daterange') as HTMLButtonElement;
     const caption = document.getElementById('fetch-mode-caption')!;
     const dateRange = document.getElementById('graphql-date-range')!;
+    const optsBox = document.getElementById('batch-opts-box')!;
+    const engineSelect = document.getElementById('batch-engine') as HTMLSelectElement;
 
     expect(document.getElementById('batch-task-box')!.classList.contains('hidden')).toBe(false);
     expect(btnCatchUp.classList.contains('active')).toBe(true);
-    expect(btnBackfill.disabled).toBe(true);
-    expect(btnDateRange.disabled).toBe(true);
+    expect(btnCatchUp.getAttribute('aria-disabled')).toBeNull();
+    expect(btnCatchUp.getAttribute('data-tooltip')).toBeNull();
+    expect(btnBackfill.disabled).toBe(false);
+    expect(btnDateRange.disabled).toBe(false);
+    expect(btnBackfill.getAttribute('aria-disabled')).toBe('true');
+    expect(btnDateRange.getAttribute('aria-disabled')).toBe('true');
+    expect(btnBackfill.getAttribute('data-tooltip')).toContain('Auto Full');
+    expect(btnDateRange.getAttribute('data-tooltip')).toContain('Auto Full');
     expect(caption.textContent).toContain('Auto Full');
     expect(dateRange.classList.contains('hidden')).toBe(true);
+
+    // Clicking muted Backfill in Scroll keeps Catch-up active, opens Options, and focuses Batch engine
+    expect(optsBox.classList.contains('is-open')).toBe(false);
+    btnBackfill.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    btnBackfill.click();
+    await flush();
+    expect(btnCatchUp.classList.contains('active')).toBe(true);
+    expect(btnBackfill.classList.contains('active')).toBe(false);
+    expect(storageLocal[FETCH_MODE_KEY]).toBe('recent');
+    expect(optsBox.classList.contains('is-open')).toBe(true);
+    expect(document.activeElement).toBe(engineSelect);
+
+    // Clicking muted Date range while Options is already open keeps it open and focuses Batch engine
+    btnDateRange.focus();
+    btnDateRange.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    btnDateRange.click();
+    await flush();
+    expect(optsBox.classList.contains('is-open')).toBe(true);
+    expect(dateRange.classList.contains('hidden')).toBe(true);
+    expect(storageLocal[FETCH_MODE_KEY]).toBe('recent');
+    expect(document.activeElement).toBe(engineSelect);
 
     // Switch engine to Auto Full (permission granted in this harness)
     selectOption('batch-engine', 'autoFull');
@@ -553,6 +582,10 @@ describe('3+2 Sources & task-first Fetch mode', () => {
 
     expect(btnBackfill.disabled).toBe(false);
     expect(btnDateRange.disabled).toBe(false);
+    expect(btnBackfill.getAttribute('aria-disabled')).toBeNull();
+    expect(btnDateRange.getAttribute('aria-disabled')).toBeNull();
+    expect(btnBackfill.getAttribute('data-tooltip')).toBeNull();
+    expect(btnDateRange.getAttribute('data-tooltip')).toBeNull();
 
     // Click Backfill
     btnBackfill.click();
@@ -580,6 +613,33 @@ describe('3+2 Sources & task-first Fetch mode', () => {
     document.getElementById('graphql-date-clear')!.click();
     expect(fromInput.value).toBe('');
     expect(toInput.value).toBe('');
+  });
+
+  it('natively disables all Fetch mode buttons and removes Scroll hint tooltip while a Scroll batch job runs', async () => {
+    await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: {
+        [BATCH_ENGINE_KEY]: 'scroll',
+      },
+      scrollJob: {
+        id: 'job-1',
+        status: 'running',
+        origin: 'bookmarks',
+        total: 10,
+        completed: 2,
+        failed: 0,
+        queuedIds: ['1', '2'],
+      },
+    });
+
+    const btnBackfill = document.getElementById('fetch-mode-resume') as HTMLButtonElement;
+    const btnDateRange = document.getElementById('fetch-mode-daterange') as HTMLButtonElement;
+    expect(btnBackfill.disabled).toBe(true);
+    expect(btnDateRange.disabled).toBe(true);
+    expect(btnBackfill.getAttribute('aria-disabled')).toBeNull();
+    expect(btnDateRange.getAttribute('aria-disabled')).toBeNull();
+    expect(btnBackfill.getAttribute('data-tooltip')).toBeNull();
+    expect(btnDateRange.getAttribute('data-tooltip')).toBeNull();
   });
 });
 

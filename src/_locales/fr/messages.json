@@ -635,6 +635,9 @@
   "batch_scroll_catchup_caption": {
     "message": "Exporte les posts chargés jusqu’au registre d’export. Choisissez Auto complet ou Auto rapide dans Options pour Archivage ou Plage de dates."
   },
+  "fetch_mode_scroll_hint": {
+    "message": "Nécessite Auto complet ou Auto rapide. Cliquez pour ouvrir Options."
+  },
   "batch_on_this_page_scroll": {
     "message": "Sur cette page (Scroll) :"
   },
