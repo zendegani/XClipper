@@ -1,6 +1,7 @@
 import type { PdfPrintResponse } from '../types/messages';
 import { renderPdfFragment } from '../ast/render-pdf-html';
 import { buildFilename } from '../shared/post-process';
+import { recordExport } from '../shared/review-prompt';
 import { loadSettings } from '../shared/settings';
 import { extract } from './extract';
 import { waitForArticle } from './wait';
@@ -29,4 +30,5 @@ export async function runPdfExport(): Promise<void> {
   if (!resp?.success) {
     throw new Error(resp?.error || 'PDF print failed');
   }
+  void recordExport();
 }

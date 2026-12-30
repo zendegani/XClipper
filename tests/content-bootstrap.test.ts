@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { REVIEW_KEY, type ReviewState } from '../src/shared/review-prompt';
 import type { PdfPrintResponse, SingleReadinessInfo } from '../src/types/messages';
 
 const runtime = (globalThis as unknown as { chrome: { runtime: Record<string, unknown> } }).chrome
@@ -21,6 +22,16 @@ runtime.sendMessage = sendMessage;
 
 const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
 Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+
+let savedReview: ReviewState | undefined;
+const storageLocal = (
+  globalThis as unknown as { chrome: { storage: { local: Record<string, unknown> } } }
+).chrome.storage.local;
+storageLocal.get = (_keys: unknown, cb: (r: Record<string, unknown>) => void) =>
+  cb(savedReview ? { [REVIEW_KEY]: savedReview } : {});
+storageLocal.set = (items: Record<string, unknown>) => {
+  if (REVIEW_KEY in items) savedReview = items[REVIEW_KEY] as ReviewState;
+};
 
 await import('../src/content/content');
 
@@ -54,6 +65,7 @@ describe('content bootstrap', () => {
     sendMessage.mockClear();
     writeText.mockReset().mockResolvedValue(undefined);
     pdfAnswer = { success: true };
+    savedReview = undefined;
   });
 
   it('registers a single merged chrome.runtime.onMessage listener', () => {
@@ -67,7 +79,7 @@ describe('content bootstrap', () => {
     expect(respond).not.toHaveBeenCalled();
   });
 
-  it('routes EXPORT_PDF through the merged listener and reports success and failure', async () => {
+  it('routes EXPORT_PDF through the merged listener and records the export only on success', async () => {
     const ok = await new Promise<unknown>((resolve) => {
       const handled = messageListeners[0]({ action: 'EXPORT_PDF' }, {}, resolve);
       expect(handled).toBe(true);
@@ -76,6 +88,7 @@ describe('content bootstrap', () => {
     expect(sendMessage).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'PDF_PRINT_REQUEST' })
     );
+    await vi.waitFor(() => expect(savedReview?.count).toBe(1));
 
     pdfAnswer = { success: false, error: 'Print tab failed' };
     const fail = await new Promise<unknown>((resolve) => {
@@ -83,9 +96,11 @@ describe('content bootstrap', () => {
       expect(handled).toBe(true);
     });
     expect(fail).toEqual({ success: false, error: 'Print tab failed' });
+    await Promise.resolve();
+    expect(savedReview?.count).toBe(1);
   });
 
-  it('routes XCLIPPER_AUTOEXTRACT pdf through the merged listener with { ok } responses', async () => {
+  it('routes XCLIPPER_AUTOEXTRACT pdf through the merged listener and records the export only on success', async () => {
     const ok = await new Promise<unknown>((resolve) => {
       const handled = messageListeners[0](
         { action: 'XCLIPPER_AUTOEXTRACT', subAction: 'pdf' },
@@ -95,12 +110,15 @@ describe('content bootstrap', () => {
       expect(handled).toBe(true);
     });
     expect(ok).toEqual({ ok: true });
+    await vi.waitFor(() => expect(savedReview?.count).toBe(1));
 
     pdfAnswer = { success: false, error: 'Print blocked' };
     const fail = await new Promise<unknown>((resolve) => {
       messageListeners[0]({ action: 'XCLIPPER_AUTOEXTRACT', subAction: 'pdf' }, {}, resolve);
     });
     expect(fail).toEqual({ ok: false, error: 'Print blocked' });
+    await Promise.resolve();
+    expect(savedReview?.count).toBe(1);
   });
 
   it('handles the in-page xclipper:autoextract event without closing the tab', async () => {
@@ -203,6 +221,8 @@ describe('auto-triggers hash markers', () => {
   beforeEach(() => {
     writeText.mockReset().mockResolvedValue(undefined);
     sendMessage.mockClear();
+    pdfAnswer = { success: true };
+    savedReview = undefined;
   });
 
   it('matches copy-txt before bare copy and strips both #xclipper and #xclipper_single markers', async () => {
@@ -219,6 +239,40 @@ describe('auto-triggers hash markers', () => {
     expect(writeText.mock.calls[0][0]).toContain('Hello world');
     expect(replaceState).toHaveBeenCalledWith(null, '', '/alice/status/222');
     replaceState.mockRestore();
+  });
+
+  it('triggers PDF export for #xclipper=pdf and records the export exactly once on success', async () => {
+    const replaceState = vi.spyOn(history, 'replaceState').mockImplementation(() => {});
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      buildTweet('/alice/status/222', '#xclipper=pdf');
+      const { createAutoTriggers } = await import('../src/content/auto-triggers');
+      const triggers = createAutoTriggers();
+
+      expect(triggers.runHashTrigger(window.location.hash)).toBe(true);
+      await vi.waitFor(
+        () =>
+          expect(sendMessage).toHaveBeenCalledWith(
+            expect.objectContaining({ action: 'PDF_PRINT_REQUEST' })
+          ),
+        { timeout: 3000 }
+      );
+      await vi.waitFor(() => expect(savedReview?.count).toBe(1));
+      // Allow any duplicate microtask to settle and confirm count stays 1
+      await Promise.resolve();
+      expect(savedReview?.count).toBe(1);
+      expect(replaceState).toHaveBeenCalledWith(null, '', '/alice/status/222');
+
+      // Failed hash-triggered PDF must not increment the export count
+      pdfAnswer = { success: false, error: 'Print failed' };
+      expect(triggers.runHashTrigger('#xclipper=pdf')).toBe(true);
+      await vi.waitFor(() => expect(consoleError).toHaveBeenCalledTimes(1), { timeout: 3000 });
+      await Promise.resolve();
+      expect(savedReview?.count).toBe(1);
+    } finally {
+      consoleError.mockRestore();
+      replaceState.mockRestore();
+    }
   });
 
   it('ignores non-trigger hashes like #xclipper=batch and #xclipper=fulltext', async () => {

@@ -731,7 +731,6 @@ export function initActions(): void {
             `✓ ${chrome.i18n.getMessage('pdf_downloaded') || 'Print preview opened — save as PDF.'}`,
             'success'
           );
-          void recordExport();
         }
         setLoading(false);
       });

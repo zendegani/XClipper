@@ -6,7 +6,6 @@
 import type { AutoExtractRequest } from '../types/messages';
 import { loadSettings } from '../shared/settings';
 import type { Delivery, DeliverySpec } from '../shared/single-export';
-import { recordExport } from '../shared/review-prompt';
 import { deliverSingleExport, localize, showInPlaceToast } from './delivery';
 import { extract } from './extract';
 import { runPdfExport } from './pdf-export';
@@ -106,9 +105,7 @@ export function createAutoTriggers(): AutoTriggers {
       // PDF runs its own pipeline (AST → HTML → print) without the
       // markdown/postProcess flow that the other actions share.
       stripAutoMarker();
-      runPdfExport()
-        .then(() => void recordExport())
-        .catch((err) => console.error('XClipper PDF export failed:', err));
+      runPdfExport().catch((err) => console.error('XClipper PDF export failed:', err));
     } else {
       const singleTweet = AUTO_SINGLE_MARKER_RE.test(hash);
       void triggerSingleExport(parseTriggerSpec(raw), { singleTweet });
