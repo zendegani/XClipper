@@ -246,13 +246,6 @@ export function updateBatchOptionsSummary(): void {
       : getEffectiveEngine();
   const engineLabel = t(ENGINE_LABEL[effEngine].key, ENGINE_LABEL[effEngine].text);
   const fmt = batchFormatSelect?.value || 'md';
-  const outVal = fmt === 'csv' ? 'combined' : (batchOutputSelect?.value || 'separate');
-  const outLabel =
-    outVal === 'combined'
-      ? t('batch_out_combined', 'One for all')
-      : outVal === 'both'
-        ? t('batch_out_both', 'Both')
-        : t('batch_out_separate', 'One per post');
   const mediaVal = fmt === 'md' ? saveLocalSelect?.value || 'off' : 'off';
   const mediaLabel =
     mediaVal === 'media'
@@ -260,7 +253,7 @@ export function updateBatchOptionsSummary(): void {
       : mediaVal === 'images'
         ? t('opt_save_local_images', 'Images')
         : t('opt_save_local_off', 'Off');
-  const summaryText = `${engineLabel} · .${fmt} · ${outLabel} · ${mediaLabel}`;
+  const summaryText = `${engineLabel} · .${fmt} · ${mediaLabel}`;
   batchOptionsSummary.textContent = summaryText;
   batchOptionsSummary.title = summaryText;
 }
