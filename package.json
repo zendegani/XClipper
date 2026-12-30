@@ -28,7 +28,9 @@
     "store-screenshot": "node scripts/store-screenshot.mjs",
     "02-one-click-timeline-export": "node scripts/store-screenshot.mjs store/mockups/02-one-click-timeline-export.html assets/02-one-click-timeline-export.png",
     "03-context-menu-shortcut": "node scripts/store-screenshot.mjs store/mockups/03-context-menu-shortcut.html assets/03-context-menu-shortcut.png",
-    "07-batch-export": "node scripts/store-screenshot.mjs store/mockups/07-batch-export.html assets/07-batch-export.png"
+    "06-metadata-customization-settings": "npm run build && node scripts/06-metadata-customization-settings.mjs",
+    "07-batch-export": "node scripts/store-screenshot.mjs store/mockups/07-batch-export.html assets/07-batch-export.png",
+    "store-assets": "npm run build && npm run 01-product-overview && npm run 02-one-click-timeline-export && npm run 03-context-menu-shortcut && node scripts/06-metadata-customization-settings.mjs && npm run 07-batch-export && npm run promo-screenshots"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
