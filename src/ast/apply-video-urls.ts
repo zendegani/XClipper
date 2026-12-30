@@ -13,7 +13,7 @@
 // is left exactly as it was, so an unresolved video degrades to the thumbnail
 // it renders today rather than breaking the export.
 
-import type { Document, MediaItem } from './types';
+import type { Document } from './types';
 import { walkDocument } from './walk';
 
 const IMAGE_EXT_RE = /\.(?:jpe?g|png|webp)$/i;
@@ -43,7 +43,13 @@ export function applyVideoUrls(doc: Document, mp4ByPoster: Map<string, string>):
   walkDocument(doc, {
     tweet(tweet) {
       for (const media of tweet.media) {
-        if (applyToMedia(media, normalized)) applied++;
+        if (media.kind !== 'video' && media.kind !== 'gif') continue;
+        // Already carries a real source (Auto Full/Auto Fast built this node) — leave it.
+        if (media.url !== media.posterUrl) continue;
+        const mp4 = lookup(media.posterUrl, normalized);
+        if (!mp4) continue;
+        media.url = mp4;
+        applied++;
       }
     },
     video(block) {
@@ -62,14 +68,4 @@ function lookup(poster: string | undefined, map: Map<string, string>): string | 
   if (!poster) return undefined;
   const key = posterKey(poster);
   return key ? map.get(key) : undefined;
-}
-
-function applyToMedia(media: MediaItem, map: Map<string, string>): boolean {
-  if (media.kind !== 'video' && media.kind !== 'gif') return false;
-  // Already carries a real source (Auto Full/Auto Fast built this node) — leave it.
-  if (media.url !== media.posterUrl) return false;
-  const mp4 = lookup(media.posterUrl, map);
-  if (!mp4) return false;
-  media.url = mp4;
-  return true;
 }

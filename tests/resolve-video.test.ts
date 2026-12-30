@@ -1,54 +1,60 @@
 import { describe, expect, it, vi } from 'vitest';
 import { resolveVideoUrls } from '../src/background/resolve-video';
 
-function videoTweetDetail(tweetId: string, posterUrl: string, mp4Url: string) {
+function videoEntry(
+  tweetId: string,
+  posterUrl: string,
+  mp4Url: string,
+  author = { name: 'Bob', screen_name: 'bob' }
+) {
   return {
-    data: {
-      threaded_conversation_with_injections_v2: {
-        instructions: [
-          {
-            type: 'TimelineAddEntries',
-            entries: [
-              {
-                entryId: `tweet-${tweetId}`,
-                content: {
-                  entryType: 'TimelineTimelineItem',
-                  itemContent: {
-                    itemType: 'TimelineTweet',
-                    tweet_results: {
-                      result: {
-                        rest_id: tweetId,
-                        core: { user_results: { result: { legacy: { name: 'Bob', screen_name: 'bob' } } } },
-                        legacy: {
-                          id_str: tweetId,
-                          created_at: 'Wed Oct 10 20:19:24 +0000 2018',
-                          full_text: 'watch this',
-                          extended_entities: {
-                            media: [
-                              {
-                                type: 'video',
-                                media_url_https: posterUrl,
-                                video_info: {
-                                  variants: [
-                                    { content_type: 'application/x-mpegURL', url: 'https://video.twimg.com/v.m3u8' },
-                                    { bitrate: 832000, content_type: 'video/mp4', url: mp4Url },
-                                  ],
-                                },
-                              },
-                            ],
-                          },
-                        },
-                      },
+    entryId: `tweet-${tweetId}`,
+    content: {
+      entryType: 'TimelineTimelineItem',
+      itemContent: {
+        itemType: 'TimelineTweet',
+        tweet_results: {
+          result: {
+            rest_id: tweetId,
+            core: { user_results: { result: { legacy: author } } },
+            legacy: {
+              id_str: tweetId,
+              created_at: 'Wed Oct 10 20:19:24 +0000 2018',
+              full_text: 'watch this',
+              extended_entities: {
+                media: [
+                  {
+                    type: 'video',
+                    media_url_https: posterUrl,
+                    video_info: {
+                      variants: [
+                        { content_type: 'application/x-mpegURL', url: 'https://video.twimg.com/v.m3u8' },
+                        { bitrate: 832000, content_type: 'video/mp4', url: mp4Url },
+                      ],
                     },
                   },
-                },
+                ],
               },
-            ],
+            },
           },
-        ],
+        },
       },
     },
   };
+}
+
+function tweetDetailEnvelope(entries: ReturnType<typeof videoEntry>[]) {
+  return {
+    data: {
+      threaded_conversation_with_injections_v2: {
+        instructions: [{ type: 'TimelineAddEntries', entries }],
+      },
+    },
+  };
+}
+
+function videoTweetDetail(tweetId: string, posterUrl: string, mp4Url: string) {
+  return tweetDetailEnvelope([videoEntry(tweetId, posterUrl, mp4Url)]);
 }
 
 describe('resolveVideoUrls', () => {
@@ -89,21 +95,10 @@ describe('resolveVideoUrls', () => {
     const parentMp4 = 'https://video.twimg.com/ext_tw_video/111/pu/vid/720/parent.mp4';
     const replyPoster = 'https://pbs.twimg.com/ext_tw_video_thumb/222/pu/img/reply.jpg';
     const replyMp4 = 'https://video.twimg.com/ext_tw_video/222/pu/vid/720/reply.mp4';
-    const parentEntry = videoTweetDetail('111', parentPoster, parentMp4).data.threaded_conversation_with_injections_v2
-      .instructions[0].entries[0];
-    const replyEntry = videoTweetDetail('222', replyPoster, replyMp4).data.threaded_conversation_with_injections_v2
-      .instructions[0].entries[0];
-    replyEntry.content.itemContent.tweet_results.result.core.user_results.result.legacy = {
-      name: 'Alice',
-      screen_name: 'alice',
-    };
-    const raw = {
-      data: {
-        threaded_conversation_with_injections_v2: {
-          instructions: [{ type: 'TimelineAddEntries', entries: [parentEntry, replyEntry] }],
-        },
-      },
-    };
+    const raw = tweetDetailEnvelope([
+      videoEntry('111', parentPoster, parentMp4),
+      videoEntry('222', replyPoster, replyMp4, { name: 'Alice', screen_name: 'alice' }),
+    ]);
     const fetchTweetDetail = vi.fn(async () => raw);
 
     const map = await resolveVideoUrls('222', { fetchTweetDetail });
