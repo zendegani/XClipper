@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Document, MediaItem } from '../src/ast/types';
+import type { Document, MediaItem, TweetNode } from '../src/ast/types';
 import type { ExportFormat } from '../src/shared/export-formats';
 import { docToExtracted } from '../src/shared/extracted-content';
 import { DEFAULT_SETTINGS, type BatchFormat, type Settings } from '../src/shared/settings';
@@ -387,5 +387,89 @@ describe('deliver() — filename templates, Obsidian options, and failure reason
     expect(
       formatDeliveryFailure({ ok: false, delivery: 'download', format: 'md', reason: 'download-failed', error: '' }, localize)
     ).toBe('download_failed');
+  });
+});
+
+describe('deliver() — reply-context videos (#224)', () => {
+  const ctxPost = (tweetId: string, media: MediaItem[] = []): TweetNode => ({
+    type: 'tweet',
+    author: { name: `User ${tweetId}`, handle: `u${tweetId}` },
+    date: '2026-05-01T00:00:00.000Z',
+    tweetId,
+    text: [{ type: 'text', value: `context ${tweetId}` }],
+    media,
+  });
+
+  const makeReplyExtracted = (context: TweetNode[]): ExtractedContent =>
+    docToExtracted({
+      version: 1,
+      metadata: {
+        type: 'tweet',
+        sourceUrl: 'https://x.com/alice/status/222',
+        tweetId: '222',
+        author: { name: 'Alice', handle: 'alice' },
+        date: '2026-05-01T00:01:00.000Z',
+      },
+      context,
+      body: {
+        type: 'tweet',
+        author: { name: 'Alice', handle: 'alice' },
+        date: '2026-05-01T00:01:00.000Z',
+        tweetId: '222',
+        text: [{ type: 'text', value: 'My reply' }],
+        media: [],
+      },
+    });
+
+  it('resolves, localizes, and queues a video in a visible reply-context post', async () => {
+    const data = makeReplyExtracted([
+      ctxPost('101', [{ kind: 'video', url: POSTER, posterUrl: POSTER }]),
+    ]);
+    const host = createMemoryHost({ videoUrls: [[POSTER_PATH, MP4]] });
+    const settings: Settings = { ...DEFAULT_SETTINGS, downloadImages: true, saveVideos: true };
+
+    const result = await deliver(data, { delivery: 'download', format: 'md' }, settings, host);
+
+    expect(result).toEqual({
+      ok: true,
+      delivery: 'download',
+      format: 'md',
+      ext: 'md',
+      type: 'tweet',
+      videoUnresolved: false,
+    });
+    expect(host.videoRequests).toEqual(['222']);
+    expect(host.downloads[0].content).toContain('> ![🎥 Video](alice-222/Poster.jpg)');
+    expect(host.downloads[0].content).toContain('> [▶ Video](alice-222/Clip.mp4)');
+    expect(host.downloads[0].images).toEqual([
+      { url: POSTER, filename: 'alice-222/Poster.jpg' },
+      { url: MP4, filename: 'alice-222/Clip.mp4' },
+    ]);
+  });
+
+  it('skips video resolution and avoids false unresolved notices for folded-only context videos', async () => {
+    const data = makeReplyExtracted([
+      ctxPost('101'),
+      ctxPost('102', [{ kind: 'video', url: POSTER, posterUrl: POSTER }]),
+      ctxPost('103'),
+      ctxPost('104'),
+      ctxPost('105'),
+    ]);
+    const host = createMemoryHost({ videoUrls: [] });
+    const settings: Settings = { ...DEFAULT_SETTINGS, downloadImages: true, saveVideos: true };
+
+    const result = await deliver(data, { delivery: 'download', format: 'md' }, settings, host);
+
+    expect(result).toEqual({
+      ok: true,
+      delivery: 'download',
+      format: 'md',
+      ext: 'md',
+      type: 'tweet',
+      videoUnresolved: false,
+    });
+    expect(host.videoRequests).toEqual([]);
+    expect(host.downloads[0].images).toBeUndefined();
+    expect(host.downloads[0].content).not.toContain('Clip.mp4');
   });
 });
