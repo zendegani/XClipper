@@ -144,7 +144,7 @@
     "message": "nouveaux"
   },
   "batch_reset": {
-    "message": "Réinitialiser"
+    "message": "Vider le registre"
   },
   "batch_reset_queue": {
     "message": "Réinitialiser la file"

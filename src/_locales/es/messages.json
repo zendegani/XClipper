@@ -144,7 +144,7 @@
     "message": "nuevos"
   },
   "batch_reset": {
-    "message": "Restablecer"
+    "message": "Restablecer registro"
   },
   "batch_reset_queue": {
     "message": "Restablecer cola"

@@ -144,7 +144,7 @@
     "message": "neu"
   },
   "batch_reset": {
-    "message": "Zurücksetzen"
+    "message": "Verzeichnis leeren"
   },
   "batch_reset_queue": {
     "message": "Queue zurücksetzen"
