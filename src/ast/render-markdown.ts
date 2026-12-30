@@ -75,7 +75,8 @@ function repostLines(meta: DocumentMetadata): string[] {
 
 // The posts a reply answers (issue #154): the conversation's first post and
 // the last few parents. A chain longer than that folds its middle away; the
-// post's own page on X shows all of it. Shared with the PDF renderer.
+// post's own page on X shows all of it. Shared with the PDF renderer and
+// local-video resolution.
 const CONTEXT_TAIL = 2;
 export function foldContext(context: TweetNode[]): { head: TweetNode[]; hidden: number; tail: TweetNode[] } {
   if (context.length <= CONTEXT_TAIL + 2) return { head: context, hidden: 0, tail: [] };
