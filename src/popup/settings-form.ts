@@ -218,7 +218,7 @@ function syncOutputForFormat(): void {
 
 // In Batch mode, gate the Batch local media control when a non-Markdown format
 // is active and surface the CSV single-file lock and Markdown-only media notes.
-// Export defaults (Zip, inline stats, metadata) live in Settings and remain
+// Export defaults and metadata live in Settings and remain
 // editable there.
 function syncBatchToggles(): void {
   const fmt = batchFormatSelect.value;

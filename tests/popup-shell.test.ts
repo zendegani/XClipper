@@ -619,6 +619,17 @@ describe('Settings view navigation, accordions, coupling, inline help, and globa
     expect(viewSettings.contains(chkInlineStats)).toBe(true);
     expect(viewSettings.contains(chkMetadata)).toBe(true);
 
+    // Include metadata lives as the first item of Frontmatter (not in Export defaults)
+    const exportDefaultsSection = viewSettings.querySelector<HTMLDetailsElement>(
+      'details[data-section-id="exportDefaults"]'
+    )!;
+    const frontmatterSection = viewSettings.querySelector<HTMLDetailsElement>(
+      'details[data-section-id="frontmatter"]'
+    )!;
+    expect(exportDefaultsSection.contains(chkMetadata)).toBe(false);
+    const firstFrontmatterItem = frontmatterSection.querySelector('.xc-drawer-body > .xc-setting-item');
+    expect(firstFrontmatterItem?.contains(chkMetadata)).toBe(true);
+
     // Zero aria-hidden hover-only tooltips or legacy hover-help button in Settings
     expect(document.getElementById('btn-settings-help')).toBeNull();
     expect(viewSettings.querySelector('[aria-hidden="true"][data-tooltip]')).toBeNull();
@@ -638,6 +649,7 @@ describe('Settings view navigation, accordions, coupling, inline help, and globa
 
     chkMetadata.checked = false;
     chkMetadata.dispatchEvent(new Event('change'));
+    expect(chkMetadata.disabled).toBe(false);
     expect(chkObsidian.checked).toBe(false);
     expect(txtTags.disabled).toBe(true);
     expect(fmPicker.classList.contains('disabled')).toBe(true);
@@ -654,6 +666,7 @@ describe('Settings view navigation, accordions, coupling, inline help, and globa
 
     chkMetadata.checked = false;
     chkMetadata.dispatchEvent(new Event('change'));
+    expect(chkMetadata.disabled).toBe(false);
     expect(chkObsidian.checked).toBe(false);
     expect(txtTags.disabled).toBe(true);
     expect(fmPicker.classList.contains('disabled')).toBe(true);
