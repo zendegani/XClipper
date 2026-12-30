@@ -89,8 +89,8 @@
   }
   .main-demo {
     position: relative;
-    width: 420px;
-    transform: scale(1.24);
+    width: 472px;
+    transform: scale(1.16);
     transform-origin: center right;
   }
 
@@ -118,76 +118,182 @@
   .doc .lines i:nth-child(2) { width: 78%; }
   .doc .lines i:nth-child(3) { width: 88%; }
   .doc .ext { font-size: 22px; font-weight: 900; letter-spacing: -0.02em; }
-  .doc.d1 { left: -46px; top: 22px; transform: rotate(-9deg); }
-  .doc.d2 { left: 8px;  top: 8px;  transform: rotate(-3deg); }
-  .doc.d3 { left: 60px; top: 0;    transform: rotate(4deg); opacity: 0.96; }
+  .doc.d1 { left: -40px; top: 34px; transform: rotate(-9deg); }
+  .doc.d2 { left: 14px;  top: 18px; transform: rotate(-3deg); }
+  .doc.d3 { left: 66px;  top: 8px;  transform: rotate(4deg); opacity: 0.96; }
 
-  /* Popup */
+  /* Popup — v2.9 Archival Index Slip */
   .popup {
     position: relative;
     z-index: 3;
-    margin-left: 96px;
-    width: 340px;
-    background: #ffffff;
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    box-shadow: 0 28px 64px -20px rgba(15, 23, 42, 0.30), 0 1px 3px rgba(15, 23, 42, 0.04);
-    padding: 18px;
+    margin-left: 84px;
+    width: 388px;
+    background: #F6F7F5;
+    border: 1px solid #DCE0D9;
+    border-radius: 16px;
+    box-shadow: 0 28px 64px -20px rgba(15, 23, 42, 0.30), 0 1px 3px rgba(15, 23, 42, 0.06);
+    overflow: hidden;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    color: #172233;
   }
-  .popup-head { position: relative; display: flex; align-items: center; justify-content: center; }
-  .popup-head .brand { display: flex; align-items: center; gap: 9px; }
-  .popup-head .brand img { width: 24px; height: 24px; display: block; }
-  .popup-head .brand .wm { font-size: 18px; font-weight: 800; color: var(--ink); letter-spacing: -0.02em; }
-  .popup-head .gear { position: absolute; right: 0; color: var(--ink-3); }
 
-  .seg { display: flex; align-items: center; background: #f1f5f9; border-radius: 11px; padding: 4px; gap: 4px; }
-  .seg .opt { flex: 1; text-align: center; font-size: 13px; font-weight: 700; color: var(--ink-3); padding: 8px 0; border-radius: 8px; }
-  /* Selected is a blue fill with white text in every selector, as in the popup. */
-  .seg .opt.active { background: var(--brand); color: #fff; box-shadow: 0 2px 8px rgba(29,155,240,.25); }
+  .popup-header {
+    background: #E8EFF8;
+    border-bottom: 1px solid #DCE0D9;
+    padding: 12px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .popup-head { display: flex; align-items: center; justify-content: space-between; }
+  .popup-head .brand { display: flex; align-items: center; gap: 7px; }
+  .popup-head .brand img { width: 22px; height: 22px; display: block; }
+  .popup-head .brand .wm { font-size: 15.5px; font-weight: 700; color: #172233; letter-spacing: -0.02em; }
+  .popup-head .brand .ver {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px; font-weight: 500; color: #465B78;
+    background: rgba(43, 76, 126, 0.10); padding: 2px 6px; border-radius: 4px;
+  }
+  .popup-head .tools { display: flex; align-items: center; gap: 9px; color: #465B78; }
+  .popup-head .tools svg { width: 15px; height: 15px; display: block; }
 
-  /* Source tabs: one outlined strip with the selected tab as a blue pill inside. */
-  .tabs { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 11px; }
+  .seg {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 3px;
+    background: #DAE4F2; border: 1px solid rgba(43, 76, 126, 0.14);
+    border-radius: 8px; padding: 3px;
+  }
+  .seg .opt {
+    text-align: center; font-size: 12.5px; font-weight: 600;
+    color: #465B78; padding: 6px 0; border-radius: 6px;
+  }
+  .seg .opt.active {
+    background: #FFFFFF; color: #172233;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+  }
+
+  .readiness {
+    background: #FFFFFF;
+    border-bottom: 1px solid #DCE0D9;
+    padding: 9px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em;
+    color: #2B4C7E; text-transform: uppercase;
+  }
+  .status-pill i { width: 7px; height: 7px; border-radius: 50%; background: #2B4C7E; display: block; }
+  .readiness-count {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px; font-weight: 600; color: #4E5D70;
+  }
+
+  .popup-body {
+    padding: 12px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .tabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+    background: #FFFFFF; border: 1px solid #DCE0D9;
+    border-radius: 10px; padding: 4px;
+  }
   .tab {
-    flex: 1; height: 36px;
-    border-radius: 8px;
-    display: flex; align-items: center; justify-content: center;
-    color: var(--ink-3);
+    height: 32px; border-radius: 7px;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+    font-size: 12px; font-weight: 600; color: #4E5D70;
   }
-  .tab svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .tab.active { background: var(--brand); color: #fff; box-shadow: 0 2px 8px rgba(29,155,240,.25); }
+  .tab svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .tab.active {
+    background: rgba(43, 76, 126, 0.10);
+    border: 1px solid rgba(43, 76, 126, 0.28);
+    color: #2B4C7E;
+  }
 
-  /* Engine + fetch mode: separate gray tracks with a blue pill, like the
-     Single / Batch row. A short divider separates two unselected neighbors. */
-  .mode-field { display: flex; flex-direction: column; gap: 10px; }
-  .mode { display: flex; background: #f1f5f9; border-radius: 11px; padding: 4px; gap: 4px; }
-  .mode .opt { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--ink-2); padding: 8px 0; border-radius: 8px; }
-  .mode .opt + .opt::before { content: ''; position: absolute; left: -2.5px; top: 25%; bottom: 25%; width: 1px; background: var(--ink-2); opacity: .4; }
-  .mode .opt.active::before, .mode .opt.active + .opt::before { display: none; }
-  .mode .opt.active { background: var(--brand); color: #fff; box-shadow: 0 2px 8px rgba(29,155,240,.25); }
-  /* Fetch mode is the secondary choice, lighter than the engine row, as in the popup. */
-  .mode.fetch .opt { font-size: 12px; font-weight: 500; }
+  .scroll-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 11.5px; color: #4E5D70;
+  }
+  .scroll-pills { display: flex; gap: 6px; }
+  .scroll-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: #FFFFFF; border: 1px solid #DCE0D9; border-radius: 6px;
+    padding: 4px 8px; font-size: 11.5px; font-weight: 600; color: #172233;
+  }
+  .scroll-pill svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
-  /* Outlined in the brand color, like the popup's Export button. */
-  .export-btn { height: 40px; border: 1.5px solid var(--brand); border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: var(--brand); }
+  .mode {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px;
+    background: #E7EBE6; border-radius: 7px; padding: 3px;
+  }
+  .mode .opt {
+    text-align: center; font-size: 12px; font-weight: 600;
+    color: #4E5D70; padding: 6px 0; border-radius: 5px;
+  }
+  .mode .opt.active {
+    background: #FFFFFF; color: #172233;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.10);
+  }
+  .mode-caption {
+    font-size: 11.5px; line-height: 1.4; color: #4E5D70;
+  }
 
-  .progress { display: flex; flex-direction: column; gap: 10px; }
-  /* One row, like the popup's .fast-steps (space-between, no wrap) — sized down
-     to fit this 340px mock against the real 416px popup. */
-  .steps { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-  .step { display: inline-flex; align-items: center; gap: 4px; font-size: 9px; font-weight: 700; color: var(--ink-3); white-space: nowrap; }
-  .step::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #cbd5e1; flex-shrink: 0; }
-  .step.done { color: var(--ink-2); }
-  .step.done::before { background: var(--green); }
-  .step.live { color: var(--brand); }
-  .step.live::before { background: var(--brand); box-shadow: 0 0 0 2.5px rgba(29,155,240,.18); }
-  .prow { display: flex; align-items: center; gap: 10px; }
-  .ctl { width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; color: var(--ink-2); flex-shrink: 0; }
-  .ctl svg { width: 13px; height: 13px; fill: currentColor; }
-  .plabel { font-size: 13px; color: var(--ink-2); font-weight: 600; }
-  .plabel b { color: var(--ink); }
+  .opts-row {
+    background: #FFFFFF; border: 1px solid #DCE0D9; border-radius: 10px;
+    padding: 9px 12px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .opts-row .lbl { font-size: 12.5px; font-weight: 700; color: #172233; }
+  .opts-row .sum {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px; color: #4E5D70;
+  }
+  .opts-row svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Live Progress Dock (v2.9 Archival Index Slip) */
+  .dock {
+    border-top: 1px solid #DCE0D9;
+    padding: 11px 15px 13px;
+    background: #F6F7F5;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .prog-top {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  }
+  .prog-label { font-size: 12.5px; font-weight: 600; color: #172233; }
+  .prog-count {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 12px; font-weight: 700; color: #2B4C7E;
+  }
+  .prog-track {
+    height: 6px; border-radius: 999px; background: #E7EBE6; overflow: hidden;
+    position: relative;
+  }
+  .prog-fill {
+    position: absolute; top: 0; bottom: 0; left: 18%; width: 46%;
+    border-radius: 999px; background: #2B4C7E;
+  }
+  .prog-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding-top: 2px;
+  }
+  .prog-note { font-size: 11.5px; color: #4E5D70; }
+  .stop-btn {
+    border: 1px solid rgba(185, 28, 28, 0.35);
+    background: #FFFFFF; color: #B91C1C;
+    border-radius: 6px; padding: 4px 10px;
+    font-size: 11.5px; font-weight: 600;
+  }
 </style>
 </head>
 <body>
@@ -207,65 +313,84 @@
 
       <!-- Stacked output behind the popup -->
       <div class="doc-stack">
-        <div class="doc d1"><div class="lines"><i></i><i></i><i></i></div><div class="ext" style="color:#1d9bf0;">.md</div></div>
-        <div class="doc d2"><div class="lines"><i></i><i></i><i></i></div><div class="ext" style="color:#dc2626;">.pdf</div></div>
-        <div class="doc d3"><div class="lines"><i></i><i></i><i></i></div><div class="ext" style="color:#0f766e;">.csv</div></div>
+        <div class="doc d1"><div class="lines"><i></i><i></i><i></i></div><div class="ext" style="color:#2B4C7E;">.md</div></div>
+        <div class="doc d2"><div class="lines"><i></i><i></i><i></i></div><div class="ext" style="color:#6D4AFF;">.json</div></div>
+        <div class="doc d3"><div class="lines"><i></i><i></i><i></i></div><div class="ext" style="color:#047857;">.csv</div></div>
       </div>
 
       <!-- Popup -->
       <div class="popup">
-        <div class="popup-head">
-          <div class="brand">
-            <img src="../../assets/xclipper-mark.svg" alt="">
-            <span class="wm">X<span style="color: var(--brand);">Clipper</span></span>
+        <div class="popup-header">
+          <div class="popup-head">
+            <div class="brand">
+              <img src="../../assets/xclipper-mark.svg" alt="">
+              <span class="wm">XClipper</span>
+              <span class="ver">v2.9.0</span>
+            </div>
+            <div class="tools">
+              <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </div>
           </div>
-          <svg class="gear" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+
+          <!-- Single / Batch -->
+          <div class="seg">
+            <div class="opt">Single export</div>
+            <div class="opt active">Batch export</div>
+          </div>
         </div>
 
-        <!-- Single / Batch -->
-        <div class="seg">
-          <div class="opt">Single export</div>
-          <div class="opt active">Batch export</div>
+        <!-- Readiness Strip -->
+        <div class="readiness">
+          <span class="status-pill"><i></i>Bookmarks · Running</span>
+          <span class="readiness-count">412 archived</span>
         </div>
 
-        <!-- Source tabs -->
-        <div class="tabs">
-          <div class="tab active" title="Bookmarks"><svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></div>
-          <div class="tab" title="Profile"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
-          <div class="tab" title="Likes"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
-          <div class="tab" title="Timeline"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
-          <div class="tab" title="Selection"><svg viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
-        </div>
+        <div class="popup-body">
+          <!-- Primary Source tabs -->
+          <div class="tabs">
+            <div class="tab active"><svg viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>Bookmarks</div>
+            <div class="tab"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>Likes</div>
+            <div class="tab"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Profile</div>
+          </div>
 
-        <!-- Batch engine: Scroll | Auto Full | Auto Fast, then fetch mode -->
-        <div class="mode-field">
+          <!-- Scroll-only sources -->
+          <div class="scroll-row">
+            <span>On this page (Scroll):</span>
+            <div class="scroll-pills">
+              <span class="scroll-pill"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Timeline</span>
+              <span class="scroll-pill"><svg viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Selection</span>
+            </div>
+          </div>
+
+          <!-- Fetch mode -->
           <div class="mode">
-            <div class="opt">Scroll</div>
-            <div class="opt">Auto Full</div>
-            <div class="opt active">Auto Fast</div>
-          </div>
-          <div class="mode fetch">
-            <div class="opt">Recent</div>
-            <div class="opt active">Resume</div>
+            <div class="opt">Catch-up</div>
+            <div class="opt active">Backfill</div>
             <div class="opt">Date range</div>
           </div>
+          <div class="mode-caption">Continues through older posts from where your last Backfill stopped.</div>
+
+          <!-- Collapsed Options summary -->
+          <div class="opts-row">
+            <span class="lbl">Options</span>
+            <span class="sum">Auto Fast · .md · Off <svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
+          </div>
         </div>
 
-        <div class="export-btn">Export bookmarks</div>
-
-        <!-- Progress (Auto Fast running). Auto Full/Auto Fast have Stop but no Pause, and no
-             determinate bar — collection is open-ended, so a fraction would be
-             fake. The step lights and live count carry progress, as in the popup. -->
-        <div class="progress">
-          <div class="steps">
-            <span class="step done">Reload bookmarks</span>
-            <span class="step done">Open a tweet</span>
-            <span class="step live">Fetching</span>
-            <span class="step">Expanding</span>
+        <!-- Live Progress Dock -->
+        <div class="dock">
+          <div class="prog-top">
+            <span class="prog-label">Bookmarks · Fetching…</span>
+            <span class="prog-count">1,300</span>
           </div>
-          <div class="prow">
-            <div class="ctl"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></div>
-            <div class="plabel">Bookmarks · Fetching… <b>1,300</b></div>
+          <div class="prog-track">
+            <div class="prog-fill"></div>
+          </div>
+          <div class="prog-foot">
+            <span class="prog-note">Stopping keeps saved files.</span>
+            <span class="stop-btn">Stop</span>
           </div>
         </div>
       </div>
