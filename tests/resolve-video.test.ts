@@ -63,7 +63,7 @@ describe('resolveVideoUrls', () => {
     const fetchTweetDetail = vi.fn(async () => null);
     const map = await resolveVideoUrls('12345', { fetchTweetDetail });
     expect(map.size).toBe(0);
-    expect(fetchTweetDetail).toHaveBeenCalledWith('12345', { retry: false });
+    expect(fetchTweetDetail).toHaveBeenCalledWith('12345');
   });
 
   it('maps poster keys to MP4 URLs from the TweetDetail payload', async () => {
@@ -73,7 +73,7 @@ describe('resolveVideoUrls', () => {
 
     const map = await resolveVideoUrls('12345', { fetchTweetDetail });
     expect(map.get('/ext_tw_video_thumb/123/pu/img/abc')).toBe(mp4);
-    expect(fetchTweetDetail).toHaveBeenCalledWith('12345', { retry: false });
+    expect(fetchTweetDetail).toHaveBeenCalledWith('12345');
   });
 
   it('returns an empty map on client error instead of throwing', async () => {

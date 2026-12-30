@@ -26,9 +26,7 @@ export async function resolveVideoUrls(
   if (!/^\d+$/.test(tweetId)) return empty;
 
   try {
-    // Pure-refactor bridge (#216): keep single-attempt behavior (no GraphQL
-    // error-envelope check or retry) until #223 opts single-export callers in.
-    const json = await client.fetchTweetDetail(tweetId, { retry: false });
+    const json = await client.fetchTweetDetail(tweetId);
     if (!json) return empty;
     const doc = tweetDetailToDocument(json, tweetId);
 
