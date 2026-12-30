@@ -635,6 +635,9 @@
   "batch_scroll_catchup_caption": {
     "message": "読み込んだ投稿を書き出し台帳の地点まで書き出します。過去分取得・日付範囲はオプションで自動（全文）または自動（高速）を選択してください。"
   },
+  "fetch_mode_scroll_hint": {
+    "message": "自動（全文）または自動（高速）が必要です。クリックしてオプションを開きます。"
+  },
   "batch_on_this_page_scroll": {
     "message": "このページ (スクロール):"
   },

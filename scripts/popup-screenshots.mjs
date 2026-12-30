@@ -200,7 +200,7 @@ async function auditLayout(page, tag) {
     }
 
     const labelTargets = document.querySelectorAll(
-      '.xc-mode-tab, .xc-src-btn span, .xc-pill-btn, .xc-seg-btn, .xc-trio-copy .btn-label, .xc-trio-dl .btn-label, .xc-sec-btn .btn-label, .xc-batch-cta .btn-label, .xc-inline-reset, .xc-link-btn'
+      '.xc-mode-tab, .xc-src-btn span, .xc-pill-btn, .xc-seg-btn:not(:has(.xc-seg-label)), .xc-seg-label, .xc-trio-copy .btn-label, .xc-trio-dl .btn-label, .xc-sec-btn .btn-label, .xc-batch-cta .btn-label, .xc-inline-reset, .xc-link-btn'
     );
     for (const el of labelTargets) {
       if (!isVisible(el)) continue;
@@ -323,8 +323,16 @@ async function applyBatchSetupChecklistPreview(page) {
 
     const engineName = t('engine_auto_full', 'Auto Full');
     if (engineSelect instanceof HTMLSelectElement) engineSelect.value = 'autoFull';
-    if (fetchResume instanceof HTMLButtonElement) fetchResume.disabled = false;
-    if (fetchDateRange instanceof HTMLButtonElement) fetchDateRange.disabled = false;
+    if (fetchResume instanceof HTMLButtonElement) {
+      fetchResume.disabled = false;
+      fetchResume.removeAttribute('aria-disabled');
+      fetchResume.removeAttribute('data-tooltip');
+    }
+    if (fetchDateRange instanceof HTMLButtonElement) {
+      fetchDateRange.disabled = false;
+      fetchDateRange.removeAttribute('aria-disabled');
+      fetchDateRange.removeAttribute('data-tooltip');
+    }
     if (caption) {
       caption.textContent = t(
         'graphql_caption_recent',

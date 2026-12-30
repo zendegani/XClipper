@@ -635,6 +635,9 @@
   "batch_scroll_catchup_caption": {
     "message": "将已加载的帖子导出至导出台账位置。在“选项”中选择自动完整或自动快速可使用回溯和日期范围。"
   },
+  "fetch_mode_scroll_hint": {
+    "message": "需要自动完整或自动快速引擎。点击打开选项。"
+  },
   "batch_on_this_page_scroll": {
     "message": "当前页面 (滚动):"
   },

@@ -1256,7 +1256,19 @@ body {
   transition: background var(--transition), color var(--transition), box-shadow var(--transition);
 }
 
-.xc-seg-btn:hover:not(.active):not(:disabled) {
+.xc-seg-btn[data-tooltip] {
+  overflow: visible;
+}
+
+.xc-seg-label {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xc-seg-btn:hover:not(.active):not(:disabled):not([aria-disabled="true"]) {
   color: var(--xc-ink);
 }
 
@@ -1269,6 +1281,28 @@ body {
 .xc-seg-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+
+/* Muted via text color rather than opacity so the [data-tooltip]::after overlay stays full contrast. */
+.xc-seg-btn[aria-disabled="true"] {
+  color: color-mix(in srgb, var(--xc-ink-secondary) 48%, transparent);
+  cursor: pointer;
+}
+
+.xc-seg-btn[aria-disabled="true"]:hover {
+  color: color-mix(in srgb, var(--xc-ink-secondary) 68%, transparent);
+}
+
+/* Right-align the trailing Fetch mode tooltip so it never overflows the 416px popup width. */
+.xc-seg.full .xc-seg-btn:last-child[data-tooltip]::after {
+  left: auto;
+  inset-inline-end: 0;
+  transform: translateY(2px);
+}
+
+.xc-seg.full .xc-seg-btn:last-child[data-tooltip]:hover::after,
+.xc-seg.full .xc-seg-btn:last-child[data-tooltip]:focus-visible::after {
+  transform: translateY(0);
 }
 
 .xc-task-caption,
@@ -2474,5 +2508,9 @@ details[open] > .xc-drawer-sum .xc-chev {
 
   .xc-dot {
     border: 3.5px solid currentColor;
+  }
+
+  .xc-seg-btn[aria-disabled="true"] {
+    color: GrayText;
   }
 }

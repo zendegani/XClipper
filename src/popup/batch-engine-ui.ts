@@ -262,6 +262,11 @@ function notifyChanged(): void {
   window.dispatchEvent(new Event(POPUP_EVENTS.batchEngineChanged));
 }
 
+const SCROLL_FETCH_HINT = {
+  key: 'fetch_mode_scroll_hint',
+  text: 'Requires Auto Full or Auto Fast. Click to open Options.',
+};
+
 function syncFetchModeUi(): void {
   const primary = isLedgerSource(activeSource);
   const running = scrollJobActive || graphqlRunActive;
@@ -272,15 +277,28 @@ function syncFetchModeUi(): void {
   batchOneOffNote?.classList.toggle('hidden', primary);
   if (!primary) return;
 
-  const setBtn = (btn: HTMLButtonElement | null, active: boolean, disabled: boolean): void => {
+  const scrollHint = t(SCROLL_FETCH_HINT.key, SCROLL_FETCH_HINT.text);
+  const setBtn = (
+    btn: HTMLButtonElement | null,
+    active: boolean,
+    disabled: boolean,
+    scrollLocked = false
+  ): void => {
     if (!btn) return;
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-pressed', String(active));
     btn.disabled = disabled;
+    if (!disabled && scrollLocked) {
+      btn.setAttribute('aria-disabled', 'true');
+      btn.setAttribute('data-tooltip', scrollHint);
+    } else {
+      btn.removeAttribute('aria-disabled');
+      btn.removeAttribute('data-tooltip');
+    }
   };
   setBtn(fetchRecent, effFetch === 'recent', running);
-  setBtn(fetchResume, effFetch === 'resume', running || isScroll);
-  setBtn(fetchDateRangeButton, effFetch === 'dateRange', running || isScroll);
+  setBtn(fetchResume, effFetch === 'resume', running, isScroll);
+  setBtn(fetchDateRangeButton, effFetch === 'dateRange', running, isScroll);
 
   if (fetchModeCaption) {
     fetchModeCaption.textContent = isScroll
@@ -565,6 +583,12 @@ export function initBatchEngineUi(): void {
   document.addEventListener('pointerdown', (e) => {
     if (!optionsOpen || !batchOptsBox) return;
     if (e.target instanceof Node && batchOptsBox.contains(e.target)) return;
+    if (
+      e.target instanceof Element &&
+      e.target.closest('#fetch-mode [aria-disabled="true"]')
+    ) {
+      return;
+    }
     const isInteractiveBelow =
       e.target instanceof Element &&
       Boolean(e.target.closest('button, a, input, select, label')) &&
@@ -757,9 +781,18 @@ export function initBatchEngineUi(): void {
     }
   });
 
-  fetchRecent?.addEventListener('click', () => setFetchMode('recent'));
-  fetchResume?.addEventListener('click', () => setFetchMode('resume'));
-  fetchDateRangeButton?.addEventListener('click', () => setFetchMode('dateRange'));
+  const handleFetchModeClick = (mode: FetchMode): void => {
+    if (scrollJobActive || graphqlRunActive) return;
+    if (mode !== 'recent' && !usesGraphqlEngine()) {
+      setBatchOptionsOpen(true);
+      batchEngineSelect?.focus();
+      return;
+    }
+    setFetchMode(mode);
+  };
+  fetchRecent?.addEventListener('click', () => handleFetchModeClick('recent'));
+  fetchResume?.addEventListener('click', () => handleFetchModeClick('resume'));
+  fetchDateRangeButton?.addEventListener('click', () => handleFetchModeClick('dateRange'));
 }
 
 // ─── GraphQL export run + progress polling ──────────────────────────────
