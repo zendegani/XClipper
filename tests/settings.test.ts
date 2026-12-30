@@ -60,8 +60,8 @@ describe('loadSettings() accordion sections (no SECTION_MAX_OPEN cap)', () => {
   it('exposes the five Settings section IDs without Downloads and removes SECTION_MAX_OPEN', () => {
     expect(SECTION_IDS).toEqual([
       'exportDefaults',
-      'obsidian',
       'frontmatter',
+      'obsidian',
       'inline',
       'ledger',
     ]);
@@ -70,7 +70,7 @@ describe('loadSettings() accordion sections (no SECTION_MAX_OPEN cap)', () => {
   });
 
   it('preserves any number of open sections without truncating to 2', async () => {
-    const allFive = ['exportDefaults', 'obsidian', 'frontmatter', 'inline', 'ledger'];
+    const allFive = ['exportDefaults', 'frontmatter', 'obsidian', 'inline', 'ledger'];
     withSaved({ settingsSectionsOpen: allFive });
 
     const settings = await loadSettings();

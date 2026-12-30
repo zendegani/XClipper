@@ -61,8 +61,8 @@ export interface Settings {
 
 export const SECTION_IDS = [
   'exportDefaults',
-  'obsidian',
   'frontmatter',
+  'obsidian',
   'inline',
   'ledger',
 ] as const;
