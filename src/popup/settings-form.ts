@@ -236,7 +236,7 @@ function syncBatchToggles(): void {
 export function syncBatchControls(): void {
   syncOutputForFormat();
   syncBatchToggles();
-  // The flood hint and drawer summary read the zip/output state this sync just settled.
+  // The flood hint and Options summary read the format, media, and output state this sync just settled.
   updateBatchOptionsSummary();
   updateFloodHint();
 }
@@ -662,7 +662,7 @@ export function initSettingsForm(): void {
     persistAll();
   });
   batchOutputSelect.addEventListener('change', () => {
-    syncBatchControls();
+    updateFloodHint();
     persistAll();
   });
   chkMetadata.addEventListener('change', () => {

@@ -128,6 +128,11 @@ const SCROLL_FETCH_CAPTION = {
   text: 'Exports loaded posts down to your Export ledger. Pick Auto Full or Auto Fast in Options for Backfill or Date range.',
 };
 
+const SCROLL_FETCH_HINT = {
+  key: 'fetch_mode_scroll_hint',
+  text: 'Requires Auto Full or Auto Fast. Click to open Options.',
+};
+
 // User's preferred engine for primary archive sources (bookmarks, likes, profile).
 // Visiting Scroll-only sources (timeline, selection) never overwrites this.
 let preferredEngine: BatchEngine = 'scroll';
@@ -262,14 +267,10 @@ function notifyChanged(): void {
   window.dispatchEvent(new Event(POPUP_EVENTS.batchEngineChanged));
 }
 
-const SCROLL_FETCH_HINT = {
-  key: 'fetch_mode_scroll_hint',
-  text: 'Requires Auto Full or Auto Fast. Click to open Options.',
-};
-
 function syncFetchModeUi(): void {
   const primary = isLedgerSource(activeSource);
   const running = scrollJobActive || graphqlRunActive;
+  const pendingConsent = hasPendingPermissionConsent();
   const isScroll = !usesGraphqlEngine();
   const effFetch = getEffectiveFetchMode();
 
@@ -290,15 +291,17 @@ function syncFetchModeUi(): void {
     btn.disabled = disabled;
     if (!disabled && scrollLocked) {
       btn.setAttribute('aria-disabled', 'true');
+      btn.setAttribute('aria-describedby', 'fetch-mode-caption');
       btn.setAttribute('data-tooltip', scrollHint);
     } else {
       btn.removeAttribute('aria-disabled');
+      btn.removeAttribute('aria-describedby');
       btn.removeAttribute('data-tooltip');
     }
   };
   setBtn(fetchRecent, effFetch === 'recent', running);
-  setBtn(fetchResume, effFetch === 'resume', running, isScroll);
-  setBtn(fetchDateRangeButton, effFetch === 'dateRange', running, isScroll);
+  setBtn(fetchResume, effFetch === 'resume', running || pendingConsent, isScroll);
+  setBtn(fetchDateRangeButton, effFetch === 'dateRange', running || pendingConsent, isScroll);
 
   if (fetchModeCaption) {
     fetchModeCaption.textContent = isScroll
@@ -782,7 +785,7 @@ export function initBatchEngineUi(): void {
   });
 
   const handleFetchModeClick = (mode: FetchMode): void => {
-    if (scrollJobActive || graphqlRunActive) return;
+    if (scrollJobActive || graphqlRunActive || hasPendingPermissionConsent()) return;
     if (mode !== 'recent' && !usesGraphqlEngine()) {
       setBatchOptionsOpen(true);
       batchEngineSelect?.focus();

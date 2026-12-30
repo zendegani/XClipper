@@ -550,6 +550,8 @@ describe('3+2 Sources & task-first Fetch mode', () => {
     expect(btnDateRange.disabled).toBe(false);
     expect(btnBackfill.getAttribute('aria-disabled')).toBe('true');
     expect(btnDateRange.getAttribute('aria-disabled')).toBe('true');
+    expect(btnBackfill.getAttribute('aria-describedby')).toBe('fetch-mode-caption');
+    expect(btnDateRange.getAttribute('aria-describedby')).toBe('fetch-mode-caption');
     expect(btnBackfill.getAttribute('data-tooltip')).toContain('Auto Full');
     expect(btnDateRange.getAttribute('data-tooltip')).toContain('Auto Full');
     expect(caption.textContent).toContain('Auto Full');
@@ -584,6 +586,8 @@ describe('3+2 Sources & task-first Fetch mode', () => {
     expect(btnDateRange.disabled).toBe(false);
     expect(btnBackfill.getAttribute('aria-disabled')).toBeNull();
     expect(btnDateRange.getAttribute('aria-disabled')).toBeNull();
+    expect(btnBackfill.getAttribute('aria-describedby')).toBeNull();
+    expect(btnDateRange.getAttribute('aria-describedby')).toBeNull();
     expect(btnBackfill.getAttribute('data-tooltip')).toBeNull();
     expect(btnDateRange.getAttribute('data-tooltip')).toBeNull();
 
@@ -638,8 +642,43 @@ describe('3+2 Sources & task-first Fetch mode', () => {
     expect(btnDateRange.disabled).toBe(true);
     expect(btnBackfill.getAttribute('aria-disabled')).toBeNull();
     expect(btnDateRange.getAttribute('aria-disabled')).toBeNull();
+    expect(btnBackfill.getAttribute('aria-describedby')).toBeNull();
+    expect(btnDateRange.getAttribute('aria-describedby')).toBeNull();
     expect(btnBackfill.getAttribute('data-tooltip')).toBeNull();
     expect(btnDateRange.getAttribute('data-tooltip')).toBeNull();
+  });
+
+  it('natively disables Backfill and Date range without Scroll hint while Auto permission consent is pending', async () => {
+    const { flush } = await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      permissionsGranted: false,
+      storageLocal: {
+        [BATCH_ENGINE_KEY]: 'scroll',
+      },
+    });
+
+    const optsBox = document.getElementById('batch-opts-box')!;
+    const btnBackfill = document.getElementById('fetch-mode-resume') as HTMLButtonElement;
+    const btnDateRange = document.getElementById('fetch-mode-daterange') as HTMLButtonElement;
+
+    selectOption('batch-engine', 'autoFull');
+    await flush();
+
+    expect(document.getElementById('batch-permission-card')!.classList.contains('hidden')).toBe(false);
+    expect(optsBox.classList.contains('is-open')).toBe(false);
+    expect(btnBackfill.disabled).toBe(true);
+    expect(btnDateRange.disabled).toBe(true);
+    expect(btnBackfill.getAttribute('aria-disabled')).toBeNull();
+    expect(btnDateRange.getAttribute('aria-disabled')).toBeNull();
+    expect(btnBackfill.getAttribute('aria-describedby')).toBeNull();
+    expect(btnDateRange.getAttribute('aria-describedby')).toBeNull();
+    expect(btnBackfill.getAttribute('data-tooltip')).toBeNull();
+    expect(btnDateRange.getAttribute('data-tooltip')).toBeNull();
+
+    // Clicking Backfill while consent is pending does not reopen Options
+    btnBackfill.click();
+    await flush();
+    expect(optsBox.classList.contains('is-open')).toBe(false);
   });
 });
 
