@@ -17,6 +17,7 @@
 import type { Document } from '../ast/types';
 import { applyVideoUrls } from '../ast/apply-video-urls';
 import { collectMedia, isDownloadableVideo } from '../ast/collect-media';
+import { foldContext } from '../ast/render-markdown';
 
 export interface VideoAttachment {
   renderedUrl: string;
@@ -31,6 +32,17 @@ export type LocalVideoResult =
   | { status: 'unresolved' }
   | { status: 'resolved'; attachments: VideoAttachment[] };
 
+// Drop reply-context posts that renderMarkdown folds away so hidden posts never
+// trigger wasted RESOLVE_VIDEO_URLS round trips, false "Video kept as a link"
+// notices, or unlinked attachment entries. Visible nodes stay live references
+// into `doc`, so applyVideoUrls still mutates `doc` in place.
+function withVisibleContext(doc: Document): Document {
+  if (!doc.context?.length) return doc;
+  const { head, hidden, tail } = foldContext(doc.context);
+  if (hidden === 0) return doc;
+  return { ...doc, context: [...head, ...tail] };
+}
+
 // Fills the MP4 URLs into `doc` in place. Callers re-render the Markdown from
 // it with `includeVideoLinks` so the ▶ link points at the file being saved.
 export async function resolveLocalVideo(
@@ -40,16 +52,17 @@ export async function resolveLocalVideo(
 ): Promise<LocalVideoResult> {
   // A node still standing on its poster is a video we haven't resolved yet.
   // None here means nothing to fetch, so skip the round trip entirely.
-  const unresolved = collectMedia(doc).filter(
+  const target = withVisibleContext(doc);
+  const unresolved = collectMedia(target).filter(
     (m) => (m.kind === 'video' || m.kind === 'gif') && m.url === m.posterUrl
   );
   if (unresolved.length === 0) return { status: 'none' };
 
   const urls = await fetchMp4Urls(tweetId);
-  const applied = urls.length ? applyVideoUrls(doc, new Map(urls)) : 0;
+  const applied = urls.length ? applyVideoUrls(target, new Map(urls)) : 0;
   if (applied === 0) return { status: 'unresolved' };
 
-  return { status: 'resolved', attachments: videoAttachments(doc) };
+  return { status: 'resolved', attachments: videoAttachments(target) };
 }
 
 // Structural: walk the AST for the MP4s rather than parsing the rendered
@@ -57,7 +70,7 @@ export async function resolveLocalVideo(
 // [▶ Video] token; downloadUrl is what we fetch — the same today, kept
 // separate because that is the seam a later phase would widen.
 export function videoAttachments(doc: Document): VideoAttachment[] {
-  return collectMedia(doc)
+  return collectMedia(withVisibleContext(doc))
     .filter(isDownloadableVideo)
     .map((m) => ({ renderedUrl: m.url, downloadUrl: m.url }));
 }
