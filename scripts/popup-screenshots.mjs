@@ -332,7 +332,7 @@ async function applyBatchSetupChecklistPreview(page) {
       );
     }
     if (summary) {
-      summary.textContent = `${engineName} · .md · ${t('batch_out_separate', 'One per post')} · ${t('opt_save_local_off', 'Off')}`;
+      summary.textContent = `${engineName} · .md · ${t('opt_save_local_off', 'Off')}`;
     }
     if (title) {
       title.textContent = t('batch_checklist_two', `2 quick steps for ${engineName}`, [engineName]);

@@ -599,7 +599,7 @@ describe('Collapsible 2x2 Options grid & pre-permission consent', () => {
     expect(optsBox.classList.contains('is-open')).toBe(false);
     expect(trigger.getAttribute('aria-expanded')).toBe('false');
     expect(body.classList.contains('hidden')).toBe(true);
-    expect(summary.textContent?.trim()).toBe('Auto Full · .md · One per post · Off');
+    expect(summary.textContent?.trim()).toBe('Auto Full · .md · Off');
 
     // Expand Options
     trigger.click();
@@ -619,10 +619,11 @@ describe('Collapsible 2x2 Options grid & pre-permission consent', () => {
     expect(document.getElementById('batch-csv-lock-note')!.classList.contains('hidden')).toBe(false);
     expect((document.getElementById('save-local') as HTMLSelectElement).disabled).toBe(true);
     expect(document.getElementById('batch-media-md-note')!.classList.contains('hidden')).toBe(false);
-    expect(summary.textContent?.trim()).toBe('Auto Full · .csv · One for all · Off');
+    expect(summary.textContent?.trim()).toBe('Auto Full · .csv · Off');
 
     // Switch back to .md and set Save locally -> Images (synced to storage & Single)
     selectOption('batch-format', 'md');
+    selectOption('batch-output', 'both');
     selectOption('save-local', 'images');
     await flush();
     expect((document.getElementById('save-local') as HTMLSelectElement).disabled).toBe(false);
@@ -631,7 +632,7 @@ describe('Collapsible 2x2 Options grid & pre-permission consent', () => {
       document.getElementById('btn-save-local-images')!.getAttribute('aria-pressed')
     ).toBe('true');
     expect((storageLocal[SETTINGS_KEY] as { downloadImages?: boolean }).downloadImages).toBe(true);
-    expect(summary.textContent?.trim()).toBe('Auto Full · .md · One for all · Images');
+    expect(summary.textContent?.trim()).toBe('Auto Full · .md · Images');
 
     // Clicking inside Options does NOT collapse it
     body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
