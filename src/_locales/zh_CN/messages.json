@@ -144,7 +144,7 @@
     "message": "新"
   },
   "batch_reset": {
-    "message": "重置"
+    "message": "重置台账"
   },
   "batch_reset_queue": {
     "message": "重置队列"

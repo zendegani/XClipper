@@ -144,7 +144,7 @@
     "message": "new"
   },
   "batch_reset": {
-    "message": "Reset"
+    "message": "Reset ledger"
   },
   "batch_reset_queue": {
     "message": "Reset queue"

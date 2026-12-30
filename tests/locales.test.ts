@@ -228,6 +228,7 @@ describe('glossary alignment and retired-term guards', () => {
     expect(en.batch_out_combined.message).toBe('One for all');
     expect(en.batch_out_both.message).toBe('Both');
     expect(en.group_export_ledger.message).toBe('Export ledger');
+    expect(en.batch_reset.message).toBe('Reset ledger');
 
     expect(
       findRuleHits('en', [

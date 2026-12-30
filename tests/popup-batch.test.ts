@@ -270,6 +270,7 @@ describe('Batch Readiness Strip & per-source Reset', () => {
     const resetBtn = document.getElementById('btn-batch-reset') as HTMLButtonElement;
     expect(resetBtn.classList.contains('hidden')).toBe(false);
     expect(resetBtn.disabled).toBe(false);
+    expect(resetBtn.textContent?.trim()).toBe('Reset ledger');
 
     // Switch to Likes: updates count independently
     document.getElementById('tab-batch-likes')!.click();
