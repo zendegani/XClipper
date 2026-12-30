@@ -4,7 +4,7 @@
 //
 // Launches Chrome for Testing with dist/ loaded, captures 4 live English light
 // views of the real v2.9 popup (Single, Batch with Options expanded, Settings
-// Obsidian + Frontmatter, Settings Downloads + Inline), and composes them into:
+// Frontmatter + Obsidian, Settings Export defaults + Inline), and composes them into:
 //   assets/06-metadata-customization-settings.png     (1280×800)
 //   assets/06-metadata-customization-settings@2x.png  (2560×1600, gitignored)
 //
@@ -168,7 +168,7 @@ async function captureLivePopups(chromePath) {
     const batchDataUrl = await capturePopupPngBase64(page);
     log('✓ captured Batch + Options view');
 
-    // 3. Settings top — Obsidian (enabled) + Frontmatter fields
+    // 3. Settings top — Frontmatter fields + Obsidian (enabled)
     await resetAndLoadPopup(page, origin);
     await page.evaluate(() => {
       document.getElementById('btn-settings')?.click();
@@ -179,7 +179,7 @@ async function captureLivePopups(chromePath) {
       if (obsToggle instanceof HTMLInputElement && !obsToggle.checked) {
         obsToggle.click();
       }
-      const openIds = new Set(['obsidian', 'frontmatter']);
+      const openIds = new Set(['frontmatter', 'obsidian']);
       for (const d of document.querySelectorAll('#view-settings details[data-section-id]')) {
         d.open = openIds.has(d.getAttribute('data-section-id'));
       }
@@ -190,8 +190,8 @@ async function captureLivePopups(chromePath) {
         settingsBody.style.maxHeight = 'none';
         settingsBody.style.overflow = 'visible';
       }
-      // Hide drawers below frontmatter and above obsidian to keep the showcase tight & focused.
-      for (const id of ['exportDefaults', 'downloads', 'inline', 'ledger']) {
+      // Hide drawers outside frontmatter and obsidian to keep the showcase tight & focused.
+      for (const id of ['exportDefaults', 'inline', 'ledger']) {
         const el = document.querySelector(`#view-settings details[data-section-id="${id}"]`);
         if (el instanceof HTMLElement) el.style.display = 'none';
       }
@@ -203,9 +203,9 @@ async function captureLivePopups(chromePath) {
     });
     await new Promise((r) => setTimeout(r, 100));
     const settingsObsidianDataUrl = await capturePopupPngBase64(page);
-    log('✓ captured Settings (Obsidian + Frontmatter) view');
+    log('✓ captured Settings (Frontmatter + Obsidian) view');
 
-    // 4. Settings bottom — Downloads + Inline button & context menu
+    // 4. Settings bottom — Export defaults + Inline button & context menu
     await resetAndLoadPopup(page, origin);
     await page.evaluate(() => {
       document.getElementById('btn-settings')?.click();
@@ -216,7 +216,7 @@ async function captureLivePopups(chromePath) {
       if (inlineToggle instanceof HTMLInputElement && !inlineToggle.checked) {
         inlineToggle.click();
       }
-      const openIds = new Set(['downloads', 'inline']);
+      const openIds = new Set(['exportDefaults', 'inline']);
       for (const d of document.querySelectorAll('#view-settings details[data-section-id]')) {
         d.open = openIds.has(d.getAttribute('data-section-id'));
       }
@@ -227,7 +227,7 @@ async function captureLivePopups(chromePath) {
         settingsBody.style.maxHeight = 'none';
         settingsBody.style.overflow = 'visible';
       }
-      for (const id of ['exportDefaults', 'obsidian', 'frontmatter', 'ledger']) {
+      for (const id of ['frontmatter', 'obsidian', 'ledger']) {
         const el = document.querySelector(`#view-settings details[data-section-id="${id}"]`);
         if (el instanceof HTMLElement) el.style.display = 'none';
       }
@@ -238,7 +238,7 @@ async function captureLivePopups(chromePath) {
     });
     await new Promise((r) => setTimeout(r, 100));
     const settingsDownloadsDataUrl = await capturePopupPngBase64(page);
-    log('✓ captured Settings (Downloads + Inline) view');
+    log('✓ captured Settings (Export defaults + Inline) view');
 
     return {
       singleDataUrl,

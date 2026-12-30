@@ -153,13 +153,12 @@ Directly beneath `.xc-header` on `--xc-surface` with a bottom hairline border. N
    - Running: Replaces CTA with `#batch-progress` (`.xc-progress-card`, unboxed directly inside `.xc-dock`, switching to a tinted danger banner only on `.is-error`) showing label, tabular count (`84 / 136`), GPU-composited `transform: scaleX(...)` progress bar (`.xc-progress-fill` — amber diagonal stripes when `.is-paused`; sweeping or static striped under `prefers-reduced-motion: reduce` when `.indeterminate`), always-visible `"Stopping keeps saved files."`, and `Pause` / `Resume` + `Stop` (`.is-danger`) controls.
 
 ### 4.5 Settings View (`#view-settings`)
-Scrollable container (`max-height: 500px; overflow-y: auto`) holding six `<details class="xc-drawer">` accordions with **no open-section cap** (all six can stay open simultaneously; state persists in `settingsSectionsOpen`):
-1. **Export defaults (`exportDefaults`):** `Zip files (one download)`, `Show engagement stats inline`, `Include metadata (YAML frontmatter)`.
-2. **Obsidian (`obsidian`):** `Obsidian-friendly frontmatter` (`.toggle-obsidian` violet switch, synced cleanly with `Include metadata`), `Vault name`, `Subfolder`, `Tags` with live `.tag-chip` preview, `{` placeholder autocomplete, inline `Placeholders` disclosure, and `Reset`.
-3. **Downloads (`downloads`):** `Subfolder`, `Filename template` with live monospace preview, `{` autocomplete, and inline `Placeholders` disclosure.
-4. **Frontmatter fields (`frontmatter`):** 2-column (`column-count: 2`) per-mode switch lists (`Default mode` / `Obsidian-friendly mode`) with `Activate all`. Greyed out when `Include metadata` is off; `reposted_by` / `reposted_at` lock individually when `Include reposts` is off.
-5. **Inline button & context menu (`inline`):** `Show inline button on tweets`, `Inline button copies instead` (disabled when inline button is off), `Close the new tab after export`.
-6. **Export ledger (`ledger`):** Global `Reset all sources` button expanding `#settings-reset-confirm` inline alertdialog (default focus on `Cancel`, clears all source ledgers without touching local files).
+Scrollable container (`max-height: 500px; overflow-y: auto`) holding five `<details class="xc-drawer">` accordions with **no open-section cap** (all five can stay open simultaneously; state persists in `settingsSectionsOpen`):
+1. **Export defaults (`exportDefaults`):** `Zip files (one download)`, `Show engagement stats inline`, `Subfolder`, `Filename template` with live monospace preview, `{` autocomplete, and inline `Placeholders` disclosure.
+2. **Frontmatter fields (`frontmatter`):** `Include metadata (YAML frontmatter)`, followed by 2-column (`column-count: 2`) per-mode switch lists (`Default mode` / `Obsidian-friendly mode`) with `Enable all`. Field lists grey out when `Include metadata` is off; `reposted_by` / `reposted_at` lock individually when `Include reposts` is off.
+3. **Obsidian (`obsidian`):** `Obsidian-friendly frontmatter` (`.toggle-obsidian` violet switch, synced cleanly with `Include metadata`), `Vault name`, `Subfolder`, `Tags` with live `.tag-chip` preview, `{` placeholder autocomplete, inline `Placeholders` disclosure, and `Reset`.
+4. **Inline button & context menu (`inline`):** `Show inline button on tweets`, `Inline button copies instead` (disabled when inline button is off), `Close the new tab after export`.
+5. **Export ledger (`ledger`):** Global `Reset all sources` button expanding `#settings-reset-confirm` inline alertdialog (default focus on `Cancel`, clears all source ledgers without touching local files).
 
 ### 4.6 Unified Switch (`.xc-switch`)
 - Dimensions: `34px × 19px` pill track with `14px` circular knob (`top: 2.5px; left: 2.5px`), translating `translateX(15px)` when checked. Physical `left` anchor keeps ON = right across both LTR and RTL locales.
@@ -194,5 +193,5 @@ Scrollable container (`max-height: 500px; overflow-y: auto`) holding six `<detai
 | `batch-setup` | Batch view (Auto Full / Auto Fast setup checklist) |
 | `batch-rate-limit` | Batch view (Rate limit recovery card) |
 | `batch-progress` | Batch view (live Progress Card with active phase) |
-| `settings` | Settings view (Export defaults + Obsidian drawers) |
+| `settings` | Settings view (Export defaults + Frontmatter drawers) |
 | `settings-ledger` | Settings view (Inline + Export ledger drawers) |
