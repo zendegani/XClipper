@@ -756,8 +756,8 @@ describe('Single export handoff, reopen busy state, and PDF flow', () => {
     expect(btnDownload.disabled).toBe(false);
   });
 
-  it('keeps Export PDF working end-to-end via EXPORT_PDF message', async () => {
-    const { tabsSendMessage, flush } = await bootSinglePopup({
+  it('keeps Export PDF working end-to-end via EXPORT_PDF message without double-recording in the popup', async () => {
+    const { tabsSendMessage, storageLocal, flush } = await bootSinglePopup({
       pdfResponse: { success: true },
     });
 
@@ -770,6 +770,8 @@ describe('Single export handoff, reopen busy state, and PDF flow', () => {
       expect.any(Function)
     );
     expect(document.getElementById('status')!.textContent).toContain('Print preview opened — save as PDF.');
+    // Recording is owned by runPdfExport() in the content script, not the popup callback.
+    expect(storageLocal[REVIEW_KEY]).toBeUndefined();
   });
 
   it('cancels a prior success auto-hide timer when a subsequent export fails', async () => {
