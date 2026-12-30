@@ -6,9 +6,8 @@
 //   store/promo/Marquee promo tile.png  → 1400×560
 //   store/promo/Small_Promo.png          →  440×280
 //
-// Uses Chrome for Testing (auto-downloaded into .puppeteer-cache/) so we
-// don't depend on a system Chrome install. Override the binary with
-// CHROME_PATH=… if you already have a CfT/Chromium build elsewhere.
+// Reuses the cached Chrome for Testing binary in .puppeteer-cache/ (or downloads
+// it on first run). Override with CHROME_PATH=… if needed.
 
 import { existsSync, mkdirSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
@@ -16,17 +15,13 @@ import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import puppeteer from 'puppeteer-core';
-import {
-  install, resolveBuildId, detectBrowserPlatform,
-  computeExecutablePath, Browser,
-} from '@puppeteer/browsers';
+import { ensureChromeBinary } from './popup-screenshots.mjs';
 
 const execFileP = promisify(execFile);
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
 const PROMO_HTML = join(ROOT, 'store/mockups/promo.html');
 const OUT_DIR = join(ROOT, 'store/promo');
-const CHROME_CACHE = join(ROOT, '.puppeteer-cache');
 
 const TILES = [
   { id: '#marquee', file: 'Marquee promo tile.png', w: 1400, h: 560 },
@@ -34,29 +29,6 @@ const TILES = [
 ];
 
 const log = (...a) => console.log('[promo]', ...a);
-
-async function ensureChromeBinary() {
-  if (process.env.CHROME_PATH) {
-    if (!existsSync(process.env.CHROME_PATH)) {
-      throw new Error(`CHROME_PATH does not exist: ${process.env.CHROME_PATH}`);
-    }
-    log(`Using CHROME_PATH override → ${process.env.CHROME_PATH}`);
-    return process.env.CHROME_PATH;
-  }
-  const platform = detectBrowserPlatform();
-  if (!platform) throw new Error('Unsupported platform for @puppeteer/browsers.');
-  const buildId = await resolveBuildId(Browser.CHROME, platform, 'stable');
-  const exec = computeExecutablePath({
-    browser: Browser.CHROME, buildId, cacheDir: CHROME_CACHE,
-  });
-  if (existsSync(exec)) {
-    log(`Chrome for Testing ${buildId} already present.`);
-    return exec;
-  }
-  log(`Installing Chrome for Testing ${buildId} → ${CHROME_CACHE} (one-time)…`);
-  await install({ browser: Browser.CHROME, buildId, cacheDir: CHROME_CACHE });
-  return exec;
-}
 
 async function main() {
   if (!existsSync(PROMO_HTML)) {

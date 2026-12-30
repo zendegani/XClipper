@@ -13,9 +13,8 @@
 // Renders at 2× density for supersampling, then downscales via `sips`
 // to the target size.
 //
-// Uses Chrome for Testing (auto-downloaded into .puppeteer-cache/) so we
-// don't depend on a system Chrome install. Override the binary with
-// CHROME_PATH=… if you already have a CfT/Chromium build elsewhere.
+// Reuses the cached Chrome for Testing binary in .puppeteer-cache/ (or downloads
+// it on first run). Override with CHROME_PATH=… if needed.
 
 import { existsSync } from 'node:fs';
 import { resolve, dirname, join, basename, extname } from 'node:path';
@@ -24,15 +23,11 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { parseArgs } from 'node:util';
 import puppeteer from 'puppeteer-core';
-import {
-  install, resolveBuildId, detectBrowserPlatform,
-  computeExecutablePath, Browser,
-} from '@puppeteer/browsers';
+import { ensureChromeBinary } from './popup-screenshots.mjs';
 
 const execFileP = promisify(execFile);
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
-const CHROME_CACHE = join(ROOT, '.puppeteer-cache');
 
 const log = (...a) => console.log('[store-screenshot]', ...a);
 
@@ -64,30 +59,6 @@ const hiFile     = outFile.replace(/\.png$/i, '@2x.png');
 const selector   = values.selector;
 const targetW    = Number(values.width);
 const targetH    = Number(values.height);
-
-// ── Chrome binary ───────────────────────────────────────────────────
-async function ensureChromeBinary() {
-  if (process.env.CHROME_PATH) {
-    if (!existsSync(process.env.CHROME_PATH)) {
-      throw new Error(`CHROME_PATH does not exist: ${process.env.CHROME_PATH}`);
-    }
-    log(`Using CHROME_PATH override → ${process.env.CHROME_PATH}`);
-    return process.env.CHROME_PATH;
-  }
-  const platform = detectBrowserPlatform();
-  if (!platform) throw new Error('Unsupported platform for @puppeteer/browsers.');
-  const buildId = await resolveBuildId(Browser.CHROME, platform, 'stable');
-  const exec = computeExecutablePath({
-    browser: Browser.CHROME, buildId, cacheDir: CHROME_CACHE,
-  });
-  if (existsSync(exec)) {
-    log(`Chrome for Testing ${buildId} already present.`);
-    return exec;
-  }
-  log(`Installing Chrome for Testing ${buildId} → ${CHROME_CACHE} (one-time)…`);
-  await install({ browser: Browser.CHROME, buildId, cacheDir: CHROME_CACHE });
-  return exec;
-}
 
 // ── Main ────────────────────────────────────────────────────────────
 async function main() {
