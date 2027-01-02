@@ -736,4 +736,103 @@ describe('deriveBatchViewModel — Batch Options and flood-hint rules', () => {
       summarySaveLocal: 'off',
     });
   });
+
+  it('derives Zip disabled state, inline reason, and summaryZipActive matching planBatch rules', () => {
+    // Active when Markdown + Save locally Off + One per post / Both
+    const activeSeparate = deriveBatchViewModel(
+      makeState({
+        batchFormat: 'md',
+        batchOutput: 'separate',
+        saveLocal: 'off',
+        batchZip: true,
+      })
+    );
+    expect(activeSeparate.options).toMatchObject({
+      zipChecked: true,
+      zipDisabled: false,
+      zipDisabledReason: null,
+      summaryZipActive: true,
+    });
+
+    // Enabled but unchecked -> summaryZipActive is false
+    const unchecked = deriveBatchViewModel(
+      makeState({
+        batchFormat: 'md',
+        batchOutput: 'both',
+        saveLocal: 'off',
+        batchZip: false,
+      })
+    );
+    expect(unchecked.options).toMatchObject({
+      zipChecked: false,
+      zipDisabled: false,
+      zipDisabledReason: null,
+      summaryZipActive: false,
+    });
+
+    // Disabled for local media (Images or Media) in Markdown
+    for (const saveLocal of ['images', 'media'] as const) {
+      const localMedia = deriveBatchViewModel(
+        makeState({
+          batchFormat: 'md',
+          batchOutput: 'separate',
+          saveLocal,
+          batchZip: true,
+        })
+      );
+      expect(localMedia.options).toMatchObject({
+        zipChecked: true,
+        zipDisabled: true,
+        zipDisabledReason: 'media',
+        summaryZipActive: false,
+      });
+    }
+
+    // Disabled when Files is One for all (including CSV, which locks to One for all)
+    const combinedMd = deriveBatchViewModel(
+      makeState({
+        batchFormat: 'md',
+        batchOutput: 'combined',
+        saveLocal: 'images',
+        batchZip: true,
+      })
+    );
+    expect(combinedMd.options).toMatchObject({
+      zipChecked: true,
+      zipDisabled: true,
+      zipDisabledReason: 'combined',
+      summaryZipActive: false,
+    });
+
+    const csv = deriveBatchViewModel(
+      makeState({
+        batchFormat: 'csv',
+        batchOutput: 'separate',
+        saveLocal: 'off',
+        batchZip: true,
+      })
+    );
+    expect(csv.options).toMatchObject({
+      zipChecked: true,
+      zipDisabled: true,
+      zipDisabledReason: 'combined',
+      summaryZipActive: false,
+    });
+
+    // Enabled for non-Markdown per-item formats even when stored saveLocal is images/media
+    const jsonWithStoredMedia = deriveBatchViewModel(
+      makeState({
+        batchFormat: 'json',
+        batchOutput: 'separate',
+        saveLocal: 'media',
+        batchZip: true,
+      })
+    );
+    expect(jsonWithStoredMedia.options).toMatchObject({
+      zipChecked: true,
+      zipDisabled: false,
+      zipDisabledReason: null,
+      summaryZipActive: true,
+    });
+  });
 });
