@@ -239,8 +239,17 @@
   "opt_zip": {
     "message": "打包为 ZIP（单次下载）"
   },
-  "opt_zip_title": {
-    "message": "将导出内容打包为单个 .zip。批量导出时只下载一次，而不是数千次；单条导出时只生成一个压缩包，而不是一个 Markdown 文件加媒体文件夹。"
+  "single_zip_media_note": {
+    "message": "当“本地保存”设为“图片”或“媒体”时可用。"
+  },
+  "batch_zip_media_note": {
+    "message": "批量导出本地保存媒体时不支持 ZIP。"
+  },
+  "batch_zip_combined_note": {
+    "message": "“文件”设为“合为一个”时无需 ZIP。"
+  },
+  "batch_options_summary_zip": {
+    "message": "ZIP"
   },
   "flood_hint": {
     "message": "“每帖一个”可能会触发数百次浏览器下载。"

@@ -585,6 +585,82 @@ describe('Collapsible 2x2 Options grid & pre-permission consent', () => {
     expect(repostsRow.classList.contains('hidden')).toBe(false);
   });
 
+  it('surfaces Zip files inside Batch Options with live disabled notes, collapsed summary Zip indicator, and Single sync', async () => {
+    const { storageLocal, flush } = await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: {
+        [BATCH_ENGINE_KEY]: 'autoFast',
+        [SETTINGS_KEY]: {
+          batchFormat: 'md',
+          batchOutput: 'separate',
+          batchZip: false,
+          downloadImages: false,
+          saveVideos: false,
+        },
+      },
+    });
+
+    const summary = document.getElementById('batch-options-summary')!;
+    const zipRow = document.getElementById('batch-zip-row')!;
+    const chkZip = document.getElementById('chk-zip') as HTMLInputElement;
+    const chkZipSingle = document.getElementById('chk-zip-single') as HTMLInputElement;
+    const zipNote = document.getElementById('batch-zip-note')!;
+
+    // Initially Zip is off -> summary omits Zip, toggle is enabled, note hidden
+    expect(summary.textContent?.trim()).toBe('Auto Fast · .md · Off');
+    expect(zipRow.classList.contains('disabled')).toBe(false);
+    expect(chkZip.disabled).toBe(false);
+    expect(zipNote.classList.contains('hidden')).toBe(true);
+
+    // Toggle Zip ON inside Batch Options -> persists, syncs Single, appends · Zip to summary
+    document.getElementById('batch-opts-trigger')!.click();
+    chkZip.checked = true;
+    chkZip.dispatchEvent(new Event('change', { bubbles: true }));
+    await flush();
+    expect((storageLocal[SETTINGS_KEY] as { batchZip?: boolean }).batchZip).toBe(true);
+    expect(chkZipSingle.checked).toBe(true);
+    expect(summary.textContent?.trim()).toBe('Auto Fast · .md · Off · Zip');
+
+    // Selecting Save locally -> Images in .md disables Zip, shows local-media note, and drops · Zip from summary
+    selectOption('save-local', 'images');
+    await flush();
+    expect(zipRow.classList.contains('disabled')).toBe(true);
+    expect(chkZip.disabled).toBe(true);
+    expect(chkZip.checked).toBe(true);
+    expect(zipNote.classList.contains('hidden')).toBe(false);
+    expect(zipNote.textContent).toContain('local media');
+    expect(chkZip.getAttribute('aria-describedby')).toBe('batch-zip-note');
+    expect(summary.textContent?.trim()).toBe('Auto Fast · .md · Images');
+
+    // Selecting Files -> One for all shows the One for all note and keeps Zip disabled
+    selectOption('batch-output', 'combined');
+    await flush();
+    expect(zipRow.classList.contains('disabled')).toBe(true);
+    expect(chkZip.disabled).toBe(true);
+    expect(zipNote.classList.contains('hidden')).toBe(false);
+    expect(zipNote.textContent).toContain('One for all');
+    expect(summary.textContent?.trim()).toBe('Auto Fast · .md · Images');
+
+    // Switching to .json + One per post re-enables Zip (non-md ignores local media) and restores · Zip in summary
+    selectOption('batch-format', 'json');
+    selectOption('batch-output', 'separate');
+    await flush();
+    expect(zipRow.classList.contains('disabled')).toBe(false);
+    expect(chkZip.disabled).toBe(false);
+    expect(zipNote.classList.contains('hidden')).toBe(true);
+    expect(chkZip.hasAttribute('aria-describedby')).toBe(false);
+    expect(summary.textContent?.trim()).toBe('Auto Fast · .json · Off · Zip');
+
+    // Switching to .csv locks Files to One for all and disables Zip with One for all note
+    selectOption('batch-format', 'csv');
+    await flush();
+    expect(zipRow.classList.contains('disabled')).toBe(true);
+    expect(chkZip.disabled).toBe(true);
+    expect(zipNote.classList.contains('hidden')).toBe(false);
+    expect(zipNote.textContent).toContain('One for all');
+    expect(summary.textContent?.trim()).toBe('Auto Fast · .csv · Off');
+  });
+
   it('shows inline pre-permission consent card when Auto Full is selected without access, and requests synchronously on Allow & continue', async () => {
     const { permissionsRequestMock, storageLocal, flush } = await bootBatchPopup({
       activeTabUrl: 'https://x.com/i/history',
@@ -1023,6 +1099,7 @@ describe('Missing-only Auto setup checklist & conditional recovery cards', () =>
     floodBtn.click();
     await flush();
     expect((document.getElementById('chk-zip') as HTMLInputElement).checked).toBe(true);
+    expect((document.getElementById('chk-zip-single') as HTMLInputElement).checked).toBe(true);
     expect((storageLocal[SETTINGS_KEY] as { batchZip?: boolean }).batchZip).toBe(true);
     expect(flood.classList.contains('hidden')).toBe(true);
   });

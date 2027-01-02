@@ -1080,6 +1080,12 @@ body {
   flex-shrink: 0;
 }
 
+.xc-single-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .xc-card-row {
   padding: 2px 0;
   display: flex;
@@ -1091,6 +1097,15 @@ body {
 
 .xc-card-row.disabled {
   opacity: 0.55;
+}
+
+.xc-single-zip-row {
+  padding: 2px 0;
+  font-weight: 600;
+}
+
+.xc-single-opts .xc-inline-note {
+  margin-top: -4px;
 }
 
 .xc-field-label {
@@ -1472,6 +1487,12 @@ body {
   display: none;
 }
 
+.xc-zip-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 /* ─── Notice, Consent, Setup & Recovery Cards ──────────────── */
 .xc-notice {
   background: var(--xc-surface);
@@ -1834,6 +1855,10 @@ details[open] > .xc-drawer-sum .xc-chev {
 .xc-toggle-row.disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.xc-toggle-row.disabled .xc-switch input:disabled + .xc-switch-track {
+  opacity: 1;
 }
 
 .xc-toggle-label {

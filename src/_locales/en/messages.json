@@ -239,8 +239,17 @@
   "opt_zip": {
     "message": "Zip files (one download)"
   },
-  "opt_zip_title": {
-    "message": "Pack the export into a single .zip. In Batch, one download instead of thousands; in Single, one archive instead of a Markdown file plus a media folder."
+  "single_zip_media_note": {
+    "message": "Available when Save locally is Images or Media."
+  },
+  "batch_zip_media_note": {
+    "message": "Zip isn’t available when saving local media in Batch."
+  },
+  "batch_zip_combined_note": {
+    "message": "Zip isn’t needed when Files is One for all."
+  },
+  "batch_options_summary_zip": {
+    "message": "Zip"
   },
   "flood_hint": {
     "message": "One per post may trigger hundreds of browser downloads."

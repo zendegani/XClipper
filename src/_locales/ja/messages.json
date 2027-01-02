@@ -239,8 +239,17 @@
   "opt_zip": {
     "message": "ZIPにまとめる（1回のダウンロード）"
   },
-  "opt_zip_title": {
-    "message": "エクスポートを1つの.zipにまとめます。一括処理では数千回の代わりに1回のダウンロード、単体ではMarkdownファイルとメディアフォルダの代わりに1つのアーカイブになります。"
+  "single_zip_media_note": {
+    "message": "「ローカル保存」が「画像」または「メディア」のときに利用できます。"
+  },
+  "batch_zip_media_note": {
+    "message": "一括エクスポートでメディアをローカル保存するときは ZIP を利用できません。"
+  },
+  "batch_zip_combined_note": {
+    "message": "「ファイル」が「まとめて1つ」のときは ZIP は不要です。"
+  },
+  "batch_options_summary_zip": {
+    "message": "ZIP"
   },
   "flood_hint": {
     "message": "「投稿ごとに1つ」では大量のブラウザダウンロードが発生することがあります。"

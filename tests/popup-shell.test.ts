@@ -435,6 +435,7 @@ describe('Settings view navigation, accordions, coupling, inline help, and globa
     const viewMain = document.getElementById('view-main')!;
     const viewSettings = document.getElementById('view-settings')!;
     const chkZip = document.getElementById('chk-zip') as HTMLInputElement;
+    const chkZipSingle = document.getElementById('chk-zip-single') as HTMLInputElement;
     const chkInlineStats = document.getElementById('chk-inline-stats') as HTMLInputElement;
     const chkMetadata = document.getElementById('chk-include-metadata') as HTMLInputElement;
     const chkObsidian = document.getElementById('chk-obsidian-friendly') as HTMLInputElement;
@@ -444,10 +445,14 @@ describe('Settings view navigation, accordions, coupling, inline help, and globa
     const txtFilename = document.getElementById('txt-filename-template') as HTMLInputElement;
     const txtTags = document.getElementById('txt-obsidian-tags') as HTMLInputElement;
 
-    expect(viewMain.contains(chkZip)).toBe(false);
+    // Zip files lives alongside Save locally in Single and Batch (not in Settings)
+    expect(viewMain.contains(chkZip)).toBe(true);
+    expect(viewMain.contains(chkZipSingle)).toBe(true);
+    expect(viewSettings.contains(chkZip)).toBe(false);
+    expect(viewSettings.contains(chkZipSingle)).toBe(false);
+    expect(document.getElementById('help-zip')).toBeNull();
     expect(viewMain.contains(chkInlineStats)).toBe(false);
     expect(viewMain.contains(chkMetadata)).toBe(false);
-    expect(viewSettings.contains(chkZip)).toBe(true);
     expect(viewSettings.contains(chkInlineStats)).toBe(true);
     expect(viewSettings.contains(chkMetadata)).toBe(true);
 
