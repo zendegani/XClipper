@@ -15,6 +15,10 @@ const selectedUrls = new Set<string>();
 let selectionBar: HTMLElement | null = null;
 let selectionCountEl: HTMLElement | null = null;
 
+export function isSelectionActive(): boolean {
+  return selectionMode;
+}
+
 function syncMark(mark: HTMLElement, selected: boolean): void {
   mark.textContent = selected ? '✓' : '';
   mark.setAttribute('aria-checked', String(selected));
