@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { extract } from '../src/content/content';
+import { extract } from '../src/content/extract';
 import { domToAst, domToAstWithHints } from '../src/content/dom-to-ast';
 import { extractSsrGraphqlPayloads, resolveFullTextFromSsr } from '../src/content/full-text';
 import { truncatedTweets } from '../src/ast/full-text';

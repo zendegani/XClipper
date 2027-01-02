@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { JSDOM } from 'jsdom';
-import { extract } from '../src/content/content';
+import { extract } from '../src/content/extract';
 import { extractTweetAsync } from '../src/content/tweet';
 import type { Document, ThreadNode, TweetNode } from '../src/ast/types';
 
