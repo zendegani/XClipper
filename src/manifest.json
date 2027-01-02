@@ -45,8 +45,7 @@
         "*://x.com/*"
       ],
       "js": [
-        "content.js",
-        "injector.js"
+        "content.js"
       ],
       "run_at": "document_idle"
     }
