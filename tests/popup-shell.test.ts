@@ -1,9 +1,17 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POPUP_EVENTS } from '../src/popup/events';
+import { queryPopupDom } from '../src/popup/dom';
 import { readPopupTsFiles } from './ts-scan';
+import {
+  POPUP_CSS_PATH,
+  createPopupRoot,
+  disposePopupHarnesses,
+  mountPopupHarness,
+  type PopupHarness,
+  type PopupHarnessOptions,
+} from './helpers/popup-harness';
 import {
   CHROME_STORE_REVIEW_URL,
   CHROME_STORE_SUPPORT_URL,
@@ -18,180 +26,10 @@ import {
   INCOMPLETE_LEDGER_KEY,
   RESUME_CURSOR_KEY,
 } from '../src/shared/storage-keys';
-import type {
-  GraphqlBatchProgress,
-  HarvestResponse,
-  ScrollBatchStatusResponse,
-} from '../src/types/messages';
 
-const POPUP_HTML_PATH = resolve(__dirname, '../src/popup/popup.html');
-const POPUP_CSS_PATH = resolve(__dirname, '../src/popup/popup.css');
-const chromeGlobal = (globalThis as unknown as { chrome: Record<string, unknown> }).chrome;
-const originalChrome = {
-  runtime: chromeGlobal.runtime,
-  storage: chromeGlobal.storage,
-  tabs: chromeGlobal.tabs,
-  i18n: chromeGlobal.i18n,
-  permissions: chromeGlobal.permissions,
-};
-
-interface BootOptions {
-  activeTabUrl?: string;
-  storageLocal?: Record<string, unknown>;
-  scrollJob?: ScrollBatchStatusResponse['job'];
-  graphqlProgress?: GraphqlBatchProgress;
-  harvest?: HarvestResponse;
-  browser?: 'chrome' | 'firefox';
-  manifestVersion?: string;
-  permissionsGranted?: boolean;
-}
-
-interface PopupHarness {
-  storageLocal: Record<string, unknown>;
-  tabsCreated: Array<{ url?: string }>;
-  flush: () => Promise<void>;
-}
-
-function readKeys(store: Record<string, unknown>, keys: unknown): Record<string, unknown> {
-  if (keys == null) return { ...store };
-  if (typeof keys === 'string') return keys in store ? { [keys]: store[keys] } : {};
-  if (Array.isArray(keys)) {
-    const out: Record<string, unknown> = {};
-    for (const k of keys) if (typeof k === 'string' && k in store) out[k] = store[k];
-    return out;
-  }
-  if (typeof keys === 'object') {
-    const out: Record<string, unknown> = { ...(keys as Record<string, unknown>) };
-    for (const k of Object.keys(out)) if (k in store) out[k] = store[k];
-    return out;
-  }
-  return { ...store };
-}
-
-const cleanups: Array<() => void> = [];
-
-function trackEventListeners(target: EventTarget): void {
-  const originalAdd = target.addEventListener.bind(target);
-  const tracked: Array<{
-    type: string;
-    listener: EventListenerOrEventListenerObject;
-    options?: boolean | AddEventListenerOptions;
-  }> = [];
-  target.addEventListener = ((
-    type: string,
-    listener: EventListenerOrEventListenerObject | null,
-    options?: boolean | AddEventListenerOptions
-  ) => {
-    if (listener) tracked.push({ type, listener, options });
-    originalAdd(type, listener, options);
-  }) as typeof target.addEventListener;
-  cleanups.push(() => {
-    target.addEventListener = originalAdd;
-    for (const { type, listener, options } of tracked) {
-      target.removeEventListener(type, listener, options);
-    }
-  });
-}
-
-async function bootPopup(opts: BootOptions = {}): Promise<PopupHarness> {
-  vi.resetModules();
-  trackEventListeners(document);
-  trackEventListeners(window);
-
-  const popupHtml = readFileSync(POPUP_HTML_PATH, 'utf8');
-  const bodyMatch = popupHtml.match(/<body[^>]*>([\s\S]*)<\/body>/i);
-  document.body.innerHTML = bodyMatch ? bodyMatch[1] : popupHtml;
-
-  const storageLocal: Record<string, unknown> = { ...(opts.storageLocal ?? {}) };
-  const tabsCreated: Array<{ url?: string }> = [];
-  const isFirefox = opts.browser === 'firefox';
-  const version = opts.manifestVersion ?? '2.9.0';
-  const permissionsGranted = opts.permissionsGranted ?? true;
-
-  chromeGlobal.i18n = {
-    getMessage: () => '',
-  };
-
-  chromeGlobal.runtime = {
-    ...(originalChrome.runtime as Record<string, unknown>),
-    lastError: undefined,
-    getURL: (path: string) =>
-      isFirefox ? `moz-extension://test-uuid/${path}` : `chrome-extension://test-id/${path}`,
-    getManifest: () =>
-      isFirefox
-        ? { version, browser_specific_settings: { gecko: { id: 'xclipper@zendegani.github.io' } } }
-        : { version },
-    sendMessage: vi.fn(async (msg: { action: string }) => {
-      if (msg.action === 'SCROLL_BATCH_STATUS') return { job: opts.scrollJob };
-      if (msg.action === 'GRAPHQL_BATCH_STATUS') return { progress: opts.graphqlProgress };
-      if (msg.action === 'GRAPHQL_BATCH_READY') return { feed: true, tweetDetail: true, reposts: true };
-      return undefined;
-    }),
-  };
-
-  chromeGlobal.storage = {
-    local: {
-      get: (keys: unknown, cb?: (r: Record<string, unknown>) => void) => {
-        const res = readKeys(storageLocal, keys);
-        if (cb) {
-          cb(res);
-          return undefined;
-        }
-        return Promise.resolve(res);
-      },
-      set: (items: Record<string, unknown>, cb?: () => void) => {
-        Object.assign(storageLocal, items);
-        cb?.();
-        return Promise.resolve();
-      },
-      remove: (keys: string | string[], cb?: () => void) => {
-        for (const k of Array.isArray(keys) ? keys : [keys]) delete storageLocal[k];
-        cb?.();
-        return Promise.resolve();
-      },
-    },
-    onChanged: {
-      addListener: vi.fn(),
-    },
-  };
-
-  chromeGlobal.permissions = {
-    contains: (_p: unknown, cb: (has: boolean) => void) => cb(permissionsGranted),
-    request: (_p: unknown, cb: (granted: boolean) => void) => cb(permissionsGranted),
-  };
-
-  chromeGlobal.tabs = {
-    query: vi.fn(async () => [{ id: 10, url: opts.activeTabUrl ?? 'https://x.com/alice/status/123' }]),
-    connect: vi.fn(() => ({
-      postMessage: vi.fn(),
-      onMessage: { addListener: vi.fn() },
-      onDisconnect: { addListener: vi.fn() },
-    })),
-    sendMessage: vi.fn(async (_tabId: number, msg: { action: string }) => {
-      if (msg.action === 'XCLIPPER_HARVEST') {
-        return opts.harvest ?? { source: null, urls: [] };
-      }
-      return undefined;
-    }),
-    create: vi.fn((createOpts: { url?: string }) => {
-      tabsCreated.push(createOpts);
-      return Promise.resolve({ id: 99, url: createOpts.url });
-    }),
-    update: vi.fn(async () => {}),
-    reload: vi.fn(async () => {}),
-  };
-
-  await import('../src/popup/popup');
-
-  const flush = async (): Promise<void> => {
-    for (let i = 0; i < 6; i++) {
-      await Promise.resolve();
-      await vi.advanceTimersByTimeAsync(0);
-    }
-  };
-  await flush();
-
-  return { storageLocal, tabsCreated, flush };
+function bootPopup(opts: PopupHarnessOptions = {}): Promise<PopupHarness> {
+  disposePopupHarnesses();
+  return mountPopupHarness(opts);
 }
 
 function activeMode(): 'single' | 'batch' {
@@ -223,16 +61,10 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  while (cleanups.length > 0) cleanups.pop()!();
+  disposePopupHarnesses();
   vi.clearAllTimers();
   vi.useRealTimers();
   document.body.innerHTML = '';
-  chromeGlobal.runtime = originalChrome.runtime;
-  chromeGlobal.storage = originalChrome.storage;
-  chromeGlobal.tabs = originalChrome.tabs;
-  chromeGlobal.i18n = originalChrome.i18n;
-  if (originalChrome.permissions === undefined) delete chromeGlobal.permissions;
-  else chromeGlobal.permissions = originalChrome.permissions;
 });
 
 describe('popup mode routing', () => {
@@ -793,5 +625,77 @@ describe('popup DOM & custom event hygiene contract', () => {
       (key) => !new RegExp(`\\bPOPUP_EVENTS\\.${key}\\b`).test(nonEventsCode)
     );
     expect(unusedEvents).toEqual([]);
+  });
+});
+
+describe('popup mount lifecycle and root isolation', () => {
+  it('resolves DOM elements scoped to the given root via queryPopupDom(root)', () => {
+    const rootA = createPopupRoot();
+    const rootB = createPopupRoot();
+
+    const domA = queryPopupDom(rootA);
+    const domB = queryPopupDom(rootB);
+
+    expect(domA.btnDownload).not.toBeNull();
+    expect(domB.btnDownload).not.toBeNull();
+    expect(domA.btnDownload).not.toBe(domB.btnDownload);
+    expect(rootA.contains(domA.btnDownload)).toBe(true);
+    expect(rootB.contains(domB.btnDownload)).toBe(true);
+    expect(domA.sectionDetailsById.size).toBe(5);
+    expect(domA.fieldCheckboxes.length).toBeGreaterThan(0);
+    expect(domA.helpDisclosureToggles.length).toBeGreaterThan(0);
+  });
+
+  it('cleans up document, window, chrome.* listeners, ports, and timers on dispose() and isolates sequential mounts without vi.resetModules()', async () => {
+    const first = await mountPopupHarness({
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: { lastExportMode: 'batch' },
+      harvest: { source: 'bookmarks', urls: [] },
+    });
+
+    expect(first.storageListeners.size).toBeGreaterThan(0);
+    expect(first.permissionsAddedListeners.size).toBeGreaterThan(0);
+    expect(first.permissionsRemovedListeners.size).toBeGreaterThan(0);
+    expect(first.ports).toHaveLength(1);
+
+    first.root.querySelector<HTMLButtonElement>('#btn-settings')!.click();
+    expect(first.root.querySelector('#view-settings')!.classList.contains('hidden')).toBe(false);
+
+    first.dispose();
+
+    expect(first.storageListeners.size).toBe(0);
+    expect(first.permissionsAddedListeners.size).toBe(0);
+    expect(first.permissionsRemovedListeners.size).toBe(0);
+    expect(first.tabUpdatedListeners.size).toBe(0);
+    expect(first.ports[0].disconnect).toHaveBeenCalledTimes(1);
+
+    // Escape should no longer be intercepted after dispose()
+    const escAfterDispose = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    });
+    document.dispatchEvent(escAfterDispose);
+    expect(escAfterDispose.defaultPrevented).toBe(false);
+
+    // Advancing timers after dispose() triggers zero background polls
+    first.runtimeSendMessage.mockClear();
+    first.tabsSendMessage.mockClear();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(first.runtimeSendMessage).not.toHaveBeenCalled();
+    expect(first.tabsSendMessage).not.toHaveBeenCalled();
+
+    // Second mount in the same module graph starts fresh (no leaked state)
+    const second = await mountPopupHarness({
+      activeTabUrl: 'https://example.com/',
+      storageLocal: { lastExportMode: 'single' },
+    });
+
+    expect(second.root.querySelector('#tab-mode-single')!.getAttribute('aria-selected')).toBe(
+      'true'
+    );
+    expect(second.root.querySelector('#view-settings')!.classList.contains('hidden')).toBe(true);
+
+    second.dispose();
   });
 });

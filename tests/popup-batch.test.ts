@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SETTINGS_KEY } from '../src/shared/settings';
 import {
@@ -13,211 +12,43 @@ import {
   INCOMPLETE_LEDGER_KEY,
   RESUME_CURSOR_KEY,
 } from '../src/shared/storage-keys';
-import type {
-  GraphqlBatchProgress,
-  GraphqlBatchReadyResponse,
-  HarvestResponse,
-  ScrollBatchStatusResponse,
-} from '../src/types/messages';
+import {
+  POPUP_CSS_PATH,
+  disposePopupHarnesses,
+  mountPopupHarness,
+  type PopupHarness,
+  type PopupHarnessOptions,
+} from './helpers/popup-harness';
 
-const POPUP_HTML_PATH = resolve(__dirname, '../src/popup/popup.html');
-const chromeGlobal = (globalThis as unknown as { chrome: Record<string, unknown> }).chrome;
-const originalChrome = {
-  runtime: chromeGlobal.runtime,
-  storage: chromeGlobal.storage,
-  tabs: chromeGlobal.tabs,
-  i18n: chromeGlobal.i18n,
-  permissions: chromeGlobal.permissions,
-};
-
-type StorageChangeListener = (
-  changes: Record<string, { newValue?: unknown }>,
-  areaName: string
-) => void;
-
-interface BatchBootOptions {
-  activeTabUrl?: string;
-  storageLocal?: Record<string, unknown>;
-  scrollJob?: ScrollBatchStatusResponse['job'];
-  graphqlProgress?: GraphqlBatchProgress;
-  graphqlReady?: Record<string, GraphqlBatchReadyResponse>;
-  harvest?: HarvestResponse;
-  permissionsGranted?: boolean;
+interface BatchBootOptions extends PopupHarnessOptions {
   permissionRequestAllows?: boolean;
 }
 
-interface BatchHarness {
-  storageLocal: Record<string, unknown>;
-  storageListeners: StorageChangeListener[];
+interface BatchHarness extends PopupHarness {
   sendMessageMock: ReturnType<typeof vi.fn>;
   permissionsRequestMock: ReturnType<typeof vi.fn>;
   tabsReloadMock: ReturnType<typeof vi.fn>;
-  setPermissionsGranted: (granted: boolean) => void;
-  flush: () => Promise<void>;
-}
-
-function readKeys(store: Record<string, unknown>, keys: unknown): Record<string, unknown> {
-  if (keys == null) return { ...store };
-  if (typeof keys === 'string') return keys in store ? { [keys]: store[keys] } : {};
-  if (Array.isArray(keys)) {
-    const out: Record<string, unknown> = {};
-    for (const k of keys) if (typeof k === 'string' && k in store) out[k] = store[k];
-    return out;
-  }
-  if (typeof keys === 'object') {
-    const out: Record<string, unknown> = { ...(keys as Record<string, unknown>) };
-    for (const k of Object.keys(out)) if (k in store) out[k] = store[k];
-    return out;
-  }
-  return { ...store };
-}
-
-const cleanups: Array<() => void> = [];
-
-function trackEventListeners(target: EventTarget): void {
-  const originalAdd = target.addEventListener.bind(target);
-  const tracked: Array<{
-    type: string;
-    listener: EventListenerOrEventListenerObject;
-    options?: boolean | AddEventListenerOptions;
-  }> = [];
-  target.addEventListener = ((
-    type: string,
-    listener: EventListenerOrEventListenerObject | null,
-    options?: boolean | AddEventListenerOptions
-  ) => {
-    if (listener) tracked.push({ type, listener, options });
-    originalAdd(type, listener, options);
-  }) as typeof target.addEventListener;
-  cleanups.push(() => {
-    target.addEventListener = originalAdd;
-    for (const { type, listener, options } of tracked) {
-      target.removeEventListener(type, listener, options);
-    }
-  });
 }
 
 async function bootBatchPopup(opts: BatchBootOptions = {}): Promise<BatchHarness> {
-  vi.resetModules();
-  trackEventListeners(document);
-  trackEventListeners(window);
-
-  const popupHtml = readFileSync(POPUP_HTML_PATH, 'utf8');
-  const bodyMatch = popupHtml.match(/<body[^>]*>([\s\S]*)<\/body>/i);
-  document.body.innerHTML = bodyMatch ? bodyMatch[1] : popupHtml;
-
-  const storageLocal: Record<string, unknown> = {
-    lastExportMode: 'batch',
-    ...(opts.storageLocal ?? {}),
-  };
-  const storageListeners: StorageChangeListener[] = [];
-  let permissionsGranted = opts.permissionsGranted ?? true;
-  const allowRequest = opts.permissionRequestAllows ?? true;
-
-  chromeGlobal.i18n = { getMessage: () => '' };
-
-  const sendMessageMock = vi.fn(async (msg: { action: string; source?: string }) => {
-    if (msg.action === 'SCROLL_BATCH_STATUS') return { job: opts.scrollJob };
-    if (msg.action === 'GRAPHQL_BATCH_STATUS') return { progress: opts.graphqlProgress };
-    if (msg.action === 'GRAPHQL_BATCH_READY') {
-      const src = msg.source ?? 'bookmarks';
-      return opts.graphqlReady?.[src] ?? { feed: true, tweetDetail: true, reposts: true };
-    }
-    return undefined;
-  });
-
-  chromeGlobal.runtime = {
-    ...(originalChrome.runtime as Record<string, unknown>),
-    lastError: undefined,
-    getURL: (path: string) => `chrome-extension://test-id/${path}`,
-    getManifest: () => ({ version: '2.9.0' }),
-    sendMessage: sendMessageMock,
-  };
-
-  chromeGlobal.storage = {
-    local: {
-      get: (keys: unknown, cb?: (r: Record<string, unknown>) => void) => {
-        const res = readKeys(storageLocal, keys);
-        if (cb) {
-          cb(res);
-          return undefined;
-        }
-        return Promise.resolve(res);
-      },
-      set: (items: Record<string, unknown>, cb?: () => void) => {
-        Object.assign(storageLocal, items);
-        cb?.();
-        return Promise.resolve();
-      },
-      remove: (keys: string | string[], cb?: () => void) => {
-        for (const k of Array.isArray(keys) ? keys : [keys]) delete storageLocal[k];
-        cb?.();
-        return Promise.resolve();
-      },
+  disposePopupHarnesses();
+  const { permissionRequestAllows, ...rest } = opts;
+  const h = await mountPopupHarness({
+    activeTabUrl: 'https://x.com/i/history',
+    harvest: { source: 'bookmarks', urls: [] },
+    permissionsGranted: true,
+    permissionUserAllows: permissionRequestAllows ?? true,
+    ...rest,
+    storageLocal: {
+      lastExportMode: 'batch',
+      ...(opts.storageLocal ?? {}),
     },
-    onChanged: {
-      addListener: (fn: StorageChangeListener) => storageListeners.push(fn),
-    },
-  };
-
-  const permissionsAddedListeners: Array<() => void> = [];
-  const permissionsRemovedListeners: Array<() => void> = [];
-  const permissionsRequestMock = vi.fn((_p: unknown, cb: (granted: boolean) => void) => {
-    if (allowRequest) permissionsGranted = true;
-    cb(allowRequest);
   });
-
-  chromeGlobal.permissions = {
-    contains: (_p: unknown, cb: (has: boolean) => void) => cb(permissionsGranted),
-    request: permissionsRequestMock,
-    onAdded: { addListener: (fn: () => void) => permissionsAddedListeners.push(fn) },
-    onRemoved: { addListener: (fn: () => void) => permissionsRemovedListeners.push(fn) },
-  };
-
-  const setPermissionsGranted = (granted: boolean): void => {
-    const prev = permissionsGranted;
-    permissionsGranted = granted;
-    if (granted && !prev) permissionsAddedListeners.forEach((fn) => fn());
-    if (!granted && prev) permissionsRemovedListeners.forEach((fn) => fn());
-  };
-
-  const tabsReloadMock = vi.fn(async () => {});
-  chromeGlobal.tabs = {
-    query: vi.fn(async () => [{ id: 10, url: opts.activeTabUrl ?? 'https://x.com/i/history' }]),
-    connect: vi.fn(() => ({
-      postMessage: vi.fn(),
-      onMessage: { addListener: vi.fn() },
-      onDisconnect: { addListener: vi.fn() },
-    })),
-    sendMessage: vi.fn(async (_tabId: number, msg: { action: string }) => {
-      if (msg.action === 'XCLIPPER_HARVEST') {
-        return opts.harvest ?? { source: 'bookmarks', urls: [] };
-      }
-      return undefined;
-    }),
-    create: vi.fn(async () => ({ id: 99 })),
-    update: vi.fn(async () => {}),
-    reload: tabsReloadMock,
-  };
-
-  await import('../src/popup/popup');
-
-  const flush = async (): Promise<void> => {
-    for (let i = 0; i < 6; i++) {
-      await Promise.resolve();
-      await vi.advanceTimersByTimeAsync(0);
-    }
-  };
-  await flush();
-
   return {
-    storageLocal,
-    storageListeners,
-    sendMessageMock,
-    permissionsRequestMock,
-    tabsReloadMock,
-    setPermissionsGranted,
-    flush,
+    ...h,
+    sendMessageMock: h.runtimeSendMessage,
+    permissionsRequestMock: h.permissionsRequest,
+    tabsReloadMock: h.tabsReload,
   };
 }
 
@@ -232,16 +63,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  while (cleanups.length > 0) cleanups.pop()!();
+  disposePopupHarnesses();
   vi.clearAllTimers();
   vi.useRealTimers();
-  document.body.innerHTML = '';
-  chromeGlobal.runtime = originalChrome.runtime;
-  chromeGlobal.storage = originalChrome.storage;
-  chromeGlobal.tabs = originalChrome.tabs;
-  chromeGlobal.i18n = originalChrome.i18n;
-  if (originalChrome.permissions === undefined) delete chromeGlobal.permissions;
-  else chromeGlobal.permissions = originalChrome.permissions;
 });
 
 describe('Batch Readiness Strip & per-source Reset', () => {
@@ -366,7 +190,7 @@ describe('Batch Readiness Strip & per-source Reset', () => {
       'https://x.com/a/status/101',
       'https://x.com/a/status/102',
     ];
-    const { flush } = await bootBatchPopup({
+    const { tabsSendMessage, flush } = await bootBatchPopup({
       activeTabUrl: 'https://x.com/i/history',
       storageLocal: {
         [BATCH_ENGINE_KEY]: 'scroll',
@@ -379,7 +203,6 @@ describe('Batch Readiness Strip & per-source Reset', () => {
     const resetBtn = document.getElementById('btn-batch-reset') as HTMLButtonElement;
     const resetConfirm = document.getElementById('batch-reset-confirm') as HTMLElement;
     const batchBtn = document.getElementById('btn-batch') as HTMLButtonElement;
-    const tabsSendMessage = (chromeGlobal.tabs as { sendMessage: ReturnType<typeof vi.fn> }).sendMessage;
 
     expect(resetQueueBtn.classList.contains('hidden')).toBe(false);
     expect(resetQueueBtn.disabled).toBe(false);
@@ -1261,7 +1084,7 @@ describe('Bottom-anchored task-aware CTAs & live Progress dock', () => {
     expect(document.getElementById('btn-batch-cancel')!.classList.contains('hidden')).toBe(false);
 
     // 4. Static striped/patterned paused & indeterminate bar styling under prefers-reduced-motion: reduce
-    const css = readFileSync(resolve(__dirname, '../src/popup/popup.css'), 'utf8');
+    const css = readFileSync(POPUP_CSS_PATH, 'utf8');
     expect(css).toMatch(/\.xc-progress-fill\.is-paused\s*\{[^}]*repeating-linear-gradient/s);
     expect(css).toMatch(
       /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^}]*\.xc-progress-track\.indeterminate\s+\.xc-progress-fill\s*\{[^}]*animation:\s*none[^}]*repeating-linear-gradient/s
