@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { JSDOM } from 'jsdom';
-import { extract } from '../src/content/content';
+import { extract } from '../src/content/extract';
 import { postProcess } from '../src/shared/post-process';
 
 // ─── Fixture pairing ────────────────────────────────────────────────

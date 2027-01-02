@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
-import { extract } from '../src/content/content';
+import { extract } from '../src/content/extract';
 
 // Builds a minimal two-tweet thread (both by @alice) in the global jsdom
 // document and points window.location at the second tweet's permalink. This
