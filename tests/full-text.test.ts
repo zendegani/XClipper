@@ -8,6 +8,7 @@ import { extractSsrGraphqlPayloads, resolveFullTextFromSsr } from '../src/conten
 import { truncatedTweets } from '../src/ast/full-text';
 import { renderPdfHtml } from '../src/ast/render-pdf-html';
 import type { Document, TweetNode } from '../src/ast/types';
+import { disposeContentHarnesses, mountContentHarness } from './helpers/content-harness';
 
 // Issue #184: on a permalink X previews every post but the requested one and
 // puts a "Show more" button right after its text, as captured from a live
@@ -168,34 +169,28 @@ describe('posts X cut off at "Show more"', () => {
 
 describe('the post\'s own page (#xclipper=fulltext)', () => {
   afterEach(() => {
-    runtime.sendMessage = originalSendMessage;
+    disposeContentHarnesses();
   });
 
   it('waits out an error in the sidebar while the post loads', async () => {
     // The 1100 px window shows the Trending sidebar, which can say this on a
     // normal page (as in the Huawei capture) before the post has loaded.
-    document.body.innerHTML = `
-      <div id="react-root">
-        <div data-testid="primaryColumn"></div>
-        <div data-testid="sidebarColumn"><span>Something went wrong. Try reloading.</span></div>
-      </div>`;
-    Object.defineProperty(window, 'location', {
-      value: {
-        ...window.location,
-        pathname: '/bob/status/111',
-        href: 'https://x.com/bob/status/111#xclipper=fulltext',
-        hash: '#xclipper=fulltext',
-      },
-      writable: true,
-      configurable: true,
-    });
+    let resolveResult!: (msg: unknown) => void;
     const result = new Promise<unknown>((resolve) => {
-      runtime.sendMessage = vi.fn((msg: { action: string }) => {
-        if (msg.action === 'FULL_TEXT_RESULT') resolve(msg);
-      });
+      resolveResult = resolve;
     });
-    vi.resetModules();
-    await import('../src/content/content');
+    mountContentHarness({
+      pathname: '/bob/status/111',
+      hash: '#xclipper=fulltext',
+      html: `
+        <div id="react-root">
+          <div data-testid="primaryColumn"></div>
+          <div data-testid="sidebarColumn"><span>Something went wrong. Try reloading.</span></div>
+        </div>`,
+      onSendMessage: (msg) => {
+        if (msg.action === 'FULL_TEXT_RESULT') resolveResult(msg);
+      },
+    });
     await new Promise((r) => setTimeout(r, 400));
     document.querySelector('[data-testid="primaryColumn"]')!.innerHTML = `
       <article role="article">
@@ -240,23 +235,17 @@ describe('the post\'s own page (#xclipper=fulltext)', () => {
       textEl.setAttribute('lang', 'fa');
       textEl.innerHTML = '<span>متن کامل اصلی فارسی</span>';
     });
-    Object.defineProperty(window, 'location', {
-      value: {
-        ...window.location,
-        pathname: '/bob/status/111',
-        href: 'https://x.com/bob/status/111#xclipper=fulltext&original=1',
-        hash: '#xclipper=fulltext&original=1',
-      },
-      writable: true,
-      configurable: true,
-    });
+    let resolveResult!: (msg: unknown) => void;
     const result = new Promise<unknown>((resolve) => {
-      runtime.sendMessage = vi.fn((msg: { action: string }) => {
-        if (msg.action === 'FULL_TEXT_RESULT') resolve(msg);
-      });
+      resolveResult = resolve;
     });
-    vi.resetModules();
-    await import('../src/content/content');
+    mountContentHarness({
+      pathname: '/bob/status/111',
+      hash: '#xclipper=fulltext&original=1',
+      onSendMessage: (msg) => {
+        if (msg.action === 'FULL_TEXT_RESULT') resolveResult(msg);
+      },
+    });
     expect(await result).toEqual({
       action: 'FULL_TEXT_RESULT',
       tweetId: '111',
@@ -285,43 +274,28 @@ describe('the post\'s own page (#xclipper=fulltext)', () => {
           <a href="/bob/status/111">Aug 25</a>
         </article>
       </main>`;
+    let resolveResult!: (msg: Record<string, unknown>) => void;
+    const result = new Promise<Record<string, unknown>>((resolve) => {
+      resolveResult = resolve;
+    });
+    const harness = mountContentHarness({
+      pathname: '/bob/status/111',
+      hash: '#xclipper=fulltext&original=1',
+      onSendMessage: (msg) => {
+        if (msg.action === 'FULL_TEXT_RESULT') resolveResult(msg);
+      },
+    });
     // Simulate SSR: button is already in the DOM at document_idle, but React
     // does not attach its click handler until hydration completes (~200 ms later),
     // and TanStack Router clears the hash during hydration.
     setTimeout(() => {
-      Object.defineProperty(window, 'location', {
-        value: {
-          ...window.location,
-          pathname: '/bob/status/111',
-          href: 'https://x.com/bob/status/111',
-          hash: '',
-        },
-        writable: true,
-        configurable: true,
-      });
+      harness.setLocation('/bob/status/111', '');
       document.getElementById('toggle-original')!.addEventListener('click', () => {
         const textEl = document.querySelector('div[dir="auto"].letterforms-chirp')!;
         textEl.setAttribute('lang', 'fa');
         textEl.innerHTML = '<span>متن کامل اصلی فارسی پس از هیدریشن</span>';
       });
     }, 200);
-    Object.defineProperty(window, 'location', {
-      value: {
-        ...window.location,
-        pathname: '/bob/status/111',
-        href: 'https://x.com/bob/status/111#xclipper=fulltext&original=1',
-        hash: '#xclipper=fulltext&original=1',
-      },
-      writable: true,
-      configurable: true,
-    });
-    const result = new Promise<Record<string, unknown>>((resolve) => {
-      runtime.sendMessage = vi.fn((msg: Record<string, unknown>) => {
-        if (msg.action === 'FULL_TEXT_RESULT') resolve(msg);
-      });
-    });
-    vi.resetModules();
-    await import('../src/content/content');
     const msg = await result;
     expect(msg.tweetId).toBe('111');
     expect(msg.text).toEqual([{ type: 'text', value: 'متن کامل اصلی فارسی پس از هیدریشن' }]);

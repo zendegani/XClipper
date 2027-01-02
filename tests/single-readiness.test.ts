@@ -1,52 +1,32 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SingleReadinessInfo } from '../src/types/messages';
-
-const runtime = (globalThis as unknown as { chrome: { runtime: Record<string, unknown> } }).chrome
-  .runtime;
-
-type MessageListener = (msg: unknown, sender: unknown, respond: (r: unknown) => void) => boolean;
-const messageListeners: MessageListener[] = [];
-runtime.onMessage = { addListener: (fn: MessageListener) => messageListeners.push(fn) };
-
-const sendMessage = vi.fn();
-runtime.sendMessage = sendMessage;
-
-await import('../src/content/content');
-
-function setLocation(pathname: string): void {
-  Object.defineProperty(window, 'location', {
-    value: {
-      ...window.location,
-      pathname,
-      search: '',
-      hash: '',
-      href: `https://x.com${pathname}`,
-    },
-    writable: true,
-    configurable: true,
-  });
-}
-
-function sendProbe(): SingleReadinessInfo {
-  let response: SingleReadinessInfo | undefined;
-  const listener = messageListeners[0];
-  expect(listener).toBeDefined();
-  listener({ action: 'SINGLE_READINESS_PROBE' }, {}, (res) => {
-    response = res as SingleReadinessInfo;
-  });
-  expect(response).toBeDefined();
-  return response!;
-}
+import {
+  disposeContentHarnesses,
+  mountContentHarness,
+  type ContentHarness,
+} from './helpers/content-harness';
 
 describe('content-script single readiness probe', () => {
+  let harness: ContentHarness;
+
+  function sendProbe(): SingleReadinessInfo {
+    const { responded, response } = harness.dispatchMessage({ action: 'SINGLE_READINESS_PROBE' });
+    expect(responded).toBe(true);
+    expect(response).toBeDefined();
+    return response as SingleReadinessInfo;
+  }
+
   beforeEach(() => {
-    document.body.innerHTML = '';
-    sendMessage.mockClear();
+    harness = mountContentHarness({ pathname: '/home', html: '' });
+  });
+
+  afterEach(() => {
+    disposeContentHarnesses();
   });
 
   it('detects a single tweet with handle, opening summary, and media count (excluding avatars, emojis, and quoted media)', () => {
-    setLocation('/alice/status/101');
+    harness.setLocation('/alice/status/101');
     document.body.innerHTML = `
       <article role="article">
         <div data-testid="User-Name">
@@ -85,7 +65,7 @@ describe('content-script single readiness probe', () => {
   });
 
   it('detects a multi-post thread, stops at reply boundary, skips promoted posts, and sums visible thread media', () => {
-    setLocation('/karpathy/status/500');
+    harness.setLocation('/karpathy/status/500');
     document.body.innerHTML = `
       <article role="article">
         <div data-testid="User-Name">
@@ -143,7 +123,7 @@ describe('content-script single readiness probe', () => {
   });
 
   it('detects a legacy Draft.js article with title, handle, and cover + body media count', () => {
-    setLocation('/writer/status/777');
+    harness.setLocation('/writer/status/777');
     document.body.innerHTML = `
       <article role="article">
         <div data-testid="User-Name">
@@ -178,7 +158,7 @@ describe('content-script single readiness probe', () => {
   });
 
   it('detects x-web articles and x-web tweets with nested quoted articles', () => {
-    setLocation('/xwebdev/status/888');
+    harness.setLocation('/xwebdev/status/888');
     document.body.innerHTML = `
       <div role="article" data-href="/xwebdev/status/888">
         <article>
@@ -210,7 +190,7 @@ describe('content-script single readiness probe', () => {
     });
 
     // Now test x-web article markup
-    setLocation('/xwebauthor/status/890');
+    harness.setLocation('/xwebauthor/status/890');
     document.body.innerHTML = `
       <article>
         <div data-anchor-to-hovered-child="true">
@@ -241,7 +221,7 @@ describe('content-script single readiness probe', () => {
   });
 
   it('truncates long summaries cleanly and normalizes whitespace', () => {
-    setLocation('/long/status/303');
+    harness.setLocation('/long/status/303');
     const longText = `First line\n\n   ${'word '.repeat(40)}tail`;
     document.body.innerHTML = `
       <article role="article">
@@ -260,16 +240,16 @@ describe('content-script single readiness probe', () => {
   });
 
   it('returns idle ready:false on non-status pages and needsReload:true when a status page has no focal post', () => {
-    setLocation('/home');
+    harness.setLocation('/home');
     expect(sendProbe()).toEqual({ ready: false });
 
-    setLocation('/alice/status/404');
+    harness.setLocation('/alice/status/404');
     document.body.innerHTML = `<main><div>Loading…</div></main>`;
     expect(sendProbe()).toEqual({ ready: false, needsReload: true });
   });
 
   it('stays ready on a scrolled long thread when the focal root tweet has been virtualized out of DOM', () => {
-    setLocation('/karpathy/status/500');
+    harness.setLocation('/karpathy/status/500');
     document.body.innerHTML = `
       <article role="article">
         <div data-testid="User-Name"><a href="/karpathy"><span>@karpathy</span></a></div>
@@ -294,7 +274,7 @@ describe('content-script single readiness probe', () => {
   });
 
   it('skips videos and images inside embedded tweets when counting article media', () => {
-    setLocation('/xwebauthor/status/891');
+    harness.setLocation('/xwebauthor/status/891');
     document.body.innerHTML = `
       <article>
         <div data-anchor-to-hovered-child="true"><a href="/xwebauthor"><span>@xwebauthor</span></a></div>
@@ -322,7 +302,7 @@ describe('content-script single readiness probe', () => {
   });
 
   it('is strictly read-only: never scrolls, mutates the DOM, or sends background messages', () => {
-    setLocation('/alice/status/101');
+    harness.setLocation('/alice/status/101');
     document.body.innerHTML = `
       <article role="article">
         <div data-testid="User-Name"><a href="/alice"><span>@alice</span></a></div>
@@ -338,7 +318,12 @@ describe('content-script single readiness probe', () => {
 
     const mutations: MutationRecord[] = [];
     const observer = new MutationObserver((records) => mutations.push(...records));
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, characterData: true });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      characterData: true,
+    });
 
     const info = sendProbe();
     observer.disconnect();
@@ -348,6 +333,6 @@ describe('content-script single readiness probe', () => {
     expect(mutations).toHaveLength(0);
     expect(scrollTo).not.toHaveBeenCalled();
     expect(scrollBy).not.toHaveBeenCalled();
-    expect(sendMessage).not.toHaveBeenCalled();
+    expect(harness.runtimeSendMessage).not.toHaveBeenCalled();
   });
 });
