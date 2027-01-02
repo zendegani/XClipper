@@ -817,6 +817,7 @@ export function createBatchEngineUi(
           const targetUrl = SOURCE_OPEN_URLS[lastReadinessSource];
           if (tab?.id && onX) await chrome.tabs.update(tab.id, { url: targetUrl });
           else await chrome.tabs.create({ url: targetUrl });
+          if (signal.aborted) return;
           window.close();
         }
       },

@@ -15,20 +15,16 @@ import {
 type Chrome = Record<string, Record<string, unknown>>;
 const chromeGlobal = (globalThis as unknown as { chrome: Chrome }).chrome;
 const original = {
-  ...chromeGlobal,
-  storage: { ...chromeGlobal.storage },
-  tabs: { ...chromeGlobal.tabs },
   downloads: { ...chromeGlobal.downloads },
 };
 afterEach(() => {
   disposePopupHarnesses();
   delete chromeGlobal.webRequest;
-  chromeGlobal.storage = original.storage;
-  chromeGlobal.tabs = original.tabs;
 });
 
 describe('popup permission requests under Firefox rules', () => {
   function bootFirefoxPopup(opts: PopupHarnessOptions = {}): Promise<PopupHarness> {
+    disposePopupHarnesses();
     return mountPopupHarness({
       activeTabId: 7,
       activeTabUrl: 'https://x.com/a/status/1',
@@ -37,8 +33,8 @@ describe('popup permission requests under Firefox rules', () => {
       permissionsAsync: true,
       enforceUserGesture: true,
       popupClosesOnPrompt: false,
-      storageLocal: { lastExportMode: 'batch', batchTab: 'bookmarks', ...(opts.storageLocal ?? {}) },
       ...opts,
+      storageLocal: { lastExportMode: 'batch', batchTab: 'bookmarks', ...(opts.storageLocal ?? {}) },
     });
   }
 
@@ -95,7 +91,7 @@ describe('popup permission requests under Firefox rules', () => {
   ])('migrates %s on read', async (_label, initial, granted, expectedEngine) => {
     const { root, storageLocal } = await bootFirefoxPopup({
       permissionsGranted: granted,
-      storageLocal: { lastExportMode: 'batch', batchTab: 'bookmarks', ...initial },
+      storageLocal: initial,
     });
     await vi.waitFor(() => expect(storageLocal.batchMode).toBe(expectedEngine));
     expect(selectedEngine(root)).toBe(expectedEngine);
@@ -193,8 +189,6 @@ describe('popup permission requests under Firefox rules', () => {
     const { root, storageLocal, clickWithGesture } = await bootFirefoxPopup({
       permissionUserAllows: false,
       storageLocal: {
-        lastExportMode: 'batch',
-        batchTab: 'bookmarks',
         xclipper_settings: { downloadImages: true, saveVideos: false },
       },
     });
@@ -243,7 +237,7 @@ describe('popup permission requests under Firefox rules', () => {
       selectWithGesture,
     } = await bootFirefoxPopup({
       permissionsGranted: true,
-      storageLocal: { lastExportMode: 'batch', batchTab: 'bookmarks', batchMode: 'autoFull' },
+      storageLocal: { batchMode: 'autoFull' },
     });
     await vi.waitFor(() => expect(selectedEngine(root)).toBe('autoFull'));
     expect(permissionsRemovedListeners.size).toBeGreaterThan(0);

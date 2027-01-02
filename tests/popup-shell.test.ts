@@ -644,6 +644,9 @@ describe('popup mount lifecycle and root isolation', () => {
     expect(domA.sectionDetailsById.size).toBe(5);
     expect(domA.fieldCheckboxes.length).toBeGreaterThan(0);
     expect(domA.helpDisclosureToggles.length).toBeGreaterThan(0);
+
+    rootA.remove();
+    rootB.remove();
   });
 
   it('cleans up document, window, chrome.* listeners, ports, and timers on dispose() and isolates sequential mounts without vi.resetModules()', async () => {

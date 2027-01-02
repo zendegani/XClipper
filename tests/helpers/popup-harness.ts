@@ -134,6 +134,14 @@ export async function mountPopupHarness(opts: PopupHarnessOptions = {}): Promise
   const permissionsAddedListeners = new Set<() => void>();
   const permissionsRemovedListeners = new Set<() => void>();
   const tabUpdatedListeners = new Set<(tabId: number, info: { status?: string }) => void>();
+  const pendingAsyncTimers = new Set<ReturnType<typeof setTimeout>>();
+  const scheduleAsync = (fn: () => void): void => {
+    const id = setTimeout(() => {
+      pendingAsyncTimers.delete(id);
+      fn();
+    }, 0);
+    pendingAsyncTimers.add(id);
+  };
 
   const tabId = opts.activeTabId ?? 10;
   const activeTabUrl = opts.activeTabUrl ?? 'https://x.com/alice/status/123';
@@ -204,13 +212,13 @@ export async function mountPopupHarness(opts: PopupHarnessOptions = {}): Promise
     const granted = permissionsGranted || allowed;
     if (granted) permissionsGranted = true;
     if (popupClosesOnPrompt) return;
-    if (permissionsAsync) setTimeout(() => cb(granted), 0);
+    if (permissionsAsync) scheduleAsync(() => cb(granted));
     else cb(granted);
   });
 
   chromeGlobal.permissions = {
     contains: (_p: unknown, cb: (has: boolean) => void) => {
-      if (permissionsAsync) setTimeout(() => cb(permissionsGranted), 0);
+      if (permissionsAsync) scheduleAsync(() => cb(permissionsGranted));
       else cb(permissionsGranted);
     },
     request: permissionsRequest,
@@ -312,7 +320,23 @@ export async function mountPopupHarness(opts: PopupHarnessOptions = {}): Promise
     },
   };
 
-  const mounted = mountPopup(root);
+  let mounted: ReturnType<typeof mountPopup> | undefined;
+  let disposed = false;
+  const cleanupTimers = (): void => {
+    for (const id of pendingAsyncTimers) clearTimeout(id);
+    pendingAsyncTimers.clear();
+  };
+  const dispose = (): void => {
+    if (disposed) return;
+    disposed = true;
+    cleanupTimers();
+    mounted?.dispose();
+    root.remove();
+    activeHarnesses.delete(harness);
+    if (activeHarnesses.size === 0) {
+      restoreChromeGlobals();
+    }
+  };
 
   const flush = async (): Promise<void> => {
     for (let i = 0; i < 8; i++) {
@@ -322,18 +346,6 @@ export async function mountPopupHarness(opts: PopupHarnessOptions = {}): Promise
       } else {
         await new Promise((r) => setTimeout(r, 0));
       }
-    }
-  };
-
-  let disposed = false;
-  const dispose = (): void => {
-    if (disposed) return;
-    disposed = true;
-    mounted.dispose();
-    root.remove();
-    activeHarnesses.delete(harness);
-    if (activeHarnesses.size === 0) {
-      restoreChromeGlobals();
     }
   };
 
@@ -388,6 +400,12 @@ export async function mountPopupHarness(opts: PopupHarnessOptions = {}): Promise
   };
 
   activeHarnesses.add(harness);
-  await flush();
+  try {
+    mounted = mountPopup(root);
+    await flush();
+  } catch (err) {
+    dispose();
+    throw err;
+  }
   return harness;
 }
