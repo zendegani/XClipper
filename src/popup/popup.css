@@ -2509,6 +2509,24 @@ details[open] > .xc-drawer-sum .xc-chev {
     background: SelectedItemText;
   }
 
+  .xc-toggle-row.disabled {
+    opacity: 1;
+    color: GrayText;
+  }
+
+  .xc-switch input:disabled + .xc-switch-track,
+  .xc-switch input:checked:disabled + .xc-switch-track,
+  .toggle-obsidian .xc-switch input:checked:disabled + .xc-switch-track {
+    opacity: 1;
+    background: Canvas;
+    border-color: GrayText;
+  }
+
+  .xc-switch input:disabled + .xc-switch-track::after,
+  .xc-switch input:checked:disabled + .xc-switch-track::after {
+    background: GrayText;
+  }
+
   .xc-progress-track {
     border: 1px solid ButtonBorder;
   }

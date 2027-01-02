@@ -819,4 +819,79 @@ describe('Single export handoff, reopen busy state, and PDF flow', () => {
     expect(chkZipSingle.checked).toBe(true);
     expect(singleZipNote.classList.contains('hidden')).toBe(true);
   });
+
+  it('gates Single Zip during Media permission consent (cancel, deny, grant) and syncs Batch summary and flood hint', async () => {
+    // 1. Cancel or deny Media permission keeps Zip disabled
+    const denied = await bootSinglePopup({
+      permissionsGranted: false,
+      permissionUserAllows: false,
+      storageLocal: {
+        [SETTINGS_KEY]: {
+          singleFormat: 'md',
+          downloadImages: false,
+          saveVideos: false,
+          batchZip: false,
+        },
+      },
+    });
+    const chkZipDenied = document.getElementById('chk-zip-single') as HTMLInputElement;
+    document.getElementById('btn-save-local-media')!.click();
+    expect(chkZipDenied.disabled).toBe(true);
+    document.getElementById('btn-single-media-cancel')!.click();
+    await denied.flush();
+    expect(chkZipDenied.disabled).toBe(true);
+
+    document.getElementById('btn-save-local-media')!.click();
+    denied.clickWithGesture(document.getElementById('btn-single-media-allow') as HTMLButtonElement);
+    await denied.flush();
+    expect(chkZipDenied.disabled).toBe(true);
+
+    // 2. Granting Media permission enables Single Zip; toggling it syncs Batch summary & flood hint
+    const granted = await bootSinglePopup({
+      permissionsGranted: false,
+      permissionUserAllows: true,
+      storageLocal: {
+        [SETTINGS_KEY]: {
+          singleFormat: 'md',
+          batchFormat: 'json',
+          batchOutput: 'separate',
+          downloadImages: false,
+          saveVideos: false,
+          batchZip: false,
+        },
+      },
+    });
+
+    const chkZipSingle = document.getElementById('chk-zip-single') as HTMLInputElement;
+    const summary = document.getElementById('batch-options-summary')!;
+    const floodHint = document.getElementById('flood-hint')!;
+    const engineSelect = document.getElementById('batch-engine') as HTMLSelectElement;
+
+    document.getElementById('btn-save-local-media')!.click();
+    granted.clickWithGesture(document.getElementById('btn-single-media-allow') as HTMLButtonElement);
+    await granted.flush();
+    expect(chkZipSingle.disabled).toBe(false);
+
+    // Switch to Batch (Bookmarks) and pick Auto Full -> flood hint shows (Zip is still off)
+    document.getElementById('tab-mode-batch')!.click();
+    document.getElementById('tab-batch-bookmarks')!.click();
+    await granted.flush();
+    engineSelect.value = 'autoFull';
+    engineSelect.dispatchEvent(new Event('change', { bubbles: true }));
+    await granted.flush();
+    expect(summary.textContent?.trim()).toBe('Auto Full · .json · Off');
+    expect(floodHint.classList.contains('hidden')).toBe(false);
+
+    // Switch back to Single and toggle Zip ON -> Batch summary appends · Zip and flood hint clears
+    document.getElementById('tab-mode-single')!.click();
+    await granted.flush();
+    chkZipSingle.checked = true;
+    chkZipSingle.dispatchEvent(new Event('change', { bubbles: true }));
+    await granted.flush();
+    expect(summary.textContent?.trim()).toBe('Auto Full · .json · Off · Zip');
+
+    document.getElementById('tab-mode-batch')!.click();
+    await granted.flush();
+    expect(floodHint.classList.contains('hidden')).toBe(true);
+  });
 });

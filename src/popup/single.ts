@@ -163,7 +163,7 @@ export function createSingleView(dom: PopupDom, deps: SingleViewDeps, signal: Ab
 
   let currentFormat: BatchFormat = 'md';
   let committedSaveLocal: SaveLocal = 'off';
-  let committedBatchZip = false;
+  let currentBatchZip = false;
   let exportLoading = false;
   let resolvingTarget = false;
   let probedTabId: number | undefined;
@@ -221,7 +221,7 @@ export function createSingleView(dom: PopupDom, deps: SingleViewDeps, signal: Ab
     const showMediaNote = !nonMd && committedSaveLocal === 'off';
 
     if (chkZipSingle) {
-      chkZipSingle.checked = committedBatchZip;
+      chkZipSingle.checked = currentBatchZip;
       chkZipSingle.disabled = zipDisabled;
       if (nonMd) chkZipSingle.setAttribute('aria-describedby', 'single-media-md-note');
       else if (showMediaNote) chkZipSingle.setAttribute('aria-describedby', 'single-zip-note');
@@ -273,7 +273,7 @@ export function createSingleView(dom: PopupDom, deps: SingleViewDeps, signal: Ab
   }
 
   function syncBatchZip(enabled: boolean): void {
-    committedBatchZip = enabled;
+    currentBatchZip = enabled;
     renderSingleZipState();
   }
 
@@ -281,7 +281,7 @@ export function createSingleView(dom: PopupDom, deps: SingleViewDeps, signal: Ab
     settings: Pick<Settings, 'singleFormat' | 'downloadImages' | 'saveVideos' | 'batchZip'>
   ): void {
     committedSaveLocal = saveLocalFromSettings(settings);
-    committedBatchZip = settings.batchZip;
+    currentBatchZip = settings.batchZip;
     renderSaveLocalButtons(committedSaveLocal);
     applyFormat(settings.singleFormat);
   }
@@ -937,8 +937,8 @@ export function createSingleView(dom: PopupDom, deps: SingleViewDeps, signal: Ab
     chkZipSingle?.addEventListener(
       'change',
       () => {
-        committedBatchZip = chkZipSingle.checked;
-        onBatchZipChange(committedBatchZip);
+        currentBatchZip = chkZipSingle.checked;
+        onBatchZipChange(currentBatchZip);
       },
       { signal }
     );
