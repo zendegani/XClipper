@@ -502,6 +502,16 @@ describe('Single Option D dock, format popover, secondary deliveries, and Save l
     document.dispatchEvent(escIdle);
     expect(escIdle.defaultPrevented).toBe(false);
 
+    // Explicit Dismiss button also hides the card and restores focus to active Save locally button
+    reloadCard.classList.remove('hidden');
+    const btnReloadDismiss = document.getElementById(
+      'btn-single-media-reload-dismiss'
+    ) as HTMLButtonElement;
+    btnReloadDismiss.focus();
+    btnReloadDismiss.click();
+    expect(reloadCard.classList.contains('hidden')).toBe(true);
+    expect(document.activeElement).toBe(btnMedia);
+
     // Switching to Batch or opening Settings dismisses Reload post card via single scope teardown
     reloadCard.classList.remove('hidden');
     document.getElementById('tab-mode-batch')!.click();
@@ -511,6 +521,33 @@ describe('Single Option D dock, format popover, secondary deliveries, and Save l
     reloadCard.classList.remove('hidden');
     document.getElementById('btn-settings')!.click();
     expect(reloadCard.classList.contains('hidden')).toBe(true);
+  });
+
+  it('does not reveal Single media reload card or hijack Batch Escape if user switches to Batch before tabs.query resolves', async () => {
+    const { flush, clickWithGesture } = await bootSinglePopup({
+      permissionsGranted: false,
+      permissionUserAllows: true,
+    });
+
+    const btnMedia = document.getElementById('btn-save-local-media') as HTMLButtonElement;
+    const btnAllow = document.getElementById('btn-single-media-allow') as HTMLButtonElement;
+    const reloadCard = document.getElementById('single-media-reload-card')!;
+
+    btnMedia.click();
+    clickWithGesture(btnAllow);
+    // Switch to Batch synchronously before chrome.tabs.query promise resolves
+    document.getElementById('tab-mode-batch')!.click();
+    await flush();
+
+    expect(reloadCard.classList.contains('hidden')).toBe(true);
+
+    // Batch Escape must still collapse Batch Options (never hijacked by hidden Single reload card)
+    document.getElementById('batch-opts-trigger')!.click();
+    expect(document.getElementById('batch-opts-box')!.classList.contains('is-open')).toBe(true);
+    const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    document.dispatchEvent(esc);
+    expect(esc.defaultPrevented).toBe(true);
+    expect(document.getElementById('batch-opts-box')!.classList.contains('is-open')).toBe(false);
   });
 
   it('uses calm secondary cards, symmetric tinted Option D concave-hug trio columns, and upward viewport-safe horizontal popover in CSS', async () => {

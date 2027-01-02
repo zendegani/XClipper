@@ -311,13 +311,15 @@ export function createBatchEngineUi(
     setBatchEngine('scroll');
   }
 
+  function isBatchEngineConsentOpen(): boolean {
+    return (
+      pendingConsentEngine !== null ||
+      Boolean(batchPermissionCard && !batchPermissionCard.classList.contains('hidden'))
+    );
+  }
+
   function dismissBatchEngineConsent(restoreFocus = false): void {
-    if (
-      pendingConsentEngine === null &&
-      (!batchPermissionCard || batchPermissionCard.classList.contains('hidden'))
-    ) {
-      return;
-    }
+    if (!isBatchEngineConsentOpen()) return;
     selectScrollEngine();
     if (restoreFocus) batchOptsTrigger?.focus();
   }
@@ -617,9 +619,7 @@ export function createBatchEngineUi(
     surfaces.register({
       scope: 'batch',
       priority: SURFACE_PRIORITY.batchEngineConsent,
-      isOpen: () =>
-        pendingConsentEngine !== null ||
-        Boolean(batchPermissionCard && !batchPermissionCard.classList.contains('hidden')),
+      isOpen: isBatchEngineConsentOpen,
       dismiss: dismissBatchEngineConsent,
     });
     surfaces.register({

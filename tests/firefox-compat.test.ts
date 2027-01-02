@@ -98,7 +98,9 @@ describe('popup permission requests under Firefox rules', () => {
   });
 
   it('shows inline consent for Single Media, requests synchronously on Allow & continue, and never reloads silently', async () => {
-    const { root, tabsReload, clickWithGesture } = await bootFirefoxPopup();
+    const { root, tabsReload, clickWithGesture } = await bootFirefoxPopup({
+      storageLocal: { lastExportMode: 'single' },
+    });
 
     root.querySelector<HTMLElement>('#btn-save-local-media')!.click();
     expect(
@@ -125,6 +127,7 @@ describe('popup permission requests under Firefox rules', () => {
   it('keeps Single Media off when user declines permission under Firefox rules', async () => {
     const { root, tabsReload, clickWithGesture } = await bootFirefoxPopup({
       permissionUserAllows: false,
+      storageLocal: { lastExportMode: 'single' },
     });
 
     root.querySelector<HTMLElement>('#btn-save-local-media')!.click();
@@ -142,6 +145,7 @@ describe('popup permission requests under Firefox rules', () => {
   it('keeps Single Media persisted if Firefox closes the popup when showing the permission prompt', async () => {
     const { root, storageLocal, tabsReload, clickWithGesture } = await bootFirefoxPopup({
       popupClosesOnPrompt: true,
+      storageLocal: { lastExportMode: 'single' },
     });
 
     root.querySelector<HTMLElement>('#btn-save-local-media')!.click();
@@ -151,7 +155,10 @@ describe('popup permission requests under Firefox rules', () => {
   });
 
   it('does not show consent or reload the post when video access was already granted', async () => {
-    const { root, tabsReload } = await bootFirefoxPopup({ permissionsGranted: true });
+    const { root, tabsReload } = await bootFirefoxPopup({
+      permissionsGranted: true,
+      storageLocal: { lastExportMode: 'single' },
+    });
     root.querySelector<HTMLElement>('#btn-save-local-media')!.click();
     await new Promise((r) => setTimeout(r, 10));
     expect(

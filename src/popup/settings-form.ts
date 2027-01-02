@@ -66,6 +66,8 @@ export function createSettingsForm(
 ) {
   const {
     doc,
+    viewMain,
+    panelSingle,
     fmtButtons,
     fmtTriggerValue,
     batchFormatSelect,
@@ -703,7 +705,15 @@ export function createSettingsForm(
       () => {
         requestMediaPermission(singleMediaPermissionCard, () => {
           void chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
-            if (signal.aborted || !isStatusUrl(tab?.url)) return;
+            if (
+              signal.aborted ||
+              !isStatusUrl(tab?.url) ||
+              viewMain?.classList.contains('hidden') ||
+              panelSingle?.classList.contains('hidden') ||
+              readSingleFormat() !== 'md'
+            ) {
+              return;
+            }
             if (btnSingleMediaReload) {
               btnSingleMediaReload.disabled = false;
               btnSingleMediaReload.textContent = t('single_reload_post', 'Reload post');
