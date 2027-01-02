@@ -4,9 +4,8 @@
 //   3. Otherwise restore lastExportMode (never auto-exiting Batch on /status/)
 
 import type { BatchSource, GraphqlBatchSource } from '../types/messages';
-import { hostMatches } from '../shared/media';
 import { isLedgerSource } from '../shared/storage-keys';
-import { pageSourceOfPath } from '../shared/x-routes';
+import { pageFromUrl } from '../shared/x-routes';
 import type { SettingsForm } from './settings-form';
 import type { BatchEngineUi } from './batch-engine-ui';
 import type { PopupActions } from './actions';
@@ -34,15 +33,9 @@ export function resolveInitialPopupRoute(input: InitialPopupRouteInput): Initial
   if (input.activeGraphqlRun?.active) {
     return { mode: 'batch', batchSource: input.activeGraphqlRun.source };
   }
-  if (input.activeTabUrl && hostMatches(input.activeTabUrl, 'x.com', 'www.x.com')) {
-    try {
-      const page = pageSourceOfPath(new URL(input.activeTabUrl).pathname);
-      if (page && isLedgerSource(page.source)) {
-        return { mode: 'batch', batchSource: page.source };
-      }
-    } catch {
-      // malformed URL — fall through to lastExportMode
-    }
+  const page = pageFromUrl(input.activeTabUrl);
+  if (page && isLedgerSource(page.source)) {
+    return { mode: 'batch', batchSource: page.source };
   }
   return { mode: input.savedExportMode === 'batch' ? 'batch' : 'single' };
 }

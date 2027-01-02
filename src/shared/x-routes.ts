@@ -6,6 +6,8 @@
 // moved Bookmarks and Likes under the History hub and both needed the same
 // edit — so the mapping lives here once, pure and tested.
 
+import { hostMatches } from './media';
+
 export type XPageSource = 'bookmarks' | 'likes' | 'timeline' | 'profile';
 
 export interface XPage {
@@ -69,6 +71,19 @@ export function pageSourceOfPath(pathname: string): XPage | null {
     return { source: 'profile', handle: profile[1] };
   }
   return null;
+}
+
+// Parse a full tab URL into an XPage, enforcing an x.com / www.x.com http(s)
+// origin before matching the pathname.
+export function pageFromUrl(url: string | undefined): XPage | null {
+  if (!url || !hostMatches(url, 'x.com', 'www.x.com')) return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+    return pageSourceOfPath(parsed.pathname);
+  } catch {
+    return null;
+  }
 }
 
 // The numeric post id in a status permalink, wherever the path goes after it.

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { POPUP_EVENTS } from '../src/popup/events';
 import { queryPopupDom } from '../src/popup/dom';
+import { t } from '../src/popup/i18n';
 import { readPopupTsFiles } from './ts-scan';
 import {
   POPUP_CSS_PATH,
@@ -700,5 +701,29 @@ describe('popup mount lifecycle and root isolation', () => {
     expect(second.root.querySelector('#view-settings')!.classList.contains('hidden')).toBe(true);
 
     second.dispose();
+  });
+});
+
+describe('popup i18n t() helper', () => {
+  it('returns chrome.i18n message when present and falls back with positional substitutions otherwise', () => {
+    const origI18n = chrome.i18n;
+    const getMessage = vi.fn((key: string, subs?: string | string[]) => {
+      if (key === 'localized_plain') return 'Localized';
+      if (key === 'localized_sub') return `Count: ${Array.isArray(subs) ? subs.join(',') : subs}`;
+      return '';
+    });
+    (globalThis as unknown as { chrome: { i18n: unknown } }).chrome.i18n = { getMessage };
+    try {
+      expect(t('localized_plain', 'Fallback')).toBe('Localized');
+      expect(t('localized_sub', 'Fallback $1', '7')).toBe('Count: 7');
+      expect(t('missing_plain', 'Fallback')).toBe('Fallback');
+      expect(t('missing_one', '$1 archived', '42')).toBe('42 archived');
+      expect(t('missing_two', 'Reached $1 ($2 exported)', ['@alice', '10'])).toBe(
+        'Reached @alice (10 exported)'
+      );
+      expect(t('missing_dollar', 'Export $1', ['$2 literal'])).toBe('Export $2 literal');
+    } finally {
+      (globalThis as unknown as { chrome: { i18n: unknown } }).chrome.i18n = origI18n;
+    }
   });
 });
