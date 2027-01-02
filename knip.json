@@ -7,7 +7,7 @@
     "src/print/print.ts",
     "scripts/*.mjs"
   ],
-  "project": ["src/**/*.ts", "tests/*.ts", "scripts/*.mjs"],
+  "project": ["src/**/*.ts", "tests/*.ts", "tests/helpers/*.ts", "scripts/*.mjs"],
   "ignoreExportsUsedInFile": {
     "interface": true,
     "type": true

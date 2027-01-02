@@ -12,13 +12,14 @@ import {
   getStoreReviewUrl,
   isFirefoxRuntime,
 } from '../shared/review-prompt';
-import { reviewBanner, reviewClose, reviewLater, reviewRate } from './dom';
+import type { PopupDom } from './dom';
 
-export async function initReviewBanner(): Promise<void> {
-  if (!reviewBanner) return;
+export async function initReviewBanner(dom: PopupDom, signal: AbortSignal): Promise<void> {
+  const { reviewBanner, reviewClose, reviewLater, reviewRate } = dom;
+  if (!reviewBanner || signal.aborted) return;
 
   const state = await loadReviewState();
-  if (!shouldShowReview(state)) return;
+  if (signal.aborted || !shouldShowReview(state)) return;
 
   if (reviewRate && isFirefoxRuntime()) {
     reviewRate.textContent = chrome.i18n.getMessage('review_rate_firefox') || 'Rate on Firefox Add-ons';
@@ -26,21 +27,33 @@ export async function initReviewBanner(): Promise<void> {
 
   reviewBanner.classList.remove('hidden');
 
-  const dismiss = () => reviewBanner?.classList.add('hidden');
+  const dismiss = () => reviewBanner.classList.add('hidden');
 
-  reviewRate?.addEventListener('click', () => {
-    saveReviewState(closeReview(state));
-    chrome.tabs.create({ url: getStoreReviewUrl() });
-    dismiss();
-  });
+  reviewRate?.addEventListener(
+    'click',
+    () => {
+      saveReviewState(closeReview(state));
+      chrome.tabs.create({ url: getStoreReviewUrl() });
+      dismiss();
+    },
+    { signal }
+  );
 
-  reviewLater?.addEventListener('click', () => {
-    saveReviewState(snoozeReview(state));
-    dismiss();
-  });
+  reviewLater?.addEventListener(
+    'click',
+    () => {
+      saveReviewState(snoozeReview(state));
+      dismiss();
+    },
+    { signal }
+  );
 
-  reviewClose?.addEventListener('click', () => {
-    saveReviewState(closeReview(state));
-    dismiss();
-  });
+  reviewClose?.addEventListener(
+    'click',
+    () => {
+      saveReviewState(closeReview(state));
+      dismiss();
+    },
+    { signal }
+  );
 }
