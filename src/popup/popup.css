@@ -1427,10 +1427,10 @@ body {
 
 .xc-grid-body {
   border-top: 1px solid var(--xc-border);
-  padding: 10px 12px 12px;
+  padding: 8px 12px 10px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px 10px;
+  gap: 7px 10px;
 }
 
 .xc-grid-body.hidden {
@@ -1479,7 +1479,7 @@ body {
 }
 
 .xc-opts-divider {
-  padding-top: 8px;
+  padding-top: 7px;
   border-top: 1px solid var(--xc-border);
 }
 

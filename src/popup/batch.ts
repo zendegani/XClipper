@@ -764,6 +764,9 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
     batchOptsBox?.classList.toggle('is-open', open);
     batchOptsBody?.classList.toggle('hidden', !open);
     batchOptsTrigger?.setAttribute('aria-expanded', String(open));
+    if (open && typeof batchOptsBox?.scrollIntoView === 'function') {
+      batchOptsBox.scrollIntoView({ block: 'nearest' });
+    }
     if (!open && restoreFocus) batchOptsTrigger?.focus();
   }
 
