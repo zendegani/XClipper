@@ -1,39 +1,53 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { describe, expect, it, vi } from 'vitest';
-import type { Routes } from '../src/background/router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  buildBackgroundRoutes,
+  migrateTweet2mdSettings,
+  printPdf,
+} from '../src/background/bootstrap';
+import { dispatch } from '../src/background/router';
+import { SETTINGS_KEY } from '../src/shared/settings';
+import { PRINT_STORAGE_PREFIX } from '../src/shared/storage-keys';
 
-// Imports background.ts for its route table only: listen() is captured, and
-// the batch engines are not started.
-
-let routes: Routes = {};
-
-vi.mock('../src/background/router', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../src/background/router')>();
-  return {
-    ...actual,
-    listen: (table: Routes) => {
-      routes = table;
-    },
+type ChromeMock = {
+  runtime: {
+    getURL: (path: string) => string;
   };
-});
-vi.mock('../src/background/scroll-batch', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../src/background/scroll-batch')>();
-  return { ...actual, initScrollBatch: () => {} };
-});
-vi.mock('../src/background/graphql-batch', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../src/background/graphql-batch')>();
-  return { ...actual, initGraphqlBatch: () => {} };
-});
+  storage: {
+    local: {
+      get: (keys: unknown, cb: (r: Record<string, unknown>) => void) => void;
+      set: (items: Record<string, unknown>) => void;
+    };
+    session?: {
+      set: (items: Record<string, unknown>) => Promise<void>;
+    };
+  };
+  tabs: {
+    create: (props: { url: string; active?: boolean }) => Promise<unknown> | undefined;
+  };
+  downloads: {
+    download: (options: chrome.downloads.DownloadOptions, cb?: (id?: number) => void) => void;
+  };
+};
 
-const runtime = (globalThis as unknown as { chrome: { runtime: Record<string, unknown> } }).chrome
-  .runtime;
-runtime.onInstalled = { addListener: () => {} };
-runtime.onStartup = { addListener: () => {} };
+const chromeGlobal = (globalThis as unknown as { chrome: ChromeMock }).chrome;
+const originalStorageGet = chromeGlobal.storage.local.get;
+const originalStorageSet = chromeGlobal.storage.local.set;
+const originalTabsCreate = chromeGlobal.tabs.create;
+const originalDownloadsDownload = chromeGlobal.downloads.download;
 
-await import('../src/background/background');
-const { dispatch } = await import('../src/background/router');
+afterEach(() => {
+  chromeGlobal.storage.local.get = originalStorageGet;
+  chromeGlobal.storage.local.set = originalStorageSet;
+  chromeGlobal.tabs.create = originalTabsCreate;
+  chromeGlobal.downloads.download = originalDownloadsDownload;
+  delete chromeGlobal.storage.session;
+  vi.restoreAllMocks();
+});
 
 describe('background message routes', () => {
+  const routes = buildBackgroundRoutes();
+
   // A change to this table changes who may do what. Review it as a security
   // change.
   it('gives each action its trust rule', () => {
@@ -67,10 +81,7 @@ describe('background message routes', () => {
   });
 
   it('sends the error when a zip download fails', async () => {
-    const downloadsApi = (globalThis as unknown as { chrome: { downloads: { download: unknown } } })
-      .chrome.downloads;
-    const prevDownload = downloadsApi.download;
-    downloadsApi.download = () => {
+    chromeGlobal.downloads.download = () => {
       throw new Error('zip failed');
     };
     const respond = vi.fn();
@@ -79,14 +90,10 @@ describe('background message routes', () => {
       url: 'chrome-extension://test-extension/popup.html',
     } as chrome.runtime.MessageSender;
     const msg = { action: 'DOWNLOAD_MD', content: '# x', filename: 'x.md', zip: true };
-    try {
-      expect(dispatch(routes, msg, sender, respond)).toBe(true);
-      await vi.waitFor(() =>
-        expect(respond).toHaveBeenCalledWith({ success: false, error: 'zip failed' })
-      );
-    } finally {
-      downloadsApi.download = prevDownload;
-    }
+    expect(dispatch(routes, msg, sender, respond)).toBe(true);
+    await vi.waitFor(() =>
+      expect(respond).toHaveBeenCalledWith({ success: false, error: 'zip failed' })
+    );
   });
 
   // A listener outside the router would skip the trust check.
@@ -96,5 +103,80 @@ describe('background message routes', () => {
       readFileSync(`${dir}/${f}`, 'utf8').includes('onMessage.addListener')
     );
     expect(listeners).toEqual(['router.ts']);
+  });
+});
+
+describe('printPdf()', () => {
+  it('stashes the HTML payload under PRINT_STORAGE_PREFIX and opens an active print tab', async () => {
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(crypto, 'randomUUID').mockReturnValue('11111111-2222-4333-8444-555555555555');
+    const sessionSet = vi.fn(async () => {});
+    const tabsCreate = vi.fn(async () => ({ id: 42 }));
+    chromeGlobal.storage.session = { set: sessionSet };
+    chromeGlobal.tabs.create = tabsCreate;
+
+    const res = await printPdf({
+      action: 'PDF_PRINT_REQUEST',
+      html: '<article>hello</article>',
+      filenameBase: 'alice-123',
+    });
+
+    expect(res).toEqual({ success: true });
+    expect(sessionSet).toHaveBeenCalledWith({
+      [`${PRINT_STORAGE_PREFIX}11111111-2222-4333-8444-555555555555`]: {
+        html: '<article>hello</article>',
+        filenameBase: 'alice-123',
+      },
+    });
+    expect(tabsCreate).toHaveBeenCalledWith({
+      url: 'chrome-extension://test-extension/print.html?key=11111111-2222-4333-8444-555555555555',
+      active: true,
+    });
+    logSpy.mockRestore();
+  });
+
+  it('returns { success: false, error } when stashing or opening the print tab fails', async () => {
+    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
+    chromeGlobal.storage.session = {
+      set: vi.fn(async () => {
+        throw new Error('session quota exceeded');
+      }),
+    };
+
+    const res = await printPdf({
+      action: 'PDF_PRINT_REQUEST',
+      html: '<article>hello</article>',
+      filenameBase: 'alice-123',
+    });
+
+    expect(res).toEqual({ success: false, error: 'session quota exceeded' });
+    logSpy.mockRestore();
+  });
+});
+
+describe('migrateTweet2mdSettings()', () => {
+  it('copies legacy tweet2md_settings into xclipper_settings when absent', () => {
+    const saved: Record<string, unknown>[] = [];
+    chromeGlobal.storage.local.get = (_keys, cb) =>
+      cb({ tweet2md_settings: { obsidianVault: 'Notes' } });
+    chromeGlobal.storage.local.set = (items) => void saved.push(items);
+
+    migrateTweet2mdSettings();
+
+    expect(saved).toEqual([{ [SETTINGS_KEY]: { obsidianVault: 'Notes' } }]);
+  });
+
+  it('does not overwrite existing xclipper_settings', () => {
+    const saved: Record<string, unknown>[] = [];
+    chromeGlobal.storage.local.get = (_keys, cb) =>
+      cb({
+        tweet2md_settings: { obsidianVault: 'Old' },
+        [SETTINGS_KEY]: { obsidianVault: 'Current' },
+      });
+    chromeGlobal.storage.local.set = (items) => void saved.push(items);
+
+    migrateTweet2mdSettings();
+
+    expect(saved).toEqual([]);
   });
 });
