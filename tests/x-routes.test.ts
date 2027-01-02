@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { isStatusUrl, normalizeStatusUrl, pageSourceOfPath, statusIdOf } from '../src/shared/x-routes';
+import {
+  BATCH_MARKER,
+  FULLTEXT_MARKER,
+  appendAutoTriggerMarker,
+  fullTextMarkerHash,
+  isBatchMarkerHash,
+  isStatusUrl,
+  normalizeStatusUrl,
+  pageSourceOfPath,
+  parseAutoTriggerHash,
+  parseFullTextHash,
+  statusIdOf,
+  stripAutoTriggerMarker,
+  type AutoExtractAction,
+} from '../src/shared/x-routes';
 
 // The route table these cover is the one X broke when it moved Bookmarks and
 // Likes under the History hub: both batch sources went quiet, with no error to
@@ -155,5 +169,147 @@ describe('isStatusUrl', () => {
     expect(isStatusUrl('https://x.com/search?q=/status/123')).toBe(false);
     expect(isStatusUrl('https://example.com/alice/status/123')).toBe(false);
     expect(isStatusUrl('chrome://extensions/')).toBe(false);
+  });
+});
+
+const ALL_AUTO_ACTIONS: AutoExtractAction[] = [
+  'copy-txt',
+  'download',
+  'copy',
+  'obsidian',
+  'pdf',
+  'txt',
+  'html',
+  'json',
+  'csv',
+];
+
+describe('auto-trigger URL marker codec', () => {
+  it.each(ALL_AUTO_ACTIONS)(
+    'round-trips action %s with and without &xclipper_single=1',
+    (action) => {
+      const base = 'https://x.com/alice/status/12345';
+
+      const multi = appendAutoTriggerMarker(base, action, false);
+      expect(multi).toBe(`${base}#xclipper=${action}`);
+      expect(parseAutoTriggerHash(new URL(multi).hash)).toEqual({ action, single: false });
+      expect(stripAutoTriggerMarker(multi)).toBe(base);
+      expect(stripAutoTriggerMarker(new URL(multi).hash)).toBe('');
+
+      const single = appendAutoTriggerMarker(base, action, true);
+      expect(single).toBe(`${base}#xclipper=${action}&xclipper_single=1`);
+      expect(parseAutoTriggerHash(new URL(single).hash)).toEqual({ action, single: true });
+      expect(stripAutoTriggerMarker(single)).toBe(base);
+      expect(stripAutoTriggerMarker(new URL(single).hash)).toBe('');
+    }
+  );
+
+  it('distinguishes copy-txt from copy without prefix truncation', () => {
+    expect(parseAutoTriggerHash('#xclipper=copy-txt')).toEqual({
+      action: 'copy-txt',
+      single: false,
+    });
+    expect(parseAutoTriggerHash('#xclipper=copy-txt&xclipper_single=1')).toEqual({
+      action: 'copy-txt',
+      single: true,
+    });
+    expect(stripAutoTriggerMarker('#xclipper=copy-txt&xclipper_single=1')).toBe('');
+    expect(parseAutoTriggerHash('#xclipper=copy-other')).toBeNull();
+    expect(stripAutoTriggerMarker('#xclipper=copy-other')).toBe('#xclipper=copy-other');
+  });
+
+  it('supports legacy #xclipper=1 as download and strips it cleanly', () => {
+    expect(parseAutoTriggerHash('#xclipper=1')).toEqual({ action: 'download', single: false });
+    expect(parseAutoTriggerHash('#xclipper=1&xclipper_single=1')).toEqual({
+      action: 'download',
+      single: true,
+    });
+    expect(stripAutoTriggerMarker('https://x.com/a/status/1#xclipper=1')).toBe(
+      'https://x.com/a/status/1'
+    );
+  });
+
+  it('strips prior markers on append while preserving unrelated hash params', () => {
+    expect(
+      appendAutoTriggerMarker(
+        'https://x.com/a/status/1#xclipper=copy-txt&xclipper_single=1',
+        'download',
+        false
+      )
+    ).toBe('https://x.com/a/status/1#xclipper=download');
+
+    expect(
+      appendAutoTriggerMarker(
+        'https://x.com/a/status/1#foo=bar&xclipper=copy&xclipper_single=1',
+        'obsidian',
+        true
+      )
+    ).toBe('https://x.com/a/status/1#foo=bar&xclipper=obsidian&xclipper_single=1');
+
+    expect(
+      appendAutoTriggerMarker(
+        'https://x.com/a/status/1#xclipper=copy&foo=bar',
+        'pdf',
+        false
+      )
+    ).toBe('https://x.com/a/status/1#foo=bar&xclipper=pdf');
+
+    expect(appendAutoTriggerMarker('https://x.com/a/status/1#', 'copy', false)).toBe(
+      'https://x.com/a/status/1#xclipper=copy'
+    );
+  });
+
+  it('preserves unrelated hash segments and ignores non-trigger markers', () => {
+    expect(parseAutoTriggerHash('')).toBeNull();
+    expect(parseAutoTriggerHash('#')).toBeNull();
+    expect(parseAutoTriggerHash('#xclipper=batch')).toBeNull();
+    expect(parseAutoTriggerHash('#xclipper=fulltext')).toBeNull();
+    expect(parseAutoTriggerHash('#xclipper=fulltext&original=1')).toBeNull();
+    expect(parseAutoTriggerHash('#xclipper_single=1')).toBeNull();
+    expect(parseAutoTriggerHash('xclipper=copy')).toBeNull();
+
+    expect(stripAutoTriggerMarker('#foo=1&xclipper=copy&bar=2')).toBe('#foo=1&bar=2');
+    expect(stripAutoTriggerMarker('#xclipper=batch')).toBe('#xclipper=batch');
+    expect(stripAutoTriggerMarker('#xclipper=fulltext&original=1')).toBe(
+      '#xclipper=fulltext&original=1'
+    );
+    expect(stripAutoTriggerMarker('https://x.com/a/status/1?s=20')).toBe(
+      'https://x.com/a/status/1?s=20'
+    );
+  });
+});
+
+describe('worker URL marker codec (#xclipper=batch & #xclipper=fulltext)', () => {
+  it('exposes exact compatibility marker constants', () => {
+    expect(BATCH_MARKER).toBe('#xclipper=batch');
+    expect(FULLTEXT_MARKER).toBe('#xclipper=fulltext');
+  });
+
+  it('recognizes only #xclipper=batch segments in isBatchMarkerHash', () => {
+    expect(isBatchMarkerHash(BATCH_MARKER)).toBe(true);
+    expect(isBatchMarkerHash('#foo=1&xclipper=batch')).toBe(true);
+    expect(isBatchMarkerHash('#xclipper=batch&foo=1')).toBe(true);
+    expect(isBatchMarkerHash('#xclipper=batch2')).toBe(false);
+    expect(isBatchMarkerHash('#xclipper=download')).toBe(false);
+    expect(isBatchMarkerHash('#xclipper=fulltext')).toBe(false);
+    expect(isBatchMarkerHash('xclipper=batch')).toBe(false);
+    expect(isBatchMarkerHash('')).toBe(false);
+  });
+
+  it('round-trips full-text marker hash with and without original=1', () => {
+    expect(fullTextMarkerHash(false)).toBe('#xclipper=fulltext');
+    expect(parseFullTextHash(fullTextMarkerHash(false))).toEqual({ original: false });
+
+    expect(fullTextMarkerHash(true)).toBe('#xclipper=fulltext&original=1');
+    expect(parseFullTextHash(fullTextMarkerHash(true))).toEqual({ original: true });
+
+    expect(parseFullTextHash('#foo=1&xclipper=fulltext&original=1&bar=2')).toEqual({
+      original: true,
+    });
+    expect(parseFullTextHash('#xclipper=fulltext&original=10')).toEqual({ original: false });
+    expect(parseFullTextHash('#xclipper=fulltext2&original=1')).toBeNull();
+    expect(parseFullTextHash('#xclipper=download&original=1')).toBeNull();
+    expect(parseFullTextHash('#original=1')).toBeNull();
+    expect(parseFullTextHash('')).toBeNull();
   });
 });

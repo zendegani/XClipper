@@ -98,3 +98,136 @@ export function isStatusUrl(url: string | undefined): boolean {
     return false;
   }
 }
+
+// ─── #xclipper= URL marker codec ──────────────────────────────────────
+// Single source of truth for the compatibility URL markers shared between
+// background, injector, and content scripts (#267). Preserves every marker
+// byte-for-byte (`#xclipper=…`, `&xclipper_single=1`, `#xclipper=batch`,
+// `#xclipper=fulltext`, `original=1`).
+
+export type AutoExtractAction =
+  | 'copy-txt'
+  | 'download'
+  | 'copy'
+  | 'obsidian'
+  | 'pdf'
+  | 'txt'
+  | 'html'
+  | 'json'
+  | 'csv';
+
+export interface ParsedAutoTrigger {
+  action: AutoExtractAction;
+  single: boolean;
+}
+
+export interface ParsedFullTextHash {
+  original: boolean;
+}
+
+const AUTO_MARKER_PREFIX = 'xclipper=';
+const AUTO_SINGLE_SEGMENT = 'xclipper_single=1';
+const LEGACY_DOWNLOAD_TOKEN = '1';
+const BATCH_SEGMENT = 'xclipper=batch';
+const FULLTEXT_SEGMENT = 'xclipper=fulltext';
+const FULLTEXT_ORIGINAL_SEGMENT = 'original=1';
+
+export const BATCH_MARKER = `#${BATCH_SEGMENT}`;
+export const FULLTEXT_MARKER = `#${FULLTEXT_SEGMENT}`;
+
+const AUTO_EXTRACT_ACTIONS = new Set<string>([
+  'copy-txt',
+  'download',
+  'copy',
+  'obsidian',
+  'pdf',
+  'txt',
+  'html',
+  'json',
+  'csv',
+]);
+
+function isAutoExtractAction(token: string): token is AutoExtractAction {
+  return AUTO_EXTRACT_ACTIONS.has(token);
+}
+
+function isAutoTriggerSegment(segment: string): boolean {
+  if (segment === AUTO_SINGLE_SEGMENT) return true;
+  if (!segment.startsWith(AUTO_MARKER_PREFIX)) return false;
+  const token = segment.slice(AUTO_MARKER_PREFIX.length);
+  return token === LEGACY_DOWNLOAD_TOKEN || isAutoExtractAction(token);
+}
+
+function hashSegments(hash: string): string[] {
+  if (!hash.startsWith('#')) return [];
+  const fragment = hash.slice(1);
+  return fragment ? fragment.split('&') : [];
+}
+
+// Remove auto-trigger `#xclipper=…` and `xclipper_single=1` segments from a
+// full URL or bare `#…` hash while preserving unrelated hash parameters.
+export function stripAutoTriggerMarker(urlOrHash: string): string {
+  const hashIdx = urlOrHash.indexOf('#');
+  if (hashIdx === -1) return urlOrHash;
+  const base = urlOrHash.slice(0, hashIdx);
+  const fragment = urlOrHash.slice(hashIdx + 1);
+  if (!fragment) return base;
+  const kept = fragment.split('&').filter((part) => !isAutoTriggerSegment(part));
+  return kept.length > 0 ? `${base}#${kept.join('&')}` : base;
+}
+
+// Strip any prior auto-trigger markers and append `#xclipper=<action>` (plus
+// `&xclipper_single=1` when `single` is true) to `url`.
+export function appendAutoTriggerMarker(
+  url: string,
+  action: AutoExtractAction,
+  single = false
+): string {
+  const cleaned = stripAutoTriggerMarker(url);
+  const sep = cleaned.includes('#') ? '&' : '#';
+  const singleSuffix = single ? `&${AUTO_SINGLE_SEGMENT}` : '';
+  return `${cleaned}${sep}${AUTO_MARKER_PREFIX}${action}${singleSuffix}`;
+}
+
+// Parse an auto-trigger marker from `window.location.hash`. Returns null for
+// worker markers (`#xclipper=batch`, `#xclipper=fulltext`) and unknown tokens.
+export function parseAutoTriggerHash(hash: string): ParsedAutoTrigger | null {
+  const segments = hashSegments(hash);
+  let action: AutoExtractAction | null = null;
+  let single = false;
+
+  for (const segment of segments) {
+    if (segment === AUTO_SINGLE_SEGMENT) {
+      single = true;
+      continue;
+    }
+    if (action === null && segment.startsWith(AUTO_MARKER_PREFIX)) {
+      const token = segment.slice(AUTO_MARKER_PREFIX.length);
+      if (isAutoExtractAction(token)) {
+        action = token;
+      } else if (token === LEGACY_DOWNLOAD_TOKEN) {
+        action = 'download';
+      }
+    }
+  }
+
+  return action ? { action, single } : null;
+}
+
+// True when `hash` marks a Scroll batch worker tab (`#xclipper=batch`).
+export function isBatchMarkerHash(hash: string): boolean {
+  return hashSegments(hash).includes(BATCH_SEGMENT);
+}
+
+// Build the hash fragment for a full-text helper tab (`#xclipper=fulltext`,
+// with `&original=1` when the post should be read untranslated, #206).
+export function fullTextMarkerHash(original: boolean): string {
+  return original ? `${FULLTEXT_MARKER}&${FULLTEXT_ORIGINAL_SEGMENT}` : FULLTEXT_MARKER;
+}
+
+// Parse a full-text helper hash (`#xclipper=fulltext(&original=1)`).
+export function parseFullTextHash(hash: string): ParsedFullTextHash | null {
+  const segments = hashSegments(hash);
+  if (!segments.includes(FULLTEXT_SEGMENT)) return null;
+  return { original: segments.includes(FULLTEXT_ORIGINAL_SEGMENT) };
+}
