@@ -46,9 +46,14 @@ function parseTriggerSpec(raw: unknown): DeliverySpec {
   }
 }
 
+export interface InlineTriggerRequest {
+  delivery: 'download' | 'copy';
+  single?: boolean;
+}
+
 export interface AutoTriggers {
   runHashTrigger: (hash: string) => boolean;
-  triggerInline: (req: { action: 'download' | 'copy'; single?: boolean }) => void;
+  triggerInline: (req: InlineTriggerRequest) => void;
   handleMessage: (
     msg: AutoExtractRequest,
     sendResponse: (response: { ok: boolean; error?: string }) => void
@@ -115,9 +120,9 @@ export function createAutoTriggers(): AutoTriggers {
 
   // Used when the user clicks the inline button while already on the tweet's
   // permalink page — no point opening a new tab.
-  function triggerInline(req: { action: 'download' | 'copy'; single?: boolean }): void {
+  function triggerInline(req: InlineTriggerRequest): void {
     void triggerSingleExport(
-      { delivery: coerceDelivery(req.action), format: 'md' },
+      { delivery: req.delivery, format: 'md' },
       {
         allowClose: false,
         singleTweet: req.single === true,

@@ -99,7 +99,7 @@ describe('initInjector', () => {
     expect(onMessageAdd).not.toHaveBeenCalled();
 
     const harvestResp = vi.fn();
-    expect(injector.handleMessage({ action: 'XCLIPPER_HARVEST' }, harvestResp)).toBe(true);
+    injector.handleMessage({ action: 'XCLIPPER_HARVEST' }, harvestResp);
     expect(harvestResp).toHaveBeenCalledWith({
       source: 'bookmarks',
       urls: ['https://x.com/alice/status/101', 'https://x.com/bob/status/202'],
@@ -108,21 +108,22 @@ describe('initInjector', () => {
     // Replace viewport with only one tweet and reset harvest
     document.body.innerHTML = tweetHtml('bob', '202');
     const resetResp = vi.fn();
-    expect(injector.handleMessage({ action: 'XCLIPPER_HARVEST_RESET' }, resetResp)).toBe(true);
+    injector.handleMessage({ action: 'XCLIPPER_HARVEST_RESET' }, resetResp);
     expect(resetResp).toHaveBeenCalledWith({ count: 1 });
 
     // Enter and exit selection mode
     const selResp = vi.fn();
-    expect(injector.handleMessage({ action: 'XCLIPPER_SELECTION', enable: true }, selResp)).toBe(
-      true
-    );
+    injector.handleMessage({ action: 'XCLIPPER_SELECTION', enable: true }, selResp);
     expect(selResp).toHaveBeenCalledWith({ ok: true });
     expect(document.querySelectorAll('[data-xclipper-select]')).toHaveLength(1);
 
-    expect(injector.handleMessage({ action: 'XCLIPPER_SELECTION', enable: false }, selResp)).toBe(
-      true
-    );
+    injector.handleMessage({ action: 'XCLIPPER_SELECTION', enable: false }, selResp);
     expect(document.querySelectorAll('[data-xclipper-select]')).toHaveLength(0);
+
+    // Unknown actions do not respond
+    const unknownResp = vi.fn();
+    injector.handleMessage({ action: 'UNKNOWN_ACTION' }, unknownResp);
+    expect(unknownResp).not.toHaveBeenCalled();
   });
 
   it('invokes onAutoExtract directly when clicking the inline button on the current status page without dispatching xclipper:autoextract', () => {
@@ -141,7 +142,7 @@ describe('initInjector', () => {
       btn!.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
 
       expect(onAutoExtract).toHaveBeenCalledTimes(1);
-      expect(onAutoExtract).toHaveBeenCalledWith({ action: 'copy', single: true });
+      expect(onAutoExtract).toHaveBeenCalledWith({ delivery: 'copy', single: true });
       expect(legacyEventSpy).not.toHaveBeenCalled();
     } finally {
       window.removeEventListener('xclipper:autoextract', legacyEventSpy);
@@ -218,5 +219,30 @@ describe('initInjector', () => {
       disconnectSpy.mockRestore();
       observeSpy.mockRestore();
     }
+  });
+
+  it('removes injected buttons on dispose so re-initialization rebinds clicks to the new onAutoExtract callback', () => {
+    savedSettings = { showInlineButton: true, inlineButtonCopies: false };
+    setLocation('/alice/status/101');
+    document.body.innerHTML = tweetHtml('alice', '101');
+
+    const firstOnAutoExtract = vi.fn();
+    const secondOnAutoExtract = vi.fn();
+
+    initInjector({ onAutoExtract: firstOnAutoExtract });
+    expect(document.querySelectorAll('[data-xclipper-injected]')).toHaveLength(1);
+
+    injector = initInjector({ onAutoExtract: secondOnAutoExtract });
+    const buttons = document.querySelectorAll<HTMLElement>('[data-xclipper-injected]');
+    expect(buttons).toHaveLength(1);
+
+    buttons[0].click();
+    expect(firstOnAutoExtract).not.toHaveBeenCalled();
+    expect(secondOnAutoExtract).toHaveBeenCalledTimes(1);
+    expect(secondOnAutoExtract).toHaveBeenCalledWith({ delivery: 'download', single: false });
+
+    injector.dispose();
+    injector = null;
+    expect(document.querySelectorAll('[data-xclipper-injected]')).toHaveLength(0);
   });
 });

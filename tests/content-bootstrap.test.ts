@@ -26,7 +26,7 @@ Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurab
 let savedSettings: Record<string, unknown> = {};
 let savedReview: ReviewState | undefined;
 const storageListeners = new Set<(changes: Record<string, unknown>, area: string) => void>();
-const storageLocal = (
+const storage = (
   globalThis as unknown as {
     chrome: {
       storage: {
@@ -38,27 +38,16 @@ const storageLocal = (
       };
     };
   }
-).chrome.storage.local;
-storageLocal.get = (_keys: unknown, cb: (r: Record<string, unknown>) => void) =>
+).chrome.storage;
+storage.local.get = (_keys: unknown, cb: (r: Record<string, unknown>) => void) =>
   cb({
     xclipper_settings: savedSettings,
     ...(savedReview ? { [REVIEW_KEY]: savedReview } : {}),
   });
-storageLocal.set = (items: Record<string, unknown>) => {
+storage.local.set = (items: Record<string, unknown>) => {
   if (REVIEW_KEY in items) savedReview = items[REVIEW_KEY] as ReviewState;
 };
-(
-  globalThis as unknown as {
-    chrome: {
-      storage: {
-        onChanged: {
-          addListener: (fn: unknown) => void;
-          removeListener?: (fn: unknown) => void;
-        };
-      };
-    };
-  }
-).chrome.storage.onChanged = {
+storage.onChanged = {
   addListener: (fn: unknown) =>
     storageListeners.add(fn as (changes: Record<string, unknown>, area: string) => void),
   removeListener: (fn: unknown) =>
