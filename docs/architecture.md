@@ -137,16 +137,16 @@ flowchart TD
 ## Orchestration & entry points
 
 Three ways into a single export, one DOM extractor. Every single-post trigger
-converges on `src/content/content.ts` (a thin bootstrap wiring a single
-`chrome.runtime.onMessage` listener, `popup-handoff.ts`, `readiness.ts`,
-`auto-triggers.ts`, `scroll-worker.ts`, and `full-text.ts` over `extract.ts`,
-`pdf-export.ts`, and `delivery.ts`); these automatic triggers are unrelated to
-the Auto Full batch engine.
+converges on `src/content/content.ts` (the single `content.js` x.com bundle: a
+thin bootstrap wiring one `chrome.runtime.onMessage` listener, `injector.ts`,
+`popup-handoff.ts`, `readiness.ts`, `auto-triggers.ts`, `scroll-worker.ts`, and
+`full-text.ts` over `extract.ts`, `pdf-export.ts`, and `delivery.ts`); these
+automatic triggers are unrelated to the Auto Full batch engine.
 
 ```mermaid
 flowchart LR
   Popup["Popup buttons"] -->|"SINGLE_EXPORT port / EXPORT_PDF"| Content["content.ts<br/>bootstrap → extract() / runPdfExport()"]
-  Inline["Inline button (injector.ts)"] -->|"#xclipper= marker or in-page event"| Content
+  Inline["Inline button (injector.ts)"] -->|"#xclipper= marker or direct onAutoExtract"| Content
   Ctx["Context menu (background.ts)"] -->|"new tab + marker, or XCLIPPER_AUTOEXTRACT"| Content
   Content --> domToAst["domToAst()"]
   Content -->|DOWNLOAD_MD / PDF_PRINT_REQUEST| BG["background.ts<br/>downloads · print · context menus"]
