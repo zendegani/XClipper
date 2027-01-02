@@ -421,7 +421,7 @@ export function deriveBatchViewModel(state: BatchViewState): BatchViewModel {
       ? 'media'
       : null;
   const zipDisabled = zipDisabledReason !== null;
-  const summaryZipActive = state.batchZip && !zipDisabled;
+  const zipEffective = state.batchZip && !zipDisabled;
   const showFloodHint =
     state.inBatchMode &&
     !running &&
@@ -429,7 +429,7 @@ export function deriveBatchViewModel(state: BatchViewState): BatchViewModel {
     state.preferredEngine !== 'scroll' &&
     state.pendingConsentEngine === null &&
     effectiveOutput !== 'combined' &&
-    !summaryZipActive;
+    !zipEffective;
 
   // ─── Primary CTA ──────────────────────────────────────────────────
   const cta = deriveCta(
@@ -497,7 +497,7 @@ export function deriveBatchViewModel(state: BatchViewState): BatchViewModel {
       summaryEngine,
       summaryFormat: state.batchFormat,
       summarySaveLocal,
-      summaryZipActive,
+      summaryZipActive: zipEffective,
     },
     notices: {
       showEngineConsent,
