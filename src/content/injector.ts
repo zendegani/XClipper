@@ -2,12 +2,8 @@
 // mode wiring, and right-click fallback URL tracker. Initialized by content.ts
 // inside the single x.com content bundle (issue #265).
 
-import {
-  decorateSelection,
-  enterSelection,
-  exitSelection,
-  isSelectionActive,
-} from './selection';
+import { createSelectionController } from './selection';
+import { SETTINGS_KEY } from '../shared/settings';
 import {
   appendAutoTriggerMarker,
   normalizeStatusUrl,
@@ -20,11 +16,6 @@ import type { InlineTriggerRequest } from './auto-triggers';
 
 const BUTTON_ATTR = 'data-xclipper-injected';
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const ACTIVE_INJECTOR = Symbol.for('xclipper.injector.dispose');
-
-type DocumentWithInjector = Document & {
-  [ACTIVE_INJECTOR]?: () => void;
-};
 
 export interface InjectorOptions {
   onAutoExtract: (req: InlineTriggerRequest) => void;
@@ -113,13 +104,8 @@ function harvestSourceOfPage(): HarvestSource {
 }
 
 export function initInjector({ onAutoExtract }: InjectorOptions): InjectorController {
-  // Replace any prior instance on the same document so re-imports under
-  // vi.resetModules() in tests do not leak observers/listeners.
-  if (typeof document !== 'undefined') {
-    (document as DocumentWithInjector)[ACTIVE_INJECTOR]?.();
-  }
-
   let disposed = false;
+  const selection = createSelectionController();
   let decorated = new WeakSet<Element>();
   let articleTopBarDecorated = new WeakSet<Element>();
 
@@ -361,9 +347,9 @@ export function initInjector({ onAutoExtract }: InjectorOptions): InjectorContro
   function loadInlineMode(): void {
     if (disposed || !extensionAlive()) return;
     try {
-      chrome.storage?.local?.get('xclipper_settings', (result) => {
+      chrome.storage?.local?.get(SETTINGS_KEY, (result) => {
         if (disposed || chrome.runtime.lastError) return;
-        const s = (result['xclipper_settings'] || {}) as {
+        const s = (result[SETTINGS_KEY] || {}) as {
           inlineButtonCopies?: boolean;
           showInlineButton?: boolean;
           includeReposts?: boolean;
@@ -390,7 +376,7 @@ export function initInjector({ onAutoExtract }: InjectorOptions): InjectorContro
     changes: { [key: string]: chrome.storage.StorageChange },
     area: string
   ): void => {
-    if (disposed || area !== 'local' || !changes['xclipper_settings']) return;
+    if (disposed || area !== 'local' || !changes[SETTINGS_KEY]) return;
     loadInlineMode();
   };
 
@@ -445,8 +431,8 @@ export function initInjector({ onAutoExtract }: InjectorOptions): InjectorContro
       return;
     }
     if (msg.action === 'XCLIPPER_SELECTION') {
-      if (msg.enable) enterSelection();
-      else exitSelection();
+      if (msg.enable) selection.enter();
+      else selection.exit();
       sendResponse({ ok: true });
     }
   }
@@ -464,21 +450,13 @@ export function initInjector({ onAutoExtract }: InjectorOptions): InjectorContro
     if (typeof document !== 'undefined') {
       removeAllInjectedButtons();
       document.removeEventListener('contextmenu', onContextMenu, true);
-      const doc = document as DocumentWithInjector;
-      if (doc[ACTIVE_INJECTOR] === dispose) {
-        delete doc[ACTIVE_INJECTOR];
-      }
     }
     try {
       chrome.storage?.onChanged?.removeListener?.(onStorageChanged);
     } catch {
       /* extension context gone */
     }
-    if (isSelectionActive()) exitSelection();
-  }
-
-  if (typeof document !== 'undefined') {
-    (document as DocumentWithInjector)[ACTIVE_INJECTOR] = dispose;
+    if (selection.isActive()) selection.exit();
   }
 
   loadInlineMode();
@@ -500,7 +478,7 @@ export function initInjector({ onAutoExtract }: InjectorOptions): InjectorContro
       // the current page (e.g., status pages with inline button off, or tests).
       if (
         !showInlineButton &&
-        !isSelectionActive() &&
+        !selection.isActive() &&
         !harvestKey &&
         harvestSourceOfPage() === null
       ) {
@@ -514,7 +492,7 @@ export function initInjector({ onAutoExtract }: InjectorOptions): InjectorContro
         if (disposed || !extensionAlive() || typeof document === 'undefined') return;
         scan();
         harvestTimeline();
-        decorateSelection();
+        selection.decorate();
       };
       if (typeof requestAnimationFrame === 'function') {
         rafId = requestAnimationFrame(run);
