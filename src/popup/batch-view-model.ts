@@ -96,6 +96,8 @@ export type CtaTooltipKind =
   | 'scrollProfileReposts'
   | 'scrollTimeline';
 
+export type BatchZipDisabledReason = 'combined' | 'media' | null;
+
 export interface BatchViewModel {
   isPrimary: boolean;
   running: boolean;
@@ -134,10 +136,14 @@ export interface BatchViewModel {
     saveLocalDisabled: boolean;
     showCsvLockNote: boolean;
     showMediaMdNote: boolean;
+    zipChecked: boolean;
+    zipDisabled: boolean;
+    zipDisabledReason: BatchZipDisabledReason;
     showRepostsRow: boolean;
     summaryEngine: BatchEngine;
     summaryFormat: BatchFormat;
     summarySaveLocal: SaveLocal;
+    summaryZipActive: boolean;
   };
   notices: {
     showEngineConsent: boolean;
@@ -407,8 +413,15 @@ export function deriveBatchViewModel(state: BatchViewState): BatchViewModel {
     !showEngineConsent;
   const showGraphqlSteps = showGraphqlExtras && state.graphqlPreconditionsMissing;
 
-  const zipUnavailable = state.saveLocal !== 'off' && state.batchFormat === 'md';
-  const zipEffective = state.batchZip && !zipUnavailable;
+  const zipCombinedLocked = effectiveOutput === 'combined';
+  const zipMediaLocked = state.saveLocal !== 'off' && state.batchFormat === 'md';
+  const zipDisabledReason: BatchZipDisabledReason = zipCombinedLocked
+    ? 'combined'
+    : zipMediaLocked
+      ? 'media'
+      : null;
+  const zipDisabled = zipDisabledReason !== null;
+  const summaryZipActive = state.batchZip && !zipDisabled;
   const showFloodHint =
     state.inBatchMode &&
     !running &&
@@ -416,7 +429,7 @@ export function deriveBatchViewModel(state: BatchViewState): BatchViewModel {
     state.preferredEngine !== 'scroll' &&
     state.pendingConsentEngine === null &&
     effectiveOutput !== 'combined' &&
-    !zipEffective;
+    !summaryZipActive;
 
   // ─── Primary CTA ──────────────────────────────────────────────────
   const cta = deriveCta(
@@ -477,10 +490,14 @@ export function deriveBatchViewModel(state: BatchViewState): BatchViewModel {
       saveLocalDisabled,
       showCsvLockNote: csvLocked,
       showMediaMdNote: saveLocalDisabled,
+      zipChecked: state.batchZip,
+      zipDisabled,
+      zipDisabledReason,
       showRepostsRow: state.activeSource === 'profile',
       summaryEngine,
       summaryFormat: state.batchFormat,
       summarySaveLocal,
+      summaryZipActive,
     },
     notices: {
       showEngineConsent,
@@ -489,7 +506,7 @@ export function deriveBatchViewModel(state: BatchViewState): BatchViewModel {
       showExhausted: terminalState === 'exhausted',
       floodHint: {
         show: showFloodHint,
-        fixAction: zipUnavailable ? 'combined' : 'zip',
+        fixAction: zipMediaLocked ? 'combined' : 'zip',
       },
     },
     cta,
