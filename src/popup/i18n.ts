@@ -3,6 +3,16 @@
 
 import type { PopupRoot } from './dom';
 
+// Look up a localized string with an English fallback and optional `$1`, `$2`…
+// positional substitutions when the locale key is absent (e.g. in tests).
+export function t(key: string, fallback: string, subs?: string | string[]): string {
+  const msg = subs !== undefined ? chrome.i18n.getMessage(key, subs) : chrome.i18n.getMessage(key);
+  if (msg) return msg;
+  if (subs === undefined) return fallback;
+  const list = Array.isArray(subs) ? subs : [subs];
+  return fallback.replace(/\$(\d+)/g, (match, index) => list[Number(index) - 1] ?? match);
+}
+
 export function applyI18n(root: PopupRoot = document): void {
   const doc = root instanceof Document ? root : root.ownerDocument;
   // Chrome ships a canonical locale token per active UI language; on <html> it

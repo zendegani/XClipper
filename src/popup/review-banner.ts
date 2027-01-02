@@ -13,6 +13,7 @@ import {
   isFirefoxRuntime,
 } from '../shared/review-prompt';
 import type { PopupDom } from './dom';
+import { t } from './i18n';
 
 export async function initReviewBanner(dom: PopupDom, signal: AbortSignal): Promise<void> {
   const { reviewBanner, reviewClose, reviewLater, reviewRate } = dom;
@@ -22,7 +23,7 @@ export async function initReviewBanner(dom: PopupDom, signal: AbortSignal): Prom
   if (signal.aborted || !shouldShowReview(state)) return;
 
   if (reviewRate && isFirefoxRuntime()) {
-    reviewRate.textContent = chrome.i18n.getMessage('review_rate_firefox') || 'Rate on Firefox Add-ons';
+    reviewRate.textContent = t('review_rate_firefox', 'Rate on Firefox Add-ons');
   }
 
   reviewBanner.classList.remove('hidden');

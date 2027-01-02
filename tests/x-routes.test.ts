@@ -7,6 +7,7 @@ import {
   isBatchMarkerHash,
   isStatusUrl,
   normalizeStatusUrl,
+  pageFromUrl,
   pageSourceOfPath,
   parseAutoTriggerHash,
   parseFullTextHash,
@@ -325,5 +326,30 @@ describe('worker URL marker codec (#xclipper=batch & #xclipper=fulltext)', () =>
     expect(parseFullTextHash('#xclipper=download&original=1')).toBeNull();
     expect(parseFullTextHash('#original=1')).toBeNull();
     expect(parseFullTextHash('')).toBeNull();
+  });
+});
+
+describe('pageFromUrl()', () => {
+  it('parses x.com and www.x.com batch source URLs', () => {
+    expect(pageFromUrl('https://x.com/i/history')).toEqual({ source: 'bookmarks' });
+    expect(pageFromUrl('https://www.x.com/i/history/likes')).toEqual({ source: 'likes' });
+    expect(pageFromUrl('https://x.com/karpathy')).toEqual({ source: 'profile', handle: 'karpathy' });
+    expect(pageFromUrl('https://x.com/karpathy/reposts?s=20')).toEqual({
+      source: 'profile',
+      handle: 'karpathy',
+    });
+    expect(pageFromUrl('http://x.com/home')).toEqual({ source: 'timeline' });
+  });
+
+  it('rejects non-x.com hosts, non-http(s) schemes, relative paths, and non-batch pages', () => {
+    expect(pageFromUrl(undefined)).toBeNull();
+    expect(pageFromUrl('')).toBeNull();
+    expect(pageFromUrl('/i/history')).toBeNull();
+    expect(pageFromUrl('https://example.com/i/history')).toBeNull();
+    expect(pageFromUrl('https://evil-x.com/karpathy')).toBeNull();
+    expect(pageFromUrl('https://x.com.evil.com/i/history')).toBeNull();
+    expect(pageFromUrl('ftp://x.com/i/history')).toBeNull();
+    expect(pageFromUrl('https://x.com/alice/status/123')).toBeNull();
+    expect(pageFromUrl('not a url')).toBeNull();
   });
 });
