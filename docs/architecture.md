@@ -161,7 +161,7 @@ focus. Chrome closes the port when the popup closes. If that happens before the
 popup sends `SINGLE_EXPORT_CLAIM` (or `SINGLE_EXPORT_DOWNLOAD`), the content
 script does the last step with the popup's settings (`deliverSingleExport` in
 `src/content/delivery.ts`) and shows a toast (#191). Both the popup
-(`src/popup/actions.ts`) and the content script (`src/content/delivery.ts`)
+(`src/popup/single.ts`) and the content script (`src/content/delivery.ts`)
 delegate the shared single-export
 delivery rules (local-video resolution and re-render, `postProcess`,
 `buildFormatExport` and filename swaps, the zip-only-with-media rule, and the
@@ -229,9 +229,10 @@ caused #136).
 
 | Responsibility | Current code | Contracts / verification |
 |---|---|---|
-| Single / Batch export mode | `src/popup/export-mode.ts` | `lastExportMode`; switching does not select an engine |
-| Engine selection, permission prompt, fetch mode, GraphQL progress | `src/popup/batch-engine-ui.ts`, `src/popup/x-access.ts` | `BatchEngine` (`scroll` \| `autoFull` \| `autoFast`), `FetchMode`; Auto Full sends `expandThreads: true`, Auto Fast sends `false`; `x-access.ts` is the sole popup `chrome.permissions` caller |
-| Source tabs, engine dispatch, Scroll progress | `src/popup/batch-ui.ts` | Scroll sends `SCROLL_BATCH_START`; Auto Full/Auto Fast send `GRAPHQL_BATCH_START` via `startGraphqlExport` |
+| Popup mount, Single / Batch export mode, dismissible overlays | `src/popup/mount.ts`, `src/popup/export-mode.ts`, `src/popup/surfaces.ts` | `mountPopup(root)` lifecycle; `resolveInitialPopupRoute` + `lastExportMode`; scoped `Escape` surface stack |
+| Single export view (readiness, format popover, local media, 4 flows) | `src/popup/single.ts`, `src/popup/x-access.ts` | Single reload path, `SINGLE_EXPORT_PORT` handoff, `EXPORT_PDF`; `tests/popup-single.test.ts` |
+| Batch export view (sources, engine, fetch mode, options, progress, polling) | `src/popup/batch.ts`, `src/popup/batch-view-model.ts`, `src/popup/x-access.ts` | Pure view-model derivation; `BatchEngine` (`scroll` \| `autoFull` \| `autoFast`), `FetchMode`; Scroll sends `SCROLL_BATCH_START`, Auto Full/Auto Fast send `GRAPHQL_BATCH_START` (`expandThreads: true/false`); `x-access.ts` is the sole popup `chrome.permissions` caller; `tests/popup-batch-view-model.test.ts`, `tests/popup-batch.test.ts` |
+| Settings view & persisted Settings | `src/popup/settings-form.ts` | Persisted `Settings` load/read/persist, Settings-view controls, direct callbacks for `includeReposts`, `batchZip`, and global Export ledger reset; `tests/popup-shell.test.ts` |
 | Scroll acquisition and persisted job | `src/background/scroll-batch.ts`, `batch-state.ts`, `src/content/scroll-worker.ts` | `ScrollBatch*` types, `SCROLL_BATCH_*` actions; `tests/scroll-batch.test.ts`, `tests/batch-state.test.ts`, `tests/scroll-worker.test.ts` |
 | GraphQL acquisition for Auto Full/Auto Fast | `src/background/graphql-batch.ts`, `graphql-feed-planner.ts`, `graphql-expand.ts`, `x-graphql-client.ts`, `src/graphql/` | `GraphqlBatch*` types, `GRAPHQL_BATCH_*` actions; `tests/graphql-batch.test.ts`, `tests/graphql-feed-planner.test.ts`, `tests/graphql-expand.test.ts`, `tests/x-graphql-client.test.ts`, GraphQL mapper tests |
 | Shared output and export history | `src/background/batch-sink.ts`, `src/shared/export-ledger.ts`, `src/shared/storage-keys.ts` | Every engine uses `planBatch` and `openRun` (`write`, `quarantine`, `finalize`); sink/ledger tests |
