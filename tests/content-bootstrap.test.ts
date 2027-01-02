@@ -23,14 +23,46 @@ runtime.sendMessage = sendMessage;
 const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
 Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
 
+let savedSettings: Record<string, unknown> = {};
 let savedReview: ReviewState | undefined;
+const storageListeners = new Set<(changes: Record<string, unknown>, area: string) => void>();
 const storageLocal = (
-  globalThis as unknown as { chrome: { storage: { local: Record<string, unknown> } } }
+  globalThis as unknown as {
+    chrome: {
+      storage: {
+        local: Record<string, unknown>;
+        onChanged: {
+          addListener: (fn: unknown) => void;
+          removeListener?: (fn: unknown) => void;
+        };
+      };
+    };
+  }
 ).chrome.storage.local;
 storageLocal.get = (_keys: unknown, cb: (r: Record<string, unknown>) => void) =>
-  cb(savedReview ? { [REVIEW_KEY]: savedReview } : {});
+  cb({
+    xclipper_settings: savedSettings,
+    ...(savedReview ? { [REVIEW_KEY]: savedReview } : {}),
+  });
 storageLocal.set = (items: Record<string, unknown>) => {
   if (REVIEW_KEY in items) savedReview = items[REVIEW_KEY] as ReviewState;
+};
+(
+  globalThis as unknown as {
+    chrome: {
+      storage: {
+        onChanged: {
+          addListener: (fn: unknown) => void;
+          removeListener?: (fn: unknown) => void;
+        };
+      };
+    };
+  }
+).chrome.storage.onChanged = {
+  addListener: (fn: unknown) =>
+    storageListeners.add(fn as (changes: Record<string, unknown>, area: string) => void),
+  removeListener: (fn: unknown) =>
+    storageListeners.delete(fn as (changes: Record<string, unknown>, area: string) => void),
 };
 
 await import('../src/content/content');
@@ -44,6 +76,7 @@ function buildTweet(pathname = '/alice/status/222', hash = ''): void {
       </div>
       <a href="/alice/status/222"><time datetime="2026-05-01T00:01:00.000Z">May 1</time></a>
       <div data-testid="tweetText"><span>Hello world</span></div>
+      <div role="group" id="id__bar_222"></div>
     </article>
   `;
   Object.defineProperty(window, 'location', {
@@ -65,6 +98,7 @@ describe('content bootstrap', () => {
     sendMessage.mockClear();
     writeText.mockReset().mockResolvedValue(undefined);
     pdfAnswer = { success: true };
+    savedSettings = {};
     savedReview = undefined;
   });
 
@@ -121,18 +155,60 @@ describe('content bootstrap', () => {
     expect(savedReview?.count).toBe(1);
   });
 
-  it('handles the in-page xclipper:autoextract event without closing the tab', async () => {
+  it('routes XCLIPPER_HARVEST, XCLIPPER_HARVEST_RESET, and XCLIPPER_SELECTION through the single merged listener', () => {
+    buildTweet('/i/bookmarks');
+    const harvestResp = vi.fn();
+    expect(messageListeners[0]({ action: 'XCLIPPER_HARVEST' }, {}, harvestResp)).toBe(false);
+    expect(harvestResp).toHaveBeenCalledWith({
+      source: 'bookmarks',
+      urls: ['https://x.com/alice/status/222'],
+    });
+
+    const resetResp = vi.fn();
+    expect(messageListeners[0]({ action: 'XCLIPPER_HARVEST_RESET' }, {}, resetResp)).toBe(false);
+    expect(resetResp).toHaveBeenCalledWith({ count: 1 });
+
+    const selResp = vi.fn();
+    expect(
+      messageListeners[0]({ action: 'XCLIPPER_SELECTION', enable: true }, {}, selResp)
+    ).toBe(false);
+    expect(selResp).toHaveBeenCalledWith({ ok: true });
+    expect(document.querySelectorAll('[data-xclipper-select]')).toHaveLength(1);
+
+    expect(
+      messageListeners[0]({ action: 'XCLIPPER_SELECTION', enable: false }, {}, selResp)
+    ).toBe(false);
+    expect(document.querySelectorAll('[data-xclipper-select]')).toHaveLength(0);
+  });
+
+  it('triggers in-place export directly from the inline button without closing the tab and ignores legacy xclipper:autoextract events', async () => {
     const closeSpy = vi.fn();
     window.close = closeSpy;
 
+    // Legacy CustomEvent bridge is gone — dispatching it must do nothing.
     window.dispatchEvent(
       new CustomEvent('xclipper:autoextract', { detail: { action: 'copy', single: true } })
     );
+    await Promise.resolve();
+    expect(writeText).not.toHaveBeenCalled();
+
+    // Enabling the inline button via settings injects the button and wires it
+    // directly to autoTriggers.
+    savedSettings = { showInlineButton: true, inlineButtonCopies: true };
+    for (const fn of storageListeners) fn({ xclipper_settings: { newValue: savedSettings } }, 'local');
+
+    const btn = document.querySelector<HTMLElement>('[data-xclipper-injected]');
+    expect(btn).not.toBeNull();
+    btn!.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true }));
 
     await vi.waitFor(() =>
       expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Hello world'))
     );
     expect(closeSpy).not.toHaveBeenCalled();
+
+    // Disable inline button so subsequent tests stay clean.
+    savedSettings = {};
+    for (const fn of storageListeners) fn({ xclipper_settings: { newValue: savedSettings } }, 'local');
   });
 
   it('registers content.js on *://x.com/* in manifest.json so SPA navigation to /status/ needs no reload', () => {
@@ -146,19 +222,11 @@ describe('content bootstrap', () => {
     expect(contentEntry!.matches).toEqual(['*://x.com/*']);
   });
 
-  it('answers SINGLE_READINESS_PROBE after SPA navigation from a non-status page and ignores triggers off /status/', async () => {
+  it('answers SINGLE_READINESS_PROBE after SPA navigation from a non-status page, ignores triggers off /status/, and does not leak observers on re-import', async () => {
     // Load content.ts while sitting on Bookmarks (which also renders <article> cells) with a hash marker
     const replaceState = vi.spyOn(history, 'replaceState').mockImplementation(() => {});
-    const addedWindowListeners: Array<[string, EventListenerOrEventListenerObject]> = [];
-    const origAdd = window.addEventListener.bind(window);
-    const addSpy = vi.spyOn(window, 'addEventListener').mockImplementation(((
-      type: string,
-      listener: EventListenerOrEventListenerObject | null,
-      options?: boolean | AddEventListenerOptions
-    ) => {
-      if (listener) addedWindowListeners.push([type, listener]);
-      origAdd(type, listener, options);
-    }) as typeof window.addEventListener);
+    const disconnectSpy = vi.spyOn(MutationObserver.prototype, 'disconnect');
+    const addSpy = vi.spyOn(window, 'addEventListener');
     try {
       vi.resetModules();
       messageListeners.length = 0;
@@ -177,14 +245,9 @@ describe('content bootstrap', () => {
 
       await import('../src/content/content');
       await Promise.resolve();
+      expect(disconnectSpy).toHaveBeenCalledTimes(1);
+      expect(addSpy).not.toHaveBeenCalledWith('xclipper:autoextract', expect.anything());
       expect(replaceState).not.toHaveBeenCalled();
-      expect(writeText).not.toHaveBeenCalled();
-
-      // In-page autoextract events must also stay inert off /status/
-      window.dispatchEvent(
-        new CustomEvent('xclipper:autoextract', { detail: { action: 'copy', single: true } })
-      );
-      await Promise.resolve();
       expect(writeText).not.toHaveBeenCalled();
 
       const probe = (): SingleReadinessInfo | undefined => {
@@ -209,9 +272,7 @@ describe('content bootstrap', () => {
       });
     } finally {
       addSpy.mockRestore();
-      for (const [type, listener] of addedWindowListeners) {
-        window.removeEventListener(type, listener);
-      }
+      disconnectSpy.mockRestore();
       replaceState.mockRestore();
     }
   });
@@ -222,6 +283,7 @@ describe('auto-triggers hash markers', () => {
     writeText.mockReset().mockResolvedValue(undefined);
     sendMessage.mockClear();
     pdfAnswer = { success: true };
+    savedSettings = {};
     savedReview = undefined;
   });
 

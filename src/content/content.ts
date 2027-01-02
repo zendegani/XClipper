@@ -1,13 +1,18 @@
 // Content-script bootstrap for x.com pages (status extraction, readiness probe,
-// and automatic single-post triggers). Registered on *://x.com/* so SPA
-// navigations from feeds/bookmarks to /status/<id> work without a reload.
-// Wires runtime listeners, in-page events, and URL hash markers to focused
-// content modules (issue #219).
+// inline actions, timeline harvesting, selection mode, and automatic single-post
+// triggers). Registered on *://x.com/* as one bundle so SPA navigations from
+// feeds/bookmarks to /status/<id> work without a reload (issues #219, #265).
 
-import type { AutoExtractRequest } from '../types/messages';
+import type {
+  AutoExtractRequest,
+  HarvestRequest,
+  HarvestResetRequest,
+  SelectionRequest,
+} from '../types/messages';
 import { isStatusUrl } from '../shared/x-routes';
 import { createAutoTriggers } from './auto-triggers';
 import { runFullTextExtract } from './full-text';
+import { initInjector } from './injector';
 import { runPdfExport } from './pdf-export';
 import { createPopupHandoff } from './popup-handoff';
 import { probeSingleReadiness } from './readiness';
@@ -16,6 +21,12 @@ import { isScrollWorkerHash, runScrollWorker } from './scroll-worker';
 export { extract } from './extract';
 
 const autoTriggers = createAutoTriggers();
+const injector = initInjector({
+  onAutoExtract: ({ action, single }) => {
+    if (!isStatusUrl(window.location.href)) return;
+    autoTriggers.triggerInline({ action, single });
+  },
+});
 
 // ─── Runtime Message Listener ───────────────────────────────────────
 
@@ -41,6 +52,18 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
 
+  if (
+    message.action === 'XCLIPPER_HARVEST' ||
+    message.action === 'XCLIPPER_HARVEST_RESET' ||
+    message.action === 'XCLIPPER_SELECTION'
+  ) {
+    injector.handleMessage(
+      message as HarvestRequest | HarvestResetRequest | SelectionRequest,
+      sendResponse,
+    );
+    return false;
+  }
+
   return false;
 });
 
@@ -48,12 +71,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
 chrome.runtime.onConnect.addListener(createPopupHandoff());
 
-// ─── In-page Trigger & URL Marker Dispatch ──────────────────────────
-
-window.addEventListener('xclipper:autoextract', (event) => {
-  if (!isStatusUrl(window.location.href)) return;
-  autoTriggers.handleEvent(event);
-});
+// ─── URL Marker Dispatch ────────────────────────────────────────────
 
 if (isStatusUrl(window.location.href)) {
   autoTriggers.runHashTrigger(window.location.hash);

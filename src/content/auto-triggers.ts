@@ -1,5 +1,5 @@
 // Automatic single-post triggers: URL hash markers (`#xclipper=`),
-// in-page `xclipper:autoextract` CustomEvents from injector.ts, and
+// direct inline-button callbacks from injector.ts, and
 // `XCLIPPER_AUTOEXTRACT` runtime messages from the background context menu.
 // Unrelated to the Auto Full batch engine (see GLOSSARY.md).
 
@@ -48,7 +48,7 @@ function parseTriggerSpec(raw: unknown): DeliverySpec {
 
 export interface AutoTriggers {
   runHashTrigger: (hash: string) => boolean;
-  handleEvent: (event: Event) => void;
+  triggerInline: (req: { action: 'download' | 'copy'; single?: boolean }) => void;
   handleMessage: (
     msg: AutoExtractRequest,
     sendResponse: (response: { ok: boolean; error?: string }) => void
@@ -115,15 +115,12 @@ export function createAutoTriggers(): AutoTriggers {
 
   // Used when the user clicks the inline button while already on the tweet's
   // permalink page — no point opening a new tab.
-  function handleEvent(event: Event): void {
-    const detail = (event as CustomEvent).detail as
-      | { action?: string; single?: boolean }
-      | undefined;
+  function triggerInline(req: { action: 'download' | 'copy'; single?: boolean }): void {
     void triggerSingleExport(
-      { delivery: coerceDelivery(detail?.action), format: 'md' },
+      { delivery: coerceDelivery(req.action), format: 'md' },
       {
         allowClose: false,
-        singleTweet: detail?.single === true,
+        singleTweet: req.single === true,
       }
     );
   }
@@ -147,5 +144,5 @@ export function createAutoTriggers(): AutoTriggers {
     }
   }
 
-  return { runHashTrigger, handleEvent, handleMessage };
+  return { runHashTrigger, triggerInline, handleMessage };
 }
