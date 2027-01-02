@@ -1,5 +1,6 @@
 import type { FullTextPost } from '../shared/full-text-resolver';
 import type { Delivery } from '../shared/single-export';
+import type { AutoExtractAction } from '../shared/x-routes';
 export type { FullTextPost };
 
 // Batch engines: Scroll, Auto Full, Auto Fast. See GLOSSARY.md.
@@ -198,16 +199,7 @@ export interface ExtractResponse {
 // permalink. `subAction` selects the flow; `pdf` routes to the PDF pipeline.
 export interface AutoExtractRequest {
   action: 'XCLIPPER_AUTOEXTRACT';
-  subAction:
-    | 'download'
-    | 'copy'
-    | 'obsidian'
-    | 'pdf'
-    | 'copy-txt'
-    | 'txt'
-    | 'html'
-    | 'json'
-    | 'csv';
+  subAction: AutoExtractAction;
   single?: boolean;
 }
 

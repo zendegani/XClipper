@@ -12,7 +12,11 @@ import { isAllowedImageUrl, sanitizeFilePath } from './security';
 import { listen } from './router';
 import { scrollBatchRoutes, initScrollBatch } from './scroll-batch';
 import { graphqlBatchRoutes, initGraphqlBatch } from './graphql-batch';
-import { normalizeStatusUrl } from '../shared/x-routes';
+import {
+  appendAutoTriggerMarker,
+  normalizeStatusUrl,
+  type AutoExtractAction,
+} from '../shared/x-routes';
 import { buildSingleZipEntries, zipFilenameFor } from './single-zip';
 import { buildZip, zipDataUrl } from './zip';
 import { startFileDownload } from './batch-sink';
@@ -34,17 +38,6 @@ const MENU_JSON = 'xclipper-json';
 const MENU_CSV = 'xclipper-csv';
 const MENU_SEP1 = 'xclipper-sep1';
 const MENU_SEP2 = 'xclipper-sep2';
-
-type MenuAction =
-  | 'download'
-  | 'copy'
-  | 'obsidian'
-  | 'pdf'
-  | 'copy-txt'
-  | 'txt'
-  | 'html'
-  | 'json'
-  | 'csv';
 
 // Last known tweet URL under the user's cursor, set by the injector content
 // script on `contextmenu`. Used when info.linkUrl is missing (right-click on
@@ -128,20 +121,9 @@ function migrateTweet2mdSettings(): void {
 migrateTweet2mdSettings();
 chrome.runtime.onInstalled.addListener(migrateTweet2mdSettings);
 
-function appendMarker(url: string, action: MenuAction, single: boolean): string {
-  // Strip any existing xclipper marker so we don't compound them.
-  const cleaned = url
-    // `copy-txt` must precede `copy` so the longer token isn't truncated to `copy`.
-    .replace(/[#&]xclipper(?:_single)?=(?:copy-txt|download|copy|obsidian|pdf|txt|html|json|csv|1)/g, '')
-    .replace(/#$/, '');
-  const sep = cleaned.includes('#') ? '&' : '#';
-  const singleSuffix = single ? '&xclipper_single=1' : '';
-  return cleaned + sep + 'xclipper=' + action + singleSuffix;
-}
-
 function menuItemAction(
   menuItemId: unknown
-): { action: MenuAction; single: boolean } | null {
+): { action: AutoExtractAction; single: boolean } | null {
   if (menuItemId === MENU_SAVE) return { action: 'download', single: false };
   if (menuItemId === MENU_COPY) return { action: 'copy', single: false };
   if (menuItemId === MENU_COPY_SINGLE) return { action: 'copy', single: true };
@@ -187,7 +169,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     return;
   }
 
-  chrome.tabs.create({ url: appendMarker(target, action, single) });
+  chrome.tabs.create({ url: appendAutoTriggerMarker(target, action, single) });
 });
 
 function rememberContextUrl(msg: ContextUrlRequest): void {
