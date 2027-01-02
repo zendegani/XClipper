@@ -7,11 +7,12 @@ export type SurfaceScope = 'settings' | 'single' | 'batch';
 
 // Higher priority is dismissed first on Escape (mirrors DESIGN.md §5).
 export const SURFACE_PRIORITY = {
-  settingsResetConfirm: 70,
-  settingsView: 60,
-  singleFormatMenu: 50,
-  singleMediaConsent: 40,
-  batchResetConfirm: 30,
+  settingsResetConfirm: 80,
+  settingsView: 70,
+  singleFormatMenu: 60,
+  singleMediaConsent: 50,
+  batchResetConfirm: 40,
+  batchEngineConsent: 30,
   batchMediaConsent: 20,
   batchOptions: 10,
 } as const;

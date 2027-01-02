@@ -627,6 +627,117 @@ describe('Collapsible 2x2 Options grid & pre-permission consent', () => {
     expect(storageLocal[BATCH_ENGINE_KEY]).toBe('autoFast');
     expect((document.getElementById('batch-engine') as HTMLSelectElement).value).toBe('autoFast');
   });
+
+  it('dismisses Batch engine consent on Escape, Source switch, Export mode switch, and Settings while reverting cleanly back to Scroll', async () => {
+    const { storageLocal, flush } = await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      permissionsGranted: false,
+      storageLocal: {
+        [BATCH_ENGINE_KEY]: 'scroll',
+        [EXPORTED_LEDGER_KEY]: { bookmarks: ['1'], likes: [], profile: [] },
+      },
+    });
+
+    const consentCard = document.getElementById('batch-permission-card')!;
+    const engineSelect = document.getElementById('batch-engine') as HTMLSelectElement;
+    const summary = document.getElementById('batch-options-summary')!;
+    const optsBox = document.getElementById('batch-opts-box')!;
+    const trigger = document.getElementById('batch-opts-trigger') as HTMLButtonElement;
+    const btnBackfill = document.getElementById('fetch-mode-resume') as HTMLButtonElement;
+    const resetConfirm = document.getElementById('batch-reset-confirm')!;
+
+    // 1. Escape hides consent card, prevents popup close, reverts to Scroll, and restores focus
+    selectOption('batch-engine', 'autoFull');
+    await flush();
+    expect(consentCard.classList.contains('hidden')).toBe(false);
+    expect(engineSelect.value).toBe('autoFull');
+    expect(btnBackfill.disabled).toBe(true);
+
+    const esc = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    document.dispatchEvent(esc);
+    await flush();
+    expect(esc.defaultPrevented).toBe(true);
+    expect(consentCard.classList.contains('hidden')).toBe(true);
+    expect(engineSelect.value).toBe('scroll');
+    expect(storageLocal[BATCH_ENGINE_KEY]).toBe('scroll');
+    expect(summary.textContent?.trim()).toBe('Scroll · .md · Off');
+    expect(btnBackfill.disabled).toBe(false);
+    expect(btnBackfill.getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).toBe(trigger);
+
+    // Next Escape with nothing open lets the browser close the popup
+    const escIdle = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    document.dispatchEvent(escIdle);
+    expect(escIdle.defaultPrevented).toBe(false);
+
+    // 2. Layered Escape order: Batch reset confirm -> Batch engine consent -> Batch Options grid
+    selectOption('batch-engine', 'autoFast');
+    await flush();
+    trigger.click();
+    document.getElementById('btn-batch-reset')!.click();
+    expect(resetConfirm.classList.contains('hidden')).toBe(false);
+    expect(consentCard.classList.contains('hidden')).toBe(false);
+    expect(optsBox.classList.contains('is-open')).toBe(true);
+
+    const esc1 = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    document.dispatchEvent(esc1);
+    expect(esc1.defaultPrevented).toBe(true);
+    expect(resetConfirm.classList.contains('hidden')).toBe(true);
+    expect(consentCard.classList.contains('hidden')).toBe(false);
+    expect(optsBox.classList.contains('is-open')).toBe(true);
+
+    const esc2 = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    document.dispatchEvent(esc2);
+    await flush();
+    expect(esc2.defaultPrevented).toBe(true);
+    expect(consentCard.classList.contains('hidden')).toBe(true);
+    expect(engineSelect.value).toBe('scroll');
+    expect(optsBox.classList.contains('is-open')).toBe(true);
+
+    const esc3 = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    document.dispatchEvent(esc3);
+    expect(esc3.defaultPrevented).toBe(true);
+    expect(optsBox.classList.contains('is-open')).toBe(false);
+
+    // 3. Switching Source (Bookmarks -> Likes) cancels pending consent back to Scroll
+    selectOption('batch-engine', 'autoFull');
+    await flush();
+    expect(consentCard.classList.contains('hidden')).toBe(false);
+    document.getElementById('tab-batch-likes')!.click();
+    await flush();
+    expect(consentCard.classList.contains('hidden')).toBe(true);
+    expect(engineSelect.value).toBe('scroll');
+    document.getElementById('tab-batch-bookmarks')!.click();
+    await flush();
+    expect(consentCard.classList.contains('hidden')).toBe(true);
+    expect(engineSelect.value).toBe('scroll');
+
+    // 4. Switching Export mode (Batch -> Single) cancels pending consent back to Scroll
+    selectOption('batch-engine', 'autoFast');
+    await flush();
+    expect(consentCard.classList.contains('hidden')).toBe(false);
+    document.getElementById('tab-mode-single')!.click();
+    await flush();
+    expect(consentCard.classList.contains('hidden')).toBe(true);
+    expect(engineSelect.value).toBe('scroll');
+    document.getElementById('tab-mode-batch')!.click();
+    await flush();
+    expect(consentCard.classList.contains('hidden')).toBe(true);
+    expect(engineSelect.value).toBe('scroll');
+
+    // 5. Opening Settings cancels pending consent back to Scroll
+    selectOption('batch-engine', 'autoFull');
+    await flush();
+    expect(consentCard.classList.contains('hidden')).toBe(false);
+    document.getElementById('btn-settings')!.click();
+    await flush();
+    expect(consentCard.classList.contains('hidden')).toBe(true);
+    expect(engineSelect.value).toBe('scroll');
+    document.getElementById('btn-back')!.click();
+    await flush();
+    expect(consentCard.classList.contains('hidden')).toBe(true);
+    expect(engineSelect.value).toBe('scroll');
+  });
 });
 
 describe('Missing-only Auto setup checklist & conditional recovery cards', () => {

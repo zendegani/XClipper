@@ -54,7 +54,7 @@ const PREVIEW_SAMPLE = {
 
 type BatchEngineSettingsDeps = Pick<
   BatchEngineUi,
-  'dismissBatchEngineConsent' | 'updateBatchOptionsSummary' | 'updateFloodHint'
+  'updateBatchOptionsSummary' | 'updateFloodHint'
 >;
 
 export function createSettingsForm(
@@ -122,7 +122,7 @@ export function createSettingsForm(
   } = dom;
 
   const { hasXAccess, onXAccessChange, refreshXAccess, requestXAccess } = xAccess;
-  const { dismissBatchEngineConsent, updateBatchOptionsSummary, updateFloodHint } = batchEngine;
+  const { updateBatchOptionsSummary, updateFloodHint } = batchEngine;
 
   // In-memory snapshot of field selections — the source of truth that gets
   // persisted. Checkbox `checked` state mirrors whichever mode is currently
@@ -632,7 +632,6 @@ export function createSettingsForm(
         const nextValue = readSaveLocal();
         if (nextValue === 'media' && !hasXAccess()) {
           setSaveLocal(committedSaveLocal);
-          dismissBatchEngineConsent();
           surfaces.dismissScope('batch', false);
           batchMediaPermissionCard?.classList.remove('hidden');
           return;
