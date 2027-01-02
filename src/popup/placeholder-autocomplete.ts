@@ -48,9 +48,10 @@ export function attachPlaceholderAutocomplete(opts: {
 
   function render(items: readonly string[], highlighted: number): void {
     let activeOpt: HTMLButtonElement | undefined;
+    const ownerDoc = popover.ownerDocument;
     popover.replaceChildren(
       ...items.map((name, i) => {
-        const opt = document.createElement('button');
+        const opt = ownerDoc.createElement('button');
         const isActive = i === highlighted;
         opt.type = 'button';
         opt.id = `${optPrefix}${i}`;

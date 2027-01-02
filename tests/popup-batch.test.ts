@@ -12,6 +12,7 @@ import {
   INCOMPLETE_LEDGER_KEY,
   RESUME_CURSOR_KEY,
 } from '../src/shared/storage-keys';
+import type { GraphqlBatchProgress } from '../src/types/messages';
 import {
   POPUP_CSS_PATH,
   disposePopupHarnesses,
