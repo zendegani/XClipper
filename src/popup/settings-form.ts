@@ -21,12 +21,11 @@ import {
   DEFAULT_TAGS_TEMPLATE,
   FILENAME_PLACEHOLDERS,
 } from '../shared/post-process';
-import { X_ACCESS_PERMISSION } from '../shared/x-access';
 import { isStatusUrl } from '../shared/x-routes';
 import { resetHistory } from '../shared/export-ledger';
 import { attachPlaceholderAutocomplete } from './placeholder-autocomplete';
 import type { BatchEngineUi } from './batch-engine-ui';
-import type { XAccessCache } from './x-access-cache';
+import type { XAccess } from './x-access';
 import { POPUP_EVENTS } from './events';
 import type { PopupDom } from './dom';
 
@@ -62,7 +61,7 @@ type BatchEngineSettingsDeps = Pick<
 
 export function createSettingsForm(
   dom: PopupDom,
-  xAccess: XAccessCache,
+  xAccess: XAccess,
   batchEngine: BatchEngineSettingsDeps,
   signal: AbortSignal
 ) {
@@ -123,7 +122,7 @@ export function createSettingsForm(
     fmPickerSelectAllButtons,
   } = dom;
 
-  const { hasXAccess, onXAccessChange, refreshXAccess, setXAccess } = xAccess;
+  const { hasXAccess, onXAccessChange, refreshXAccess, requestXAccess } = xAccess;
   const {
     collapseBatchOptions,
     dismissBatchEngineConsent,
@@ -601,18 +600,19 @@ export function createSettingsForm(
       onGranted?: () => void
     ): void => {
       const previous = committedSaveLocal;
-      commitSaveLocal('media');
-      chrome.permissions.request(X_ACCESS_PERMISSION, (granted) => {
-        void chrome.runtime.lastError;
-        if (signal.aborted) return;
-        card?.classList.add('hidden');
-        if (!granted) {
-          commitSaveLocal(previous);
-          return;
-        }
-        setXAccess(true);
-        commitSaveLocal('media');
-        onGranted?.();
+      requestXAccess({
+        onOptimistic: () => {
+          commitSaveLocal('media');
+        },
+        onResult: (granted) => {
+          card?.classList.add('hidden');
+          if (!granted) {
+            commitSaveLocal(previous);
+            return;
+          }
+          commitSaveLocal('media');
+          onGranted?.();
+        },
       });
     };
 

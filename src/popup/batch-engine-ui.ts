@@ -5,12 +5,8 @@
 
 import { hostMatches } from '../shared/media';
 import { pageSourceOfPath } from '../shared/x-routes';
-import {
-  SESSION_AUTH_KEY,
-  SESSION_TEMPLATES_KEY,
-  X_ACCESS_PERMISSION,
-} from '../shared/x-access';
-import type { XAccessCache } from './x-access-cache';
+import { SESSION_AUTH_KEY, SESSION_TEMPLATES_KEY } from '../shared/x-access';
+import type { XAccess } from './x-access';
 import { POPUP_EVENTS } from './events';
 import {
   BATCH_ENGINE_KEY,
@@ -137,7 +133,7 @@ function graphqlRunSourceLabel(p: GraphqlBatchProgress): string {
 
 export function createBatchEngineUi(
   dom: PopupDom,
-  xAccess: XAccessCache,
+  xAccess: XAccess,
   signal: AbortSignal
 ) {
   const {
@@ -196,7 +192,7 @@ export function createBatchEngineUi(
     saveLocalSelect,
   } = dom;
 
-  const { hasXAccess, onXAccessChange, refreshXAccess, setXAccess } = xAccess;
+  const { hasXAccess, onXAccessChange, refreshXAccess, requestXAccess } = xAccess;
 
   // User's preferred engine for primary archive sources (bookmarks, likes, profile).
   // Visiting Scroll-only sources (timeline, selection) never overwrites this.
@@ -755,14 +751,15 @@ export function createBatchEngineUi(
       () => {
         const targetEngine = pendingConsentEngine;
         if (!targetEngine) return;
-        chrome.storage.local.set({ [BATCH_ENGINE_KEY]: targetEngine });
-        chrome.permissions.request(X_ACCESS_PERMISSION, (granted) => {
-          void chrome.runtime.lastError;
-          if (signal.aborted) return;
-          pendingConsentEngine = null;
-          batchPermissionCard?.classList.add('hidden');
-          setXAccess(Boolean(granted));
-          setBatchEngine(granted ? targetEngine : 'scroll');
+        requestXAccess({
+          onOptimistic: () => {
+            chrome.storage.local.set({ [BATCH_ENGINE_KEY]: targetEngine });
+          },
+          onResult: (granted) => {
+            pendingConsentEngine = null;
+            batchPermissionCard?.classList.add('hidden');
+            setBatchEngine(granted ? targetEngine : 'scroll');
+          },
         });
       },
       { signal }

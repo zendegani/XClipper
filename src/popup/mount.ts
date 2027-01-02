@@ -4,7 +4,7 @@
 
 import { applyI18n } from './i18n';
 import { queryPopupDom, type PopupRoot } from './dom';
-import { createXAccessCache } from './x-access-cache';
+import { createXAccess } from './x-access';
 import { createBatchEngineUi } from './batch-engine-ui';
 import { createSettingsForm } from './settings-form';
 import { createActions } from './actions';
@@ -45,7 +45,7 @@ export function mountPopup(root: PopupRoot = document): MountedPopup {
   applyI18n(root);
 
   // ─── Feature controllers ──────────────────────────────────────────
-  const xAccess = createXAccessCache(signal);
+  const xAccess = createXAccess(signal);
   const batchEngine = createBatchEngineUi(dom, xAccess, signal);
   const settingsForm = createSettingsForm(dom, xAccess, batchEngine, signal);
   const actions = createActions(dom, settingsForm, signal);
