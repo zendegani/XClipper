@@ -4,14 +4,14 @@
 // feeds/bookmarks to /status/<id> work without a reload (issues #219, #265).
 
 import type { AutoExtractRequest } from '../types/messages';
-import { isStatusUrl } from '../shared/x-routes';
+import { isBatchMarkerHash, isStatusUrl, parseFullTextHash } from '../shared/x-routes';
 import { createAutoTriggers } from './auto-triggers';
 import { runFullTextExtract } from './full-text';
 import { initInjector } from './injector';
 import { runPdfExport } from './pdf-export';
 import { createPopupHandoff } from './popup-handoff';
 import { probeSingleReadiness } from './readiness';
-import { isScrollWorkerHash, runScrollWorker } from './scroll-worker';
+import { runScrollWorker } from './scroll-worker';
 
 export { extract } from './extract';
 
@@ -60,10 +60,11 @@ chrome.runtime.onConnect.addListener(createPopupHandoff());
 
 if (isStatusUrl(window.location.href)) {
   autoTriggers.runHashTrigger(window.location.hash);
-  if (isScrollWorkerHash(window.location.hash)) {
+  if (isBatchMarkerHash(window.location.hash)) {
     void runScrollWorker();
   }
-  if (/[#&]xclipper=fulltext/.test(window.location.hash)) {
-    void runFullTextExtract(/[#&]original=1(?:&|$)/.test(window.location.hash));
+  const fullText = parseFullTextHash(window.location.hash);
+  if (fullText) {
+    void runFullTextExtract(fullText.original);
   }
 }
