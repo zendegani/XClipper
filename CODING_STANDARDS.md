@@ -16,7 +16,7 @@ When a diff introduces or scopes an overlay, confirmation dialog, notice card, o
 
 ## 3. Popup consolidation
 
-Extend shared popup modules and test harnesses rather than duplicating per-file logic across `src/popup/settings-form.ts`, `src/popup/batch-engine-ui.ts`, `src/popup/batch-ui.ts`, and `src/popup/actions.ts`:
+Extend shared popup modules and test harnesses rather than duplicating per-file logic across `src/popup/settings-form.ts`, `src/popup/batch.ts`, and `src/popup/single.ts`:
 
 - Share dismissible-overlay coordination, permission-flow helpers, URL/source parsing, and localization helpers instead of introducing parallel per-module copies.
 - Reuse or extract shared setup/harness helpers across `tests/popup-*.test.ts` rather than copy-pasting chrome-mock and DOM scaffolding into new test files.
