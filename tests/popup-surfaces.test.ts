@@ -211,13 +211,14 @@ describe('popup dismissible surface stack', () => {
     expect(late.openState).toBe(true);
   });
 
-  it('preserves strict DESIGN.md Escape precedence across all 7 popup surfaces', () => {
+  it('preserves strict DESIGN.md Escape precedence across registered popup surfaces', () => {
     const ordered = [
       SURFACE_PRIORITY.settingsResetConfirm,
       SURFACE_PRIORITY.settingsView,
       SURFACE_PRIORITY.singleFormatMenu,
       SURFACE_PRIORITY.singleMediaConsent,
       SURFACE_PRIORITY.batchResetConfirm,
+      SURFACE_PRIORITY.batchEngineConsent,
       SURFACE_PRIORITY.batchMediaConsent,
       SURFACE_PRIORITY.batchOptions,
     ];

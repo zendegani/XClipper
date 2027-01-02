@@ -311,12 +311,15 @@ export function createBatchEngineUi(
     setBatchEngine('scroll');
   }
 
-  function dismissBatchEngineConsent(): void {
-    if (!pendingConsentEngine) return;
-    pendingConsentEngine = null;
-    batchPermissionCard?.classList.add('hidden');
-    applyBatchView();
-    notifyChanged();
+  function dismissBatchEngineConsent(restoreFocus = false): void {
+    if (
+      pendingConsentEngine === null &&
+      (!batchPermissionCard || batchPermissionCard.classList.contains('hidden'))
+    ) {
+      return;
+    }
+    selectScrollEngine();
+    if (restoreFocus) batchOptsTrigger?.focus();
   }
 
   // Local media in Batch Markdown blocks Zip because hundreds of images/videos
@@ -432,7 +435,6 @@ export function createBatchEngineUi(
 
     const showConsent = !running && primary && pendingConsentEngine !== null;
     batchPermissionCard?.classList.toggle('hidden', !showConsent);
-    if (showConsent) surfaces.dismissScope('batch', false);
 
     const showGraphqlExtras =
       inBatchMode && !running && primary && preferredEngine !== 'scroll' && !showConsent;
@@ -614,6 +616,14 @@ export function createBatchEngineUi(
 
     surfaces.register({
       scope: 'batch',
+      priority: SURFACE_PRIORITY.batchEngineConsent,
+      isOpen: () =>
+        pendingConsentEngine !== null ||
+        Boolean(batchPermissionCard && !batchPermissionCard.classList.contains('hidden')),
+      dismiss: dismissBatchEngineConsent,
+    });
+    surfaces.register({
+      scope: 'batch',
       priority: SURFACE_PRIORITY.batchOptions,
       isOpen: () => optionsOpen,
       dismiss: (restoreFocus) => setBatchOptionsOpen(false, restoreFocus),
@@ -733,9 +743,10 @@ export function createBatchEngineUi(
           setBatchEngine(val);
           return;
         }
-        // Permission missing: collapse Options (via applyBatchView's scope
-        // dismissal) so the inline local-first consent card appears cleanly in
-        // view; request synchronously on Allow click.
+        // Permission missing: dismiss other Batch surfaces (Options, Media
+        // consent, Reset confirm) so the inline local-first consent card
+        // appears cleanly in view; request synchronously on Allow click.
+        surfaces.dismissScope('batch', false);
         pendingConsentEngine = val;
         applyBatchView();
         notifyChanged();
@@ -767,7 +778,7 @@ export function createBatchEngineUi(
     btnPermissionScroll?.addEventListener(
       'click',
       () => {
-        selectScrollEngine();
+        dismissBatchEngineConsent(true);
       },
       { signal }
     );
@@ -1156,7 +1167,6 @@ export function createBatchEngineUi(
     getLastGraphqlProgress,
     getGraphqlTerminalState,
     clearGraphqlTerminalNotice,
-    dismissBatchEngineConsent,
     updateBatchOptionsSummary,
     setActiveBatchSource,
     updateFloodHint,
