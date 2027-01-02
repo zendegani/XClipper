@@ -26,9 +26,9 @@ import {
   resolveInitialPopupRoute,
   type ExportMode,
 } from './export-mode';
-import type { SettingsForm } from './settings-form';
 import { POPUP_EVENTS } from './events';
 import type { BatchEngineUi } from './batch-engine-ui';
+import { SURFACE_PRIORITY, type SurfaceStack } from './surfaces';
 
 type JobSnapshot = NonNullable<ScrollBatchStatusResponse['job']>;
 type HarvestResult = HarvestResponse & { unreachable?: boolean };
@@ -86,7 +86,6 @@ function handleFromUrl(url: string | undefined): string | undefined {
 
 interface BatchUiDeps {
   exportMode: Pick<ExportMode, 'applyInitialExportMode'>;
-  settingsForm: Pick<SettingsForm, 'dismissBatchMediaConsent'>;
   batchEngine: Pick<
     BatchEngineUi,
     | 'cancelGraphqlRun'
@@ -105,6 +104,7 @@ interface BatchUiDeps {
     | 'updateGraphqlSteps'
     | 'usesGraphqlEngine'
   >;
+  surfaces: SurfaceStack;
 }
 
 export function createBatchUi(dom: PopupDom, deps: BatchUiDeps, signal: AbortSignal) {
@@ -141,7 +141,7 @@ export function createBatchUi(dom: PopupDom, deps: BatchUiDeps, signal: AbortSig
     tabBatchTimeline,
   } = dom;
 
-  const { exportMode, settingsForm, batchEngine } = deps;
+  const { exportMode, batchEngine, surfaces } = deps;
 
   const PRIMARY_TAB_BUTTONS: Record<LedgerSource, HTMLButtonElement> = {
     bookmarks: tabBatchBookmarks,
@@ -272,13 +272,10 @@ export function createBatchUi(dom: PopupDom, deps: BatchUiDeps, signal: AbortSig
     btnBatchResetQueue.disabled = !showResetQueue || resetQueueInFlight;
   }
 
-  // Closes the per-source Reset confirmation dialog if open. Returns true when it
-  // was open so Escape handling in mount.ts can prevent closing the popup.
-  function dismissBatchResetConfirm(restoreFocus: boolean): boolean {
-    if (!batchResetConfirm || batchResetConfirm.classList.contains('hidden')) return false;
+  function dismissBatchResetConfirm(restoreFocus: boolean): void {
+    if (!batchResetConfirm || batchResetConfirm.classList.contains('hidden')) return;
     batchResetConfirm.classList.add('hidden');
     if (restoreFocus) btnBatchReset?.focus();
-    return true;
   }
 
   async function fetchJob(): Promise<JobSnapshot | undefined> {
@@ -574,8 +571,7 @@ export function createBatchUi(dom: PopupDom, deps: BatchUiDeps, signal: AbortSig
     activeTab = tab;
     if (prevTab !== tab) lastLoadedCount = 0;
     if (isLedgerSource(tab)) lastPrimaryTab = tab;
-    dismissBatchResetConfirm(false);
-    settingsForm.dismissBatchMediaConsent(false);
+    surfaces.dismissScope('batch', false);
     if (userInitiated && prevTab !== tab) {
       batchEngine.clearGraphqlTerminalNotice();
     }
@@ -616,7 +612,6 @@ export function createBatchUi(dom: PopupDom, deps: BatchUiDeps, signal: AbortSig
 
     const active = job.status === 'running' || job.status === 'paused';
     jobIsActive = active;
-    if (active) settingsForm.dismissBatchMediaConsent(false);
     batchEngine.setScrollJobActive(active);
     if (active && !appendable) btnBatch.classList.add('hidden');
     else if (!active) btnBatch.classList.remove('hidden');
@@ -837,6 +832,13 @@ export function createBatchUi(dom: PopupDom, deps: BatchUiDeps, signal: AbortSig
   }
 
   async function init(): Promise<void> {
+    surfaces.register({
+      scope: 'batch',
+      priority: SURFACE_PRIORITY.batchResetConfirm,
+      isOpen: () => Boolean(batchResetConfirm && !batchResetConfirm.classList.contains('hidden')),
+      dismiss: dismissBatchResetConfirm,
+    });
+
     btnBatch.addEventListener(
       'click',
       () => {
@@ -1006,6 +1008,5 @@ export function createBatchUi(dom: PopupDom, deps: BatchUiDeps, signal: AbortSig
 
   return {
     init,
-    dismissBatchResetConfirm,
   };
 }

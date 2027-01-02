@@ -5,6 +5,7 @@
 import { applyI18n } from './i18n';
 import { queryPopupDom, type PopupRoot } from './dom';
 import { createXAccess } from './x-access';
+import { createSurfaceStack, SURFACE_PRIORITY } from './surfaces';
 import { createBatchEngineUi } from './batch-engine-ui';
 import { createSettingsForm } from './settings-form';
 import { createActions } from './actions';
@@ -45,20 +46,26 @@ export function mountPopup(root: PopupRoot = document): MountedPopup {
   applyI18n(root);
 
   // ─── Feature controllers ──────────────────────────────────────────
+  const surfaces = createSurfaceStack(signal);
   const xAccess = createXAccess(signal);
-  const batchEngine = createBatchEngineUi(dom, xAccess, signal);
-  const settingsForm = createSettingsForm(dom, xAccess, batchEngine, signal);
-  const actions = createActions(dom, settingsForm, signal);
-  const exportMode = createExportMode(dom, { settingsForm, batchEngine, actions }, signal);
-  const batchUi = createBatchUi(dom, { exportMode, settingsForm, batchEngine }, signal);
+  const batchEngine = createBatchEngineUi(dom, xAccess, surfaces, signal);
+  const settingsForm = createSettingsForm(dom, xAccess, batchEngine, surfaces, signal);
+  const actions = createActions(dom, settingsForm, surfaces, signal);
+  const exportMode = createExportMode(dom, { settingsForm, batchEngine, actions, surfaces }, signal);
+  const batchUi = createBatchUi(dom, { exportMode, batchEngine, surfaces }, signal);
 
   // ─── View switching: main ↔ settings ──────────────────────────────
+  function hideSettingsView(restoreFocus: boolean): void {
+    dom.viewSettings?.classList.add('hidden');
+    dom.headerSettingsBar?.classList.add('hidden');
+    dom.viewMain?.classList.remove('hidden');
+    dom.headerMainBar?.classList.remove('hidden');
+    if (restoreFocus) dom.btnSettings?.focus();
+  }
+
   function openSettings(): void {
-    batchUi.dismissBatchResetConfirm(false);
-    settingsForm.dismissBatchMediaConsent(false);
-    batchEngine.collapseBatchOptions(false);
-    actions.closeFormatMenu(false);
-    settingsForm.dismissSingleMediaConsent(false);
+    surfaces.dismissScope('single', false);
+    surfaces.dismissScope('batch', false);
     dom.viewMain?.classList.add('hidden');
     dom.headerMainBar?.classList.add('hidden');
     dom.viewSettings?.classList.remove('hidden');
@@ -67,50 +74,20 @@ export function mountPopup(root: PopupRoot = document): MountedPopup {
   }
 
   function closeSettings(): void {
-    settingsForm.dismissSettingsResetConfirm(false);
-    dom.viewSettings?.classList.add('hidden');
-    dom.headerSettingsBar?.classList.add('hidden');
-    dom.viewMain?.classList.remove('hidden');
-    dom.headerMainBar?.classList.remove('hidden');
+    surfaces.dismissScope('settings', false);
     dom.btnSettings?.focus();
   }
 
+  surfaces.register({
+    scope: 'settings',
+    priority: SURFACE_PRIORITY.settingsView,
+    isOpen: () => Boolean(dom.viewSettings && !dom.viewSettings.classList.contains('hidden')),
+    dismiss: hideSettingsView,
+  });
+  surfaces.attachEscape(dom.doc);
+
   dom.btnSettings?.addEventListener('click', openSettings, { signal });
   dom.btnBack?.addEventListener('click', closeSettings, { signal });
-  dom.doc.addEventListener(
-    'keydown',
-    (e) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
-      if (dom.viewSettings && !dom.viewSettings.classList.contains('hidden')) {
-        // Prevent the browser from closing the action popup on Escape while
-        // navigating back from Settings or dismissing the inline confirmation.
-        e.preventDefault();
-        if (settingsForm.dismissSettingsResetConfirm(true)) return;
-        closeSettings();
-        return;
-      }
-      if (actions.closeFormatMenu(true)) {
-        e.preventDefault();
-        return;
-      }
-      if (settingsForm.dismissSingleMediaConsent(true)) {
-        e.preventDefault();
-        return;
-      }
-      if (batchUi.dismissBatchResetConfirm(true)) {
-        e.preventDefault();
-        return;
-      }
-      if (settingsForm.dismissBatchMediaConsent(true)) {
-        e.preventDefault();
-        return;
-      }
-      if (batchEngine.collapseBatchOptions(true)) {
-        e.preventDefault();
-      }
-    },
-    { signal }
-  );
 
   // ─── Boot feature modules ─────────────────────────────────────────
   batchEngine.init();

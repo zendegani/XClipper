@@ -32,6 +32,7 @@ import type { SettingsForm } from './settings-form';
 import { POPUP_EVENTS } from './events';
 import type { BatchFormat, Settings } from '../shared/settings';
 import type { PopupDom } from './dom';
+import { SURFACE_PRIORITY, type SurfaceStack } from './surfaces';
 
 type LoadingTarget = 'download' | 'copy' | 'obsidian' | 'pdf';
 
@@ -83,6 +84,7 @@ type SettingsFormActionsDeps = Pick<
 export function createActions(
   dom: PopupDom,
   settingsForm: SettingsFormActionsDeps,
+  surfaces: SurfaceStack,
   signal: AbortSignal
 ) {
   const {
@@ -183,12 +185,11 @@ export function createActions(
     { once: true }
   );
 
-  function closeFormatMenu(restoreFocus: boolean): boolean {
-    if (!fmtMenu || fmtMenu.classList.contains('hidden')) return false;
+  function closeFormatMenu(restoreFocus: boolean): void {
+    if (!fmtMenu || fmtMenu.classList.contains('hidden')) return;
     fmtMenu.classList.add('hidden');
     btnFmtTrigger?.setAttribute('aria-expanded', 'false');
     if (restoreFocus && !btnFmtTrigger?.disabled) btnFmtTrigger?.focus();
-    return true;
   }
 
   function clearStatus(): void {
@@ -756,6 +757,12 @@ export function createActions(
     );
 
     // ─── Format selector: upward popover, arrow keys, outside click, Tab ───
+    surfaces.register({
+      scope: 'single',
+      priority: SURFACE_PRIORITY.singleFormatMenu,
+      isOpen: () => Boolean(fmtMenu && !fmtMenu.classList.contains('hidden')),
+      dismiss: closeFormatMenu,
+    });
     btnFmtTrigger?.addEventListener(
       'click',
       () => {
@@ -888,7 +895,6 @@ export function createActions(
 
   return {
     init,
-    closeFormatMenu,
     refreshSingleReadiness,
   };
 }

@@ -11,6 +11,7 @@ import type { SettingsForm } from './settings-form';
 import type { BatchEngineUi } from './batch-engine-ui';
 import type { PopupActions } from './actions';
 import type { PopupDom } from './dom';
+import type { SurfaceStack } from './surfaces';
 
 const EXPORT_MODE_KEY = 'lastExportMode';
 
@@ -53,28 +54,25 @@ export function loadSavedExportMode(): Promise<unknown> {
 }
 
 interface ExportModeDeps {
-  settingsForm: Pick<
-    SettingsForm,
-    'dismissBatchMediaConsent' | 'dismissSingleMediaConsent' | 'syncBatchControls'
-  >;
+  settingsForm: Pick<SettingsForm, 'syncBatchControls'>;
   batchEngine: Pick<
     BatchEngineUi,
-    'collapseBatchOptions' | 'syncBatchEngineVisibility' | 'updateBatchOptionsSummary'
+    'syncBatchEngineVisibility' | 'updateBatchOptionsSummary'
   >;
-  actions: Pick<PopupActions, 'closeFormatMenu' | 'refreshSingleReadiness'>;
+  actions: Pick<PopupActions, 'refreshSingleReadiness'>;
+  surfaces: SurfaceStack;
 }
 
 export function createExportMode(dom: PopupDom, deps: ExportModeDeps, signal: AbortSignal) {
   const {
     batchReadiness,
-    batchResetConfirm,
     batchSection,
     panelSingle,
     singleReadiness,
     tabBatch,
     tabSingle,
   } = dom;
-  const { settingsForm, batchEngine, actions } = deps;
+  const { settingsForm, batchEngine, actions, surfaces } = deps;
 
   let currentSingle = true;
   let userChoseMode = false;
@@ -98,13 +96,10 @@ export function createExportMode(dom: PopupDom, deps: ExportModeDeps, signal: Ab
     singleReadiness?.classList.toggle('hidden', !single);
     batchReadiness?.classList.toggle('hidden', single);
     if (single) {
-      batchResetConfirm?.classList.add('hidden');
-      settingsForm.dismissBatchMediaConsent(false);
-      batchEngine.collapseBatchOptions(false);
+      surfaces.dismissScope('batch', false);
       if (!wasSingle) void actions.refreshSingleReadiness();
     } else {
-      actions.closeFormatMenu(false);
-      settingsForm.dismissSingleMediaConsent(false);
+      surfaces.dismissScope('single', false);
     }
     // Engine controls ride with the export mode too (batch-only).
     batchEngine.syncBatchEngineVisibility(single);
