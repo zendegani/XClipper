@@ -1,14 +1,11 @@
 import type {
   AutoExtractRequest,
   ContextUrlRequest,
-  DownloadRequest,
-  DownloadResponse,
   ResolveVideoUrlsRequest,
   ResolveVideoUrlsResponse,
   PdfPrintRequest,
   PdfPrintResponse,
 } from '../types/messages';
-import { isAllowedImageUrl, sanitizeFilePath } from './security';
 import { listen } from './router';
 import { scrollBatchRoutes, initScrollBatch } from './scroll-batch';
 import { graphqlBatchRoutes, initGraphqlBatch } from './graphql-batch';
@@ -17,9 +14,7 @@ import {
   normalizeStatusUrl,
   type AutoExtractAction,
 } from '../shared/x-routes';
-import { buildSingleZipEntries, zipFilenameFor } from './single-zip';
-import { buildZip, zipDataUrl } from './zip';
-import { startFileDownload } from './batch-sink';
+import { handleDownloadMd } from './downloads';
 import { resolveVideoUrls } from './resolve-video';
 import { receiveFullText, resolveFullText } from './resolve-full-text';
 
@@ -176,34 +171,6 @@ function rememberContextUrl(msg: ContextUrlRequest): void {
   lastContextUrl = typeof msg.url === 'string' ? msg.url : null;
 }
 
-// ─── Download handler ───────────────────────────────────────────────
-
-const SETTINGS_KEY = 'xclipper_settings';
-
-function loadDownloadFolder(): Promise<string> {
-  return new Promise((resolve) => {
-    chrome.storage.local.get(SETTINGS_KEY, (result) => {
-      const settings = result[SETTINGS_KEY] as { downloadFolder?: unknown } | undefined;
-      const folder = settings && typeof settings.downloadFolder === 'string' ? settings.downloadFolder : '';
-      resolve(folder);
-    });
-  });
-}
-
-// Media bytes for the single-export archive. Returns null instead of throwing:
-// one expired media URL must not cost the user the whole export, so the caller
-// skips that entry and packs the rest. Nothing extra is needed permission-wise
-// — twimg.com reflects the extension origin in Access-Control-Allow-Origin.
-async function fetchMediaBytes(url: string): Promise<Uint8Array | null> {
-  try {
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    return new Uint8Array(await res.arrayBuffer());
-  } catch {
-    return null;
-  }
-}
-
 // ─── PDF via Chrome's print engine ─────────────────────────────────
 //
 // Content sends PDF_PRINT_REQUEST { html, filenameBase }. We stash the HTML
@@ -237,63 +204,6 @@ async function printPdf(message: PdfPrintRequest): Promise<PdfPrintResponse> {
   }
 }
 
-// Resolves, never rejects: a download that the browser refuses is an expected
-// { success: false } answer, not a handler failure for the router to log.
-async function startDownload(options: chrome.downloads.DownloadOptions): Promise<DownloadResponse> {
-  const r = await startFileDownload(options);
-  return 'error' in r ? { success: false, error: r.error } : { success: true, downloadId: r.downloadId };
-}
-
-async function downloadMd(message: DownloadRequest): Promise<DownloadResponse> {
-  // Prepend the user-configured subfolder before sanitization so the
-  // existing `..` / leading-slash / illegal-char stripping in
-  // `sanitizeFilePath` applies to the combined path too.
-  const folder = await loadDownloadFolder();
-  const prefix = folder ? folder + '/' : '';
-
-  // Zip mode: the media goes inside the archive rather than beside it, so
-  // the bytes are fetched here instead of handed to chrome.downloads.
-  if (message.zip) {
-    const entries = await buildSingleZipEntries(
-      message.content,
-      message.filename,
-      message.images,
-      fetchMediaBytes
-    );
-    return startDownload({
-      url: zipDataUrl(buildZip(entries)),
-      filename: sanitizeFilePath(prefix + zipFilenameFor(message.filename)),
-      saveAs: false,
-    });
-  }
-
-  // First download any required images
-  if (message.images && message.images.length > 0) {
-    for (const img of message.images) {
-      if (!img || typeof img.url !== 'string' || !isAllowedImageUrl(img.url)) {
-        continue;
-      }
-
-      chrome.downloads.download({
-        url: img.url,
-        filename: sanitizeFilePath(prefix + img.filename),
-        saveAs: false,
-      });
-    }
-  }
-
-  const mime = message.mime || 'text/markdown';
-  const dataUrl =
-    `data:${mime};charset=utf-8,` +
-    encodeURIComponent(message.content);
-
-  return startDownload({
-    url: dataUrl,
-    filename: sanitizeFilePath(prefix + message.filename),
-    saveAs: false,
-  });
-}
-
 // ─── Message routes ─────────────────────────────────────────────────
 
 listen({
@@ -318,5 +228,5 @@ listen({
   FULL_TEXT_RESULT: { trust: ['x-content'], handle: receiveFullText },
   // The HTML goes into an extension page, so only our content script may send it.
   PDF_PRINT_REQUEST: { trust: ['x-content'], handle: printPdf },
-  DOWNLOAD_MD: { trust: ['x-content', 'extension-page'], handle: downloadMd },
+  DOWNLOAD_MD: { trust: ['x-content', 'extension-page'], handle: handleDownloadMd },
 });

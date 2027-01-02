@@ -34,11 +34,11 @@ import {
   batchFolderName,
   openRun as defaultOpenRun,
   planBatch,
-  startFileDownload,
   writesLooseFiles,
   type BatchPlan,
   type BatchRunSink,
 } from './batch-sink';
+import { startFileDownload } from './downloads';
 import {
   loadDateCursors,
   loadExported,
