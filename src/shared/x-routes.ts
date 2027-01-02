@@ -105,16 +105,19 @@ export function isStatusUrl(url: string | undefined): boolean {
 // byte-for-byte (`#xclipper=…`, `&xclipper_single=1`, `#xclipper=batch`,
 // `#xclipper=fulltext`, `original=1`).
 
-export type AutoExtractAction =
-  | 'copy-txt'
-  | 'download'
-  | 'copy'
-  | 'obsidian'
-  | 'pdf'
-  | 'txt'
-  | 'html'
-  | 'json'
-  | 'csv';
+const AUTO_EXTRACT_ACTION_LIST = [
+  'copy-txt',
+  'download',
+  'copy',
+  'obsidian',
+  'pdf',
+  'txt',
+  'html',
+  'json',
+  'csv',
+] as const;
+
+export type AutoExtractAction = (typeof AUTO_EXTRACT_ACTION_LIST)[number];
 
 export interface ParsedAutoTrigger {
   action: AutoExtractAction;
@@ -135,27 +138,13 @@ const FULLTEXT_ORIGINAL_SEGMENT = 'original=1';
 export const BATCH_MARKER = `#${BATCH_SEGMENT}`;
 export const FULLTEXT_MARKER = `#${FULLTEXT_SEGMENT}`;
 
-const AUTO_EXTRACT_ACTIONS = new Set<string>([
-  'copy-txt',
-  'download',
-  'copy',
-  'obsidian',
-  'pdf',
-  'txt',
-  'html',
-  'json',
-  'csv',
-]);
+const AUTO_EXTRACT_ACTIONS: ReadonlySet<string> = new Set(AUTO_EXTRACT_ACTION_LIST);
 
-function isAutoExtractAction(token: string): token is AutoExtractAction {
-  return AUTO_EXTRACT_ACTIONS.has(token);
-}
-
-function isAutoTriggerSegment(segment: string): boolean {
-  if (segment === AUTO_SINGLE_SEGMENT) return true;
-  if (!segment.startsWith(AUTO_MARKER_PREFIX)) return false;
+function parseActionSegment(segment: string): AutoExtractAction | null {
+  if (!segment.startsWith(AUTO_MARKER_PREFIX)) return null;
   const token = segment.slice(AUTO_MARKER_PREFIX.length);
-  return token === LEGACY_DOWNLOAD_TOKEN || isAutoExtractAction(token);
+  if (AUTO_EXTRACT_ACTIONS.has(token)) return token as AutoExtractAction;
+  return token === LEGACY_DOWNLOAD_TOKEN ? 'download' : null;
 }
 
 function hashSegments(hash: string): string[] {
@@ -172,7 +161,9 @@ export function stripAutoTriggerMarker(urlOrHash: string): string {
   const base = urlOrHash.slice(0, hashIdx);
   const fragment = urlOrHash.slice(hashIdx + 1);
   if (!fragment) return base;
-  const kept = fragment.split('&').filter((part) => !isAutoTriggerSegment(part));
+  const kept = fragment
+    .split('&')
+    .filter((part) => part.length > 0 && part !== AUTO_SINGLE_SEGMENT && parseActionSegment(part) === null);
   return kept.length > 0 ? `${base}#${kept.join('&')}` : base;
 }
 
@@ -201,13 +192,8 @@ export function parseAutoTriggerHash(hash: string): ParsedAutoTrigger | null {
       single = true;
       continue;
     }
-    if (action === null && segment.startsWith(AUTO_MARKER_PREFIX)) {
-      const token = segment.slice(AUTO_MARKER_PREFIX.length);
-      if (isAutoExtractAction(token)) {
-        action = token;
-      } else if (token === LEGACY_DOWNLOAD_TOKEN) {
-        action = 'download';
-      }
+    if (action === null) {
+      action = parseActionSegment(segment);
     }
   }
 
