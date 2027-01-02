@@ -137,15 +137,17 @@ flowchart TD
 ## Orchestration & entry points
 
 Three ways into a single export, one DOM extractor. Every single-post trigger
-converges on `src/content/content.ts` (the single `content.js` x.com bundle: a
-thin bootstrap wiring one `chrome.runtime.onMessage` listener, `injector.ts`,
-`popup-handoff.ts`, `readiness.ts`, `auto-triggers.ts`, `scroll-worker.ts`, and
-`full-text.ts` over `extract.ts`, `pdf-export.ts`, and `delivery.ts`); these
+converges on `src/content/content.ts` (the single `content.js` x.com entry
+point, delegating to `mountContent()` in `src/content/mount.ts` to wire one
+`chrome.runtime.onMessage` listener, `chrome.runtime.onConnect`, `injector.ts`
+with instance-scoped `selection.ts`, `popup-handoff.ts`, `readiness.ts`,
+`auto-triggers.ts`, `scroll-worker.ts`, and `full-text.ts` over `extract.ts`,
+`pdf-export.ts`, and `delivery.ts`, with symmetric `dispose()` teardown); these
 automatic triggers are unrelated to the Auto Full batch engine.
 
 ```mermaid
 flowchart LR
-  Popup["Popup buttons"] -->|"SINGLE_EXPORT port / EXPORT_PDF"| Content["content.ts<br/>bootstrap → extract() / runPdfExport()"]
+  Popup["Popup buttons"] -->|"SINGLE_EXPORT port / EXPORT_PDF"| Content["content.ts → mount.ts<br/>mountContent() → extract() / runPdfExport()"]
   Inline["Inline button (injector.ts)"] -->|"#xclipper= marker or direct onAutoExtract"| Content
   Ctx["Context menu (background.ts)"] -->|"new tab + marker, or XCLIPPER_AUTOEXTRACT"| Content
   Content --> domToAst["domToAst()"]
@@ -229,6 +231,7 @@ caused #136).
 
 | Responsibility | Current code | Contracts / verification |
 |---|---|---|
+| Content mount, injector, and Selection lifecycle | `src/content/content.ts`, `src/content/mount.ts`, `src/content/injector.ts`, `src/content/selection.ts` | `mountContent()` → `{ dispose }`; single merged `onMessage` / `onConnect` listeners; instance-scoped `createSelectionController()`; `tests/helpers/content-harness.ts`, `tests/content-bootstrap.test.ts`, `tests/injector.test.ts` |
 | Popup mount, Single / Batch export mode, dismissible overlays | `src/popup/mount.ts`, `src/popup/export-mode.ts`, `src/popup/surfaces.ts` | `mountPopup(root)` lifecycle; `resolveInitialPopupRoute` + `lastExportMode`; scoped `Escape` surface stack |
 | Single export view (readiness, format popover, local media, 4 flows) | `src/popup/single.ts`, `src/popup/x-access.ts` | Single reload path, `SINGLE_EXPORT_PORT` handoff, `EXPORT_PDF`; `tests/popup-single.test.ts` |
 | Batch export view (sources, engine, fetch mode, options, progress, polling) | `src/popup/batch.ts`, `src/popup/batch-view-model.ts`, `src/popup/x-access.ts` | Pure view-model derivation; `BatchEngine` (`scroll` \| `autoFull` \| `autoFast`), `FetchMode`; Scroll sends `SCROLL_BATCH_START`, Auto Full/Auto Fast send `GRAPHQL_BATCH_START` (`expandThreads: true/false`); `x-access.ts` is the sole popup `chrome.permissions` caller; `tests/popup-batch-view-model.test.ts`, `tests/popup-batch.test.ts` |
