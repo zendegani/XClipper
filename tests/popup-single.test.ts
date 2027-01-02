@@ -463,6 +463,56 @@ describe('Single Option D dock, format popover, secondary deliveries, and Save l
     expect(reloadCard.classList.contains('hidden')).toBe(true);
   });
 
+  it('dismisses Single media reload card on Escape (after Format popover), mode switch, and Settings open', async () => {
+    const { flush, clickWithGesture } = await bootSinglePopup({
+      permissionsGranted: false,
+      permissionUserAllows: true,
+    });
+
+    const btnMedia = document.getElementById('btn-save-local-media') as HTMLButtonElement;
+    const btnAllow = document.getElementById('btn-single-media-allow') as HTMLButtonElement;
+    const reloadCard = document.getElementById('single-media-reload-card')!;
+    const fmtTrigger = document.getElementById('btn-fmt-trigger') as HTMLButtonElement;
+    const fmtMenu = document.getElementById('fmt-menu')!;
+
+    // Grant Media on a status tab -> Reload post card appears
+    btnMedia.click();
+    clickWithGesture(btnAllow);
+    await flush();
+    expect(reloadCard.classList.contains('hidden')).toBe(false);
+
+    // Format popover has higher Escape priority than Single media reload card
+    fmtTrigger.click();
+    expect(fmtMenu.classList.contains('hidden')).toBe(false);
+    const escFmt = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    document.dispatchEvent(escFmt);
+    expect(escFmt.defaultPrevented).toBe(true);
+    expect(fmtMenu.classList.contains('hidden')).toBe(true);
+    expect(reloadCard.classList.contains('hidden')).toBe(false);
+
+    // Next Escape dismisses Reload post card, prevents popup close, and restores focus to active Save locally button
+    const escReload = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    document.dispatchEvent(escReload);
+    expect(escReload.defaultPrevented).toBe(true);
+    expect(reloadCard.classList.contains('hidden')).toBe(true);
+    expect(document.activeElement).toBe(btnMedia);
+
+    // Next Escape with nothing open lets the browser close the popup
+    const escIdle = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    document.dispatchEvent(escIdle);
+    expect(escIdle.defaultPrevented).toBe(false);
+
+    // Switching to Batch or opening Settings dismisses Reload post card via single scope teardown
+    reloadCard.classList.remove('hidden');
+    document.getElementById('tab-mode-batch')!.click();
+    expect(reloadCard.classList.contains('hidden')).toBe(true);
+
+    document.getElementById('tab-mode-single')!.click();
+    reloadCard.classList.remove('hidden');
+    document.getElementById('btn-settings')!.click();
+    expect(reloadCard.classList.contains('hidden')).toBe(true);
+  });
+
   it('uses calm secondary cards, symmetric tinted Option D concave-hug trio columns, and upward viewport-safe horizontal popover in CSS', async () => {
     await bootSinglePopup();
     const css = readFileSync(POPUP_CSS_PATH, 'utf8');

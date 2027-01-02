@@ -367,17 +367,27 @@ export function createSettingsForm(
     if (restoreFocus) btnSettingsResetAll?.focus();
   }
 
+  function focusActiveSaveLocalSingle(): void {
+    const activeBtn = saveLocalSingleButtons.find(
+      (b) => b.getAttribute('aria-pressed') === 'true'
+    );
+    activeBtn?.focus();
+  }
+
   function dismissSingleMediaConsent(restoreFocus: boolean): void {
     if (!singleMediaPermissionCard || singleMediaPermissionCard.classList.contains('hidden')) {
       return;
     }
     singleMediaPermissionCard.classList.add('hidden');
-    if (restoreFocus) {
-      const activeBtn = saveLocalSingleButtons.find(
-        (b) => b.getAttribute('aria-pressed') === 'true'
-      );
-      activeBtn?.focus();
+    if (restoreFocus) focusActiveSaveLocalSingle();
+  }
+
+  function dismissSingleMediaReload(restoreFocus: boolean): void {
+    if (!singleMediaReloadCard || singleMediaReloadCard.classList.contains('hidden')) {
+      return;
     }
+    singleMediaReloadCard.classList.add('hidden');
+    if (restoreFocus) focusActiveSaveLocalSingle();
   }
 
   function dismissBatchMediaConsent(restoreFocus: boolean): void {
@@ -422,6 +432,13 @@ export function createSettingsForm(
       isOpen: () =>
         Boolean(singleMediaPermissionCard && !singleMediaPermissionCard.classList.contains('hidden')),
       dismiss: dismissSingleMediaConsent,
+    });
+    surfaces.register({
+      scope: 'single',
+      priority: SURFACE_PRIORITY.singleMediaReload,
+      isOpen: () =>
+        Boolean(singleMediaReloadCard && !singleMediaReloadCard.classList.contains('hidden')),
+      dismiss: dismissSingleMediaReload,
     });
     surfaces.register({
       scope: 'batch',
@@ -739,7 +756,7 @@ export function createSettingsForm(
     btnSingleMediaReloadDismiss?.addEventListener(
       'click',
       () => {
-        singleMediaReloadCard?.classList.add('hidden');
+        dismissSingleMediaReload(true);
       },
       { signal }
     );

@@ -1,5 +1,5 @@
 // Scoped dismissible-surface stack for popup overlays (Settings view, inline
-// confirmations, format popover, media consent cards, and Batch Options).
+// confirmations, format popover, consent/reload cards, and Batch Options).
 // Centralizes Escape priority dispatch and scope-level teardown on mode,
 // source, Settings, and run transitions.
 
@@ -7,10 +7,11 @@ export type SurfaceScope = 'settings' | 'single' | 'batch';
 
 // Higher priority is dismissed first on Escape (mirrors DESIGN.md §5).
 export const SURFACE_PRIORITY = {
-  settingsResetConfirm: 80,
-  settingsView: 70,
-  singleFormatMenu: 60,
-  singleMediaConsent: 50,
+  settingsResetConfirm: 90,
+  settingsView: 80,
+  singleFormatMenu: 70,
+  singleMediaConsent: 60,
+  singleMediaReload: 50,
   batchResetConfirm: 40,
   batchEngineConsent: 30,
   batchMediaConsent: 20,
