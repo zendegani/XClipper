@@ -38,6 +38,10 @@ export const DATE_CURSOR_KEY = 'xclipper_fast_date';
 // both cursors.
 export const PROFILE_REPOSTS_CURSOR = 'profileReposts';
 
+// Session-storage prefix for PDF print payloads handed from the background
+// service worker to print.html?key=<uuid>.
+export const PRINT_STORAGE_PREFIX = 'xclipper_print_';
+
 export type LedgerSource = 'bookmarks' | 'likes' | 'profile';
 export type PerSourceExportLedger = Record<LedgerSource, string[]>;
 

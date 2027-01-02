@@ -3,6 +3,7 @@ import {
   BATCH_ENGINE_KEY,
   LEGACY_AUTO_FAST_FLAG_KEY,
   LEGACY_GRAPHQL_FLAG_KEY,
+  PRINT_STORAGE_PREFIX,
   isLedgerSource,
   resolvePerSourceIdLists,
   resolveStoredBatchEngine,
@@ -86,5 +87,11 @@ describe('resolveStoredBatchEngine', () => {
       resolveStoredBatchEngine({ [LEGACY_GRAPHQL_FLAG_KEY]: true, [LEGACY_AUTO_FAST_FLAG_KEY]: true })
     ).toBe('autoFast');
     expect(resolveStoredBatchEngine({})).toBe('scroll');
+  });
+});
+
+describe('PRINT_STORAGE_PREFIX', () => {
+  it('preserves the compatibility session-storage prefix', () => {
+    expect(PRINT_STORAGE_PREFIX).toBe('xclipper_print_');
   });
 });
