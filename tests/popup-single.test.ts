@@ -1,277 +1,31 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { REVIEW_KEY, type ReviewState } from '../src/shared/review-prompt';
 import { SETTINGS_KEY } from '../src/shared/settings';
+import type { ExtractedContent, SingleExportState } from '../src/types/messages';
 import {
-  SINGLE_EXPORT_PORT,
-  type ExtractedContent,
-  type SingleExportState,
-  type SingleReadinessInfo,
-} from '../src/types/messages';
+  POPUP_CSS_PATH,
+  disposePopupHarnesses,
+  mountPopupHarness,
+  type PopupHarness,
+  type PopupHarnessOptions,
+} from './helpers/popup-harness';
 
-const POPUP_HTML_PATH = resolve(__dirname, '../src/popup/popup.html');
-const POPUP_CSS_PATH = resolve(__dirname, '../src/popup/popup.css');
-const chromeGlobal = (globalThis as unknown as { chrome: Record<string, unknown> }).chrome;
-const originalChrome = {
-  runtime: chromeGlobal.runtime,
-  storage: chromeGlobal.storage,
-  tabs: chromeGlobal.tabs,
-  i18n: chromeGlobal.i18n,
-  permissions: chromeGlobal.permissions,
-};
-
-interface MockPort {
-  postMessage: ReturnType<typeof vi.fn>;
-  emitMessage: (msg: unknown) => void;
-  emitDisconnect: () => void;
-}
-
-interface BootSingleOptions {
-  activeTabUrl?: string;
-  readiness?: SingleReadinessInfo | 'throw' | 'undefined';
-  storageLocal?: Record<string, unknown>;
-  permissionsGranted?: boolean;
-  permissionUserAllows?: boolean;
-  pdfResponse?: { success: boolean; error?: string };
-}
-
-interface SingleHarness {
-  storageLocal: Record<string, unknown>;
-  tabsSendMessage: ReturnType<typeof vi.fn>;
-  tabsReload: ReturnType<typeof vi.fn>;
-  emitTabComplete: (tabId?: number) => void;
-  permissionsRequest: ReturnType<typeof vi.fn>;
-  ports: MockPort[];
-  flush: () => Promise<void>;
-  clickWithGesture: (el: HTMLElement) => void;
-}
-
-function readKeys(store: Record<string, unknown>, keys: unknown): Record<string, unknown> {
-  if (keys == null) return { ...store };
-  if (typeof keys === 'string') return keys in store ? { [keys]: store[keys] } : {};
-  if (Array.isArray(keys)) {
-    const out: Record<string, unknown> = {};
-    for (const k of keys) if (typeof k === 'string' && k in store) out[k] = store[k];
-    return out;
-  }
-  if (typeof keys === 'object') {
-    const out: Record<string, unknown> = { ...(keys as Record<string, unknown>) };
-    for (const k of Object.keys(out)) if (k in store) out[k] = store[k];
-    return out;
-  }
-  return { ...store };
-}
-
-const cleanups: Array<() => void> = [];
-
-function trackEventListeners(target: EventTarget): void {
-  const originalAdd = target.addEventListener.bind(target);
-  const tracked: Array<{
-    type: string;
-    listener: EventListenerOrEventListenerObject;
-    options?: boolean | AddEventListenerOptions;
-  }> = [];
-  target.addEventListener = ((
-    type: string,
-    listener: EventListenerOrEventListenerObject | null,
-    options?: boolean | AddEventListenerOptions
-  ) => {
-    if (listener) tracked.push({ type, listener, options });
-    originalAdd(type, listener, options);
-  }) as typeof target.addEventListener;
-  cleanups.push(() => {
-    target.addEventListener = originalAdd;
-    for (const { type, listener, options } of tracked) {
-      target.removeEventListener(type, listener, options);
-    }
+function bootSinglePopup(opts: PopupHarnessOptions = {}): Promise<PopupHarness> {
+  disposePopupHarnesses();
+  return mountPopupHarness({
+    activeTabUrl: 'https://x.com/karpathy/status/12345',
+    permissionsGranted: false,
+    permissionUserAllows: true,
+    permissionsAsync: true,
+    enforceUserGesture: true,
+    ...opts,
+    storageLocal: {
+      lastExportMode: 'single',
+      ...(opts.storageLocal ?? {}),
+    },
   });
-}
-
-async function bootSinglePopup(opts: BootSingleOptions = {}): Promise<SingleHarness> {
-  vi.resetModules();
-  trackEventListeners(document);
-  trackEventListeners(window);
-
-  const popupHtml = readFileSync(POPUP_HTML_PATH, 'utf8');
-  const bodyMatch = popupHtml.match(/<body[^>]*>([\s\S]*)<\/body>/i);
-  document.body.innerHTML = bodyMatch ? bodyMatch[1] : popupHtml;
-
-  const storageLocal: Record<string, unknown> = {
-    lastExportMode: 'single',
-    ...(opts.storageLocal ?? {}),
-  };
-  let permissionsGranted = opts.permissionsGranted ?? false;
-  const userAllows = opts.permissionUserAllows ?? true;
-  let inUserGesture = false;
-  const ports: MockPort[] = [];
-
-  chromeGlobal.i18n = {
-    getMessage: () => '',
-  };
-
-  chromeGlobal.runtime = {
-    ...(originalChrome.runtime as Record<string, unknown>),
-    lastError: undefined,
-    getURL: (path: string) => `chrome-extension://test-id/${path}`,
-    getManifest: () => ({ version: '2.9.0' }),
-    sendMessage: vi.fn(async (msg: { action: string }) => {
-      if (msg.action === 'SCROLL_BATCH_STATUS') return {};
-      if (msg.action === 'GRAPHQL_BATCH_STATUS') return {};
-      if (msg.action === 'GRAPHQL_BATCH_READY') return { feed: true, tweetDetail: true };
-      return undefined;
-    }),
-  };
-
-  chromeGlobal.storage = {
-    local: {
-      get: (keys: unknown, cb?: (r: Record<string, unknown>) => void) => {
-        const res = readKeys(storageLocal, keys);
-        if (cb) {
-          cb(res);
-          return undefined;
-        }
-        return Promise.resolve(res);
-      },
-      set: (items: Record<string, unknown>, cb?: () => void) => {
-        Object.assign(storageLocal, items);
-        cb?.();
-        return Promise.resolve();
-      },
-      remove: (keys: string | string[], cb?: () => void) => {
-        for (const k of Array.isArray(keys) ? keys : [keys]) delete storageLocal[k];
-        cb?.();
-        return Promise.resolve();
-      },
-    },
-    onChanged: {
-      addListener: vi.fn(),
-    },
-  };
-
-  const permissionsRequest = vi.fn((_p: unknown, cb: (granted: boolean) => void) => {
-    // Enforce Firefox MV3 rule: request() must be invoked synchronously in a click handler.
-    const granted = permissionsGranted || (inUserGesture && userAllows);
-    if (granted) permissionsGranted = true;
-    setTimeout(() => cb(granted), 0);
-  });
-
-  chromeGlobal.permissions = {
-    contains: (_p: unknown, cb: (has: boolean) => void) => setTimeout(() => cb(permissionsGranted), 0),
-    request: permissionsRequest,
-  };
-
-  const tabsReload = vi.fn(async () => {});
-  const tabUpdatedListeners = new Set<(tabId: number, info: { status?: string }) => void>();
-  const tabsSendMessage = vi.fn(
-    (
-      _tabId: number,
-      msg: { action: string },
-      cb?: (resp: unknown) => void
-    ): Promise<unknown> | undefined => {
-      if (msg.action === 'SINGLE_READINESS_PROBE') {
-        if (opts.readiness === 'throw') {
-          return Promise.reject(new Error('Could not establish connection. Receiving end does not exist.'));
-        }
-        if (opts.readiness === 'undefined') {
-          return Promise.resolve(undefined);
-        }
-        return Promise.resolve(
-          opts.readiness ?? {
-            ready: true,
-            kind: 'thread',
-            handle: '@karpathy',
-            summary: 'How I organize long-form notes',
-            postCount: 14,
-            mediaCount: 2,
-          }
-        );
-      }
-      if (msg.action === 'EXPORT_PDF') {
-        const resp = opts.pdfResponse ?? { success: true };
-        if (cb) {
-          cb(resp);
-          return undefined;
-        }
-        return Promise.resolve(resp);
-      }
-      if (msg.action === 'XCLIPPER_HARVEST') {
-        return Promise.resolve({ source: null, urls: [] });
-      }
-      return Promise.resolve(undefined);
-    }
-  );
-
-  chromeGlobal.tabs = {
-    query: vi.fn((_q: unknown, cb?: (tabs: Array<{ id: number; url?: string }>) => void) => {
-      const tabs = [{ id: 10, url: opts.activeTabUrl ?? 'https://x.com/karpathy/status/12345' }];
-      if (cb) {
-        cb(tabs);
-        return undefined;
-      }
-      return Promise.resolve(tabs);
-    }),
-    connect: vi.fn((_tabId: number, connectInfo?: { name?: string }) => {
-      expect(connectInfo?.name).toBe(SINGLE_EXPORT_PORT);
-      const msgListeners: Array<(m: unknown) => void> = [];
-      const discListeners: Array<() => void> = [];
-      const postMessage = vi.fn();
-      const port: MockPort = {
-        postMessage,
-        emitMessage: (m) => msgListeners.forEach((fn) => fn(m)),
-        emitDisconnect: () => discListeners.forEach((fn) => fn()),
-      };
-      ports.push(port);
-      return {
-        postMessage,
-        onMessage: { addListener: (fn: (m: unknown) => void) => msgListeners.push(fn) },
-        onDisconnect: { addListener: (fn: () => void) => discListeners.push(fn) },
-      };
-    }),
-    sendMessage: tabsSendMessage,
-    create: vi.fn(async () => ({ id: 99 })),
-    update: vi.fn(async () => {}),
-    reload: tabsReload,
-    onUpdated: {
-      addListener: (fn: (tabId: number, info: { status?: string }) => void) => tabUpdatedListeners.add(fn),
-      removeListener: (fn: (tabId: number, info: { status?: string }) => void) => tabUpdatedListeners.delete(fn),
-    },
-  };
-
-  await import('../src/popup/popup');
-
-  const flush = async (): Promise<void> => {
-    for (let i = 0; i < 8; i++) {
-      await Promise.resolve();
-      await vi.advanceTimersByTimeAsync(0);
-    }
-  };
-  await flush();
-
-  const clickWithGesture = (el: HTMLElement): void => {
-    inUserGesture = true;
-    try {
-      el.click();
-    } finally {
-      inUserGesture = false;
-    }
-  };
-
-  const emitTabComplete = (tabId = 10): void => {
-    for (const fn of Array.from(tabUpdatedListeners)) fn(tabId, { status: 'complete' });
-  };
-
-  return {
-    storageLocal,
-    tabsSendMessage,
-    tabsReload,
-    emitTabComplete,
-    permissionsRequest,
-    ports,
-    flush,
-    clickWithGesture,
-  };
 }
 
 beforeEach(() => {
@@ -279,16 +33,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  while (cleanups.length > 0) cleanups.pop()!();
+  disposePopupHarnesses();
   vi.clearAllTimers();
   vi.useRealTimers();
-  document.body.innerHTML = '';
-  chromeGlobal.runtime = originalChrome.runtime;
-  chromeGlobal.storage = originalChrome.storage;
-  chromeGlobal.tabs = originalChrome.tabs;
-  chromeGlobal.i18n = originalChrome.i18n;
-  if (originalChrome.permissions === undefined) delete chromeGlobal.permissions;
-  else chromeGlobal.permissions = originalChrome.permissions;
 });
 
 describe('Single export Readiness Strip and URL gating', () => {
@@ -817,21 +564,25 @@ describe('Single export handoff, reopen busy state, and PDF flow', () => {
     const queryMock = chrome.tabs.query as ReturnType<typeof vi.fn>;
     const reloadMock = chrome.tabs.reload as ReturnType<typeof vi.fn>;
     let doneCount = 0;
-    window.addEventListener('xclipper-single-reload-done', () => {
+    const onDone = (): void => {
       doneCount += 1;
-    });
+    };
+    window.addEventListener('xclipper-single-reload-done', onDone);
+    try {
+      // First reload fails during chrome.tabs.query
+      queryMock.mockRejectedValueOnce(new Error('Tab query failed'));
+      window.dispatchEvent(new CustomEvent('xclipper-single-reload-request', { cancelable: true }));
+      await flush();
+      expect(doneCount).toBe(1);
 
-    // First reload fails during chrome.tabs.query
-    queryMock.mockRejectedValueOnce(new Error('Tab query failed'));
-    window.dispatchEvent(new CustomEvent('xclipper-single-reload-request', { cancelable: true }));
-    await flush();
-    expect(doneCount).toBe(1);
-
-    // Subsequent reload must not be deadlocked
-    reloadMock.mockClear();
-    window.dispatchEvent(new CustomEvent('xclipper-single-reload-request', { cancelable: true }));
-    await flush();
-    expect(reloadMock).toHaveBeenCalledWith(10);
+      // Subsequent reload must not be deadlocked
+      reloadMock.mockClear();
+      window.dispatchEvent(new CustomEvent('xclipper-single-reload-request', { cancelable: true }));
+      await flush();
+      expect(reloadMock).toHaveBeenCalledWith(10);
+    } finally {
+      window.removeEventListener('xclipper-single-reload-done', onDone);
+    }
   });
 
   it('records popup Markdown Copy as an export on success and skips recording on clipboard failure', async () => {
