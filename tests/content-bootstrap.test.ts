@@ -211,15 +211,15 @@ describe('content bootstrap', () => {
     for (const fn of storageListeners) fn({ xclipper_settings: { newValue: savedSettings } }, 'local');
   });
 
-  it('registers content.js on *://x.com/* in manifest.json so SPA navigation to /status/ needs no reload', () => {
+  it('registers only content.js on *://x.com/* in manifest.json so SPA navigation to /status/ needs no reload', () => {
     const manifest = JSON.parse(
       readFileSync(resolve(__dirname, '../src/manifest.json'), 'utf8')
     ) as {
       content_scripts: Array<{ matches: string[]; js: string[] }>;
     };
-    const contentEntry = manifest.content_scripts.find((entry) => entry.js.includes('content.js'));
-    expect(contentEntry).toBeDefined();
-    expect(contentEntry!.matches).toEqual(['*://x.com/*']);
+    expect(manifest.content_scripts).toHaveLength(1);
+    expect(manifest.content_scripts[0].matches).toEqual(['*://x.com/*']);
+    expect(manifest.content_scripts[0].js).toEqual(['content.js']);
   });
 
   it('answers SINGLE_READINESS_PROBE after SPA navigation from a non-status page, ignores triggers off /status/, and does not leak observers on re-import', async () => {

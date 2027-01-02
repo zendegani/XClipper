@@ -2,7 +2,6 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
     "src/content/content.ts",
-    "src/content/injector.ts",
     "src/background/background.ts",
     "src/popup/popup.ts",
     "src/print/print.ts",
