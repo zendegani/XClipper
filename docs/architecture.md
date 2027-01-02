@@ -183,7 +183,8 @@ in the route table (never a separate `chrome.runtime.onMessage` listener), and
 update the trust list in `tests/message-routes.test.ts`. `DOWNLOAD_MD` sanitizes
 file paths via `src/background/security.ts`; do not bypass those checks.
 `src/shared/` holds logic shared across contexts (`single-export`, `post-process`,
-`settings`, `media`, `obsidian`, `export-formats`, `review-prompt`, `export-ledger`).
+`settings`, `media`, `obsidian`, `export-formats`, `review-prompt`, `export-ledger`,
+`x-routes`).
 
 ## Batch export: three engines, two acquisition paths
 
@@ -300,7 +301,8 @@ their prior names so existing users' history and workflows continue uninterrupte
   with no cap), `xclipper_fast_incomplete` (stored per source),
   `xclipper_fast_resume`, and `xclipper_fast_date`. `lastExportMode` is unchanged.
 - `xclipper_batch_job`, `xclipper_batch_doc_*`, `xclipper-batch-watchdog`,
-  `#xclipper=batch` and the single-export URL markers, output folder names, and
+  `#xclipper=batch`, `#xclipper=fulltext` (`original=1`), and the single-export
+  URL markers (centralized in `src/shared/x-routes.ts`), output folder names, and
   manifest permissions remain unchanged. Session-only GraphQL capture now uses
   `graphqlAuth` / `graphqlTemplates` (cleared on browser close), and GraphQL
   batch manifests (`data.json`) use the `graphql-<timestamp>` `jobId` prefix.
