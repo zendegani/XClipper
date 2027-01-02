@@ -257,6 +257,20 @@ describe('auto-trigger URL marker codec', () => {
     expect(appendAutoTriggerMarker('https://x.com/a/status/1#', 'copy', false)).toBe(
       'https://x.com/a/status/1#xclipper=copy'
     );
+    expect(appendAutoTriggerMarker('https://x.com/a/status/1#&xclipper=copy', 'download', false)).toBe(
+      'https://x.com/a/status/1#xclipper=download'
+    );
+    expect(stripAutoTriggerMarker('https://x.com/a/status/1#xclipper=copy&')).toBe(
+      'https://x.com/a/status/1'
+    );
+  });
+
+  it('handles leading #xclipper_single=1 order and standalone stripping', () => {
+    expect(parseAutoTriggerHash('#xclipper_single=1&xclipper=copy')).toEqual({
+      action: 'copy',
+      single: true,
+    });
+    expect(stripAutoTriggerMarker('#xclipper_single=1')).toBe('');
   });
 
   it('preserves unrelated hash segments and ignores non-trigger markers', () => {
