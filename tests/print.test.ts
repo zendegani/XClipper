@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PRINT_STORAGE_PREFIX } from '../src/shared/storage-keys';
 import { runPrintPage } from '../src/print/print';
@@ -51,7 +53,7 @@ describe('runPrintPage()', () => {
   afterEach(() => {
     logSpy.mockRestore();
     delete chromeGlobal.storage.session;
-    vi.useRealTimers();
+    document.body.removeAttribute('data-xclipper-print');
   });
 
   it('shows an error when the key query parameter is missing', async () => {
@@ -117,5 +119,24 @@ describe('runPrintPage()', () => {
     expect(document.body.textContent).toContain('<storage failed>');
     expect(document.body.innerHTML).toContain('&lt;storage failed&gt;');
     expect(printSpy).not.toHaveBeenCalled();
+  });
+
+  it('auto-runs when loaded inside print.html', async () => {
+    const html = readFileSync(resolve('src/print/print.html'), 'utf8');
+    document.documentElement.innerHTML = html;
+    const key = 'auto-run-key';
+    const storageKey = `${PRINT_STORAGE_PREFIX}${key}`;
+    sessionStore[storageKey] = {
+      html: '<article>auto</article>',
+      filenameBase: 'auto-1',
+    };
+    window.history.replaceState({}, '', `/print.html?key=${key}`);
+
+    vi.resetModules();
+    await import('../src/print/print');
+
+    await vi.waitFor(() => expect(printSpy).toHaveBeenCalledTimes(1));
+    expect(document.title).toBe('auto-1');
+    expect(sessionRemove).toHaveBeenCalledWith(storageKey);
   });
 });
