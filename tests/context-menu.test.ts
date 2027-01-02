@@ -1,37 +1,17 @@
-import { describe, expect, it, vi } from 'vitest';
-
-// Imports background.ts for its context menu only; the batch engines are not
-// started.
-
-vi.mock('../src/background/scroll-batch', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../src/background/scroll-batch')>();
-  return { ...actual, initScrollBatch: () => {} };
-});
-vi.mock('../src/background/graphql-batch', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../src/background/graphql-batch')>();
-  return { ...actual, initGraphqlBatch: () => {} };
-});
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  buildBackgroundRoutes,
+  handleContextMenuClick,
+  registerContextMenus,
+} from '../src/background/bootstrap';
+import { dispatch } from '../src/background/router';
 
 type MenuItem = chrome.contextMenus.CreateProperties;
 type Click = { linkUrl?: string; srcUrl?: string; selection?: boolean };
 
-const created: MenuItem[] = [];
-const opened: string[] = [];
-const installed: (() => void)[] = [];
-let onClick: (info: { menuItemId: string; linkUrl?: string; pageUrl: string }, tab: object) => void = () => {};
-
 const chromeGlobal = (globalThis as unknown as { chrome: Record<string, Record<string, unknown>> }).chrome;
-chromeGlobal.runtime.onInstalled = { addListener: (fn: () => void) => void installed.push(fn) };
-chromeGlobal.runtime.onStartup = { addListener: () => {} };
-chromeGlobal.contextMenus = {
-  create: (item: MenuItem) => void created.push(item),
-  removeAll: (cb: () => void) => cb(),
-  onClicked: { addListener: (fn: typeof onClick) => (onClick = fn) },
-};
-chromeGlobal.tabs = { ...chromeGlobal.tabs, create: ({ url }: { url: string }) => void opened.push(url) };
-
-await import('../src/background/background');
-installed.forEach((fn) => fn());
+const originalContextMenus = chromeGlobal.contextMenus;
+const originalTabs = chromeGlobal.tabs;
 
 const matches = (patterns: string[], url: string): boolean =>
   patterns.some((p) => {
@@ -65,10 +45,42 @@ const shows = {
 };
 
 describe('context menu', () => {
-  const topLevel = created.filter((item) => !item.parentId);
+  let created: MenuItem[];
+  let opened: string[];
+  let sendMessage: ReturnType<typeof vi.fn>;
+  const routes = buildBackgroundRoutes();
+  const xSender = {
+    id: 'test-extension',
+    url: 'https://x.com/home',
+  } as chrome.runtime.MessageSender;
+
+  beforeEach(() => {
+    created = [];
+    opened = [];
+    sendMessage = vi.fn();
+    chromeGlobal.contextMenus = {
+      create: (item: MenuItem) => void created.push(item),
+      removeAll: (cb: () => void) => cb(),
+      onClicked: { addListener: () => {} },
+    };
+    chromeGlobal.tabs = {
+      ...originalTabs,
+      create: ({ url }: { url: string }) => void opened.push(url),
+      sendMessage,
+    };
+    // Clear any remembered cursor URL from previous tests.
+    dispatch(routes, { action: 'XCLIPPER_CTX_URL', url: null }, xSender, () => {});
+    registerContextMenus();
+  });
+
+  afterEach(() => {
+    chromeGlobal.contextMenus = originalContextMenus;
+    chromeGlobal.tabs = originalTabs;
+  });
 
   for (const browser of ['chrome', 'firefox'] as const) {
-    const visible = (click: Click): number => topLevel.filter((item) => shows[browser](item, click)).length;
+    const visible = (click: Click): number =>
+      created.filter((item) => !item.parentId && shows[browser](item, click)).length;
 
     it(`shows one XClipper menu on a post or its link in ${browser}`, () => {
       expect(visible({})).toBe(1);
@@ -92,14 +104,46 @@ describe('context menu', () => {
   });
 
   it('runs the same action from either menu', () => {
-    opened.length = 0;
     for (const id of ['xclipper-copy-single', 'xclipper-copy-single-page', 'xclipper-copy-txt-page']) {
-      onClick({ menuItemId: id, linkUrl: 'https://x.com/a/status/1', pageUrl: 'https://x.com/home' }, {});
+      handleContextMenuClick(
+        { menuItemId: id, linkUrl: 'https://x.com/a/status/1', pageUrl: 'https://x.com/home', editable: false },
+        undefined
+      );
     }
     expect(opened).toEqual([
       'https://x.com/a/status/1#xclipper=copy&xclipper_single=1',
       'https://x.com/a/status/1#xclipper=copy&xclipper_single=1',
       'https://x.com/a/status/1#xclipper=copy-txt',
     ]);
+  });
+
+  it('extracts in place when the target tweet matches the current page', () => {
+    handleContextMenuClick(
+      { menuItemId: 'xclipper-save-page', pageUrl: 'https://x.com/a/status/1/photo/1', editable: false },
+      { id: 9 } as chrome.tabs.Tab
+    );
+
+    expect(sendMessage).toHaveBeenCalledWith(9, {
+      action: 'XCLIPPER_AUTOEXTRACT',
+      subAction: 'download',
+      single: false,
+    });
+    expect(opened).toEqual([]);
+  });
+
+  it('falls back to the last context URL reported by XCLIPPER_CTX_URL', () => {
+    dispatch(
+      routes,
+      { action: 'XCLIPPER_CTX_URL', url: 'https://x.com/bob/status/99/history' },
+      xSender,
+      () => {}
+    );
+
+    handleContextMenuClick(
+      { menuItemId: 'xclipper-pdf-page', pageUrl: 'https://x.com/home', editable: false },
+      { id: 9 } as chrome.tabs.Tab
+    );
+
+    expect(opened).toEqual(['https://x.com/bob/status/99#xclipper=pdf']);
   });
 });
