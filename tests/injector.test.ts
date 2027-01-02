@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initInjector, type InjectorController } from '../src/content/injector';
+import { createSelectionController } from '../src/content/selection';
+import { SETTINGS_KEY } from '../src/shared/settings';
 
 const chromeApi = (
   globalThis as unknown as {
@@ -71,7 +73,7 @@ describe('initInjector', () => {
     chromeApi.runtime.onMessage = { addListener: onMessageAdd };
     chromeApi.runtime.sendMessage = sendMessage;
     chromeApi.storage.local.get = (_keys: unknown, cb: (r: Record<string, unknown>) => void) =>
-      cb({ xclipper_settings: savedSettings });
+      cb({ [SETTINGS_KEY]: savedSettings });
     chromeApi.storage.onChanged = {
       addListener: (fn: unknown) =>
         storageListeners.add(fn as (changes: Record<string, unknown>, area: string) => void),
@@ -208,25 +210,33 @@ describe('initInjector', () => {
     }
   });
 
-  it('replaces prior observer and listeners on re-init and cleans them up on dispose', () => {
+  it('does not attach ACTIVE_INJECTOR to document and cleans up observer, listeners, buttons, and active Selection UI on dispose', () => {
     const disconnectSpy = vi.spyOn(MutationObserver.prototype, 'disconnect');
     const observeSpy = vi.spyOn(MutationObserver.prototype, 'observe');
     try {
+      savedSettings = { showInlineButton: true, inlineButtonCopies: false };
       setLocation('/alice/status/101');
       document.body.innerHTML = tweetHtml('alice', '101');
 
-      const first = initInjector({ onAutoExtract: vi.fn() });
+      injector = initInjector({ onAutoExtract: vi.fn() });
       expect(observeSpy).toHaveBeenCalledTimes(1);
       expect(storageListeners.size).toBe(1);
+      expect(
+        (document as unknown as Record<symbol, unknown>)[Symbol.for('xclipper.injector.dispose')]
+      ).toBeUndefined();
+      expect(document.querySelectorAll('[data-xclipper-injected]')).toHaveLength(1);
 
-      // Re-initializing (as happens under vi.resetModules() in tests) must
-      // dispose the first instance instead of leaking observers or listeners.
-      injector = initInjector({ onAutoExtract: vi.fn() });
-      expect(disconnectSpy).toHaveBeenCalledTimes(1);
-      expect(observeSpy).toHaveBeenCalledTimes(2);
-      expect(storageListeners.size).toBe(1);
+      // Enter selection mode and select the tweet so marks + floating bar exist.
+      const selResp = vi.fn();
+      injector.handleMessage({ action: 'XCLIPPER_SELECTION', enable: true }, selResp);
+      const mark = document.querySelector<HTMLElement>('[data-xclipper-select]');
+      expect(mark).not.toBeNull();
+      mark!.click();
+      expect(document.querySelectorAll('[data-xclipper-selected]')).toHaveLength(1);
+      const barCountBefore = document.body.querySelectorAll('button').length;
+      expect(barCountBefore).toBeGreaterThanOrEqual(2);
 
-      // Context menu must only report once (not twice from a leaked listener)
+      // Context menu reports while active.
       document.querySelector('article')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
       expect(sendMessage).toHaveBeenCalledTimes(1);
       expect(sendMessage).toHaveBeenCalledWith(
@@ -234,16 +244,20 @@ describe('initInjector', () => {
         expect.any(Function)
       );
 
-      // Calling dispose on an already-replaced instance is a safe no-op
-      first.dispose();
-      expect(disconnectSpy).toHaveBeenCalledTimes(1);
-
       injector.dispose();
-      injector = null;
-      expect(disconnectSpy).toHaveBeenCalledTimes(2);
+      expect(disconnectSpy).toHaveBeenCalledTimes(1);
       expect(storageListeners.size).toBe(0);
+      expect(document.querySelectorAll('[data-xclipper-injected]')).toHaveLength(0);
+      expect(document.querySelectorAll('[data-xclipper-select]')).toHaveLength(0);
+      expect(document.querySelectorAll('[data-xclipper-selected]')).toHaveLength(0);
+      expect(document.body.querySelectorAll('button')).toHaveLength(0);
 
-      // After dispose, contextmenu no longer fires
+      // Calling dispose again is a safe no-op.
+      injector.dispose();
+      expect(disconnectSpy).toHaveBeenCalledTimes(1);
+      injector = null;
+
+      // After dispose, contextmenu no longer fires.
       sendMessage.mockClear();
       document.querySelector('article')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }));
       expect(sendMessage).not.toHaveBeenCalled();
@@ -253,7 +267,7 @@ describe('initInjector', () => {
     }
   });
 
-  it('removes injected buttons on dispose so re-initialization rebinds clicks to the new onAutoExtract callback', () => {
+  it('removes injected buttons on dispose so a subsequent initInjector rebinds clicks to the new onAutoExtract callback', () => {
     savedSettings = { showInlineButton: true, inlineButtonCopies: false };
     setLocation('/alice/status/101');
     document.body.innerHTML = tweetHtml('alice', '101');
@@ -261,8 +275,10 @@ describe('initInjector', () => {
     const firstOnAutoExtract = vi.fn();
     const secondOnAutoExtract = vi.fn();
 
-    initInjector({ onAutoExtract: firstOnAutoExtract });
+    const first = initInjector({ onAutoExtract: firstOnAutoExtract });
     expect(document.querySelectorAll('[data-xclipper-injected]')).toHaveLength(1);
+    first.dispose();
+    expect(document.querySelectorAll('[data-xclipper-injected]')).toHaveLength(0);
 
     injector = initInjector({ onAutoExtract: secondOnAutoExtract });
     const buttons = document.querySelectorAll<HTMLElement>('[data-xclipper-injected]');
@@ -276,5 +292,37 @@ describe('initInjector', () => {
     injector.dispose();
     injector = null;
     expect(document.querySelectorAll('[data-xclipper-injected]')).toHaveLength(0);
+  });
+
+  it('isolates Selection state per controller instance and clears bar/marks on exit', () => {
+    document.body.innerHTML = tweetHtml('alice', '101');
+
+    const first = createSelectionController();
+    const second = createSelectionController();
+
+    expect(first.isActive()).toBe(false);
+    expect(second.isActive()).toBe(false);
+
+    first.enter();
+    expect(first.isActive()).toBe(true);
+    expect(second.isActive()).toBe(false);
+
+    const mark = document.querySelector<HTMLElement>('[data-xclipper-select]');
+    expect(mark).not.toBeNull();
+    mark!.click();
+    expect(document.querySelectorAll('[data-xclipper-selected]')).toHaveLength(1);
+
+    first.exit();
+    expect(first.isActive()).toBe(false);
+    expect(document.querySelectorAll('[data-xclipper-select]')).toHaveLength(0);
+    expect(document.querySelectorAll('[data-xclipper-selected]')).toHaveLength(0);
+    expect(document.body.querySelectorAll('button')).toHaveLength(0);
+
+    // A second controller starts with clean state (no leftover selected URLs).
+    second.enter();
+    expect(second.isActive()).toBe(true);
+    expect(document.querySelectorAll('[data-xclipper-selected]')).toHaveLength(0);
+    second.exit();
+    expect(second.isActive()).toBe(false);
   });
 });
