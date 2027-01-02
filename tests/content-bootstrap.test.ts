@@ -1,172 +1,156 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createAutoTriggers } from '../src/content/auto-triggers';
 import { REVIEW_KEY, type ReviewState } from '../src/shared/review-prompt';
+import { SETTINGS_KEY } from '../src/shared/settings';
 import type { PdfPrintResponse, SingleReadinessInfo } from '../src/types/messages';
+import {
+  disposeContentHarnesses,
+  mountContentHarness,
+  type ContentHarness,
+} from './helpers/content-harness';
 
-const runtime = (globalThis as unknown as { chrome: { runtime: Record<string, unknown> } }).chrome
-  .runtime;
-
-type MessageListener = (msg: unknown, sender: unknown, respond: (r: unknown) => void) => boolean;
-const messageListeners: MessageListener[] = [];
-runtime.onMessage = { addListener: (fn: MessageListener) => messageListeners.push(fn) };
-
-let pdfAnswer: PdfPrintResponse = { success: true };
-const sendMessage = vi.fn((msg: { action: string }, cb?: (r: unknown) => void) => {
-  if (msg.action === 'PDF_PRINT_REQUEST') return Promise.resolve(pdfAnswer);
-  cb?.(undefined);
-  return undefined;
-});
-runtime.sendMessage = sendMessage;
+const TWEET_HTML = `
+  <article role="article">
+    <div data-testid="User-Name">
+      <a href="/alice"><span>Alice</span></a>
+      <a href="/alice"><span>@alice</span></a>
+    </div>
+    <a href="/alice/status/222"><time datetime="2026-05-01T00:01:00.000Z">May 1</time></a>
+    <div data-testid="tweetText"><span>Hello world</span></div>
+    <div role="group" id="id__bar_222"></div>
+  </article>
+`;
 
 const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
 Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
 
-let savedSettings: Record<string, unknown> = {};
-let savedReview: ReviewState | undefined;
-const storageListeners = new Set<(changes: Record<string, unknown>, area: string) => void>();
-const storage = (
-  globalThis as unknown as {
-    chrome: {
-      storage: {
-        local: Record<string, unknown>;
-        onChanged: {
-          addListener: (fn: unknown) => void;
-          removeListener?: (fn: unknown) => void;
-        };
-      };
-    };
-  }
-).chrome.storage;
-storage.local.get = (_keys: unknown, cb: (r: Record<string, unknown>) => void) =>
-  cb({
-    xclipper_settings: savedSettings,
-    ...(savedReview ? { [REVIEW_KEY]: savedReview } : {}),
-  });
-storage.local.set = (items: Record<string, unknown>) => {
-  if (REVIEW_KEY in items) savedReview = items[REVIEW_KEY] as ReviewState;
-};
-storage.onChanged = {
-  addListener: (fn: unknown) =>
-    storageListeners.add(fn as (changes: Record<string, unknown>, area: string) => void),
-  removeListener: (fn: unknown) =>
-    storageListeners.delete(fn as (changes: Record<string, unknown>, area: string) => void),
-};
-
-await import('../src/content/content');
-
-function buildTweet(pathname = '/alice/status/222', hash = ''): void {
-  document.body.innerHTML = `
-    <article role="article">
-      <div data-testid="User-Name">
-        <a href="/alice"><span>Alice</span></a>
-        <a href="/alice"><span>@alice</span></a>
-      </div>
-      <a href="/alice/status/222"><time datetime="2026-05-01T00:01:00.000Z">May 1</time></a>
-      <div data-testid="tweetText"><span>Hello world</span></div>
-      <div role="group" id="id__bar_222"></div>
-    </article>
-  `;
-  Object.defineProperty(window, 'location', {
-    value: {
-      ...window.location,
-      pathname,
-      search: '',
-      hash,
-      href: `https://x.com${pathname}${hash}`,
-    },
-    writable: true,
-    configurable: true,
-  });
-}
-
 describe('content bootstrap', () => {
+  let harness: ContentHarness;
+  let pdfAnswer: PdfPrintResponse;
+
+  function mountDefault(opts: Parameters<typeof mountContentHarness>[0] = {}): ContentHarness {
+    return mountContentHarness({
+      pathname: '/alice/status/222',
+      html: TWEET_HTML,
+      onSendMessage: (msg, cb) => {
+        if (msg.action === 'PDF_PRINT_REQUEST') return Promise.resolve(pdfAnswer);
+        cb?.(undefined);
+        return undefined;
+      },
+      ...opts,
+    });
+  }
+
   beforeEach(() => {
-    buildTweet();
-    sendMessage.mockClear();
-    writeText.mockReset().mockResolvedValue(undefined);
     pdfAnswer = { success: true };
-    savedSettings = {};
-    savedReview = undefined;
+    writeText.mockReset().mockResolvedValue(undefined);
+    harness = mountDefault();
   });
 
-  it('registers a single merged chrome.runtime.onMessage listener', () => {
-    expect(messageListeners).toHaveLength(1);
+  afterEach(() => {
+    disposeContentHarnesses();
+  });
+
+  it('registers a single merged chrome.runtime.onMessage listener and one onConnect listener', () => {
+    expect(harness.messageListeners.size).toBe(1);
+    expect(harness.connectListeners.size).toBe(1);
+  });
+
+  it('cleanly tears down listeners, injector observer, and active Selection UI on dispose()', () => {
+    const disconnectSpy = vi.spyOn(MutationObserver.prototype, 'disconnect');
+    try {
+      harness.storageLocal[SETTINGS_KEY] = { showInlineButton: true };
+      harness.emitStorageChange({ [SETTINGS_KEY]: { newValue: { showInlineButton: true } } });
+      expect(document.querySelectorAll('[data-xclipper-injected]')).toHaveLength(1);
+
+      const sel = harness.dispatchMessage({ action: 'XCLIPPER_SELECTION', enable: true });
+      expect(sel.response).toEqual({ ok: true });
+      expect(document.querySelectorAll('[data-xclipper-select]')).toHaveLength(1);
+
+      harness.dispose();
+
+      expect(harness.messageListeners.size).toBe(0);
+      expect(harness.connectListeners.size).toBe(0);
+      expect(harness.storageListeners.size).toBe(0);
+      expect(disconnectSpy).toHaveBeenCalledTimes(1);
+      expect(document.querySelectorAll('[data-xclipper-injected]')).toHaveLength(0);
+      expect(document.querySelectorAll('[data-xclipper-select]')).toHaveLength(0);
+
+      // Calling dispose() again is a safe no-op.
+      harness.dispose();
+      expect(disconnectSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      disconnectSpy.mockRestore();
+    }
   });
 
   it('returns false for unknown or empty messages without responding', () => {
-    const respond = vi.fn();
-    expect(messageListeners[0]({ action: 'UNKNOWN_ACTION' }, {}, respond)).toBe(false);
-    expect(messageListeners[0](null, {}, respond)).toBe(false);
-    expect(respond).not.toHaveBeenCalled();
+    const unknown = harness.dispatchMessage({ action: 'UNKNOWN_ACTION' });
+    expect(unknown.handled).toBe(false);
+    expect(unknown.responded).toBe(false);
+
+    const empty = harness.dispatchMessage(null);
+    expect(empty.handled).toBe(false);
+    expect(empty.responded).toBe(false);
   });
 
   it('routes EXPORT_PDF through the merged listener and records the export only on success', async () => {
-    const ok = await new Promise<unknown>((resolve) => {
-      const handled = messageListeners[0]({ action: 'EXPORT_PDF' }, {}, resolve);
-      expect(handled).toBe(true);
-    });
-    expect(ok).toEqual({ success: true });
-    expect(sendMessage).toHaveBeenCalledWith(
+    const okCall = harness.dispatchMessage({ action: 'EXPORT_PDF' });
+    expect(okCall.handled).toBe(true);
+    expect(await okCall.promise).toEqual({ success: true });
+    expect(harness.runtimeSendMessage).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'PDF_PRINT_REQUEST' })
     );
-    await vi.waitFor(() => expect(savedReview?.count).toBe(1));
+    await vi.waitFor(() =>
+      expect((harness.storageLocal[REVIEW_KEY] as ReviewState | undefined)?.count).toBe(1)
+    );
 
     pdfAnswer = { success: false, error: 'Print tab failed' };
-    const fail = await new Promise<unknown>((resolve) => {
-      const handled = messageListeners[0]({ action: 'EXPORT_PDF' }, {}, resolve);
-      expect(handled).toBe(true);
-    });
-    expect(fail).toEqual({ success: false, error: 'Print tab failed' });
+    const failCall = harness.dispatchMessage({ action: 'EXPORT_PDF' });
+    expect(failCall.handled).toBe(true);
+    expect(await failCall.promise).toEqual({ success: false, error: 'Print tab failed' });
     await Promise.resolve();
-    expect(savedReview?.count).toBe(1);
+    expect((harness.storageLocal[REVIEW_KEY] as ReviewState | undefined)?.count).toBe(1);
   });
 
   it('routes XCLIPPER_AUTOEXTRACT pdf through the merged listener and records the export only on success', async () => {
-    const ok = await new Promise<unknown>((resolve) => {
-      const handled = messageListeners[0](
-        { action: 'XCLIPPER_AUTOEXTRACT', subAction: 'pdf' },
-        {},
-        resolve
-      );
-      expect(handled).toBe(true);
-    });
-    expect(ok).toEqual({ ok: true });
-    await vi.waitFor(() => expect(savedReview?.count).toBe(1));
+    const okCall = harness.dispatchMessage({ action: 'XCLIPPER_AUTOEXTRACT', subAction: 'pdf' });
+    expect(okCall.handled).toBe(true);
+    expect(await okCall.promise).toEqual({ ok: true });
+    await vi.waitFor(() =>
+      expect((harness.storageLocal[REVIEW_KEY] as ReviewState | undefined)?.count).toBe(1)
+    );
 
     pdfAnswer = { success: false, error: 'Print blocked' };
-    const fail = await new Promise<unknown>((resolve) => {
-      messageListeners[0]({ action: 'XCLIPPER_AUTOEXTRACT', subAction: 'pdf' }, {}, resolve);
-    });
-    expect(fail).toEqual({ ok: false, error: 'Print blocked' });
+    const failCall = harness.dispatchMessage({ action: 'XCLIPPER_AUTOEXTRACT', subAction: 'pdf' });
+    expect(await failCall.promise).toEqual({ ok: false, error: 'Print blocked' });
     await Promise.resolve();
-    expect(savedReview?.count).toBe(1);
+    expect((harness.storageLocal[REVIEW_KEY] as ReviewState | undefined)?.count).toBe(1);
   });
 
   it('routes XCLIPPER_HARVEST, XCLIPPER_HARVEST_RESET, and XCLIPPER_SELECTION through the single merged listener', () => {
-    buildTweet('/i/bookmarks');
-    const harvestResp = vi.fn();
-    expect(messageListeners[0]({ action: 'XCLIPPER_HARVEST' }, {}, harvestResp)).toBe(false);
-    expect(harvestResp).toHaveBeenCalledWith({
+    harness.setLocation('/i/bookmarks');
+    const harvest = harness.dispatchMessage({ action: 'XCLIPPER_HARVEST' });
+    expect(harvest.handled).toBe(false);
+    expect(harvest.response).toEqual({
       source: 'bookmarks',
       urls: ['https://x.com/alice/status/222'],
     });
 
-    const resetResp = vi.fn();
-    expect(messageListeners[0]({ action: 'XCLIPPER_HARVEST_RESET' }, {}, resetResp)).toBe(false);
-    expect(resetResp).toHaveBeenCalledWith({ count: 1 });
+    const reset = harness.dispatchMessage({ action: 'XCLIPPER_HARVEST_RESET' });
+    expect(reset.handled).toBe(false);
+    expect(reset.response).toEqual({ count: 1 });
 
-    const selResp = vi.fn();
-    expect(
-      messageListeners[0]({ action: 'XCLIPPER_SELECTION', enable: true }, {}, selResp)
-    ).toBe(false);
-    expect(selResp).toHaveBeenCalledWith({ ok: true });
+    const selOn = harness.dispatchMessage({ action: 'XCLIPPER_SELECTION', enable: true });
+    expect(selOn.handled).toBe(false);
+    expect(selOn.response).toEqual({ ok: true });
     expect(document.querySelectorAll('[data-xclipper-select]')).toHaveLength(1);
 
-    expect(
-      messageListeners[0]({ action: 'XCLIPPER_SELECTION', enable: false }, {}, selResp)
-    ).toBe(false);
+    const selOff = harness.dispatchMessage({ action: 'XCLIPPER_SELECTION', enable: false });
+    expect(selOff.handled).toBe(false);
     expect(document.querySelectorAll('[data-xclipper-select]')).toHaveLength(0);
   });
 
@@ -183,8 +167,9 @@ describe('content bootstrap', () => {
 
     // Enabling the inline button via settings injects the button and wires it
     // directly to autoTriggers.
-    savedSettings = { showInlineButton: true, inlineButtonCopies: true };
-    for (const fn of storageListeners) fn({ xclipper_settings: { newValue: savedSettings } }, 'local');
+    const nextSettings = { showInlineButton: true, inlineButtonCopies: true };
+    harness.storageLocal[SETTINGS_KEY] = nextSettings;
+    harness.emitStorageChange({ [SETTINGS_KEY]: { newValue: nextSettings } });
 
     const btn = document.querySelector<HTMLElement>('[data-xclipper-injected]');
     expect(btn).not.toBeNull();
@@ -194,10 +179,6 @@ describe('content bootstrap', () => {
       expect(writeText).toHaveBeenCalledWith(expect.stringContaining('Hello world'))
     );
     expect(closeSpy).not.toHaveBeenCalled();
-
-    // Disable inline button so subsequent tests stay clean.
-    savedSettings = {};
-    for (const fn of storageListeners) fn({ xclipper_settings: { newValue: savedSettings } }, 'local');
   });
 
   it('registers only content.js on *://x.com/* in manifest.json so SPA navigation to /status/ needs no reload', () => {
@@ -211,46 +192,30 @@ describe('content bootstrap', () => {
     expect(manifest.content_scripts[0].js).toEqual(['content.js']);
   });
 
-  it('answers SINGLE_READINESS_PROBE after SPA navigation from a non-status page, ignores triggers off /status/, and does not leak observers on re-import', async () => {
-    // Load content.ts while sitting on Bookmarks (which also renders <article> cells) with a hash marker
+  it('answers SINGLE_READINESS_PROBE after SPA navigation from a non-status page and ignores triggers off /status/', async () => {
+    harness.dispose();
+
     const replaceState = vi.spyOn(history, 'replaceState').mockImplementation(() => {});
-    const disconnectSpy = vi.spyOn(MutationObserver.prototype, 'disconnect');
     const addSpy = vi.spyOn(window, 'addEventListener');
     try {
-      vi.resetModules();
-      messageListeners.length = 0;
-      document.body.innerHTML = `<main><article role="article"><div data-testid="tweetText"><span>Bookmark cell</span></div></article></main>`;
-      Object.defineProperty(window, 'location', {
-        value: {
-          ...window.location,
-          pathname: '/i/history',
-          search: '',
-          hash: '#xclipper=copy',
-          href: 'https://x.com/i/history#xclipper=copy',
-        },
-        writable: true,
-        configurable: true,
+      harness = mountDefault({
+        pathname: '/i/history',
+        hash: '#xclipper=copy',
+        html: `<main><article role="article"><div data-testid="tweetText"><span>Bookmark cell</span></div></article></main>`,
       });
-
-      await import('../src/content/content');
       await Promise.resolve();
-      expect(disconnectSpy).toHaveBeenCalledTimes(1);
       expect(addSpy).not.toHaveBeenCalledWith('xclipper:autoextract', expect.anything());
       expect(replaceState).not.toHaveBeenCalled();
       expect(writeText).not.toHaveBeenCalled();
 
-      const probe = (): SingleReadinessInfo | undefined => {
-        let result: SingleReadinessInfo | undefined;
-        messageListeners[0]({ action: 'SINGLE_READINESS_PROBE' }, {}, (res) => {
-          result = res as SingleReadinessInfo;
-        });
-        return result;
-      };
+      const probe = (): SingleReadinessInfo =>
+        harness.dispatchMessage({ action: 'SINGLE_READINESS_PROBE' }).response as SingleReadinessInfo;
 
       expect(probe()).toEqual({ ready: false });
 
       // Simulate X SPA navigation from Bookmarks to a single tweet without reloading
-      buildTweet('/alice/status/222');
+      document.body.innerHTML = TWEET_HTML;
+      harness.setLocation('/alice/status/222');
       expect(probe()).toEqual({
         ready: true,
         kind: 'tweet',
@@ -261,57 +226,71 @@ describe('content bootstrap', () => {
       });
     } finally {
       addSpy.mockRestore();
-      disconnectSpy.mockRestore();
       replaceState.mockRestore();
     }
   });
 });
 
 describe('auto-triggers hash markers', () => {
+  let harness: ContentHarness;
+  let pdfAnswer: PdfPrintResponse;
+
   beforeEach(() => {
-    writeText.mockReset().mockResolvedValue(undefined);
-    sendMessage.mockClear();
     pdfAnswer = { success: true };
-    savedSettings = {};
-    savedReview = undefined;
+    writeText.mockReset().mockResolvedValue(undefined);
+    harness = mountContentHarness({
+      pathname: '/alice/status/222',
+      html: TWEET_HTML,
+      onSendMessage: (msg, cb) => {
+        if (msg.action === 'PDF_PRINT_REQUEST') return Promise.resolve(pdfAnswer);
+        cb?.(undefined);
+        return undefined;
+      },
+    });
+  });
+
+  afterEach(() => {
+    disposeContentHarnesses();
   });
 
   it('matches copy-txt before bare copy and strips both #xclipper and #xclipper_single markers', async () => {
     const replaceState = vi.spyOn(history, 'replaceState').mockImplementation(() => {});
-    buildTweet('/alice/status/222', '#xclipper=copy-txt&xclipper_single=1');
+    try {
+      harness.setLocation('/alice/status/222', '#xclipper=copy-txt&xclipper_single=1');
+      const triggers = createAutoTriggers();
+      expect(triggers.runHashTrigger(window.location.hash)).toBe(true);
 
-    const { createAutoTriggers } = await import('../src/content/auto-triggers');
-    const triggers = createAutoTriggers();
-    expect(triggers.runHashTrigger(window.location.hash)).toBe(true);
-
-    await vi.waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
-    // Plain text format (txt), not Markdown frontmatter.
-    expect(writeText.mock.calls[0][0]).not.toMatch(/^---/);
-    expect(writeText.mock.calls[0][0]).toContain('Hello world');
-    expect(replaceState).toHaveBeenCalledWith(null, '', '/alice/status/222');
-    replaceState.mockRestore();
+      await vi.waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
+      // Plain text format (txt), not Markdown frontmatter.
+      expect(writeText.mock.calls[0][0]).not.toMatch(/^---/);
+      expect(writeText.mock.calls[0][0]).toContain('Hello world');
+      expect(replaceState).toHaveBeenCalledWith(null, '', '/alice/status/222');
+    } finally {
+      replaceState.mockRestore();
+    }
   });
 
   it('triggers PDF export for #xclipper=pdf and records the export exactly once on success', async () => {
     const replaceState = vi.spyOn(history, 'replaceState').mockImplementation(() => {});
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
-      buildTweet('/alice/status/222', '#xclipper=pdf');
-      const { createAutoTriggers } = await import('../src/content/auto-triggers');
+      harness.setLocation('/alice/status/222', '#xclipper=pdf');
       const triggers = createAutoTriggers();
 
       expect(triggers.runHashTrigger(window.location.hash)).toBe(true);
       await vi.waitFor(
         () =>
-          expect(sendMessage).toHaveBeenCalledWith(
+          expect(harness.runtimeSendMessage).toHaveBeenCalledWith(
             expect.objectContaining({ action: 'PDF_PRINT_REQUEST' })
           ),
         { timeout: 3000 }
       );
-      await vi.waitFor(() => expect(savedReview?.count).toBe(1));
+      await vi.waitFor(() =>
+        expect((harness.storageLocal[REVIEW_KEY] as ReviewState | undefined)?.count).toBe(1)
+      );
       // Allow any duplicate microtask to settle and confirm count stays 1
       await Promise.resolve();
-      expect(savedReview?.count).toBe(1);
+      expect((harness.storageLocal[REVIEW_KEY] as ReviewState | undefined)?.count).toBe(1);
       expect(replaceState).toHaveBeenCalledWith(null, '', '/alice/status/222');
 
       // Failed hash-triggered PDF must not increment the export count
@@ -319,15 +298,14 @@ describe('auto-triggers hash markers', () => {
       expect(triggers.runHashTrigger('#xclipper=pdf')).toBe(true);
       await vi.waitFor(() => expect(consoleError).toHaveBeenCalledTimes(1), { timeout: 3000 });
       await Promise.resolve();
-      expect(savedReview?.count).toBe(1);
+      expect((harness.storageLocal[REVIEW_KEY] as ReviewState | undefined)?.count).toBe(1);
     } finally {
       consoleError.mockRestore();
       replaceState.mockRestore();
     }
   });
 
-  it('ignores non-trigger hashes like #xclipper=batch and #xclipper=fulltext', async () => {
-    const { createAutoTriggers } = await import('../src/content/auto-triggers');
+  it('ignores non-trigger hashes like #xclipper=batch and #xclipper=fulltext', () => {
     const triggers = createAutoTriggers();
     expect(triggers.runHashTrigger('#xclipper=batch')).toBe(false);
     expect(triggers.runHashTrigger('#xclipper=fulltext')).toBe(false);
