@@ -1,6 +1,7 @@
-// The four export flows (Download / Copy / PDF / Add to Obsidian) plus the
-// shared extraction call and the status/loading UI they drive. Snapshots the
-// current form settings via readSettingsForm(); it does not own any settings state.
+// Single Export view controller: owns the Single readiness strip, format
+// popover, Save locally segmented control, Single media consent/reload (with
+// one reload path), and the four Single export flows (Download / Copy / PDF /
+// Add to Obsidian).
 
 import type {
   ExtractResponse,
@@ -28,24 +29,16 @@ import {
 import { recordExport } from '../shared/review-prompt';
 import { hostMatches } from '../shared/media';
 import { isStatusUrl } from '../shared/x-routes';
-import type { SettingsForm } from './settings-form';
-import { POPUP_EVENTS } from './events';
 import type { BatchFormat, Settings } from '../shared/settings';
 import type { PopupDom } from './dom';
+import { t } from './i18n';
+import { parseSaveLocal, saveLocalFromSettings, type SaveLocal } from './settings-form';
 import { SURFACE_PRIORITY, type SurfaceStack } from './surfaces';
+import type { XAccess } from './x-access';
 
 type LoadingTarget = 'download' | 'copy' | 'obsidian' | 'pdf';
 
 const SINGLE_RELOAD_TIMEOUT_MS = 10_000;
-
-const localize = (key: string, fallback: string): string =>
-  chrome.i18n.getMessage(key) || fallback;
-
-function localizeWith(key: string, fallback: string, subs: string[]): string {
-  const msg = chrome.i18n.getMessage(key, subs);
-  if (msg) return msg;
-  return subs.reduce((acc, sub, i) => acc.replace(`$${i + 1}`, sub), fallback);
-}
 
 function formatReadinessCounts(info: SingleReadinessInfo): string {
   const parts: string[] = [];
@@ -57,16 +50,16 @@ function formatReadinessCounts(info: SingleReadinessInfo): string {
     const formattedPosts = info.postCount.toLocaleString();
     parts.push(
       info.postCount === 1
-        ? localizeWith('single_count_post', '$1 post', [formattedPosts])
-        : localizeWith('single_count_posts', '$1 posts', [formattedPosts])
+        ? t('single_count_post', '$1 post', [formattedPosts])
+        : t('single_count_posts', '$1 posts', [formattedPosts])
     );
   }
   if (typeof info.mediaCount === 'number' && info.mediaCount > 0) {
     const formattedMedia = info.mediaCount.toLocaleString();
     parts.push(
       info.mediaCount === 1
-        ? localizeWith('single_count_media_one', '$1 media', [formattedMedia])
-        : localizeWith('single_count_media', '$1 media', [formattedMedia])
+        ? t('single_count_media_one', '$1 media', [formattedMedia])
+        : t('single_count_media', '$1 media', [formattedMedia])
     );
   }
   return parts.join(' · ');
@@ -76,19 +69,19 @@ function formatReadinessCounts(info: SingleReadinessInfo): string {
 // busy (SINGLE_EXPORT_STATE). Not an error to show.
 class ExportBusyError extends Error {}
 
-type SettingsFormActionsDeps = Pick<
-  SettingsForm,
-  'readSingleFormat' | 'applySingleFormat' | 'persistAll' | 'readSettingsForm'
->;
+export interface SingleViewDeps {
+  xAccess: XAccess;
+  surfaces: SurfaceStack;
+  readSettings: () => Settings;
+  onFormatChange: (format: BatchFormat) => void;
+  onSaveLocalChange: (value: SaveLocal) => void;
+}
 
-export function createActions(
-  dom: PopupDom,
-  settingsForm: SettingsFormActionsDeps,
-  surfaces: SurfaceStack,
-  signal: AbortSignal
-) {
+export function createSingleView(dom: PopupDom, deps: SingleViewDeps, signal: AbortSignal) {
   const {
     doc,
+    viewMain,
+    panelSingle,
     btnDownload,
     btnCopy,
     btnPdf,
@@ -96,7 +89,19 @@ export function createActions(
     btnSingleReadinessReload,
     fmtButtons,
     btnFmtTrigger,
+    fmtTriggerValue,
     fmtMenu,
+    saveLocalSingle,
+    saveLocalSingleButtons,
+    saveLocalSingleCard,
+    singleMediaMdNote,
+    singleMediaPermissionCard,
+    btnSingleMediaAllow,
+    btnSingleMediaCancel,
+    singleMediaReloadCard,
+    btnSingleMediaReload,
+    btnSingleMediaReloadDismiss,
+    singleObsidianMdNote,
     singleReadinessCounts,
     singleReadinessPill,
     singleReadinessStatus,
@@ -104,7 +109,7 @@ export function createActions(
     statusEl,
   } = dom;
 
-  const { readSingleFormat, applySingleFormat, persistAll, readSettingsForm } = settingsForm;
+  const { xAccess, surfaces, readSettings, onFormatChange, onSaveLocalChange } = deps;
 
   // Every button the export flows disable while one of them is running.
   // Controls stay visually active/clickable off x.com so clicking surfaces an
@@ -151,6 +156,8 @@ export function createActions(
     },
   };
 
+  let currentFormat: BatchFormat = 'md';
+  let committedSaveLocal: SaveLocal = 'off';
   let exportLoading = false;
   let resolvingTarget = false;
   let probedTabId: number | undefined;
@@ -185,12 +192,100 @@ export function createActions(
     { once: true }
   );
 
+  // ─── Format popover & Save locally segmented control ────────────────
+
+  function renderSaveLocalButtons(value: SaveLocal): void {
+    for (const btn of saveLocalSingleButtons) {
+      const active = btn.dataset.saveLocal === value;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    }
+  }
+
+  function focusActiveSaveLocalButton(): void {
+    const activeBtn = saveLocalSingleButtons.find(
+      (b) => b.getAttribute('aria-pressed') === 'true'
+    );
+    activeBtn?.focus();
+  }
+
+  function applyFormat(fmt: BatchFormat): void {
+    currentFormat = fmt;
+    let activeBtn: HTMLButtonElement | undefined;
+    for (const b of fmtButtons) {
+      const active = b.dataset.format === fmt;
+      b.setAttribute('aria-checked', String(active));
+      b.classList.toggle('active', active);
+      if (active) activeBtn = b;
+    }
+    if (fmtTriggerValue) {
+      const icon = activeBtn?.querySelector('.xc-fmt-icon');
+      const ext = activeBtn?.querySelector('.xc-fmt-ext');
+      if (icon && ext) {
+        fmtTriggerValue.replaceChildren(icon.cloneNode(true), ext.cloneNode(true));
+      } else {
+        fmtTriggerValue.textContent = `.${fmt}`;
+      }
+    }
+
+    const nonMd = fmt !== 'md';
+    saveLocalSingleCard?.classList.toggle('disabled', nonMd);
+    if (nonMd) saveLocalSingle?.setAttribute('aria-describedby', 'single-media-md-note');
+    else saveLocalSingle?.removeAttribute('aria-describedby');
+    for (const btn of saveLocalSingleButtons) btn.disabled = nonMd;
+    singleMediaMdNote?.classList.toggle('hidden', !nonMd);
+    singleObsidianMdNote?.classList.toggle('hidden', !nonMd);
+    if (nonMd) {
+      singleMediaPermissionCard?.classList.add('hidden');
+      singleMediaReloadCard?.classList.add('hidden');
+    }
+  }
+
+  function syncSaveLocal(value: SaveLocal): void {
+    committedSaveLocal = value;
+    renderSaveLocalButtons(value);
+    singleMediaPermissionCard?.classList.add('hidden');
+    if (value !== 'media') singleMediaReloadCard?.classList.add('hidden');
+  }
+
+  function applySettings(
+    settings: Pick<Settings, 'singleFormat' | 'downloadImages' | 'saveVideos'>
+  ): void {
+    committedSaveLocal = saveLocalFromSettings(settings);
+    renderSaveLocalButtons(committedSaveLocal);
+    applyFormat(settings.singleFormat);
+  }
+
   function closeFormatMenu(restoreFocus: boolean): void {
     if (!fmtMenu || fmtMenu.classList.contains('hidden')) return;
     fmtMenu.classList.add('hidden');
     btnFmtTrigger?.setAttribute('aria-expanded', 'false');
     if (restoreFocus && !btnFmtTrigger?.disabled) btnFmtTrigger?.focus();
   }
+
+  function dismissSingleMediaConsent(restoreFocus: boolean): void {
+    if (!singleMediaPermissionCard || singleMediaPermissionCard.classList.contains('hidden')) {
+      return;
+    }
+    singleMediaPermissionCard.classList.add('hidden');
+    if (restoreFocus) focusActiveSaveLocalButton();
+  }
+
+  function dismissSingleMediaReload(restoreFocus: boolean): void {
+    if (!singleMediaReloadCard || singleMediaReloadCard.classList.contains('hidden')) {
+      return;
+    }
+    singleMediaReloadCard.classList.add('hidden');
+    if (restoreFocus) focusActiveSaveLocalButton();
+  }
+
+  function commitSaveLocal(nextValue: SaveLocal): void {
+    committedSaveLocal = nextValue;
+    renderSaveLocalButtons(nextValue);
+    onSaveLocalChange(nextValue);
+  }
+
+  // ─── Status & loading UI ────────────────────────────────────────────
 
   function clearStatus(): void {
     if (statusHideTimer !== undefined) {
@@ -235,11 +330,13 @@ export function createActions(
       const label = cfg.button.querySelector('.btn-label');
       if (label) {
         label.textContent = active
-          ? chrome.i18n.getMessage(cfg.busyKey) || cfg.busyFallback
-          : chrome.i18n.getMessage(cfg.idleKey) || cfg.idleFallback;
+          ? t(cfg.busyKey, cfg.busyFallback)
+          : t(cfg.idleKey, cfg.idleFallback);
       }
     }
   }
+
+  // ─── Content-script handoff port & readiness strip ──────────────────
 
   async function connectToTab(): Promise<void> {
     if (signal.aborted) return;
@@ -290,7 +387,7 @@ export function createActions(
       tabPort = null;
       onExtractResult?.(undefined);
       onExtractResult = null;
-      onDownloadResult?.(chrome.i18n.getMessage('download_failed') || 'Download failed.');
+      onDownloadResult?.(t('download_failed', 'Download failed.'));
       onDownloadResult = null;
     });
     tabPort = port;
@@ -314,7 +411,7 @@ export function createActions(
       const response: DownloadResponse | undefined = await chrome.runtime.sendMessage(request);
       return response?.success
         ? null
-        : response?.error || chrome.i18n.getMessage('download_failed') || 'Download failed.';
+        : response?.error || t('download_failed', 'Download failed.');
     }
     return new Promise((resolve) => {
       onDownloadResult = resolve;
@@ -334,22 +431,16 @@ export function createActions(
     if (singleReadinessStatus) {
       if (info.ready) {
         if (info.kind === 'thread') {
-          singleReadinessStatus.textContent = localize('single_status_thread_ready', 'Thread ready');
+          singleReadinessStatus.textContent = t('single_status_thread_ready', 'Thread ready');
         } else if (info.kind === 'article') {
-          singleReadinessStatus.textContent = localize(
-            'single_status_article_ready',
-            'Article ready'
-          );
+          singleReadinessStatus.textContent = t('single_status_article_ready', 'Article ready');
         } else {
-          singleReadinessStatus.textContent = localize('single_status_post_ready', 'Post ready');
+          singleReadinessStatus.textContent = t('single_status_post_ready', 'Post ready');
         }
       } else if (info.needsReload) {
-        singleReadinessStatus.textContent = localize('single_status_reload', 'Reload needed');
+        singleReadinessStatus.textContent = t('single_status_reload', 'Reload needed');
       } else {
-        singleReadinessStatus.textContent = localize(
-          'single_status_waiting',
-          'Waiting for X post'
-        );
+        singleReadinessStatus.textContent = t('single_status_waiting', 'Waiting for X post');
       }
     }
 
@@ -364,19 +455,19 @@ export function createActions(
         const subText =
           info.handle && info.summary
             ? `${info.handle} — ${info.summary}`
-            : info.handle || info.summary || localize('single_ready_sub_fallback', 'Ready to clip.');
+            : info.handle || info.summary || t('single_ready_sub_fallback', 'Ready to clip.');
         singleReadinessSub.textContent = subText;
         singleReadinessSub.title = subText;
         singleReadinessSub.classList.remove('is-muted');
       } else if (info.needsReload) {
-        singleReadinessSub.textContent = localize(
+        singleReadinessSub.textContent = t(
           'single_reload_sub',
           'Reload this post so XClipper can read it.'
         );
         singleReadinessSub.removeAttribute('title');
         singleReadinessSub.classList.add('is-muted');
       } else {
-        singleReadinessSub.textContent = localize(
+        singleReadinessSub.textContent = t(
           'single_waiting_sub',
           'Open a post, thread, or article on x.com to clip.'
         );
@@ -388,7 +479,7 @@ export function createActions(
     if (btnSingleReadinessReload) {
       btnSingleReadinessReload.classList.toggle('hidden', !info.needsReload);
       btnSingleReadinessReload.disabled = false;
-      btnSingleReadinessReload.textContent = localize('single_reload_post', 'Reload post');
+      btnSingleReadinessReload.textContent = t('single_reload_post', 'Reload post');
     }
   }
 
@@ -404,16 +495,46 @@ export function createActions(
     }
   }
 
-  async function reloadSingleStatusTab(): Promise<void> {
+  function finishMediaReloadButton(hideCard: boolean): void {
+    if (btnSingleMediaReload) {
+      btnSingleMediaReload.disabled = false;
+      btnSingleMediaReload.textContent = t('single_reload_post', 'Reload post');
+    }
+    if (hideCard) singleMediaReloadCard?.classList.add('hidden');
+  }
+
+  // Single reload path shared by the Readiness Strip's Reload button and the
+  // post-permission Single Media Reload card. Never triggered silently.
+  async function reloadSingleStatusTab(source: 'readiness' | 'media'): Promise<void> {
     if (singleReloading || signal.aborted) return;
+    if (source === 'readiness' && probedTabId === undefined) return;
     singleReloading = true;
+
+    const reloadLabel = t('batch_step_reloading', 'Reloading…');
+    if (source === 'readiness' && btnSingleReadinessReload) {
+      btnSingleReadinessReload.disabled = true;
+      btnSingleReadinessReload.textContent = reloadLabel;
+    }
+    if (source === 'media' && btnSingleMediaReload) {
+      btnSingleMediaReload.disabled = true;
+      btnSingleMediaReload.textContent = reloadLabel;
+    }
+
+    const resetOnAbortOrEarlyReturn = (): void => {
+      singleReloading = false;
+      if (signal.aborted) return;
+      finishMediaReloadButton(source === 'media');
+      if (source === 'readiness' && btnSingleReadinessReload) {
+        btnSingleReadinessReload.disabled = false;
+        btnSingleReadinessReload.textContent = t('single_reload_post', 'Reload post');
+      }
+    };
 
     let tab: chrome.tabs.Tab | undefined;
     try {
       [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     } catch {
-      singleReloading = false;
-      if (!signal.aborted) window.dispatchEvent(new Event(POPUP_EVENTS.singleReloadDone));
+      resetOnAbortOrEarlyReturn();
       return;
     }
     if (signal.aborted) {
@@ -423,8 +544,7 @@ export function createActions(
 
     const targetId = tab?.id ?? probedTabId;
     if (targetId === undefined || (tab?.url && !isStatusUrl(tab.url))) {
-      singleReloading = false;
-      window.dispatchEvent(new Event(POPUP_EVENTS.singleReloadDone));
+      resetOnAbortOrEarlyReturn();
       return;
     }
 
@@ -437,7 +557,7 @@ export function createActions(
         await probeAndRenderSingleReadiness();
       } finally {
         singleReloading = false;
-        if (!signal.aborted) window.dispatchEvent(new Event(POPUP_EVENTS.singleReloadDone));
+        if (!signal.aborted) finishMediaReloadButton(true);
       }
     };
 
@@ -505,10 +625,12 @@ export function createActions(
     renderSingleReadiness(info);
   }
 
-  async function refreshSingleReadiness(): Promise<void> {
+  async function refreshReadiness(): Promise<void> {
     if (singleReloading || signal.aborted) return;
     await probeAndRenderSingleReadiness();
   }
+
+  // ─── Single export flows ────────────────────────────────────────────
 
   // Confirm the active tab is a clippable x.com status page and transition into
   // loading state. Off x.com or on non-status pages, surfaces an inline info
@@ -526,7 +648,7 @@ export function createActions(
 
       if (!tab?.id) {
         showStatus(
-          localize('error_no_tab', 'Couldn’t access the current tab. Try reopening the popup.'),
+          t('error_no_tab', 'Couldn’t access the current tab. Try reopening the popup.'),
           'error'
         );
         return null;
@@ -534,16 +656,13 @@ export function createActions(
 
       const url = tab.url || '';
       if (!hostMatches(url, 'x.com', 'www.x.com')) {
-        showStatus(localize('footer_hint', 'Open a post or article on x.com first.'), 'info');
+        showStatus(t('footer_hint', 'Open a post or article on x.com first.'), 'info');
         return null;
       }
 
       if (!isStatusUrl(url)) {
         showStatus(
-          localize(
-            'error_specific_page',
-            'Open a specific post or article page (URL with /status/).'
-          ),
+          t('error_specific_page', 'Open a specific post or article page (URL with /status/).'),
           'info'
         );
         return null;
@@ -557,8 +676,6 @@ export function createActions(
     }
   }
 
-  // Ask the active tab's content script for the extracted post. Caller must have
-  // entered loading state on a verified x.com status tab via beginSingleExport().
   async function extractContent(
     delivery: Delivery,
     format: BatchFormat,
@@ -584,18 +701,14 @@ export function createActions(
         })
       : undefined;
 
-    // After an extension reload the content script already in the tab is
-    // orphaned and can't answer, so the port closes without a result. Surface
-    // the "reload the page" hint.
     if (response === 'busy') throw new ExportBusyError();
     if (!response) {
-      throw new Error(chrome.i18n.getMessage('error_reload') || 'Reload the page and try again.');
+      throw new Error(t('error_reload', 'Reload the page and try again.'));
     }
     if (!response.success || !response.data) {
       throw new Error(
         response.error ||
-          chrome.i18n.getMessage('error_failed') ||
-          'Couldn’t read this post. Reload the page and try again.'
+          t('error_failed', 'Couldn’t read this post. Reload the page and try again.')
       );
     }
 
@@ -623,26 +736,24 @@ export function createActions(
     },
     download: downloadThroughTab,
     openObsidian(url) {
-      // Navigate the popup itself to the obsidian:// URL. The OS handler picks
-      // it up; the popup closes either way, so we don't leave a blank tab.
       window.location.href = url;
     },
   };
 
   function showDeliveryStatus(result: DeliveryResult): void {
     if (!result.ok) {
-      showStatus(formatDeliveryFailure(result, localize), 'error');
+      showStatus(formatDeliveryFailure(result, t), 'error');
       return;
     }
 
     if (result.videoUnresolved) {
-      showStatus(localize(...VIDEO_UNRESOLVED_NOTICE), 'info');
+      showStatus(t(...VIDEO_UNRESOLVED_NOTICE), 'info');
       return;
     }
 
     if (result.delivery === 'obsidian') {
       showStatus(
-        `✓ ${localize('obsidian_opened', 'Note copied to clipboard. Opening Obsidian…')}`,
+        `✓ ${t('obsidian_opened', 'Note copied to clipboard. Opening Obsidian…')}`,
         'success'
       );
       return;
@@ -664,13 +775,13 @@ export function createActions(
       const [key, fallback] =
         labels[result.type] ??
         (result.delivery === 'copy' ? ['copied', 'Copied!'] : ['downloaded', 'Downloaded!']);
-      showStatus(`✓ ${localize(key, fallback)}`, 'success');
+      showStatus(`✓ ${t(key, fallback)}`, 'success');
       return;
     }
 
     const key = result.delivery === 'copy' ? 'copied' : 'downloaded';
     const fallback = result.delivery === 'copy' ? 'Copied!' : 'Downloaded!';
-    showStatus(`✓ .${result.ext} ${localize(key, fallback)}`, 'success');
+    showStatus(`✓ .${result.ext} ${t(key, fallback)}`, 'success');
   }
 
   async function runSingleExport(delivery: Delivery, format: BatchFormat): Promise<void> {
@@ -678,7 +789,7 @@ export function createActions(
       const tabId = await beginSingleExport(delivery);
       if (tabId === null || signal.aborted) return;
 
-      const settings = readSettingsForm();
+      const settings = readSettings();
       const data = await extractContent(delivery, format, settings);
       if (signal.aborted) return;
       const result = await deliver(data, { delivery, format }, settings, popupDeliveryHost);
@@ -701,41 +812,132 @@ export function createActions(
     const message =
       err instanceof Error
         ? err.message
-        : chrome.i18n.getMessage('error_unexpected') ||
-          'Something went wrong. Reload the page and try again.';
+        : t('error_unexpected', 'Something went wrong. Reload the page and try again.');
 
     if (message.includes('Receiving end does not exist')) {
-      showStatus(
-        chrome.i18n.getMessage('error_reload') || 'Reload the page and try again.',
-        'error'
-      );
+      showStatus(t('error_reload', 'Reload the page and try again.'), 'error');
     } else {
       showStatus(message, 'error');
     }
     setLoading(false);
   }
 
-  // Wires the four export buttons. Call once on popup mount.
+  // Wires Single view controls, surfaces, and export flows. Call once on mount.
   function init(): void {
     tabPortReady = connectToTab();
-    void refreshSingleReadiness();
+    void refreshReadiness();
 
+    xAccess.refreshXAccess();
+    xAccess.onXAccessChange((granted) => {
+      if (signal.aborted) return;
+      if (granted) singleMediaPermissionCard?.classList.add('hidden');
+    });
+
+    surfaces.register({
+      scope: 'single',
+      priority: SURFACE_PRIORITY.singleFormatMenu,
+      isOpen: () => Boolean(fmtMenu && !fmtMenu.classList.contains('hidden')),
+      dismiss: closeFormatMenu,
+    });
+    surfaces.register({
+      scope: 'single',
+      priority: SURFACE_PRIORITY.singleMediaConsent,
+      isOpen: () =>
+        Boolean(singleMediaPermissionCard && !singleMediaPermissionCard.classList.contains('hidden')),
+      dismiss: dismissSingleMediaConsent,
+    });
+    surfaces.register({
+      scope: 'single',
+      priority: SURFACE_PRIORITY.singleMediaReload,
+      isOpen: () =>
+        Boolean(singleMediaReloadCard && !singleMediaReloadCard.classList.contains('hidden')),
+      dismiss: dismissSingleMediaReload,
+    });
+
+    // ─── Single readiness & media reload buttons (one reload path) ───
     btnSingleReadinessReload?.addEventListener(
       'click',
       () => {
-        if (probedTabId === undefined) return;
-        btnSingleReadinessReload.disabled = true;
-        btnSingleReadinessReload.textContent = localize('batch_step_reloading', 'Reloading…');
-        void reloadSingleStatusTab();
+        void reloadSingleStatusTab('readiness');
+      },
+      { signal }
+    );
+    btnSingleMediaReload?.addEventListener(
+      'click',
+      () => {
+        void reloadSingleStatusTab('media');
+      },
+      { signal }
+    );
+    btnSingleMediaReloadDismiss?.addEventListener(
+      'click',
+      () => {
+        dismissSingleMediaReload(true);
       },
       { signal }
     );
 
-    window.addEventListener(
-      POPUP_EVENTS.singleReloadRequest,
-      (e) => {
-        e.preventDefault();
-        void reloadSingleStatusTab();
+    // ─── Save locally segmented control & media consent ───
+    for (const btn of saveLocalSingleButtons) {
+      btn.addEventListener(
+        'click',
+        () => {
+          const nextValue = parseSaveLocal(btn.dataset.saveLocal || 'off');
+          if (nextValue === 'media' && !xAccess.hasXAccess()) {
+            singleMediaReloadCard?.classList.add('hidden');
+            singleMediaPermissionCard?.classList.remove('hidden');
+            return;
+          }
+          singleMediaPermissionCard?.classList.add('hidden');
+          if (nextValue !== 'media') singleMediaReloadCard?.classList.add('hidden');
+          commitSaveLocal(nextValue);
+        },
+        { signal }
+      );
+    }
+
+    // Firefox requires chrome.permissions.request() synchronously inside the
+    // click handler (delegated to xAccess.requestXAccess). Once granted on a
+    // clippable status tab, offer an explicit Reload post card — never call
+    // chrome.tabs.reload() silently (#237).
+    btnSingleMediaAllow?.addEventListener(
+      'click',
+      () => {
+        const previous = committedSaveLocal;
+        xAccess.requestXAccess({
+          onOptimistic: () => {
+            commitSaveLocal('media');
+          },
+          onResult: (granted) => {
+            singleMediaPermissionCard?.classList.add('hidden');
+            if (!granted) {
+              commitSaveLocal(previous);
+              return;
+            }
+            commitSaveLocal('media');
+            void chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
+              if (
+                signal.aborted ||
+                !isStatusUrl(tab?.url) ||
+                viewMain?.classList.contains('hidden') ||
+                panelSingle?.classList.contains('hidden') ||
+                currentFormat !== 'md'
+              ) {
+                return;
+              }
+              finishMediaReloadButton(false);
+              singleMediaReloadCard?.classList.remove('hidden');
+            });
+          },
+        });
+      },
+      { signal }
+    );
+
+    btnSingleMediaCancel?.addEventListener(
+      'click',
+      () => {
+        dismissSingleMediaConsent(true);
       },
       { signal }
     );
@@ -744,25 +946,19 @@ export function createActions(
     btnDownload.addEventListener(
       'click',
       () => {
-        void runSingleExport('download', readSingleFormat());
+        void runSingleExport('download', currentFormat);
       },
       { signal }
     );
     btnCopy.addEventListener(
       'click',
       () => {
-        void runSingleExport('copy', readSingleFormat());
+        void runSingleExport('copy', currentFormat);
       },
       { signal }
     );
 
     // ─── Format selector: upward popover, arrow keys, outside click, Tab ───
-    surfaces.register({
-      scope: 'single',
-      priority: SURFACE_PRIORITY.singleFormatMenu,
-      isOpen: () => Boolean(fmtMenu && !fmtMenu.classList.contains('hidden')),
-      dismiss: closeFormatMenu,
-    });
     btnFmtTrigger?.addEventListener(
       'click',
       () => {
@@ -783,8 +979,9 @@ export function createActions(
       btn.addEventListener(
         'click',
         () => {
-          applySingleFormat(btn.dataset.format as BatchFormat);
-          persistAll();
+          const nextFormat = btn.dataset.format as BatchFormat;
+          applyFormat(nextFormat);
+          onFormatChange(nextFormat);
           closeFormatMenu(true);
         },
         { signal }
@@ -850,27 +1047,16 @@ export function createActions(
             if (signal.aborted) return;
             if (chrome.runtime.lastError) {
               const msg = chrome.runtime.lastError.message || '';
-              // Same friendly hint as the markdown flow: content script isn't on
-              // this page (non-/status/ URL or just-reloaded extension).
               if (msg.includes('Receiving end does not exist')) {
-                showStatus(
-                  chrome.i18n.getMessage('error_reload') || 'Reload the page and try again.',
-                  'error'
-                );
+                showStatus(t('error_reload', 'Reload the page and try again.'), 'error');
               } else {
-                showStatus(
-                  msg || chrome.i18n.getMessage('pdf_failed') || 'PDF export failed.',
-                  'error'
-                );
+                showStatus(msg || t('pdf_failed', 'PDF export failed.'), 'error');
               }
             } else if (!resp?.success) {
-              showStatus(
-                resp?.error || chrome.i18n.getMessage('pdf_failed') || 'PDF export failed.',
-                'error'
-              );
+              showStatus(resp?.error || t('pdf_failed', 'PDF export failed.'), 'error');
             } else {
               showStatus(
-                `✓ ${chrome.i18n.getMessage('pdf_downloaded') || 'Print preview opened — save as PDF.'}`,
+                `✓ ${t('pdf_downloaded', 'Print preview opened — save as PDF.')}`,
                 'success'
               );
             }
@@ -895,8 +1081,10 @@ export function createActions(
 
   return {
     init,
-    refreshSingleReadiness,
+    applySettings,
+    syncSaveLocal,
+    refreshReadiness,
   };
 }
 
-export type PopupActions = ReturnType<typeof createActions>;
+export type SingleView = ReturnType<typeof createSingleView>;

@@ -104,7 +104,7 @@ describe('initGraphqlBatch — synchronous MV3 webRequest registration', () => {
   });
 });
 
-describe('batch-engine-ui — checklist Reload state and instant session updates', () => {
+describe('popup batch — checklist Reload state and instant session updates', () => {
   beforeEach(() => {
     vi.useFakeTimers();
   });

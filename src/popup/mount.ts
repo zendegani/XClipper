@@ -1,16 +1,16 @@
-// Root-mounted popup lifecycle. Wires all feature controllers onto a resolved
-// PopupDom backed by a single AbortController so dispose() tears down every
-// DOM, window, document, and chrome.* listener, port, and timer cleanly.
+// Root-mounted popup lifecycle. Wires the three deep view modules (Settings,
+// Single Export, Batch Export) plus ExportMode onto a resolved PopupDom backed
+// by a single AbortController so dispose() tears down every DOM, document, and
+// chrome.* listener, port, and timer cleanly.
 
 import { applyI18n } from './i18n';
 import { queryPopupDom, type PopupRoot } from './dom';
 import { createXAccess } from './x-access';
 import { createSurfaceStack, SURFACE_PRIORITY } from './surfaces';
-import { createBatchEngineUi } from './batch-engine-ui';
 import { createSettingsForm } from './settings-form';
-import { createActions } from './actions';
-import { createExportMode } from './export-mode';
-import { createBatchUi } from './batch-ui';
+import { createSingleView, type SingleView } from './single';
+import { createBatchView, type BatchView } from './batch';
+import { createExportMode, type ExportMode } from './export-mode';
 import { initReviewBanner } from './review-banner';
 import {
   CHROME_STORE_SUPPORT_URL,
@@ -45,14 +45,70 @@ export function mountPopup(root: PopupRoot = document): MountedPopup {
   // ─── Initialize i18n ──────────────────────────────────────────────
   applyI18n(root);
 
-  // ─── Feature controllers ──────────────────────────────────────────
+  // ─── Deep view controllers ────────────────────────────────────────
   const surfaces = createSurfaceStack(signal);
   const xAccess = createXAccess(signal);
-  const batchEngine = createBatchEngineUi(dom, xAccess, surfaces, signal);
-  const settingsForm = createSettingsForm(dom, xAccess, batchEngine, surfaces, signal);
-  const actions = createActions(dom, settingsForm, surfaces, signal);
-  const exportMode = createExportMode(dom, { settingsForm, batchEngine, actions, surfaces }, signal);
-  const batchUi = createBatchUi(dom, { exportMode, batchEngine, surfaces }, signal);
+
+  let single!: SingleView;
+  let batch!: BatchView;
+  let exportMode!: ExportMode;
+
+  const settingsForm = createSettingsForm(
+    dom,
+    surfaces,
+    {
+      onLoaded: (settings) => {
+        single.applySettings(settings);
+        batch.applySettings(settings);
+      },
+      onRepostsChanged: (includeReposts) => batch.syncIncludeReposts(includeReposts),
+      onLedgerReset: () => batch.onLedgerReset(),
+      onBatchZipChanged: (batchZip) => batch.syncBatchZip(batchZip),
+    },
+    signal
+  );
+
+  single = createSingleView(
+    dom,
+    {
+      xAccess,
+      surfaces,
+      readSettings: () => settingsForm.readSettings(),
+      onFormatChange: (format) => settingsForm.setSingleFormat(format),
+      onSaveLocalChange: (value) => {
+        settingsForm.setSaveLocal(value);
+        batch.syncSaveLocal(value);
+      },
+    },
+    signal
+  );
+
+  batch = createBatchView(
+    dom,
+    {
+      xAccess,
+      surfaces,
+      applyInitialExportMode: (isSingle) => exportMode.applyInitialExportMode(isSingle),
+      onBatchFormatChange: (format) => settingsForm.setBatchFormat(format),
+      onBatchOutputChange: (output) => settingsForm.setBatchOutput(output),
+      onBatchZipChange: (enabled) => settingsForm.setBatchZip(enabled),
+      onSaveLocalChange: (value) => {
+        settingsForm.setSaveLocal(value);
+        single.syncSaveLocal(value);
+      },
+    },
+    signal
+  );
+
+  exportMode = createExportMode(
+    dom,
+    {
+      onModeChange: (isSingle) => batch.setInBatchMode(!isSingle),
+      refreshSingleReadiness: () => single.refreshReadiness(),
+      surfaces,
+    },
+    signal
+  );
 
   // ─── View switching: main ↔ settings ──────────────────────────────
   function hideSettingsView(restoreFocus: boolean): void {
@@ -89,12 +145,11 @@ export function mountPopup(root: PopupRoot = document): MountedPopup {
   dom.btnSettings?.addEventListener('click', openSettings, { signal });
   dom.btnBack?.addEventListener('click', closeSettings, { signal });
 
-  // ─── Boot feature modules ─────────────────────────────────────────
-  batchEngine.init();
+  // ─── Boot view modules ────────────────────────────────────────────
   exportMode.init();
   settingsForm.init();
-  actions.init();
-  void batchUi.init();
+  single.init();
+  void batch.init();
   void initReviewBanner(dom, signal);
 
   return {

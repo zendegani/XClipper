@@ -646,30 +646,37 @@ describe('Single export handoff, reopen busy state, and PDF flow', () => {
     }
   });
 
-  it('recovers from chrome.tabs.query failure during singleReloadRequest without deadlocking subsequent reloads', async () => {
-    const { flush } = await bootSinglePopup();
+  it('recovers from chrome.tabs.query failure during Single media reload without deadlocking subsequent reloads', async () => {
+    const { flush, clickWithGesture } = await bootSinglePopup({
+      permissionsGranted: false,
+      permissionUserAllows: true,
+    });
     const queryMock = chrome.tabs.query as ReturnType<typeof vi.fn>;
     const reloadMock = chrome.tabs.reload as ReturnType<typeof vi.fn>;
-    let doneCount = 0;
-    const onDone = (): void => {
-      doneCount += 1;
-    };
-    window.addEventListener('xclipper-single-reload-done', onDone);
-    try {
-      // First reload fails during chrome.tabs.query
-      queryMock.mockRejectedValueOnce(new Error('Tab query failed'));
-      window.dispatchEvent(new CustomEvent('xclipper-single-reload-request', { cancelable: true }));
-      await flush();
-      expect(doneCount).toBe(1);
 
-      // Subsequent reload must not be deadlocked
-      reloadMock.mockClear();
-      window.dispatchEvent(new CustomEvent('xclipper-single-reload-request', { cancelable: true }));
-      await flush();
-      expect(reloadMock).toHaveBeenCalledWith(10);
-    } finally {
-      window.removeEventListener('xclipper-single-reload-done', onDone);
-    }
+    // Grant Media permission so the explicit Reload post card appears
+    document.getElementById('btn-save-local-media')!.click();
+    clickWithGesture(document.getElementById('btn-single-media-allow') as HTMLButtonElement);
+    await flush();
+
+    const reloadCard = document.getElementById('single-media-reload-card')!;
+    const btnReload = document.getElementById('btn-single-media-reload') as HTMLButtonElement;
+    expect(reloadCard.classList.contains('hidden')).toBe(false);
+
+    // First reload fails during chrome.tabs.query
+    queryMock.mockRejectedValueOnce(new Error('Tab query failed'));
+    btnReload.click();
+    await flush();
+    expect(btnReload.disabled).toBe(false);
+    expect(btnReload.textContent).toBe('Reload post');
+    expect(reloadCard.classList.contains('hidden')).toBe(true);
+
+    // Subsequent reload must not be deadlocked
+    reloadCard.classList.remove('hidden');
+    reloadMock.mockClear();
+    btnReload.click();
+    await flush();
+    expect(reloadMock).toHaveBeenCalledWith(10);
   });
 
   it('records popup Markdown Copy as an export on success and skips recording on clipboard failure', async () => {
