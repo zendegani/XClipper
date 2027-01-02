@@ -21,6 +21,7 @@ import {
   resolveFullTextPayloads,
   type FullTextPost,
 } from '../shared/full-text-resolver';
+import { fullTextMarkerHash } from '../shared/x-routes';
 import type {
   FullTextResultMessage,
   ResolveFullTextRequest,
@@ -80,7 +81,7 @@ async function fromPostPages(posts: FullTextPost[], texts: Map<string, InlineNod
       // Pass &original=1 when the user was viewing the post untranslated (e.g.
       // clicked "Show original") so the background tab flips X's auto-translate
       // back to original before reading it (#206).
-      const hash = post.translated ? '#xclipper=fulltext' : '#xclipper=fulltext&original=1';
+      const hash = fullTextMarkerHash(!post.translated);
       const url = `https://x.com/${post.handle}/status/${post.tweetId}${hash}`;
       if (tabId === undefined) {
         const win = await chrome.windows.create({ url, focused: false, type: 'popup', width: 1100, height: 900 });

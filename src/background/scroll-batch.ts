@@ -38,7 +38,7 @@ import {
   recordResult,
   resumeJob,
 } from './batch-state';
-import { statusIdOf } from '../shared/x-routes';
+import { BATCH_MARKER, statusIdOf } from '../shared/x-routes';
 import {
   filterScrollCatchUpUrls,
   isLedgerSource,
@@ -56,7 +56,6 @@ const WATCHDOG_ALARM = 'xclipper-batch-watchdog';
 // Budget per item: navigation + waitForArticle (15 s) + the bounded thread
 // scroll-walk in loadThreadIntoDom (worst case ~40 s) + extraction.
 const ITEM_TIMEOUT_MS = 90_000;
-const BATCH_MARKER = '#xclipper=batch';
 
 // Politeness gap between permalink loads (ADR 0002 #7) — enough jitter to not
 // look like a metronome, but far below the original 2–4 s, which dominated
