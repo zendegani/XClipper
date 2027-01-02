@@ -152,7 +152,7 @@ xclipper/
 │   ├── graphql/        # GraphQL JSON → Content AST, feed pagination, TweetDetail
 │   ├── ast/            # Content AST types + renderers (Markdown, PDF HTML)
 │   ├── background/     # Service worker (downloads, context menu, PDF print, batch)
-│   ├── popup/          # Popup UI, split: dom / settings-form / actions / widgets
+│   ├── popup/          # Popup UI: mount, single, batch, settings-form, dom, surfaces, x-access
 │   ├── print/          # Print page for native PDF export
 │   ├── shared/         # Cross-context logic (post-process, settings, media, obsidian)
 │   ├── types/          # Shared TypeScript interfaces (messages)

@@ -720,4 +720,42 @@ describe('Single export handoff, reopen busy state, and PDF flow', () => {
       Object.defineProperty(navigator, 'clipboard', { value: originalClipboard, configurable: true });
     }
   });
+
+  it('hides Single media reload card on permission revocation and skips revealing it if Save locally changed before tabs.query resolves', async () => {
+    const { setPermissionsGranted, clickWithGesture, flush } = await bootSinglePopup({
+      permissionsGranted: false,
+      permissionUserAllows: true,
+    });
+
+    const btnMedia = document.getElementById('btn-save-local-media') as HTMLButtonElement;
+    const btnOff = document.getElementById('btn-save-local-off') as HTMLButtonElement;
+    const btnAllow = document.getElementById('btn-single-media-allow') as HTMLButtonElement;
+    const reloadCard = document.getElementById('single-media-reload-card')!;
+
+    // Grant Media -> Reload post card opens; revoking X access must hide it
+    btnMedia.click();
+    clickWithGesture(btnAllow);
+    await flush();
+    expect(reloadCard.classList.contains('hidden')).toBe(false);
+
+    setPermissionsGranted(false);
+    await flush();
+    expect(reloadCard.classList.contains('hidden')).toBe(true);
+
+    // Grant again while tabs.query is held pending, then switch Save locally to Off before it resolves
+    let resolveQuery!: (tabs: Array<{ id: number; url?: string }>) => void;
+    (chrome.tabs.query as ReturnType<typeof vi.fn>).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveQuery = resolve;
+        })
+    );
+    btnMedia.click();
+    clickWithGesture(btnAllow);
+    await flush();
+    btnOff.click();
+    resolveQuery([{ id: 10, url: 'https://x.com/karpathy/status/12345' }]);
+    await flush();
+    expect(reloadCard.classList.contains('hidden')).toBe(true);
+  });
 });
