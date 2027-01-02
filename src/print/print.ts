@@ -116,6 +116,6 @@ function waitForImages(root: HTMLElement): Promise<void> {
   ).then(() => undefined);
 }
 
-if (typeof document !== 'undefined' && document.querySelector('.xclipper-loading')) {
+if (typeof document !== 'undefined' && document.body?.hasAttribute('data-xclipper-print')) {
   void runPrintPage();
 }

@@ -51,10 +51,6 @@ export async function startFileDownload(
   }
 }
 
-function zipFilenameFor(markdownFilename: string): string {
-  return markdownFilename.replace(/\.[^./]+$/, '') + '.zip';
-}
-
 // Media bytes for the single-export archive. Returns null instead of throwing:
 // one expired media URL must not cost the user the whole export, so the caller
 // skips that entry and packs the rest. Nothing extra is needed permission-wise
@@ -69,20 +65,29 @@ async function fetchMediaBytes(url: string): Promise<Uint8Array | null> {
   }
 }
 
+function isAllowedMediaEntry(
+  img: unknown
+): img is { url: string; filename: string } {
+  return (
+    Boolean(img) &&
+    typeof img === 'object' &&
+    typeof (img as { url?: unknown }).url === 'string' &&
+    typeof (img as { filename?: unknown }).filename === 'string' &&
+    isAllowedImageUrl((img as { url: string }).url)
+  );
+}
+
 // Single-export "Zip files" packing: one post becomes one archive holding the
 // Markdown and the media it references. Entry names go through the same
 // sanitizeFilePath the loose-file path uses, so zipped and unzipped layouts match.
 async function buildSingleZipEntries(
-  content: string,
-  filename: string,
-  images: DownloadRequest['images']
+  message: Pick<DownloadRequest, 'content' | 'filename' | 'images'>
 ): Promise<ZipEntry[]> {
-  const entries: ZipEntry[] = [{ name: sanitizeFilePath(filename), content }];
+  const entries: ZipEntry[] = [{ name: sanitizeFilePath(message.filename), content: message.content }];
   const taken = new Set(entries.map((e) => e.name));
 
-  for (const img of images ?? []) {
-    if (!img || typeof img.url !== 'string' || typeof img.filename !== 'string') continue;
-    if (!isAllowedImageUrl(img.url)) continue;
+  for (const img of message.images ?? []) {
+    if (!isAllowedMediaEntry(img)) continue;
 
     const name = sanitizeFilePath(img.filename);
     if (taken.has(name)) continue;
@@ -99,7 +104,9 @@ async function buildSingleZipEntries(
 
 // Resolves, never rejects: a download that the browser refuses is an expected
 // { success: false } answer, not a handler failure for the router to log.
-async function startDownload(options: chrome.downloads.DownloadOptions): Promise<DownloadResponse> {
+async function downloadAsResponse(
+  options: chrome.downloads.DownloadOptions
+): Promise<DownloadResponse> {
   const r = await startFileDownload(options);
   return 'error' in r ? { success: false, error: r.error } : { success: true, downloadId: r.downloadId };
 }
@@ -115,10 +122,11 @@ export async function handleDownloadMd(message: DownloadRequest): Promise<Downlo
   // Zip mode: the media goes inside the archive rather than beside it, so
   // the bytes are fetched here instead of handed to chrome.downloads.
   if (message.zip) {
-    const entries = await buildSingleZipEntries(message.content, message.filename, message.images);
-    return startDownload({
+    const entries = await buildSingleZipEntries(message);
+    const zipFilename = message.filename.replace(/\.[^./]+$/, '') + '.zip';
+    return downloadAsResponse({
       url: zipDataUrl(buildZip(entries)),
-      filename: sanitizeFilePath(prefix + zipFilenameFor(message.filename)),
+      filename: sanitizeFilePath(prefix + zipFilename),
       saveAs: false,
     });
   }
@@ -126,24 +134,20 @@ export async function handleDownloadMd(message: DownloadRequest): Promise<Downlo
   // First kick off any required loose media downloads fire-and-forget so one
   // bad media file never delays or fails the main file, while inheriting
   // startFileDownload's try/catch and lastError guard.
-  if (message.images && message.images.length > 0) {
-    for (const img of message.images) {
-      if (!img || typeof img.url !== 'string' || typeof img.filename !== 'string' || !isAllowedImageUrl(img.url)) {
-        continue;
-      }
+  for (const img of message.images ?? []) {
+    if (!isAllowedMediaEntry(img)) continue;
 
-      void startFileDownload({
-        url: img.url,
-        filename: sanitizeFilePath(prefix + img.filename),
-        saveAs: false,
-      });
-    }
+    void startFileDownload({
+      url: img.url,
+      filename: sanitizeFilePath(prefix + img.filename),
+      saveAs: false,
+    });
   }
 
   const mime = message.mime || 'text/markdown';
   const dataUrl = `data:${mime};charset=utf-8,` + encodeURIComponent(message.content);
 
-  return startDownload({
+  return downloadAsResponse({
     url: dataUrl,
     filename: sanitizeFilePath(prefix + message.filename),
     saveAs: false,

@@ -3,7 +3,6 @@
 
 import type {
   AutoExtractRequest,
-  ContextUrlRequest,
   PdfPrintRequest,
   PdfPrintResponse,
   ResolveVideoUrlsRequest,
@@ -145,10 +144,6 @@ export function handleContextMenuClick(
   chrome.tabs.create({ url: appendAutoTriggerMarker(target, action, single) });
 }
 
-function rememberContextUrl(msg: ContextUrlRequest): void {
-  lastContextUrl = typeof msg.url === 'string' ? msg.url : null;
-}
-
 // ─── One-time legacy settings migration ─────────────────────────────
 //
 // Project renamed tweet2md → XClipper in v2.0.0. Existing users have
@@ -203,7 +198,12 @@ export function buildBackgroundRoutes(): Routes {
   return {
     ...scrollBatchRoutes,
     ...graphqlBatchRoutes,
-    XCLIPPER_CTX_URL: { trust: ['x-content'], handle: rememberContextUrl },
+    XCLIPPER_CTX_URL: {
+      trust: ['x-content'],
+      handle: (msg) => {
+        lastContextUrl = typeof msg.url === 'string' ? msg.url : null;
+      },
+    },
     // Single export asks for a post's MP4 URLs before it saves media locally.
     // The popup asks, and so does the in-page download (the post's button and
     // the right-click menu). This replays the user's captured X session. Only
