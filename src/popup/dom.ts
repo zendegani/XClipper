@@ -59,13 +59,16 @@ export function queryPopupDom(root: PopupRoot) {
     singleReadinessSub: byId<HTMLSpanElement>(root, 'single-readiness-sub') as HTMLSpanElement,
     btnSingleReadinessReload: byId<HTMLButtonElement>(root, 'btn-single-readiness-reload') as HTMLButtonElement,
 
-    // ─── Single Save locally + consent/reload + Obsidian note ────────
+    // ─── Single Save locally + Zip + consent/reload + Obsidian note ──
     saveLocalSingleCard: byId<HTMLDivElement>(root, 'save-local-single-card') as HTMLDivElement,
     saveLocalSingle: byId<HTMLDivElement>(root, 'save-local-single'),
     saveLocalSingleButtons: Array.from(
       root.querySelectorAll<HTMLButtonElement>('#save-local-single [data-save-local]')
     ),
     singleMediaMdNote: byId<HTMLParagraphElement>(root, 'single-media-md-note') as HTMLParagraphElement,
+    singleZipRow: byId<HTMLLabelElement>(root, 'single-zip-row') as HTMLLabelElement,
+    chkZipSingle: byId<HTMLInputElement>(root, 'chk-zip-single') as HTMLInputElement,
+    singleZipNote: byId<HTMLParagraphElement>(root, 'single-zip-note') as HTMLParagraphElement,
     singleMediaPermissionCard: byId<HTMLDivElement>(root, 'single-media-permission-card') as HTMLDivElement,
     btnSingleMediaAllow: byId<HTMLButtonElement>(root, 'btn-single-media-allow') as HTMLButtonElement,
     btnSingleMediaCancel: byId<HTMLButtonElement>(root, 'btn-single-media-cancel') as HTMLButtonElement,
@@ -131,6 +134,8 @@ export function queryPopupDom(root: PopupRoot) {
     batchOutputSelect: byId<HTMLSelectElement>(root, 'batch-output') as HTMLSelectElement,
     batchCsvLockNote: byId<HTMLParagraphElement>(root, 'batch-csv-lock-note') as HTMLParagraphElement,
     batchMediaMdNote: byId<HTMLParagraphElement>(root, 'batch-media-md-note') as HTMLParagraphElement,
+    batchZipRow: byId<HTMLLabelElement>(root, 'batch-zip-row') as HTMLLabelElement,
+    batchZipNote: byId<HTMLParagraphElement>(root, 'batch-zip-note') as HTMLParagraphElement,
     batchRepostsRow: byId<HTMLLabelElement>(root, 'batch-reposts-row') as HTMLLabelElement,
     chkZip: byId<HTMLInputElement>(root, 'chk-zip') as HTMLInputElement,
 

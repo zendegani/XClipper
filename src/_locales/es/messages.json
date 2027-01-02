@@ -239,8 +239,17 @@
   "opt_zip": {
     "message": "Comprimir en ZIP (una descarga)"
   },
-  "opt_zip_title": {
-    "message": "Empaqueta la exportación en un solo .zip: en Lote, una descarga en vez de miles; en Individual, un archivo en vez de un archivo Markdown y una carpeta de multimedia."
+  "single_zip_media_note": {
+    "message": "Disponible cuando «Guardar en local» está en «Imágenes» o «Multimedia»."
+  },
+  "batch_zip_media_note": {
+    "message": "ZIP no está disponible al guardar archivos multimedia en local en Lote."
+  },
+  "batch_zip_combined_note": {
+    "message": "ZIP no hace falta cuando «Archivos» está en «Todo en uno»."
+  },
+  "batch_options_summary_zip": {
+    "message": "ZIP"
   },
   "flood_hint": {
     "message": "«Uno por publicación» puede iniciar cientos de descargas del navegador."

@@ -239,8 +239,17 @@
   "opt_zip": {
     "message": "Compresser en ZIP (un téléchargement)"
   },
-  "opt_zip_title": {
-    "message": "Regroupe l’export dans un seul .zip : en lot, un téléchargement au lieu de milliers ; en export unique, une archive au lieu d’un fichier Markdown et d’un dossier de médias."
+  "single_zip_media_note": {
+    "message": "Disponible quand « Enregistrer en local » est sur « Images » ou « Médias »."
+  },
+  "batch_zip_media_note": {
+    "message": "ZIP n’est pas disponible lors de l’enregistrement local des médias en lot."
+  },
+  "batch_zip_combined_note": {
+    "message": "ZIP n’est pas nécessaire quand « Fichiers » est sur « Tout en un »."
+  },
+  "batch_options_summary_zip": {
+    "message": "ZIP"
   },
   "flood_hint": {
     "message": "« Un par post » peut déclencher des centaines de téléchargements du navigateur."

@@ -56,7 +56,6 @@ export interface SettingsFormCallbacks {
   onLoaded?: (settings: Settings) => void;
   onRepostsChanged?: (includeReposts: boolean) => void;
   onLedgerReset?: () => void;
-  onBatchZipChanged?: (batchZip: boolean) => void;
 }
 
 export function createSettingsForm(
@@ -67,7 +66,6 @@ export function createSettingsForm(
 ) {
   const {
     doc,
-    chkZip,
     helpDisclosureToggles,
     chkMetadata,
     chkCloseTab,
@@ -109,6 +107,7 @@ export function createSettingsForm(
   let singleFormat: BatchFormat = DEFAULT_SETTINGS.singleFormat;
   let batchFormat: BatchFormat = DEFAULT_SETTINGS.batchFormat;
   let batchOutput: BatchOutput = DEFAULT_SETTINGS.batchOutput;
+  let batchZip: boolean = DEFAULT_SETTINGS.batchZip;
 
   // Suppress the `toggle` listener while we programmatically open/close on load.
   let sectionsSyncing = false;
@@ -132,7 +131,7 @@ export function createSettingsForm(
       singleFormat,
       batchFormat,
       batchOutput,
-      batchZip: chkZip.checked,
+      batchZip,
       frontmatterFields,
       frontmatterFieldsObsidian,
       settingsSectionsOpen,
@@ -162,9 +161,8 @@ export function createSettingsForm(
   }
 
   function setBatchZip(enabled: boolean): void {
-    chkZip.checked = enabled;
+    batchZip = enabled;
     persistAll();
-    callbacks.onBatchZipChanged?.(enabled);
   }
 
   function setSaveLocal(value: SaveLocal): void {
@@ -291,6 +289,7 @@ export function createSettingsForm(
       singleFormat = settings.singleFormat;
       batchFormat = settings.batchFormat;
       batchOutput = settings.batchFormat === 'csv' ? 'combined' : settings.batchOutput;
+      batchZip = settings.batchZip;
 
       chkMetadata.checked = settings.includeMetadata;
       chkCloseTab.checked = settings.closeTabAfterExport;
@@ -304,7 +303,6 @@ export function createSettingsForm(
       txtObsidianTags.value = settings.obsidianTagsTemplate;
       txtDownloadFolder.value = settings.downloadFolder;
       txtFilenameTemplate.value = settings.filenameTemplate;
-      chkZip.checked = settings.batchZip;
 
       frontmatterFields = { ...settings.frontmatterFields };
       frontmatterFieldsObsidian = { ...settings.frontmatterFieldsObsidian };
@@ -439,14 +437,6 @@ export function createSettingsForm(
     wireAutocompleteInput(txtFilenameTemplate, filenameAutocompleteWidget, updateFilenamePreview);
 
     // ─── Plain change/blur persistence for Settings controls ───
-    chkZip.addEventListener(
-      'change',
-      () => {
-        persistAll();
-        callbacks.onBatchZipChanged?.(chkZip.checked);
-      },
-      { signal }
-    );
     chkMetadata.addEventListener(
       'change',
       () => {

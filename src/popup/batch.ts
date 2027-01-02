@@ -304,6 +304,8 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
     batchReadinessPill,
     batchReadinessStatus,
     batchRepostsRow,
+    batchZipNote,
+    batchZipRow,
     batchResetConfirm,
     batchResetConfirmText,
     batchTabs,
@@ -325,6 +327,7 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
     btnPermissionScroll,
     btnRateLimitDismiss,
     btnUseScroll,
+    chkZip,
     fetchDateClear,
     fetchDateFrom,
     fetchDateRange,
@@ -679,6 +682,33 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
     batchCsvLockNote?.classList.toggle('hidden', !options.showCsvLockNote);
     batchMediaMdNote?.classList.toggle('hidden', !options.showMediaMdNote);
     if (options.saveLocalDisabled) batchMediaPermissionCard?.classList.add('hidden');
+    if (chkZip) {
+      chkZip.checked = options.zipChecked;
+      chkZip.disabled = options.zipDisabled;
+      if (options.zipDisabledReason) {
+        chkZip.setAttribute('aria-describedby', 'batch-zip-note');
+      } else {
+        chkZip.removeAttribute('aria-describedby');
+      }
+    }
+    batchZipRow?.classList.toggle('disabled', options.zipDisabled);
+    if (batchZipNote) {
+      if (options.zipDisabledReason === 'media') {
+        batchZipNote.textContent = t(
+          'batch_zip_media_note',
+          'Zip isn’t available when saving local media in Batch.'
+        );
+        batchZipNote.classList.remove('hidden');
+      } else if (options.zipDisabledReason === 'combined') {
+        batchZipNote.textContent = t(
+          'batch_zip_combined_note',
+          'Zip isn’t needed when Files is One for all.'
+        );
+        batchZipNote.classList.remove('hidden');
+      } else {
+        batchZipNote.classList.add('hidden');
+      }
+    }
     batchRepostsRow.classList.toggle('hidden', !options.showRepostsRow);
 
     if (batchOptionsSummary) {
@@ -692,7 +722,11 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
           : options.summarySaveLocal === 'images'
             ? t('opt_save_local_images', 'Images')
             : t('opt_save_local_off', 'Off');
-      const summaryText = `${engineLabel} · .${options.summaryFormat} · ${mediaLabel}`;
+      const summaryParts = [engineLabel, `.${options.summaryFormat}`, mediaLabel];
+      if (options.summaryZipActive) {
+        summaryParts.push(t('batch_options_summary_zip', 'Zip'));
+      }
+      const summaryText = summaryParts.join(' · ');
       batchOptionsSummary.textContent = summaryText;
       batchOptionsSummary.title = summaryText;
     }
@@ -1746,6 +1780,16 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
       { signal }
     );
 
+    chkZip?.addEventListener(
+      'change',
+      () => {
+        state.batchZip = chkZip.checked;
+        onBatchZipChange(state.batchZip);
+        renderBatchUi();
+      },
+      { signal }
+    );
+
     // Pre-permission consent actions. chrome.permissions.request() runs
     // synchronously inside each click handler via xAccess.requestXAccess().
     btnPermissionAllow?.addEventListener(
@@ -1955,7 +1999,9 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
           onBatchOutputChange('combined');
           renderBatchUi();
         } else {
+          state.batchZip = true;
           onBatchZipChange(true);
+          renderBatchUi();
         }
       },
       { signal }

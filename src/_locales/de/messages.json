@@ -239,8 +239,17 @@
   "opt_zip": {
     "message": "Dateien zippen (ein Download)"
   },
-  "opt_zip_title": {
-    "message": "Packt den Export in eine einzige .zip. Im Batch erhältst du einen statt Tausender Downloads; beim Einzelexport ein Archiv statt einer Markdown-Datei plus Medienordner."
+  "single_zip_media_note": {
+    "message": "Verfügbar, wenn „Lokal speichern“ auf „Bilder“ oder „Medien“ steht."
+  },
+  "batch_zip_media_note": {
+    "message": "ZIP ist beim lokalen Speichern von Medien im Batch nicht verfügbar."
+  },
+  "batch_zip_combined_note": {
+    "message": "ZIP wird bei „Eine für alle“ nicht benötigt."
+  },
+  "batch_options_summary_zip": {
+    "message": "ZIP"
   },
   "flood_hint": {
     "message": "„Eine pro Post“ kann hunderte Browser-Downloads auslösen."

@@ -63,7 +63,6 @@ export function mountPopup(root: PopupRoot = document): MountedPopup {
       },
       onRepostsChanged: (includeReposts) => batch.syncIncludeReposts(includeReposts),
       onLedgerReset: () => batch.onLedgerReset(),
-      onBatchZipChanged: (batchZip) => batch.syncBatchZip(batchZip),
     },
     signal
   );
@@ -79,6 +78,10 @@ export function mountPopup(root: PopupRoot = document): MountedPopup {
         settingsForm.setSaveLocal(value);
         batch.syncSaveLocal(value);
       },
+      onBatchZipChange: (enabled) => {
+        settingsForm.setBatchZip(enabled);
+        batch.syncBatchZip(enabled);
+      },
     },
     signal
   );
@@ -91,7 +94,10 @@ export function mountPopup(root: PopupRoot = document): MountedPopup {
       applyInitialExportMode: (isSingle) => exportMode.applyInitialExportMode(isSingle),
       onBatchFormatChange: (format) => settingsForm.setBatchFormat(format),
       onBatchOutputChange: (output) => settingsForm.setBatchOutput(output),
-      onBatchZipChange: (enabled) => settingsForm.setBatchZip(enabled),
+      onBatchZipChange: (enabled) => {
+        settingsForm.setBatchZip(enabled);
+        single.syncBatchZip(enabled);
+      },
       onSaveLocalChange: (value) => {
         settingsForm.setSaveLocal(value);
         single.syncSaveLocal(value);

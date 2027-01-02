@@ -758,4 +758,65 @@ describe('Single export handoff, reopen busy state, and PDF flow', () => {
     await flush();
     expect(reloadCard.classList.contains('hidden')).toBe(true);
   });
+
+  it('surfaces Zip files alongside Save locally with live disabled states, non-stacked inline notes, and shared Batch sync', async () => {
+    const { storageLocal, flush } = await bootSinglePopup({
+      storageLocal: {
+        [SETTINGS_KEY]: {
+          singleFormat: 'md',
+          downloadImages: false,
+          saveVideos: false,
+          batchZip: false,
+        },
+      },
+    });
+
+    const singleZipRow = document.getElementById('single-zip-row')!;
+    const chkZipSingle = document.getElementById('chk-zip-single') as HTMLInputElement;
+    const singleZipNote = document.getElementById('single-zip-note')!;
+    const singleMediaMdNote = document.getElementById('single-media-md-note')!;
+    const chkZipBatch = document.getElementById('chk-zip') as HTMLInputElement;
+
+    // Default .md + Save locally Off -> Zip disabled with its 1-line media note
+    expect(singleZipRow.classList.contains('disabled')).toBe(true);
+    expect(chkZipSingle.disabled).toBe(true);
+    expect(chkZipSingle.checked).toBe(false);
+    expect(singleZipNote.classList.contains('hidden')).toBe(false);
+    expect(chkZipSingle.getAttribute('aria-describedby')).toBe('single-zip-note');
+
+    // Switch Save locally to Images -> Zip enables immediately and hides its note
+    document.getElementById('btn-save-local-images')!.click();
+    await flush();
+    expect(singleZipRow.classList.contains('disabled')).toBe(false);
+    expect(chkZipSingle.disabled).toBe(false);
+    expect(singleZipNote.classList.contains('hidden')).toBe(true);
+    expect(chkZipSingle.hasAttribute('aria-describedby')).toBe(false);
+
+    // Toggle Single Zip ON -> persists batchZip and syncs Batch checkbox
+    chkZipSingle.checked = true;
+    chkZipSingle.dispatchEvent(new Event('change', { bubbles: true }));
+    await flush();
+    expect((storageLocal[SETTINGS_KEY] as { batchZip?: boolean }).batchZip).toBe(true);
+    expect(chkZipBatch.checked).toBe(true);
+
+    // Switch format to .json -> both Save locally & Zip disable; only #single-media-md-note shows (no stacked Zip note)
+    document.getElementById('btn-fmt-trigger')!.click();
+    document.getElementById('btn-fmt-json')!.click();
+    await flush();
+    expect(singleZipRow.classList.contains('disabled')).toBe(true);
+    expect(chkZipSingle.disabled).toBe(true);
+    expect(chkZipSingle.checked).toBe(true);
+    expect(singleMediaMdNote.classList.contains('hidden')).toBe(false);
+    expect(singleZipNote.classList.contains('hidden')).toBe(true);
+    expect(chkZipSingle.getAttribute('aria-describedby')).toBe('single-media-md-note');
+
+    // Switch back to .md (still Images) -> Zip re-enables with saved checked state intact
+    document.getElementById('btn-fmt-trigger')!.click();
+    document.getElementById('btn-fmt-md')!.click();
+    await flush();
+    expect(singleZipRow.classList.contains('disabled')).toBe(false);
+    expect(chkZipSingle.disabled).toBe(false);
+    expect(chkZipSingle.checked).toBe(true);
+    expect(singleZipNote.classList.contains('hidden')).toBe(true);
+  });
 });

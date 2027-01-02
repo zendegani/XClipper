@@ -75,6 +75,7 @@ export interface SingleViewDeps {
   readSettings: () => Settings;
   onFormatChange: (format: BatchFormat) => void;
   onSaveLocalChange: (value: SaveLocal) => void;
+  onBatchZipChange: (enabled: boolean) => void;
 }
 
 export function createSingleView(dom: PopupDom, deps: SingleViewDeps, signal: AbortSignal) {
@@ -95,6 +96,9 @@ export function createSingleView(dom: PopupDom, deps: SingleViewDeps, signal: Ab
     saveLocalSingleButtons,
     saveLocalSingleCard,
     singleMediaMdNote,
+    singleZipRow,
+    chkZipSingle,
+    singleZipNote,
     singleMediaPermissionCard,
     btnSingleMediaAllow,
     btnSingleMediaCancel,
@@ -109,7 +113,8 @@ export function createSingleView(dom: PopupDom, deps: SingleViewDeps, signal: Ab
     statusEl,
   } = dom;
 
-  const { xAccess, surfaces, readSettings, onFormatChange, onSaveLocalChange } = deps;
+  const { xAccess, surfaces, readSettings, onFormatChange, onSaveLocalChange, onBatchZipChange } =
+    deps;
 
   // Every button the export flows disable while one of them is running.
   // Controls stay visually active/clickable off x.com so clicking surfaces an
@@ -158,6 +163,7 @@ export function createSingleView(dom: PopupDom, deps: SingleViewDeps, signal: Ab
 
   let currentFormat: BatchFormat = 'md';
   let committedSaveLocal: SaveLocal = 'off';
+  let committedBatchZip = false;
   let exportLoading = false;
   let resolvingTarget = false;
   let probedTabId: number | undefined;
@@ -209,6 +215,22 @@ export function createSingleView(dom: PopupDom, deps: SingleViewDeps, signal: Ab
     activeBtn?.focus();
   }
 
+  function renderSingleZipState(): void {
+    const nonMd = currentFormat !== 'md';
+    const zipDisabled = nonMd || committedSaveLocal === 'off';
+    const showMediaNote = !nonMd && committedSaveLocal === 'off';
+
+    if (chkZipSingle) {
+      chkZipSingle.checked = committedBatchZip;
+      chkZipSingle.disabled = zipDisabled;
+      if (nonMd) chkZipSingle.setAttribute('aria-describedby', 'single-media-md-note');
+      else if (showMediaNote) chkZipSingle.setAttribute('aria-describedby', 'single-zip-note');
+      else chkZipSingle.removeAttribute('aria-describedby');
+    }
+    singleZipRow?.classList.toggle('disabled', zipDisabled);
+    singleZipNote?.classList.toggle('hidden', !showMediaNote);
+  }
+
   function applyFormat(fmt: BatchFormat): void {
     currentFormat = fmt;
     let activeBtn: HTMLButtonElement | undefined;
@@ -239,6 +261,7 @@ export function createSingleView(dom: PopupDom, deps: SingleViewDeps, signal: Ab
       singleMediaPermissionCard?.classList.add('hidden');
       singleMediaReloadCard?.classList.add('hidden');
     }
+    renderSingleZipState();
   }
 
   function syncSaveLocal(value: SaveLocal): void {
@@ -246,12 +269,19 @@ export function createSingleView(dom: PopupDom, deps: SingleViewDeps, signal: Ab
     renderSaveLocalButtons(value);
     singleMediaPermissionCard?.classList.add('hidden');
     if (value !== 'media') singleMediaReloadCard?.classList.add('hidden');
+    renderSingleZipState();
+  }
+
+  function syncBatchZip(enabled: boolean): void {
+    committedBatchZip = enabled;
+    renderSingleZipState();
   }
 
   function applySettings(
-    settings: Pick<Settings, 'singleFormat' | 'downloadImages' | 'saveVideos'>
+    settings: Pick<Settings, 'singleFormat' | 'downloadImages' | 'saveVideos' | 'batchZip'>
   ): void {
     committedSaveLocal = saveLocalFromSettings(settings);
+    committedBatchZip = settings.batchZip;
     renderSaveLocalButtons(committedSaveLocal);
     applyFormat(settings.singleFormat);
   }
@@ -282,6 +312,7 @@ export function createSingleView(dom: PopupDom, deps: SingleViewDeps, signal: Ab
   function commitSaveLocal(nextValue: SaveLocal): void {
     committedSaveLocal = nextValue;
     renderSaveLocalButtons(nextValue);
+    renderSingleZipState();
     onSaveLocalChange(nextValue);
   }
 
@@ -884,7 +915,7 @@ export function createSingleView(dom: PopupDom, deps: SingleViewDeps, signal: Ab
       { signal }
     );
 
-    // ─── Save locally segmented control & media consent ───
+    // ─── Save locally segmented control, Zip toggle, & media consent ─
     for (const btn of saveLocalSingleButtons) {
       btn.addEventListener(
         'click',
@@ -902,6 +933,15 @@ export function createSingleView(dom: PopupDom, deps: SingleViewDeps, signal: Ab
         { signal }
       );
     }
+
+    chkZipSingle?.addEventListener(
+      'change',
+      () => {
+        committedBatchZip = chkZipSingle.checked;
+        onBatchZipChange(committedBatchZip);
+      },
+      { signal }
+    );
 
     // Firefox requires chrome.permissions.request() synchronously inside the
     // click handler (delegated to xAccess.requestXAccess). Once granted on a
@@ -1094,6 +1134,7 @@ export function createSingleView(dom: PopupDom, deps: SingleViewDeps, signal: Ab
     init,
     applySettings,
     syncSaveLocal,
+    syncBatchZip,
     refreshReadiness,
   };
 }

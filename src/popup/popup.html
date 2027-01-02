@@ -159,15 +159,25 @@
 
       <div id="panel-single" class="export-panel xc-single-panel">
         <div class="xc-body">
-          <div id="save-local-single-card" class="xc-card-row">
-            <span class="xc-field-label" data-i18n="opt_save_local">Save locally</span>
-            <div id="save-local-single" class="xc-seg" role="group" aria-label="Save locally" data-i18n-aria-label="opt_save_local">
-              <button type="button" id="btn-save-local-off" class="xc-seg-btn active" data-save-local="off" aria-pressed="true" data-i18n="opt_save_local_off">Off</button>
-              <button type="button" id="btn-save-local-images" class="xc-seg-btn" data-save-local="images" aria-pressed="false" data-i18n="opt_save_local_images">Images</button>
-              <button type="button" id="btn-save-local-media" class="xc-seg-btn" data-save-local="media" aria-pressed="false" data-i18n="opt_save_local_media">Media</button>
+          <div class="xc-single-opts">
+            <div id="save-local-single-card" class="xc-card-row">
+              <span class="xc-field-label" data-i18n="opt_save_local">Save locally</span>
+              <div id="save-local-single" class="xc-seg" role="group" aria-label="Save locally" data-i18n-aria-label="opt_save_local">
+                <button type="button" id="btn-save-local-off" class="xc-seg-btn active" data-save-local="off" aria-pressed="true" data-i18n="opt_save_local_off">Off</button>
+                <button type="button" id="btn-save-local-images" class="xc-seg-btn" data-save-local="images" aria-pressed="false" data-i18n="opt_save_local_images">Images</button>
+                <button type="button" id="btn-save-local-media" class="xc-seg-btn" data-save-local="media" aria-pressed="false" data-i18n="opt_save_local_media">Media</button>
+              </div>
             </div>
+            <p id="single-media-md-note" class="xc-inline-note hidden" data-i18n="batch_media_md_note">Local media saving is available for Markdown (.md) exports only.</p>
+            <label id="single-zip-row" class="xc-toggle-row xc-single-zip-row">
+              <span class="xc-toggle-label" data-i18n="opt_zip">Zip files (one download)</span>
+              <span class="xc-switch">
+                <input type="checkbox" id="chk-zip-single" class="toggle-input" />
+                <span class="xc-switch-track"></span>
+              </span>
+            </label>
+            <p id="single-zip-note" class="xc-inline-note hidden" data-i18n="single_zip_media_note">Available when Save locally is Images or Media.</p>
           </div>
-          <p id="single-media-md-note" class="xc-inline-note hidden" data-i18n="batch_media_md_note">Local media saving is available for Markdown (.md) exports only.</p>
 
           <div id="single-media-permission-card" class="xc-notice is-info hidden" role="region"
             aria-label="Optional browser permission needed" data-i18n-aria-label="batch_perm_title">
@@ -430,6 +440,16 @@
               </div>
               <p id="batch-csv-lock-note" class="xc-inline-note xc-grid-span hidden" data-i18n="batch_csv_lock_note">CSV always exports as One for all.</p>
               <p id="batch-media-md-note" class="xc-inline-note xc-grid-span hidden" data-i18n="batch_media_md_note">Local media saving is available for Markdown (.md) exports only.</p>
+              <div class="xc-zip-block xc-grid-span xc-opts-divider">
+                <label id="batch-zip-row" class="xc-toggle-row">
+                  <span class="xc-toggle-label" data-i18n="opt_zip">Zip files (one download)</span>
+                  <span class="xc-switch">
+                    <input type="checkbox" id="chk-zip" class="toggle-input" />
+                    <span class="xc-switch-track"></span>
+                  </span>
+                </label>
+                <p id="batch-zip-note" class="xc-inline-note hidden"></p>
+              </div>
               <label id="batch-reposts-row" class="xc-toggle-row xc-grid-span xc-opts-divider hidden">
                 <span data-i18n="opt_include_reposts">Include reposts</span>
                 <span class="xc-switch">
@@ -547,16 +567,6 @@
           </svg>
         </summary>
         <div class="xc-drawer-body">
-          <div class="xc-setting-item">
-            <label class="xc-toggle-row">
-              <span class="xc-toggle-label" data-i18n="opt_zip">Zip files (one download)</span>
-              <span class="xc-switch">
-                <input type="checkbox" id="chk-zip" class="toggle-input" aria-describedby="help-zip" />
-                <span class="xc-switch-track"></span>
-              </span>
-            </label>
-            <p id="help-zip" class="xc-setting-help" data-i18n="opt_zip_title">Pack the export into a single .zip. In Batch, one download instead of thousands; in Single, one archive instead of a Markdown file plus a media folder.</p>
-          </div>
           <div class="xc-setting-item">
             <label class="xc-toggle-row">
               <span class="xc-toggle-label" data-i18n="opt_inline_stats">Show engagement stats inline</span>
