@@ -1,19 +1,24 @@
-// Shared X-access optional permission cache for popup modules (settings-form
-// and batch-engine-ui). Observes chrome.permissions.contains, onAdded,
-// onRemoved, and explicit grant updates so Single and Batch never drift.
+// Shared X-access optional permission module for popup controllers.
+// Sole chrome.permissions.contains/request caller in src/popup/, observing
+// onAdded/onRemoved and preserving Firefox's synchronous user-gesture contract.
 
 import { X_ACCESS_PERMISSION } from '../shared/x-access';
 
 type PermissionListener = (granted: boolean) => void;
 
-export interface XAccessCache {
-  hasXAccess(): boolean;
-  setXAccess(granted: boolean): void;
-  refreshXAccess(cb?: (granted: boolean) => void): void;
-  onXAccessChange(listener: PermissionListener): void;
+export interface RequestXAccessOptions {
+  onOptimistic?: () => void;
+  onResult?: (granted: boolean) => void;
 }
 
-export function createXAccessCache(signal: AbortSignal): XAccessCache {
+export interface XAccess {
+  hasXAccess(): boolean;
+  refreshXAccess(cb?: (granted: boolean) => void): void;
+  onXAccessChange(listener: PermissionListener): void;
+  requestXAccess(options?: RequestXAccessOptions): void;
+}
+
+export function createXAccess(signal: AbortSignal): XAccess {
   let cachedAccess = false;
   let listenersAttached = false;
   const subscribers = new Set<PermissionListener>();
@@ -39,7 +44,7 @@ export function createXAccessCache(signal: AbortSignal): XAccessCache {
     return cachedAccess;
   }
 
-  function setXAccess(granted: boolean): void {
+  function updateCachedAccess(granted: boolean): void {
     if (signal.aborted || cachedAccess === granted) return;
     cachedAccess = granted;
     for (const fn of subscribers) fn(granted);
@@ -58,7 +63,7 @@ export function createXAccessCache(signal: AbortSignal): XAccessCache {
     chrome.permissions?.contains(X_ACCESS_PERMISSION, (has) => {
       if (signal.aborted) return;
       const granted = Boolean(has);
-      setXAccess(granted);
+      updateCachedAccess(granted);
       cb?.(granted);
     });
   }
@@ -69,5 +74,22 @@ export function createXAccessCache(signal: AbortSignal): XAccessCache {
     subscribers.add(listener);
   }
 
-  return { hasXAccess, setXAccess, refreshXAccess, onXAccessChange };
+  function requestXAccess(options: RequestXAccessOptions = {}): void {
+    if (signal.aborted || !chrome.permissions?.request) return;
+    attachBrowserListeners();
+    options.onOptimistic?.();
+    chrome.permissions.request(X_ACCESS_PERMISSION, (rawGranted) => {
+      void chrome.runtime.lastError;
+      if (signal.aborted) return;
+      const granted = Boolean(rawGranted);
+      const changed = cachedAccess !== granted;
+      cachedAccess = granted;
+      options.onResult?.(granted);
+      if (changed && !signal.aborted) {
+        for (const fn of subscribers) fn(granted);
+      }
+    });
+  }
+
+  return { hasXAccess, refreshXAccess, onXAccessChange, requestXAccess };
 }
