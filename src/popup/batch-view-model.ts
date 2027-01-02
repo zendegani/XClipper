@@ -5,7 +5,7 @@
 
 import { isLedgerSource } from '../shared/storage-keys';
 import type { BatchFormat, BatchOutput } from '../shared/settings';
-import type { XPageSource } from '../shared/x-routes';
+import { X_SOURCE_URLS, type XPageSource } from '../shared/x-routes';
 import type {
   BatchEngine,
   BatchSource,
@@ -162,12 +162,6 @@ export interface BatchViewModel {
   };
 }
 
-const OPEN_URLS: Partial<Record<BatchSource, string>> = {
-  bookmarks: 'https://x.com/i/history',
-  likes: 'https://x.com/i/history/likes',
-  timeline: 'https://x.com/home',
-};
-
 function deriveTerminalState(state: BatchViewState): 'rateLimit' | 'exhausted' | null {
   const p = state.lastGraphqlProgress;
   if (state.graphqlRunActive || !p || p.source !== state.activeSource) return null;
@@ -262,7 +256,7 @@ function deriveCta(
     if (activeSource === 'bookmarks') {
       return finalize({
         enabled: !hasPendingConsent,
-        openTarget: OPEN_URLS.bookmarks,
+        openTarget: X_SOURCE_URLS.bookmarks,
         labelKind: 'goBookmarks',
         tooltipKind: 'openBookmarks',
       });
@@ -277,14 +271,14 @@ function deriveCta(
     if (activeSource === 'likes') {
       return finalize({
         enabled: !hasPendingConsent,
-        openTarget: OPEN_URLS.likes,
+        openTarget: X_SOURCE_URLS.likes,
         labelKind: 'goLikes',
         tooltipKind: 'openLikes',
       });
     }
     return finalize({
       enabled: true,
-      openTarget: OPEN_URLS.timeline,
+      openTarget: X_SOURCE_URLS.timeline,
       labelKind: 'goTimeline',
       tooltipKind: 'openTimeline',
     });
@@ -375,7 +369,7 @@ export function deriveBatchViewModel(state: BatchViewState): BatchViewModel {
   const count = displayIsPrimary
     ? displaySource === state.activeSource
       ? state.activeExportedCount
-      : state.runningSourceExportedCount ?? state.activeExportedCount
+      : (state.runningSourceExportedCount ?? 0)
     : displaySource === state.activeSource
       ? effectiveLoadedCount
       : (state.lastScrollJob?.total ?? 0);

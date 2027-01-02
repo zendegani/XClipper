@@ -557,7 +557,13 @@ export function createSingleView(dom: PopupDom, deps: SingleViewDeps, signal: Ab
         await probeAndRenderSingleReadiness();
       } finally {
         singleReloading = false;
-        if (!signal.aborted) finishMediaReloadButton(true);
+        if (!signal.aborted) {
+          finishMediaReloadButton(true);
+          if (source === 'readiness' && btnSingleReadinessReload?.disabled) {
+            btnSingleReadinessReload.disabled = false;
+            btnSingleReadinessReload.textContent = t('single_reload_post', 'Reload post');
+          }
+        }
       }
     };
 
@@ -831,6 +837,7 @@ export function createSingleView(dom: PopupDom, deps: SingleViewDeps, signal: Ab
     xAccess.onXAccessChange((granted) => {
       if (signal.aborted) return;
       if (granted) singleMediaPermissionCard?.classList.add('hidden');
+      else finishMediaReloadButton(true);
     });
 
     surfaces.register({
@@ -915,19 +922,23 @@ export function createSingleView(dom: PopupDom, deps: SingleViewDeps, signal: Ab
               return;
             }
             commitSaveLocal('media');
-            void chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
-              if (
-                signal.aborted ||
-                !isStatusUrl(tab?.url) ||
-                viewMain?.classList.contains('hidden') ||
-                panelSingle?.classList.contains('hidden') ||
-                currentFormat !== 'md'
-              ) {
-                return;
-              }
-              finishMediaReloadButton(false);
-              singleMediaReloadCard?.classList.remove('hidden');
-            });
+            void chrome.tabs
+              .query({ active: true, currentWindow: true })
+              .then(([tab]) => {
+                if (
+                  signal.aborted ||
+                  committedSaveLocal !== 'media' ||
+                  !isStatusUrl(tab?.url) ||
+                  viewMain?.classList.contains('hidden') ||
+                  panelSingle?.classList.contains('hidden') ||
+                  currentFormat !== 'md'
+                ) {
+                  return;
+                }
+                finishMediaReloadButton(false);
+                singleMediaReloadCard?.classList.remove('hidden');
+              })
+              .catch(() => {});
           },
         });
       },

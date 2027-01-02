@@ -10,6 +10,14 @@ import { hostMatches } from './media';
 
 export type XPageSource = 'bookmarks' | 'likes' | 'timeline' | 'profile';
 
+// Canonical x.com URLs for opening each harvestable batch source page.
+export const X_SOURCE_URLS: Record<XPageSource, string> = {
+  bookmarks: 'https://x.com/i/history',
+  likes: 'https://x.com/i/history/likes',
+  timeline: 'https://x.com/home',
+  profile: 'https://x.com',
+};
+
 export interface XPage {
   source: XPageSource;
   // Whose page it is, when the route names an account. For a profile that's

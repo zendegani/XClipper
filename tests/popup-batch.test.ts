@@ -1699,4 +1699,120 @@ describe('Batch review-fix regressions', () => {
     await flush();
     expect(gqlCancelBtn.disabled).toBe(false);
   });
+
+  it('hides primary CTA immediately after starting a Scroll batch without flashing Add to queue for just-queued posts', async () => {
+    const urls = ['https://x.com/a/status/101', 'https://x.com/a/status/102'];
+    const { sendMessageMock, flush } = await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      harvest: { source: 'bookmarks', urls },
+      storageLocal: { [BATCH_ENGINE_KEY]: 'scroll' },
+    });
+
+    const btnBatch = document.getElementById('btn-batch') as HTMLButtonElement;
+    expect(btnBatch.classList.contains('hidden')).toBe(false);
+    expect(btnBatch.disabled).toBe(false);
+
+    sendMessageMock.mockImplementation(async (msg: { action?: string }) => {
+      if (msg.action === 'SCROLL_BATCH_START') return { success: true };
+      if (msg.action === 'SCROLL_BATCH_STATUS') {
+        return {
+          job: {
+            id: 'job-start',
+            status: 'running',
+            origin: 'bookmarks',
+            total: 2,
+            completed: 0,
+            failed: 0,
+            queuedIds: ['101', '102'],
+          },
+        };
+      }
+      return undefined;
+    });
+
+    btnBatch.click();
+    await flush();
+
+    expect(btnBatch.classList.contains('hidden')).toBe(true);
+    expect(document.getElementById('batch-progress')!.classList.contains('hidden')).toBe(false);
+  });
+
+  it('does not leak previous source archived count or GraphQL checklist copy synchronously on source switch', async () => {
+    let resolveLikesReady!: (v: { feed: boolean; tweetDetail: boolean }) => void;
+    const { sendMessageMock, flush } = await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      permissionsGranted: true,
+      storageLocal: {
+        [BATCH_ENGINE_KEY]: 'autoFull',
+        [EXPORTED_LEDGER_KEY]: { bookmarks: ['1', '2', '3'], likes: [], profile: [] },
+      },
+      graphqlReady: {
+        bookmarks: { feed: false, tweetDetail: true },
+        likes: { feed: true, tweetDetail: true },
+      },
+    });
+
+    expect(document.getElementById('batch-readiness-count')!.textContent).toBe('3 archived');
+    expect(document.getElementById('graphql-steps')!.classList.contains('hidden')).toBe(false);
+
+    // Hold Likes' GRAPHQL_BATCH_READY pending to inspect the synchronous switch state
+    sendMessageMock.mockImplementation((msg: { action?: string; source?: string }) => {
+      if (msg.action === 'GRAPHQL_BATCH_READY' && msg.source === 'likes') {
+        return new Promise((resolve) => {
+          resolveLikesReady = resolve;
+        });
+      }
+      return Promise.resolve(undefined);
+    });
+
+    document.getElementById('tab-batch-likes')!.click();
+    expect(document.getElementById('batch-readiness-count')!.textContent).toBe('0 archived');
+    expect(document.getElementById('btn-batch-reset')!.classList.contains('hidden')).toBe(true);
+    expect(document.getElementById('graphql-steps')!.classList.contains('hidden')).toBe(true);
+
+    // Let countExported('likes') resolve so GRAPHQL_BATCH_READY is in flight; checklist stays hidden
+    await flush();
+    expect(document.getElementById('graphql-steps')!.classList.contains('hidden')).toBe(true);
+
+    resolveLikesReady({ feed: true, tweetDetail: true });
+    await flush();
+    expect(document.getElementById('graphql-steps')!.classList.contains('hidden')).toBe(true);
+  });
+
+  it('reverts Batch engine to Scroll after a GraphQL run finishes if X access was revoked mid-run', async () => {
+    const runningProgress: GraphqlBatchProgress = {
+      status: 'running',
+      source: 'bookmarks',
+      phase: 'Fetching posts…',
+      done: 3,
+      total: 10,
+      exported: 0,
+      skipped: 0,
+    };
+    const { sendMessageMock, setPermissionsGranted, storageLocal, flush } = await bootBatchPopup({
+      activeTabUrl: 'https://x.com/i/history',
+      permissionsGranted: true,
+      storageLocal: { [BATCH_ENGINE_KEY]: 'autoFull' },
+      graphqlProgress: runningProgress,
+    });
+
+    // Revoke permission mid-run
+    setPermissionsGranted(false);
+    await flush();
+
+    // Run finishes on the next poll tick -> must revert engine to scroll
+    sendMessageMock.mockImplementation(async (msg: { action?: string }) => {
+      if (msg.action === 'GRAPHQL_BATCH_STATUS') {
+        return {
+          progress: { ...runningProgress, status: 'done', phase: 'Done', done: 10, exported: 10 },
+        };
+      }
+      return undefined;
+    });
+    await vi.advanceTimersByTimeAsync(900);
+    await flush();
+
+    expect((document.getElementById('batch-engine') as HTMLSelectElement).value).toBe('scroll');
+    expect(storageLocal[BATCH_ENGINE_KEY]).toBe('scroll');
+  });
 });

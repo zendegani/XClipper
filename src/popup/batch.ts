@@ -31,7 +31,7 @@ import {
   resolveStoredBatchEngine,
 } from '../shared/storage-keys';
 import { SESSION_AUTH_KEY, SESSION_TEMPLATES_KEY } from '../shared/x-access';
-import { pageFromUrl, statusIdOf } from '../shared/x-routes';
+import { pageFromUrl, statusIdOf, X_SOURCE_URLS } from '../shared/x-routes';
 import type {
   BatchEngine,
   BatchSource,
@@ -139,12 +139,6 @@ const PAGE_STEP: Record<GraphqlBatchSource, { key: string; text: string; hint: s
   },
 };
 
-const SOURCE_OPEN_URLS: Record<GraphqlBatchSource, string> = {
-  bookmarks: 'https://x.com/i/history',
-  likes: 'https://x.com/i/history/likes',
-  profile: 'https://x.com',
-};
-
 const GRAPHQL_PHASE_I18N: Record<GraphqlActivePhase, string> = {
   'Fetching posts…': 'batch_phase_fetching',
   'Fetching posts & reposts…': 'batch_phase_fetching_reposts',
@@ -245,10 +239,7 @@ function jobWho(job: ScrollJobSnapshot): string {
 
 function graphqlRunSourceLabel(p: GraphqlBatchProgress): string {
   if (p.source === 'profile' && p.handle) return `@${p.handle}`;
-  if (p.source === 'bookmarks') return t('batch_tab_bookmarks', 'Bookmarks');
-  if (p.source === 'likes') return t('batch_tab_likes', 'Likes');
-  if (p.source === 'profile') return t('batch_tab_profile', 'Profile');
-  return '';
+  return p.source ? sourceLabel(p.source) : '';
 }
 
 function localizeGraphqlPhase(phase: GraphqlBatchPhase): string {
@@ -406,7 +397,9 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
   let latestViewModel: BatchViewModel = deriveBatchViewModel(state);
   let wasRunning = false;
   let lastPrimaryTab: LedgerSource = 'bookmarks';
-  let committedSaveLocal: SaveLocal = state.saveLocal;
+  const exportedCountBySource: Partial<Record<LedgerSource, number>> = {};
+  const preconditionsMissingBySource: Partial<Record<GraphqlBatchSource, boolean>> = {};
+  let graphqlStepsRenderedSource: GraphqlBatchSource | null = null;
   let optionsOpen = false;
   let lastReadinessSource: GraphqlBatchSource = 'bookmarks';
   let reloadingSource: GraphqlBatchSource | null = null;
@@ -415,7 +408,6 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
   let countPollTimer: ReturnType<typeof setInterval> | undefined;
   let pointerUpTimer: ReturnType<typeof setTimeout> | undefined;
   let pageTabId: number | undefined;
-  let pageUrl: string | undefined;
   let refreshIdleGen = 0;
   let pauseInFlight = false;
   let cancelInFlight = false;
@@ -620,7 +612,7 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
 
     btnBatchReset.classList.toggle('hidden', !readiness.showResetLedger);
     btnBatchReset.disabled = readiness.resetLedgerDisabled;
-    if (readiness.countKind === 'loaded') {
+    if (!readiness.showResetLedger) {
       batchResetConfirm.classList.add('hidden');
     }
 
@@ -708,12 +700,7 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
     // ─── Notices & flood hint ───
     const { notices } = vm;
     batchPermissionCard?.classList.toggle('hidden', !notices.showEngineConsent);
-    if (!notices.showGraphqlSteps) {
-      graphqlSteps?.classList.add('hidden');
-      if (!vm.usesGraphql) state.graphqlPreconditionsMissing = false;
-    } else {
-      graphqlSteps?.classList.remove('hidden');
-    }
+    graphqlSteps?.classList.toggle('hidden', !notices.showGraphqlSteps);
     batchRateLimit?.classList.toggle('hidden', !notices.showRateLimit);
     batchExhausted?.classList.toggle('hidden', !notices.showExhausted);
 
@@ -808,7 +795,6 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
   }
 
   function commitSaveLocal(nextValue: SaveLocal): void {
-    committedSaveLocal = nextValue;
     state.saveLocal = nextValue;
     saveLocalSelect.value = nextValue;
     onSaveLocalChange(nextValue);
@@ -824,7 +810,6 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
     >
   ): void {
     const initialSaveLocal = saveLocalFromSettings(settings);
-    committedSaveLocal = initialSaveLocal;
     state.saveLocal = initialSaveLocal;
     state.batchFormat = settings.batchFormat;
     state.batchOutput = settings.batchFormat === 'csv' ? 'combined' : settings.batchOutput;
@@ -852,7 +837,6 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
   }
 
   function syncSaveLocal(value: SaveLocal): void {
-    committedSaveLocal = value;
     state.saveLocal = value;
     saveLocalSelect.value = value;
     batchMediaPermissionCard?.classList.add('hidden');
@@ -871,6 +855,9 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
   }
 
   function onLedgerReset(): void {
+    for (const src of PRIMARY_TABS) exportedCountBySource[src] = 0;
+    state.activeExportedCount = 0;
+    state.runningSourceExportedCount = undefined;
     void refreshIdleUi();
   }
 
@@ -907,7 +894,11 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
     if (pageReady && reloadingSource === source) clearReloadingState();
     const tweetReady = Boolean(r.tweetDetail);
     const missingCount = (pageReady ? 0 : 1) + (tweetReady ? 0 : 1);
-    state.graphqlPreconditionsMissing = missingCount > 0;
+    graphqlStepsRenderedSource = source;
+    preconditionsMissingBySource[source] = missingCount > 0;
+    if (state.activeSource === source) {
+      state.graphqlPreconditionsMissing = missingCount > 0;
+    }
 
     let pageHint = page.hint;
     if (!r.feed && repostsMissing) {
@@ -1015,6 +1006,7 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
     if (isLedgerSource(tabAtStart)) {
       const exported = await countExported(tabAtStart);
       if (signal.aborted || gen !== refreshIdleGen) return;
+      exportedCountBySource[tabAtStart] = exported;
       state.activeExportedCount = exported;
     }
 
@@ -1026,6 +1018,7 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
     if (runningSource && runningSource !== tabAtStart && isLedgerSource(runningSource)) {
       const runningCount = await countExported(runningSource);
       if (signal.aborted || gen !== refreshIdleGen) return;
+      exportedCountBySource[runningSource] = runningCount;
       state.runningSourceExportedCount = runningCount;
     } else {
       state.runningSourceExportedCount = undefined;
@@ -1057,6 +1050,7 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
         const fresh = filterScrollCatchUpUrls(urls, ledger, queued);
         freshCount = fresh.length;
         skippedCount = urls.length - fresh.length;
+        exportedCountBySource[tabAtStart] = ledger.size;
         state.activeExportedCount = ledger.size;
       } else {
         const fresh = queued
@@ -1242,8 +1236,12 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
     if (progress.status !== 'running') {
       stopRunPolling();
       state.graphqlRunActive = false;
-      renderBatchUi();
-      void refreshIdleUi();
+      if (!xAccess.hasXAccess() && state.preferredEngine !== 'scroll') {
+        selectScrollEngine();
+      } else {
+        renderBatchUi();
+        void refreshIdleUi();
+      }
     } else {
       void refreshIdleUi();
     }
@@ -1261,12 +1259,30 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
   function setActiveTab(tab: BatchSource, userInitiated = false): void {
     const prevTab = state.activeSource;
     state.activeSource = tab;
-    if (prevTab !== tab) state.harvest = emptyHarvest();
+    if (prevTab !== tab) {
+      state.harvest = emptyHarvest();
+      state.activeExportedCount = isLedgerSource(tab) ? (exportedCountBySource[tab] ?? 0) : 0;
+      state.graphqlPreconditionsMissing =
+        isLedgerSource(tab) && graphqlStepsRenderedSource === tab
+          ? Boolean(preconditionsMissingBySource[tab])
+          : false;
+      const runningSource = state.scrollJobActive
+        ? state.lastScrollJob?.origin
+        : state.graphqlRunActive
+          ? state.lastGraphqlProgress?.source
+          : undefined;
+      state.runningSourceExportedCount =
+        runningSource && runningSource !== tab && isLedgerSource(runningSource)
+          ? exportedCountBySource[runningSource]
+          : undefined;
+    }
     if (isLedgerSource(tab)) {
       lastPrimaryTab = tab;
-    } else {
-      state.pendingConsentEngine = null;
     }
+    // Dismiss any open Batch engine consent silently before dismissScope so
+    // setActiveTab runs a single renderBatchUi() + refreshIdleUi() pass.
+    state.pendingConsentEngine = null;
+    batchPermissionCard?.classList.add('hidden');
     surfaces.dismissScope('batch', false);
     if (userInitiated && prevTab !== tab) {
       clearGraphqlTerminalNotice();
@@ -1409,7 +1425,11 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
     }
     const job = await fetchScrollJob();
     if (signal.aborted) return;
-    if (job) renderScrollJob(job);
+    if (job) {
+      state.harvest = { ...state.harvest, freshCount: 0, skippedCount: 0 };
+      renderScrollJob(job);
+      void refreshIdleUi();
+    }
     startRunPolling('scroll');
   }
 
@@ -1426,7 +1446,10 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
     if (signal.aborted) return;
     const job = await fetchScrollJob();
     if (signal.aborted) return;
-    if (job) renderScrollJob(job);
+    if (job) {
+      state.harvest = { ...state.harvest, freshCount: 0, skippedCount: 0 };
+      renderScrollJob(job);
+    }
     await refreshIdleUi();
   }
 
@@ -1667,6 +1690,8 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
           setBatchEngine(val);
           return;
         }
+        state.pendingConsentEngine = null;
+        batchPermissionCard?.classList.add('hidden');
         surfaces.dismissScope('batch', false);
         state.pendingConsentEngine = val;
         renderBatchUi();
@@ -1710,7 +1735,7 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
       () => {
         const nextValue = parseSaveLocal(saveLocalSelect.value);
         if (nextValue === 'media' && !xAccess.hasXAccess()) {
-          saveLocalSelect.value = committedSaveLocal;
+          saveLocalSelect.value = state.saveLocal;
           surfaces.dismissScope('batch', false);
           batchMediaPermissionCard?.classList.remove('hidden');
           return;
@@ -1753,7 +1778,7 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
     btnBatchMediaAllow?.addEventListener(
       'click',
       () => {
-        const previous = committedSaveLocal;
+        const previous = state.saveLocal;
         xAccess.requestXAccess({
           onOptimistic: () => {
             commitSaveLocal('media');
@@ -1807,7 +1832,7 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
             void updateGraphqlSteps(lastReadinessSource);
           }
         } else {
-          const targetUrl = SOURCE_OPEN_URLS[lastReadinessSource];
+          const targetUrl = X_SOURCE_URLS[lastReadinessSource];
           if (tab?.id && onX) await chrome.tabs.update(tab.id, { url: targetUrl });
           else await chrome.tabs.create({ url: targetUrl });
           if (signal.aborted) return;
@@ -1930,9 +1955,7 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
           onBatchOutputChange('combined');
           renderBatchUi();
         } else {
-          state.batchZip = true;
           onBatchZipChange(true);
-          renderBatchUi();
         }
       },
       { signal }
@@ -1995,6 +2018,7 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
           void (async () => {
             try {
               await resetSourceHistory(targetTab);
+              exportedCountBySource[targetTab] = 0;
             } catch {
               // storage error — fall through and resync UI with persisted state
             }
@@ -2053,7 +2077,7 @@ export function createBatchView(dom: PopupDom, deps: BatchViewDeps, signal: Abor
 
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (signal.aborted) return;
-    pageUrl = tab?.url;
+    const pageUrl = tab?.url;
     state.pageIsX = !!tab?.id && hostMatches(pageUrl || '', 'x.com', 'www.x.com');
     state.pageHandle = pageFromUrl(pageUrl)?.handle;
     if (state.pageIsX) pageTabId = tab!.id;
