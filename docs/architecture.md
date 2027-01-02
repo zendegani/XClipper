@@ -149,9 +149,9 @@ automatic triggers are unrelated to the Auto Full batch engine.
 flowchart LR
   Popup["Popup buttons"] -->|"SINGLE_EXPORT port / EXPORT_PDF"| Content["content.ts → mount.ts<br/>mountContent() → extract() / runPdfExport()"]
   Inline["Inline button (injector.ts)"] -->|"#xclipper= marker or direct onAutoExtract"| Content
-  Ctx["Context menu (background.ts)"] -->|"new tab + marker, or XCLIPPER_AUTOEXTRACT"| Content
+  Ctx["Context menu (bootstrap.ts)"] -->|"new tab + marker, or XCLIPPER_AUTOEXTRACT"| Content
   Content --> domToAst["domToAst()"]
-  Content -->|DOWNLOAD_MD / PDF_PRINT_REQUEST| BG["background.ts<br/>downloads · print · context menus"]
+  Content -->|DOWNLOAD_MD / PDF_PRINT_REQUEST| BG["background.ts → bootstrap.ts<br/>downloads.ts · print · context menus"]
 ```
 
 The popup's Download, Copy, and Add to Obsidian go over a port that the popup
@@ -176,14 +176,21 @@ popup closed becomes a toast. A popup
 opened during that export gets `SINGLE_EXPORT_STATE` and shows the button as
 busy until the export ends.
 
-`background.ts` is the privileged hub: it owns `chrome.downloads`, the context
-menus, the PDF print tab, the batch orchestrators, and the one-time
-`tweet2md → xclipper` settings migration. All background messages go through
-`src/background/router.ts`, which checks each action's trusted senders before
-its handler runs — add new actions to `src/types/messages.ts`, register a row
-in the route table (never a separate `chrome.runtime.onMessage` listener), and
-update the trust list in `tests/message-routes.test.ts`. `DOWNLOAD_MD` sanitizes
-file paths via `src/background/security.ts`; do not bypass those checks.
+`background.ts` is the thin service-worker entry point calling `initBackground()`
+in `src/background/bootstrap.ts`, which wires context menus, the PDF print tab
+(`printPdf`, sharing `PRINT_STORAGE_PREFIX` in `src/shared/storage-keys.ts` with
+`runPrintPage()` in `src/print/print.ts`), the batch orchestrators, the one-time
+`tweet2md → xclipper` settings migration, and the route table
+(`buildBackgroundRoutes()`). Low-level `chrome.downloads` execution
+(`startFileDownload`, shared with `batch-sink.ts` and `graphql-batch.ts`) and
+Single Delivery (`handleDownloadMd` — loose files, allowlisted media, and Single
+`.zip` archives) live in `src/background/downloads.ts` and sanitize file paths
+via `src/background/security.ts`; do not bypass those checks. All background
+messages go through `src/background/router.ts`, which checks each action's
+trusted senders before its handler runs — add new actions to
+`src/types/messages.ts`, register a row in the route table (never a separate
+`chrome.runtime.onMessage` listener), and update the trust list in
+`tests/message-routes.test.ts`.
 `src/shared/` holds logic shared across contexts (`single-export`, `post-process`,
 `settings`, `media`, `obsidian`, `export-formats`, `review-prompt`, `export-ledger`,
 `x-routes`).
@@ -239,7 +246,8 @@ caused #136).
 | Scroll acquisition and persisted job | `src/background/scroll-batch.ts`, `batch-state.ts`, `src/content/scroll-worker.ts` | `ScrollBatch*` types, `SCROLL_BATCH_*` actions; `tests/scroll-batch.test.ts`, `tests/batch-state.test.ts`, `tests/scroll-worker.test.ts` |
 | GraphQL acquisition for Auto Full/Auto Fast | `src/background/graphql-batch.ts`, `graphql-feed-planner.ts`, `graphql-expand.ts`, `x-graphql-client.ts`, `src/graphql/` | `GraphqlBatch*` types, `GRAPHQL_BATCH_*` actions; `tests/graphql-batch.test.ts`, `tests/graphql-feed-planner.test.ts`, `tests/graphql-expand.test.ts`, `tests/x-graphql-client.test.ts`, GraphQL mapper tests |
 | Shared output and export history | `src/background/batch-sink.ts`, `src/shared/export-ledger.ts`, `src/shared/storage-keys.ts` | Every engine uses `planBatch` and `openRun` (`write`, `quarantine`, `finalize`); sink/ledger tests |
-| Message routing and trust | `src/types/messages.ts`, `src/background/background.ts`, `router.ts` | `tests/message-routes.test.ts` checks the action/trust table |
+| Background file Delivery & PDF print | `src/background/downloads.ts`, `src/background/bootstrap.ts`, `src/print/print.ts`, `src/shared/storage-keys.ts` | `startFileDownload` (shared with `batch-sink.ts` and `graphql-batch.ts`), `handleDownloadMd` (Single loose + `.zip`), `printPdf` + `runPrintPage()` (`PRINT_STORAGE_PREFIX`); `tests/background-downloads.test.ts`, `tests/print.test.ts` |
+| Background bootstrap, routing, and context menus | `src/types/messages.ts`, `src/background/background.ts`, `src/background/bootstrap.ts`, `src/background/router.ts` | `initBackground()` + `buildBackgroundRoutes()`; `router.ts` is the sole `onMessage` listener; `tests/message-routes.test.ts`, `tests/context-menu.test.ts` |
 
 ### Scroll acquisition
 
@@ -304,7 +312,8 @@ their prior names so existing users' history and workflows continue uninterrupte
   flat `string[]` ledgers into per-source `{ bookmarks, likes, profile }` lists
   with no cap), `xclipper_fast_incomplete` (stored per source),
   `xclipper_fast_resume`, and `xclipper_fast_date`. `lastExportMode` is unchanged.
-- `xclipper_batch_job`, `xclipper_batch_doc_*`, `xclipper-batch-watchdog`,
+- `xclipper_batch_job`, `xclipper_batch_doc_*`, `xclipper_print_`
+  (`PRINT_STORAGE_PREFIX` in `src/shared/storage-keys.ts`), `xclipper-batch-watchdog`,
   `#xclipper=batch`, `#xclipper=fulltext` (`original=1`), and the single-export
   URL markers (centralized in `src/shared/x-routes.ts`), output folder names, and
   manifest permissions remain unchanged. Session-only GraphQL capture now uses
