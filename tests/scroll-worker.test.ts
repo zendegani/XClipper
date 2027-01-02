@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ScrollBatchItemResultMessage } from '../src/types/messages';
-import { isScrollWorkerHash, runScrollWorker } from '../src/content/scroll-worker';
+import { runScrollWorker } from '../src/content/scroll-worker';
 
 const runtime = (globalThis as unknown as { chrome: { runtime: Record<string, unknown> } }).chrome
   .runtime;
@@ -45,14 +45,6 @@ describe('scroll worker', () => {
 
   afterEach(() => {
     runtime.sendMessage = originalSendMessage;
-  });
-
-  it('recognizes only #xclipper=batch hash markers', () => {
-    expect(isScrollWorkerHash('#xclipper=batch')).toBe(true);
-    expect(isScrollWorkerHash('#foo=1&xclipper=batch')).toBe(true);
-    expect(isScrollWorkerHash('#xclipper=download')).toBe(false);
-    expect(isScrollWorkerHash('#xclipper=fulltext')).toBe(false);
-    expect(isScrollWorkerHash('')).toBe(false);
   });
 
   it('extracts the document with fullText disabled, stops the window, and reports timings', async () => {

@@ -10,12 +10,6 @@ import { detectInterstitial } from './dom';
 import { extract } from './extract';
 import { waitForArticle } from './wait';
 
-const BATCH_MARKER_RE = /[#&]xclipper=batch/;
-
-export function isScrollWorkerHash(hash: string): boolean {
-  return BATCH_MARKER_RE.test(hash);
-}
-
 export async function runScrollWorker(opts?: { waitTimeoutMs?: number }): Promise<void> {
   let msg: ScrollBatchItemResultMessage;
   try {

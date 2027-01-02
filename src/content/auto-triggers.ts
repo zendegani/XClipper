@@ -6,23 +6,17 @@
 import type { AutoExtractRequest } from '../types/messages';
 import { loadSettings } from '../shared/settings';
 import type { Delivery, DeliverySpec } from '../shared/single-export';
+import { parseAutoTriggerHash, stripAutoTriggerMarker } from '../shared/x-routes';
 import { deliverSingleExport, localize, showInPlaceToast } from './delivery';
 import { extract } from './extract';
 import { runPdfExport } from './pdf-export';
 import { waitForArticle } from './wait';
 
-// `copy-txt` precedes `copy` in the alternation so the longer token isn't
-// captured/stripped as a bare `copy`.
-const AUTO_MARKER_TOKENS = 'copy-txt|download|copy|obsidian|pdf|txt|html|json|csv|1';
-const AUTO_MARKER_RE = new RegExp(`[#&]xclipper=(${AUTO_MARKER_TOKENS})`);
-const AUTO_SINGLE_MARKER_RE = /[#&]xclipper_single=1/;
-const AUTO_MARKER_STRIP_RE = new RegExp(`[#&]xclipper(?:_single)?=(?:${AUTO_MARKER_TOKENS})`, 'g');
-
 // Strip the marker from the URL so refreshes don't re-trigger the export.
 function stripAutoMarker(): void {
   try {
-    const cleanHash = window.location.hash.replace(AUTO_MARKER_STRIP_RE, '').replace(/^#$/, '');
-    history.replaceState(null, '', window.location.pathname + window.location.search + (cleanHash || ''));
+    const cleanHash = stripAutoTriggerMarker(window.location.hash);
+    history.replaceState(null, '', window.location.pathname + window.location.search + cleanHash);
   } catch {
     // history API may be unavailable in some contexts; ignore
   }
@@ -102,18 +96,18 @@ export function createAutoTriggers(): AutoTriggers {
   }
 
   function runHashTrigger(hash: string): boolean {
-    const autoMatch = hash.match(AUTO_MARKER_RE);
-    if (!autoMatch) return false;
+    const parsed = parseAutoTriggerHash(hash);
+    if (!parsed) return false;
 
-    const raw = autoMatch[1];
-    if (raw === 'pdf') {
+    if (parsed.action === 'pdf') {
       // PDF runs its own pipeline (AST → HTML → print) without the
       // markdown/postProcess flow that the other actions share.
       stripAutoMarker();
       runPdfExport().catch((err) => console.error('XClipper PDF export failed:', err));
     } else {
-      const singleTweet = AUTO_SINGLE_MARKER_RE.test(hash);
-      void triggerSingleExport(parseTriggerSpec(raw), { singleTweet });
+      void triggerSingleExport(parseTriggerSpec(parsed.action), {
+        singleTweet: parsed.single,
+      });
     }
     return true;
   }

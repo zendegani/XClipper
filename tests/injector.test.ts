@@ -176,6 +176,38 @@ describe('initInjector', () => {
     }
   });
 
+  it('strips existing #xclipper= markers before appending when opening a new tab from the article top bar', () => {
+    savedSettings = { showInlineButton: true, inlineButtonCopies: false };
+    setLocation('/i/web/status/101', '#xclipper=copy-txt&xclipper_single=1');
+    document.body.innerHTML = `
+      <div>
+        <div role="group"></div>
+        <div data-testid="twitterArticleRichTextView">Long article</div>
+      </div>
+    `;
+
+    const onAutoExtract = vi.fn();
+    const openSpy = vi.fn();
+    const origOpen = window.open;
+    window.open = openSpy as typeof window.open;
+    try {
+      injector = initInjector({ onAutoExtract });
+      const btn = document.querySelector<HTMLElement>('[data-xclipper-injected]');
+      expect(btn).not.toBeNull();
+
+      btn!.click();
+
+      expect(onAutoExtract).not.toHaveBeenCalled();
+      expect(openSpy).toHaveBeenCalledWith(
+        'https://x.com/i/web/status/101#xclipper=download',
+        '_blank',
+        'noopener'
+      );
+    } finally {
+      window.open = origOpen;
+    }
+  });
+
   it('replaces prior observer and listeners on re-init and cleans them up on dispose', () => {
     const disconnectSpy = vi.spyOn(MutationObserver.prototype, 'disconnect');
     const observeSpy = vi.spyOn(MutationObserver.prototype, 'observe');

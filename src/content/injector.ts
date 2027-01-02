@@ -8,7 +8,12 @@ import {
   exitSelection,
   isSelectionActive,
 } from './selection';
-import { normalizeStatusUrl, pageSourceOfPath, type XPage } from '../shared/x-routes';
+import {
+  appendAutoTriggerMarker,
+  normalizeStatusUrl,
+  pageSourceOfPath,
+  type XPage,
+} from '../shared/x-routes';
 import { closestPostArticle, findActionBar, getStatusUrl, queryPostArticles } from './dom';
 import type { HarvestResetResponse } from '../types/messages';
 import type { InlineTriggerRequest } from './auto-triggers';
@@ -60,16 +65,6 @@ function buildIcon(): SVGElement {
   svg.appendChild(path);
 
   return svg;
-}
-
-function openWithMarker(
-  url: string,
-  action: 'download' | 'copy',
-  single: boolean
-): void {
-  const sep = url.includes('#') ? '&' : '#';
-  const singleSuffix = single ? '&xclipper_single=1' : '';
-  window.open(url + sep + 'xclipper=' + action + singleSuffix, '_blank', 'noopener');
 }
 
 function singleFromEvent(e: Event): boolean {
@@ -189,7 +184,7 @@ export function initInjector({ onAutoExtract }: InjectorOptions): InjectorContro
       onAutoExtract({ delivery, single });
       return;
     }
-    openWithMarker(url, delivery, single);
+    window.open(appendAutoTriggerMarker(url, delivery, single), '_blank', 'noopener');
   }
 
   function makeButton(onClick: (e: Event) => void): HTMLElement {
