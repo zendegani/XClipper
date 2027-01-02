@@ -3,12 +3,7 @@
 // triggers). Registered on *://x.com/* as one bundle so SPA navigations from
 // feeds/bookmarks to /status/<id> work without a reload (issues #219, #265).
 
-import type {
-  AutoExtractRequest,
-  HarvestRequest,
-  HarvestResetRequest,
-  SelectionRequest,
-} from '../types/messages';
+import type { AutoExtractRequest } from '../types/messages';
 import { isStatusUrl } from '../shared/x-routes';
 import { createAutoTriggers } from './auto-triggers';
 import { runFullTextExtract } from './full-text';
@@ -22,9 +17,9 @@ export { extract } from './extract';
 
 const autoTriggers = createAutoTriggers();
 const injector = initInjector({
-  onAutoExtract: ({ action, single }) => {
+  onAutoExtract: (req) => {
     if (!isStatusUrl(window.location.href)) return;
-    autoTriggers.triggerInline({ action, single });
+    autoTriggers.triggerInline(req);
   },
 });
 
@@ -52,18 +47,8 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
 
-  if (
-    message.action === 'XCLIPPER_HARVEST' ||
-    message.action === 'XCLIPPER_HARVEST_RESET' ||
-    message.action === 'XCLIPPER_SELECTION'
-  ) {
-    injector.handleMessage(
-      message as HarvestRequest | HarvestResetRequest | SelectionRequest,
-      sendResponse,
-    );
-    return false;
-  }
-
+  // Routes XCLIPPER_HARVEST, XCLIPPER_HARVEST_RESET, and XCLIPPER_SELECTION synchronously.
+  injector.handleMessage(message as Record<string, unknown>, sendResponse);
   return false;
 });
 

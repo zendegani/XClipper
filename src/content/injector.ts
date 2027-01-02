@@ -10,12 +10,8 @@ import {
 } from './selection';
 import { normalizeStatusUrl, pageSourceOfPath, type XPage } from '../shared/x-routes';
 import { closestPostArticle, findActionBar, getStatusUrl, queryPostArticles } from './dom';
-import type {
-  HarvestRequest,
-  HarvestResetRequest,
-  HarvestResetResponse,
-  SelectionRequest,
-} from '../types/messages';
+import type { HarvestResetResponse } from '../types/messages';
+import type { InlineTriggerRequest } from './auto-triggers';
 
 const BUTTON_ATTR = 'data-xclipper-injected';
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -25,19 +21,12 @@ type DocumentWithInjector = Document & {
   [ACTIVE_INJECTOR]?: () => void;
 };
 
-export interface InjectorAutoExtract {
-  action: 'download' | 'copy';
-  single: boolean;
-}
-
 export interface InjectorOptions {
-  onAutoExtract: (req: InjectorAutoExtract) => void;
+  onAutoExtract: (req: InlineTriggerRequest) => void;
 }
-
-export type InjectorMessage = HarvestRequest | HarvestResetRequest | SelectionRequest;
 
 export interface InjectorController {
-  handleMessage: (msg: InjectorMessage, sendResponse: (response: unknown) => void) => boolean;
+  handleMessage: (msg: Record<string, unknown>, sendResponse: (response: unknown) => void) => void;
   dispose: () => void;
 }
 
@@ -130,7 +119,7 @@ function harvestSourceOfPage(): HarvestSource {
 
 export function initInjector({ onAutoExtract }: InjectorOptions): InjectorController {
   // Replace any prior instance on the same document so re-imports under
-  // vi.resetModules() (or extension reloads) do not leak observers/listeners.
+  // vi.resetModules() in tests do not leak observers/listeners.
   if (typeof document !== 'undefined') {
     (document as DocumentWithInjector)[ACTIVE_INJECTOR]?.();
   }
@@ -191,16 +180,16 @@ export function initInjector({ onAutoExtract }: InjectorOptions): InjectorContro
   // opening a duplicate tab. Otherwise fall through to the new-tab flow.
   function triggerExtract(
     url: string,
-    action: 'download' | 'copy',
+    delivery: 'download' | 'copy',
     single: boolean
   ): void {
     const target = normalizeStatusUrl(url);
     const page = normalizeStatusUrl(window.location.href);
     if (target && page && target === page) {
-      onAutoExtract({ action, single });
+      onAutoExtract({ delivery, single });
       return;
     }
-    openWithMarker(url, action, single);
+    openWithMarker(url, delivery, single);
   }
 
   function makeButton(onClick: (e: Event) => void): HTMLElement {
@@ -236,6 +225,7 @@ export function initInjector({ onAutoExtract }: InjectorOptions): InjectorContro
     });
 
     const handler = (e: Event) => {
+      if (disposed) return;
       e.stopPropagation();
       e.preventDefault();
       onClick(e);
@@ -438,9 +428,9 @@ export function initInjector({ onAutoExtract }: InjectorOptions): InjectorContro
   };
 
   function handleMessage(
-    msg: InjectorMessage,
+    msg: Record<string, unknown>,
     sendResponse: (response: unknown) => void
-  ): boolean {
+  ): void {
     if (msg.action === 'XCLIPPER_HARVEST') {
       const source = harvestTimeline(); // catch cells rendered since the last mutation
       sendResponse({
@@ -448,7 +438,7 @@ export function initInjector({ onAutoExtract }: InjectorOptions): InjectorContro
         ...(source?.source === 'profile' ? { handle: source.handle } : {}),
         urls: Array.from(harvested),
       });
-      return true;
+      return;
     }
     if (msg.action === 'XCLIPPER_HARVEST_RESET') {
       // Drop everything gathered so far, then re-seed from the current viewport
@@ -457,15 +447,13 @@ export function initInjector({ onAutoExtract }: InjectorOptions): InjectorContro
       harvestTimeline();
       const resp: HarvestResetResponse = { count: harvested.size };
       sendResponse(resp);
-      return true;
+      return;
     }
     if (msg.action === 'XCLIPPER_SELECTION') {
       if (msg.enable) enterSelection();
       else exitSelection();
       sendResponse({ ok: true });
-      return true;
     }
-    return false;
   }
 
   function dispose(): void {
@@ -479,6 +467,7 @@ export function initInjector({ onAutoExtract }: InjectorOptions): InjectorContro
     }
     scanScheduled = false;
     if (typeof document !== 'undefined') {
+      removeAllInjectedButtons();
       document.removeEventListener('contextmenu', onContextMenu, true);
       const doc = document as DocumentWithInjector;
       if (doc[ACTIVE_INJECTOR] === dispose) {
