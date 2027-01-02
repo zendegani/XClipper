@@ -44,12 +44,6 @@ export function createXAccess(signal: AbortSignal): XAccess {
     return cachedAccess;
   }
 
-  function updateCachedAccess(granted: boolean): void {
-    if (signal.aborted || cachedAccess === granted) return;
-    cachedAccess = granted;
-    for (const fn of subscribers) fn(granted);
-  }
-
   function attachBrowserListeners(): void {
     if (listenersAttached || signal.aborted) return;
     listenersAttached = true;
@@ -63,7 +57,10 @@ export function createXAccess(signal: AbortSignal): XAccess {
     chrome.permissions?.contains(X_ACCESS_PERMISSION, (has) => {
       if (signal.aborted) return;
       const granted = Boolean(has);
-      updateCachedAccess(granted);
+      if (cachedAccess !== granted) {
+        cachedAccess = granted;
+        for (const fn of subscribers) fn(granted);
+      }
       cb?.(granted);
     });
   }

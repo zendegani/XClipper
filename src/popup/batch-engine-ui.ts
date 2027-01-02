@@ -733,10 +733,10 @@ export function createBatchEngineUi(
           setBatchEngine(val);
           return;
         }
-        // Permission missing: collapse Options so the inline local-first consent
-        // card appears cleanly in view; request synchronously on Allow click.
+        // Permission missing: collapse Options (via applyBatchView's scope
+        // dismissal) so the inline local-first consent card appears cleanly in
+        // view; request synchronously on Allow click.
         pendingConsentEngine = val;
-        setBatchOptionsOpen(false);
         applyBatchView();
         notifyChanged();
       },

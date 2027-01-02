@@ -6,7 +6,7 @@ Judgement-call and repository-specific rules consulted during `/code-review` alo
 
 When a diff introduces or scopes an overlay, confirmation dialog, notice card, or cached state by tab, source, or mode, audit **untouched** code paths that cross the same boundary:
 
-- Trace every state-transition handler — tab/mode switches (`src/popup/export-mode.ts`), source/format switches, layered `Escape` dismissal (`src/popup/mount.ts`), and `chrome.permissions.onRemoved` revocation paths — for leaked state, stale visibility, or mutual-exclusivity bugs across open surfaces.
+- Trace every state-transition handler — tab/mode switches (`src/popup/export-mode.ts`), source/format switches, layered `Escape` dismissal (`src/popup/surfaces.ts`), and `chrome.permissions.onRemoved` revocation paths — for leaked state, stale visibility, or mutual-exclusivity bugs across open surfaces.
 - Trace upstream parsers and data producers (for example `src/graphql/timeline.ts` or DOM/feed extractors) when downstream consumers assume new invariants, exhaustion flags, or stop conditions.
 
 ## 2. Doc & spec freshness
