@@ -325,4 +325,38 @@ describe('initInjector', () => {
     second.exit();
     expect(second.isActive()).toBe(false);
   });
+
+  it('ignores stale SCROLL_BATCH_START replies from an exited Selection session after re-entering', () => {
+    vi.useFakeTimers();
+    try {
+      let pendingReply: ((resp: unknown) => void) | undefined;
+      chromeApi.runtime.sendMessage = vi.fn((_msg: unknown, cb?: (resp: unknown) => void) => {
+        pendingReply = cb;
+      });
+
+      document.body.innerHTML = tweetHtml('alice', '101');
+      const selection = createSelectionController();
+      selection.enter();
+      document.querySelector<HTMLElement>('[data-xclipper-select]')!.click();
+
+      // Click Export, then exit and re-enter before the background replies.
+      const exportBtn = document.body.querySelectorAll('button')[0];
+      exportBtn.click();
+      expect(pendingReply).toBeDefined();
+
+      selection.exit();
+      selection.enter();
+      expect(selection.isActive()).toBe(true);
+
+      // Late reply from the exited session must not mutate or auto-close the new bar.
+      pendingReply!({ success: true });
+      vi.advanceTimersByTime(1500);
+      expect(selection.isActive()).toBe(true);
+      expect(document.body.querySelectorAll('button').length).toBeGreaterThanOrEqual(2);
+
+      selection.exit();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

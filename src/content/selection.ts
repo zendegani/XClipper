@@ -151,6 +151,7 @@ export function createSelectionController(): SelectionController {
     selectionMode = true;
 
     selectionBar = document.createElement('div');
+    const bar = selectionBar;
     selectionBar.style.cssText = [
       'position:fixed',
       'bottom:28px',
@@ -189,12 +190,13 @@ export function createSelectionController(): SelectionController {
             { action: 'SCROLL_BATCH_START', urls: Array.from(selectedUrls), origin: 'selection' },
             (resp) => {
               void chrome.runtime.lastError;
-              if (!selectionMode) return;
+              if (!selectionMode || selectionBar !== bar) return;
               if (resp?.success) {
                 if (selectionCountEl) {
                   selectionCountEl.textContent =
                     chrome.i18n.getMessage('batch_started') || 'Batch started';
                 }
+                if (exitTimer !== null) clearTimeout(exitTimer);
                 exitTimer = setTimeout(exit, 1200);
               } else if (selectionCountEl) {
                 selectionCountEl.textContent =

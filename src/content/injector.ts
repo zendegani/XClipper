@@ -1,5 +1,5 @@
 // Inline tweet/article action button, timeline permalink harvester, selection
-// mode wiring, and right-click fallback URL tracker. Initialized by content.ts
+// mode wiring, and right-click fallback URL tracker. Initialized by mount.ts
 // inside the single x.com content bundle (issue #265).
 
 import { createSelectionController } from './selection';
