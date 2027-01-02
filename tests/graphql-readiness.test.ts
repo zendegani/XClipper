@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { disposePopupHarnesses, mountPopupHarness } from './helpers/popup-harness';
 
 const chromeGlobal = (globalThis as unknown as { chrome: Record<string, unknown> }).chrome;
 
@@ -106,75 +105,34 @@ describe('initGraphqlBatch — synchronous MV3 webRequest registration', () => {
 });
 
 describe('batch-engine-ui — checklist Reload state and instant session updates', () => {
-  type StorageListener = (changes: Record<string, { newValue?: unknown }>, areaName: string) => void;
-  let storageListeners: StorageListener[];
-  let reloadMock: ReturnType<typeof vi.fn>;
-  let readyState: Record<string, { feed: boolean; tweetDetail: boolean }>;
-  let sendMessageMock: ReturnType<typeof vi.fn>;
-  const popupHtml = readFileSync(resolve(__dirname, '../src/popup/popup.html'), 'utf-8');
-
   beforeEach(() => {
-    vi.resetModules();
     vi.useFakeTimers();
-    storageListeners = [];
-    reloadMock = vi.fn(async () => {});
-    readyState = {
-      bookmarks: { feed: false, tweetDetail: true },
-      likes: { feed: true, tweetDetail: true },
-      profile: { feed: false, tweetDetail: true },
-    };
-    sendMessageMock = vi.fn(async (msg: { action: string; source?: string }) => {
-      if (msg.action === 'GRAPHQL_BATCH_READY') {
-        const src = msg.source ?? 'bookmarks';
-        return readyState[src];
-      }
-      return undefined;
-    });
-
-    const bodyMatch = popupHtml.match(/<body[^>]*>([\s\S]*)<\/body>/i);
-    document.body.innerHTML = bodyMatch ? bodyMatch[1] : popupHtml;
-
-    chromeGlobal.i18n = { getMessage: () => '' };
-    chromeGlobal.runtime = {
-      ...(chromeGlobal.runtime as Record<string, unknown>),
-      sendMessage: sendMessageMock,
-    };
-    chromeGlobal.permissions = {
-      contains: (_p: unknown, cb: (ok: boolean) => void) => cb(true),
-      request: (_p: unknown, cb: (ok: boolean) => void) => cb(true),
-    };
-    chromeGlobal.storage = {
-      local: {
-        get: (_keys: unknown, cb: (r: Record<string, unknown>) => void) =>
-          cb({ batchMode: 'autoFull' }),
-        set: vi.fn(),
-      },
-      onChanged: {
-        addListener: (fn: StorageListener) => storageListeners.push(fn),
-      },
-    };
-    chromeGlobal.tabs = {
-      query: vi.fn(async () => [{ id: 42, url: 'https://x.com/i/history' }]),
-      reload: reloadMock,
-      update: vi.fn(async () => {}),
-      create: vi.fn(async () => {}),
-    };
   });
 
   afterEach(() => {
+    disposePopupHarnesses();
+    vi.clearAllTimers();
     vi.useRealTimers();
   });
 
   it('shows Reloading…, prevents aborting reloads on repeated clicks, and updates immediately when session storage changes', async () => {
-    const ui = await import('../src/popup/batch-engine-ui');
-    ui.syncBatchEngineVisibility(false);
-    ui.initBatchEngineUi();
-    await ui.updateGraphqlSteps('bookmarks');
+    const readyState: Record<string, { feed: boolean; tweetDetail: boolean }> = {
+      bookmarks: { feed: false, tweetDetail: true },
+      likes: { feed: true, tweetDetail: true },
+      profile: { feed: false, tweetDetail: true },
+    };
+    const { root, tabsReload, emitStorageChange, flush } = await mountPopupHarness({
+      activeTabId: 42,
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: { lastExportMode: 'batch', batchMode: 'autoFull' },
+      permissionsGranted: true,
+      graphqlReady: readyState,
+    });
 
-    const btn = document.getElementById('btn-fix-step-page') as HTMLButtonElement;
-    const steps = document.getElementById('graphql-steps') as HTMLElement;
-    const pageRow = document.getElementById('graphql-step-page') as HTMLElement;
-    const tweetRow = document.getElementById('graphql-step-tweet') as HTMLElement;
+    const btn = root.querySelector<HTMLButtonElement>('#btn-fix-step-page')!;
+    const steps = root.querySelector<HTMLElement>('#graphql-steps')!;
+    const pageRow = root.querySelector<HTMLElement>('#graphql-step-page')!;
+    const tweetRow = root.querySelector<HTMLElement>('#graphql-step-tweet')!;
 
     // Missing-only steps: feed is missing, tweetDetail is ready -> only page row is shown
     expect(steps.classList.contains('hidden')).toBe(false);
@@ -185,29 +143,31 @@ describe('batch-engine-ui — checklist Reload state and instant session updates
 
     // Click Reload on x.com/i/history.
     btn.click();
-    await vi.advanceTimersByTimeAsync(0);
+    await flush();
 
-    expect(reloadMock).toHaveBeenCalledTimes(1);
-    expect(reloadMock).toHaveBeenCalledWith(42);
+    expect(tabsReload).toHaveBeenCalledTimes(1);
+    expect(tabsReload).toHaveBeenCalledWith(42);
     expect(btn.disabled).toBe(true);
     expect(btn.textContent).toBe('Reloading…');
 
     // Periodic poll tick while BookmarkTimeline hasn't fired yet must keep Reloading… disabled.
-    await ui.updateGraphqlSteps('bookmarks');
+    await vi.advanceTimersByTimeAsync(1_000);
+    await flush();
     expect(btn.disabled).toBe(true);
     expect(btn.textContent).toBe('Reloading…');
 
     // Clicking again while disabled does not cancel/restart the reload.
     btn.click();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(reloadMock).toHaveBeenCalledTimes(1);
+    await flush();
+    expect(tabsReload).toHaveBeenCalledTimes(1);
 
     // X finishes loading and x-graphql-client persists BookmarkTimeline to session storage.
     readyState.bookmarks = { feed: true, tweetDetail: true };
-    for (const fn of storageListeners) {
-      fn({ graphqlTemplates: { newValue: { BookmarkTimeline: 'https://api.x.com/graphql/1/BookmarkTimeline' } } }, 'session');
-    }
-    await vi.advanceTimersByTimeAsync(0);
+    emitStorageChange(
+      { graphqlTemplates: { newValue: { BookmarkTimeline: 'https://api.x.com/graphql/1/BookmarkTimeline' } } },
+      'session'
+    );
+    await flush();
 
     expect(btn.textContent).toBe('Ready');
     expect(btn.disabled).toBe(true);
@@ -215,25 +175,42 @@ describe('batch-engine-ui — checklist Reload state and instant session updates
   });
 
   it('re-enables Reload after safety timeout if the feed request never arrived', async () => {
-    const ui = await import('../src/popup/batch-engine-ui');
-    ui.syncBatchEngineVisibility(false);
-    ui.initBatchEngineUi();
-    await ui.updateGraphqlSteps('bookmarks');
+    const { root, flush } = await mountPopupHarness({
+      activeTabId: 42,
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: { lastExportMode: 'batch', batchMode: 'autoFull' },
+      permissionsGranted: true,
+      graphqlReady: {
+        bookmarks: { feed: false, tweetDetail: true },
+      },
+    });
 
-    const btn = document.getElementById('btn-fix-step-page') as HTMLButtonElement;
+    const btn = root.querySelector<HTMLButtonElement>('#btn-fix-step-page')!;
     btn.click();
-    await vi.advanceTimersByTimeAsync(0);
+    await flush();
     expect(btn.disabled).toBe(true);
     expect(btn.textContent).toBe('Reloading…');
 
     await vi.advanceTimersByTimeAsync(11_000);
+    await flush();
     expect(btn.disabled).toBe(false);
     expect(btn.textContent).toBe('Reload');
   });
 
   it('ignores stale GRAPHQL_BATCH_READY responses after switching source tabs', async () => {
-    let releaseBookmarks!: (val: { feed: boolean; tweetDetail: boolean }) => void;
-    sendMessageMock.mockImplementation((msg: { action: string; source?: string }) => {
+    let releaseBookmarks: ((val: { feed: boolean; tweetDetail: boolean }) => void) | undefined;
+    const { root, runtimeSendMessage, flush } = await mountPopupHarness({
+      activeTabId: 42,
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: { lastExportMode: 'batch', batchMode: 'autoFull' },
+      permissionsGranted: true,
+      graphqlReady: {
+        bookmarks: { feed: true, tweetDetail: true },
+        likes: { feed: true, tweetDetail: true },
+      },
+    });
+
+    runtimeSendMessage.mockImplementation((msg: { action: string; source?: string }) => {
       if (msg.action !== 'GRAPHQL_BATCH_READY') return Promise.resolve(undefined);
       if (msg.source === 'bookmarks') {
         return new Promise((resolve) => {
@@ -243,37 +220,44 @@ describe('batch-engine-ui — checklist Reload state and instant session updates
       return Promise.resolve({ feed: true, tweetDetail: true });
     });
 
-    const ui = await import('../src/popup/batch-engine-ui');
-    ui.syncBatchEngineVisibility(false);
-    ui.initBatchEngineUi();
+    // Trigger a pending bookmarks readiness probe via periodic poll, then switch to Likes.
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(releaseBookmarks).toBeDefined();
 
-    const pBookmarks = ui.updateGraphqlSteps('bookmarks');
-    await ui.updateGraphqlSteps('likes');
+    root.querySelector<HTMLButtonElement>('#tab-batch-likes')!.click();
+    await flush();
 
-    const steps = document.getElementById('graphql-steps') as HTMLElement;
+    const steps = root.querySelector<HTMLElement>('#graphql-steps')!;
     expect(steps.classList.contains('hidden')).toBe(true);
 
     // Earlier bookmarks response arrives late; must not overwrite likes's ready state.
-    releaseBookmarks({ feed: false, tweetDetail: true });
-    await pBookmarks;
+    releaseBookmarks!({ feed: false, tweetDetail: true });
+    await flush();
 
     expect(steps.classList.contains('hidden')).toBe(true);
   });
 
   it('re-checks readiness immediately when graphqlAuth is captured in session storage', async () => {
-    const ui = await import('../src/popup/batch-engine-ui');
-    ui.syncBatchEngineVisibility(false);
-    ui.initBatchEngineUi();
-    await ui.updateGraphqlSteps('bookmarks');
+    const readyState: Record<string, { feed: boolean; tweetDetail: boolean }> = {
+      bookmarks: { feed: false, tweetDetail: true },
+    };
+    const { root, emitStorageChange, flush } = await mountPopupHarness({
+      activeTabId: 42,
+      activeTabUrl: 'https://x.com/i/history',
+      storageLocal: { lastExportMode: 'batch', batchMode: 'autoFull' },
+      permissionsGranted: true,
+      graphqlReady: readyState,
+    });
 
-    const steps = document.getElementById('graphql-steps') as HTMLElement;
+    const steps = root.querySelector<HTMLElement>('#graphql-steps')!;
     expect(steps.classList.contains('hidden')).toBe(false);
 
     readyState.bookmarks = { feed: true, tweetDetail: true };
-    for (const fn of storageListeners) {
-      fn({ graphqlAuth: { newValue: { authorization: 'Bearer tok', csrf: 'csrf1' } } }, 'session');
-    }
-    await vi.advanceTimersByTimeAsync(0);
+    emitStorageChange(
+      { graphqlAuth: { newValue: { authorization: 'Bearer tok', csrf: 'csrf1' } } },
+      'session'
+    );
+    await flush();
 
     expect(steps.classList.contains('hidden')).toBe(true);
   });

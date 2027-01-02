@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { readFileSync } from 'fs';
-import { resolve } from 'path';
 import { extractBalanced, readPopupTsFiles } from './ts-scan';
+import {
+  disposePopupHarnesses,
+  mountPopupHarness,
+  type PopupHarness,
+  type PopupHarnessOptions,
+} from './helpers/popup-harness';
 
 // Firefox is stricter than Chrome in two places Auto Full/Auto Fast depend on:
 // permissions.request() is only honoured while the click is being dispatched
@@ -17,110 +21,62 @@ const original = {
   downloads: { ...chromeGlobal.downloads },
 };
 afterEach(() => {
-  delete chromeGlobal.permissions;
+  disposePopupHarnesses();
   delete chromeGlobal.webRequest;
   chromeGlobal.storage = original.storage;
   chromeGlobal.tabs = original.tabs;
-  document.body.innerHTML = '';
 });
 
 describe('popup permission requests under Firefox rules', () => {
-  let inClick = false;
-  let userAllows = true;
-  let popupClosesOnPrompt = false;
-  let alreadyGranted = false;
-  let stored: Record<string, unknown>;
-  let reloaded: number[];
-  let addedListeners: Array<() => void>;
-  let removedListeners: Array<() => void>;
-  let requestCalls: number;
-
-  beforeEach(() => {
-    vi.resetModules();
-    userAllows = true;
-    popupClosesOnPrompt = false;
-    alreadyGranted = false;
-    stored = {};
-    reloaded = [];
-    addedListeners = [];
-    removedListeners = [];
-    requestCalls = 0;
-    const html = readFileSync(resolve(__dirname, '../src/popup/popup.html'), 'utf8');
-    document.body.innerHTML = new DOMParser().parseFromString(html, 'text/html').body.innerHTML;
-    // Answers arrive asynchronously, and a request outside the click is refused.
-    chromeGlobal.permissions = {
-      contains: (_p: unknown, cb: (has: boolean) => void) => setTimeout(() => cb(alreadyGranted)),
-      request: (_p: unknown, cb: (granted: boolean) => void) => {
-        requestCalls++;
-        const granted = alreadyGranted || (inClick && userAllows);
-        if (!popupClosesOnPrompt) setTimeout(() => cb(granted));
-      },
-      onAdded: { addListener: (fn: () => void) => void addedListeners.push(fn) },
-      onRemoved: { addListener: (fn: () => void) => void removedListeners.push(fn) },
-    };
-    chromeGlobal.storage = {
-      ...original.storage,
-      local: {
-        get: (_k: unknown, cb: (r: Record<string, unknown>) => void) => cb({ ...stored }),
-        set: (items: Record<string, unknown>) => void Object.assign(stored, items),
-      },
-    };
-    chromeGlobal.tabs = {
-      ...original.tabs,
-      query: async () => [{ id: 7, url: 'https://x.com/a/status/1' }],
-      reload: async (id: number) => void reloaded.push(id),
-    };
-  });
-
-  function click(id: string): void {
-    inClick = true;
-    try {
-      document.getElementById(id)!.click();
-    } finally {
-      inClick = false;
-    }
+  function bootFirefoxPopup(opts: PopupHarnessOptions = {}): Promise<PopupHarness> {
+    return mountPopupHarness({
+      activeTabId: 7,
+      activeTabUrl: 'https://x.com/a/status/1',
+      permissionsGranted: false,
+      permissionUserAllows: true,
+      permissionsAsync: true,
+      enforceUserGesture: true,
+      popupClosesOnPrompt: false,
+      storageLocal: { lastExportMode: 'batch', batchTab: 'bookmarks', ...(opts.storageLocal ?? {}) },
+      ...opts,
+    });
   }
-  const selectedEngine = (): string =>
-    (document.getElementById('batch-engine') as HTMLSelectElement).value;
 
-  async function initEngineUi(): Promise<void> {
-    const { initBatchEngineUi } = await import('../src/popup/batch-engine-ui');
-    initBatchEngineUi();
-  }
+  const selectedEngine = (root: ParentNode): string =>
+    (root.querySelector('#batch-engine') as HTMLSelectElement).value;
 
   it('shows inline pre-permission consent and selects Auto Full synchronously when Allow & continue is clicked', async () => {
-    await initEngineUi();
-    await new Promise((r) => setTimeout(r));
-    select('batch-engine', 'autoFull');
+    const { root, storageLocal, clickWithGesture, selectWithGesture } = await bootFirefoxPopup();
+    selectWithGesture(root.querySelector<HTMLSelectElement>('#batch-engine')!, 'autoFull');
     // Consent card appears first; permission is not requested until Allow & continue.
-    expect(document.getElementById('batch-permission-card')!.classList.contains('hidden')).toBe(false);
-    expect(stored.batchMode).toBe('scroll');
+    expect(root.querySelector('#batch-permission-card')!.classList.contains('hidden')).toBe(false);
+    expect(storageLocal.batchMode).toBe('scroll');
 
-    click('btn-permission-allow');
+    clickWithGesture(root.querySelector<HTMLElement>('#btn-permission-allow')!);
     await vi.waitFor(() =>
-      expect(document.getElementById('batch-permission-card')!.classList.contains('hidden')).toBe(true)
+      expect(root.querySelector('#batch-permission-card')!.classList.contains('hidden')).toBe(true)
     );
-    expect(selectedEngine()).toBe('autoFull');
-    expect(stored.batchMode).toBe('autoFull');
+    expect(selectedEngine(root)).toBe('autoFull');
+    expect(storageLocal.batchMode).toBe('autoFull');
   });
 
   it('falls back to Scroll when the user declines', async () => {
-    userAllows = false;
-    await initEngineUi();
-    await new Promise((r) => setTimeout(r));
-    select('batch-engine', 'autoFast');
-    click('btn-permission-allow');
-    await vi.waitFor(() => expect(stored.batchMode).toBe('scroll'));
-    expect(selectedEngine()).toBe('scroll');
+    const { root, storageLocal, clickWithGesture, selectWithGesture } = await bootFirefoxPopup({
+      permissionUserAllows: false,
+    });
+    selectWithGesture(root.querySelector<HTMLSelectElement>('#batch-engine')!, 'autoFast');
+    clickWithGesture(root.querySelector<HTMLElement>('#btn-permission-allow')!);
+    await vi.waitFor(() => expect(storageLocal.batchMode).toBe('scroll'));
+    expect(selectedEngine(root)).toBe('scroll');
   });
 
   it('keeps the choice when the prompt closes the popup before it answers', async () => {
-    popupClosesOnPrompt = true;
-    await initEngineUi();
-    await new Promise((r) => setTimeout(r));
-    select('batch-engine', 'autoFull');
-    click('btn-permission-allow');
-    expect(stored.batchMode).toBe('autoFull');
+    const { root, storageLocal, clickWithGesture, selectWithGesture } = await bootFirefoxPopup({
+      popupClosesOnPrompt: true,
+    });
+    selectWithGesture(root.querySelector<HTMLSelectElement>('#batch-engine')!, 'autoFull');
+    clickWithGesture(root.querySelector<HTMLElement>('#btn-permission-allow')!);
+    expect(storageLocal.batchMode).toBe('autoFull');
   });
 
   it.each([
@@ -128,211 +84,198 @@ describe('popup permission requests under Firefox rules', () => {
     ['legacy auto value with permission', { batchMode: 'auto' }, true, 'autoFull'],
     ['legacy super value with permission', { batchMode: 'super' }, true, 'autoFast'],
     ['legacy fastBatchMode flag with permission', { fastBatchMode: true }, true, 'autoFull'],
-    ['legacy fastBatchMode + fastSuperMode flags with permission', { fastBatchMode: true, fastSuperMode: true }, true, 'autoFast'],
+    [
+      'legacy fastBatchMode + fastSuperMode flags with permission',
+      { fastBatchMode: true, fastSuperMode: true },
+      true,
+      'autoFast',
+    ],
     ['legacy super value when permission revoked', { batchMode: 'super' }, false, 'scroll'],
     ['prototype key in batchMode falls back safely', { batchMode: 'toString' }, true, 'scroll'],
   ])('migrates %s on read', async (_label, initial, granted, expectedEngine) => {
-    alreadyGranted = granted;
-    Object.assign(stored, initial);
-    await initEngineUi();
-    await vi.waitFor(() => expect(stored.batchMode).toBe(expectedEngine));
-    expect(selectedEngine()).toBe(expectedEngine);
+    const { root, storageLocal } = await bootFirefoxPopup({
+      permissionsGranted: granted,
+      storageLocal: { lastExportMode: 'batch', batchTab: 'bookmarks', ...initial },
+    });
+    await vi.waitFor(() => expect(storageLocal.batchMode).toBe(expectedEngine));
+    expect(selectedEngine(root)).toBe(expectedEngine);
   });
 
-  function select(id: string, value: string): void {
-    inClick = true;
-    try {
-      const el = document.getElementById(id) as HTMLSelectElement;
-      el.value = value;
-      el.dispatchEvent(new Event('change'));
-    } finally {
-      inClick = false;
-    }
-  }
-
   it('shows inline consent for Single Media, requests synchronously on Allow & continue, and never reloads silently', async () => {
-    const { initSettingsForm } = await import('../src/popup/settings-form');
-    initSettingsForm();
-    await new Promise((r) => setTimeout(r));
+    const { root, tabsReload, clickWithGesture } = await bootFirefoxPopup();
 
-    document.getElementById('btn-save-local-media')!.click();
+    root.querySelector<HTMLElement>('#btn-save-local-media')!.click();
     expect(
-      document.getElementById('single-media-permission-card')!.classList.contains('hidden')
+      root.querySelector('#single-media-permission-card')!.classList.contains('hidden')
     ).toBe(false);
-    expect(reloaded).toEqual([]);
+    expect(tabsReload).not.toHaveBeenCalled();
 
     // Request runs synchronously inside Allow & continue click (Firefox user-gesture rule)
-    click('btn-single-media-allow');
+    clickWithGesture(root.querySelector<HTMLElement>('#btn-single-media-allow')!);
     await vi.waitFor(() =>
       expect(
-        document.getElementById('single-media-reload-card')!.classList.contains('hidden')
+        root.querySelector('#single-media-reload-card')!.classList.contains('hidden')
       ).toBe(false)
     );
-    expect(
-      document.getElementById('btn-save-local-media')!.getAttribute('aria-pressed')
-    ).toBe('true');
+    expect(root.querySelector('#btn-save-local-media')!.getAttribute('aria-pressed')).toBe('true');
     // No silent reload on permission grant
-    expect(reloaded).toEqual([]);
+    expect(tabsReload).not.toHaveBeenCalled();
 
     // Explicit click on Reload post reloads the active tab
-    document.getElementById('btn-single-media-reload')!.click();
-    await vi.waitFor(() => expect(reloaded).toEqual([7]));
+    root.querySelector<HTMLElement>('#btn-single-media-reload')!.click();
+    await vi.waitFor(() => expect(tabsReload).toHaveBeenCalledWith(7));
   });
 
   it('keeps Single Media off when user declines permission under Firefox rules', async () => {
-    userAllows = false;
-    const { initSettingsForm } = await import('../src/popup/settings-form');
-    initSettingsForm();
-    await new Promise((r) => setTimeout(r));
+    const { root, tabsReload, clickWithGesture } = await bootFirefoxPopup({
+      permissionUserAllows: false,
+    });
 
-    document.getElementById('btn-save-local-media')!.click();
-    click('btn-single-media-allow');
+    root.querySelector<HTMLElement>('#btn-save-local-media')!.click();
+    clickWithGesture(root.querySelector<HTMLElement>('#btn-single-media-allow')!);
     await vi.waitFor(() =>
       expect(
-        document.getElementById('single-media-permission-card')!.classList.contains('hidden')
+        root.querySelector('#single-media-permission-card')!.classList.contains('hidden')
       ).toBe(true)
     );
-    expect(
-      document.getElementById('btn-save-local-media')!.getAttribute('aria-pressed')
-    ).toBe('false');
-    expect(
-      document.getElementById('single-media-reload-card')!.classList.contains('hidden')
-    ).toBe(true);
-    expect(reloaded).toEqual([]);
+    expect(root.querySelector('#btn-save-local-media')!.getAttribute('aria-pressed')).toBe('false');
+    expect(root.querySelector('#single-media-reload-card')!.classList.contains('hidden')).toBe(true);
+    expect(tabsReload).not.toHaveBeenCalled();
   });
 
   it('keeps Single Media persisted if Firefox closes the popup when showing the permission prompt', async () => {
-    popupClosesOnPrompt = true;
-    const { initSettingsForm } = await import('../src/popup/settings-form');
-    initSettingsForm();
-    await new Promise((r) => setTimeout(r));
+    const { root, storageLocal, tabsReload, clickWithGesture } = await bootFirefoxPopup({
+      popupClosesOnPrompt: true,
+    });
 
-    document.getElementById('btn-save-local-media')!.click();
-    click('btn-single-media-allow');
-    expect(stored.xclipper_settings).toMatchObject({ downloadImages: true, saveVideos: true });
-    expect(reloaded).toEqual([]);
+    root.querySelector<HTMLElement>('#btn-save-local-media')!.click();
+    clickWithGesture(root.querySelector<HTMLElement>('#btn-single-media-allow')!);
+    expect(storageLocal.xclipper_settings).toMatchObject({ downloadImages: true, saveVideos: true });
+    expect(tabsReload).not.toHaveBeenCalled();
   });
 
   it('does not show consent or reload the post when video access was already granted', async () => {
-    alreadyGranted = true;
-    const { initSettingsForm } = await import('../src/popup/settings-form');
-    initSettingsForm();
-    await new Promise((r) => setTimeout(r));
-    document.getElementById('btn-save-local-media')!.click();
+    const { root, tabsReload } = await bootFirefoxPopup({ permissionsGranted: true });
+    root.querySelector<HTMLElement>('#btn-save-local-media')!.click();
     await new Promise((r) => setTimeout(r, 10));
     expect(
-      document.getElementById('single-media-permission-card')!.classList.contains('hidden')
+      root.querySelector('#single-media-permission-card')!.classList.contains('hidden')
     ).toBe(true);
-    expect(
-      document.getElementById('single-media-reload-card')!.classList.contains('hidden')
-    ).toBe(true);
-    expect(
-      document.getElementById('btn-save-local-media')!.getAttribute('aria-pressed')
-    ).toBe('true');
-    expect(reloaded).toEqual([]);
+    expect(root.querySelector('#single-media-reload-card')!.classList.contains('hidden')).toBe(true);
+    expect(root.querySelector('#btn-save-local-media')!.getAttribute('aria-pressed')).toBe('true');
+    expect(tabsReload).not.toHaveBeenCalled();
   });
 
   it('shows inline consent for Batch Save locally -> Media and requests synchronously on Allow & continue', async () => {
-    const { initSettingsForm } = await import('../src/popup/settings-form');
-    initSettingsForm();
-    await new Promise((r) => setTimeout(r));
+    const { root, storageLocal, clickWithGesture } = await bootFirefoxPopup();
 
     // Selecting Media in Batch #save-local shows consent card first without requesting permission
-    const saveLocal = document.getElementById('save-local') as HTMLSelectElement;
+    const saveLocal = root.querySelector<HTMLSelectElement>('#save-local')!;
     saveLocal.value = 'media';
     saveLocal.dispatchEvent(new Event('change'));
     expect(
-      document.getElementById('batch-media-permission-card')!.classList.contains('hidden')
+      root.querySelector('#batch-media-permission-card')!.classList.contains('hidden')
     ).toBe(false);
     expect(saveLocal.value).toBe('off');
 
     // Request runs synchronously inside Allow & continue click (Firefox user-gesture rule)
-    click('btn-batch-media-allow');
+    clickWithGesture(root.querySelector<HTMLElement>('#btn-batch-media-allow')!);
     await vi.waitFor(() =>
       expect(
-        document.getElementById('batch-media-permission-card')!.classList.contains('hidden')
+        root.querySelector('#batch-media-permission-card')!.classList.contains('hidden')
       ).toBe(true)
     );
     expect(saveLocal.value).toBe('media');
-    expect(stored.xclipper_settings).toMatchObject({ downloadImages: true, saveVideos: true });
+    expect(storageLocal.xclipper_settings).toMatchObject({ downloadImages: true, saveVideos: true });
   });
 
   it('reverts Batch Save locally to previous value when user declines Media permission under Firefox rules', async () => {
-    userAllows = false;
-    stored.xclipper_settings = { downloadImages: true, saveVideos: false };
-    const { initSettingsForm } = await import('../src/popup/settings-form');
-    initSettingsForm();
-    await new Promise((r) => setTimeout(r));
+    const { root, storageLocal, clickWithGesture } = await bootFirefoxPopup({
+      permissionUserAllows: false,
+      storageLocal: {
+        lastExportMode: 'batch',
+        batchTab: 'bookmarks',
+        xclipper_settings: { downloadImages: true, saveVideos: false },
+      },
+    });
 
-    const saveLocal = document.getElementById('save-local') as HTMLSelectElement;
+    const saveLocal = root.querySelector<HTMLSelectElement>('#save-local')!;
     expect(saveLocal.value).toBe('images');
 
     saveLocal.value = 'media';
     saveLocal.dispatchEvent(new Event('change'));
     expect(saveLocal.value).toBe('images');
     expect(
-      document.getElementById('batch-media-permission-card')!.classList.contains('hidden')
+      root.querySelector('#batch-media-permission-card')!.classList.contains('hidden')
     ).toBe(false);
 
-    click('btn-batch-media-allow');
+    clickWithGesture(root.querySelector<HTMLElement>('#btn-batch-media-allow')!);
     await vi.waitFor(() =>
       expect(
-        document.getElementById('batch-media-permission-card')!.classList.contains('hidden')
+        root.querySelector('#batch-media-permission-card')!.classList.contains('hidden')
       ).toBe(true)
     );
     expect(saveLocal.value).toBe('images');
-    expect(stored.xclipper_settings).toMatchObject({ downloadImages: true, saveVideos: false });
+    expect(storageLocal.xclipper_settings).toMatchObject({ downloadImages: true, saveVideos: false });
   });
 
   it('persists Batch Save locally -> Media optimistically if Firefox closes popup during permission prompt', async () => {
-    popupClosesOnPrompt = true;
-    const { initSettingsForm } = await import('../src/popup/settings-form');
-    initSettingsForm();
-    await new Promise((r) => setTimeout(r));
+    const { root, storageLocal, clickWithGesture } = await bootFirefoxPopup({
+      popupClosesOnPrompt: true,
+    });
 
-    const saveLocal = document.getElementById('save-local') as HTMLSelectElement;
+    const saveLocal = root.querySelector<HTMLSelectElement>('#save-local')!;
     saveLocal.value = 'media';
     saveLocal.dispatchEvent(new Event('change'));
-    click('btn-batch-media-allow');
+    clickWithGesture(root.querySelector<HTMLElement>('#btn-batch-media-allow')!);
 
-    expect(stored.xclipper_settings).toMatchObject({ downloadImages: true, saveVideos: true });
+    expect(storageLocal.xclipper_settings).toMatchObject({ downloadImages: true, saveVideos: true });
     expect(saveLocal.value).toBe('media');
   });
 
   it('syncs chrome.permissions.onRemoved across #batch-engine, #save-local, and #save-local-single', async () => {
-    alreadyGranted = true;
-    stored.batchMode = 'autoFull';
-    await initEngineUi();
-    const { initSettingsForm } = await import('../src/popup/settings-form');
-    initSettingsForm();
-    await vi.waitFor(() => expect(selectedEngine()).toBe('autoFull'));
-    expect(removedListeners.length).toBeGreaterThan(0);
+    const {
+      root,
+      storageLocal,
+      permissionsRequest,
+      permissionsRemovedListeners,
+      setPermissionsGranted,
+      selectWithGesture,
+    } = await bootFirefoxPopup({
+      permissionsGranted: true,
+      storageLocal: { lastExportMode: 'batch', batchTab: 'bookmarks', batchMode: 'autoFull' },
+    });
+    await vi.waitFor(() => expect(selectedEngine(root)).toBe('autoFull'));
+    expect(permissionsRemovedListeners.size).toBeGreaterThan(0);
 
     // Revoke X_ACCESS_PERMISSION externally while the popup stays open
-    alreadyGranted = false;
-    for (const listener of removedListeners) listener();
+    setPermissionsGranted(false);
 
     // 1. #batch-engine falls back to Scroll and requires inline consent on re-select
-    await vi.waitFor(() => expect(selectedEngine()).toBe('scroll'));
-    expect(stored.batchMode).toBe('scroll');
-    select('batch-engine', 'autoFull');
-    expect(document.getElementById('batch-permission-card')!.classList.contains('hidden')).toBe(false);
+    await vi.waitFor(() => expect(selectedEngine(root)).toBe('scroll'));
+    expect(storageLocal.batchMode).toBe('scroll');
+    selectWithGesture(root.querySelector<HTMLSelectElement>('#batch-engine')!, 'autoFull');
+    expect(root.querySelector('#batch-permission-card')!.classList.contains('hidden')).toBe(false);
 
     // 2. #save-local -> Media requires inline consent instead of using stale cached access
-    const saveLocal = document.getElementById('save-local') as HTMLSelectElement;
+    const saveLocal = root.querySelector<HTMLSelectElement>('#save-local')!;
     saveLocal.value = 'media';
     saveLocal.dispatchEvent(new Event('change'));
     expect(saveLocal.value).toBe('off');
-    expect(document.getElementById('batch-media-permission-card')!.classList.contains('hidden')).toBe(false);
+    expect(
+      root.querySelector('#batch-media-permission-card')!.classList.contains('hidden')
+    ).toBe(false);
 
     // 3. #save-local-single -> Media also reflects revoked access and shows inline consent
-    const singleMediaBtn = document.getElementById('btn-save-local-media')!;
+    const singleMediaBtn = root.querySelector<HTMLElement>('#btn-save-local-media')!;
     singleMediaBtn.click();
     expect(singleMediaBtn.getAttribute('aria-pressed')).toBe('false');
-    expect(document.getElementById('single-media-permission-card')!.classList.contains('hidden')).toBe(false);
+    expect(
+      root.querySelector('#single-media-permission-card')!.classList.contains('hidden')
+    ).toBe(false);
 
     // None of the three controls called chrome.permissions.request() outside Allow & continue
-    expect(requestCalls).toBe(0);
+    expect(permissionsRequest).not.toHaveBeenCalled();
   });
 });
 

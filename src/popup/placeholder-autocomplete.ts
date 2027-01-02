@@ -25,8 +25,9 @@ export function attachPlaceholderAutocomplete(opts: {
   placeholders: readonly string[];
   // Fired after a choice is inserted into the input — caller persists / previews.
   onSelect: () => void;
+  signal?: AbortSignal;
 }): PlaceholderAutocomplete {
-  const { input, popover, placeholders, onSelect } = opts;
+  const { input, popover, placeholders, onSelect, signal } = opts;
   let state: AutocompleteState | null = null;
   const optPrefix = `${popover.id || 'placeholder-ac'}-opt-`;
 
@@ -43,6 +44,8 @@ export function attachPlaceholderAutocomplete(opts: {
     input.removeAttribute('aria-activedescendant');
   }
 
+  signal?.addEventListener('abort', close, { once: true });
+
   function render(items: readonly string[], highlighted: number): void {
     let activeOpt: HTMLButtonElement | undefined;
     popover.replaceChildren(
@@ -55,11 +58,15 @@ export function attachPlaceholderAutocomplete(opts: {
         opt.setAttribute('aria-selected', String(isActive));
         opt.className = 'placeholder-autocomplete-item' + (isActive ? ' highlighted' : '');
         opt.textContent = `{${name}}`;
-        opt.addEventListener('mousedown', (e) => {
-          // mousedown (not click) so the input's blur doesn't race with selection
-          e.preventDefault();
-          apply(i);
-        });
+        opt.addEventListener(
+          'mousedown',
+          (e) => {
+            // mousedown (not click) so the input's blur doesn't race with selection
+            e.preventDefault();
+            apply(i);
+          },
+          { signal }
+        );
         if (isActive) activeOpt = opt;
         return opt;
       })
@@ -114,36 +121,40 @@ export function attachPlaceholderAutocomplete(opts: {
     input.focus();
   }
 
-  input.addEventListener('keydown', (e) => {
-    if (!state) return;
-    switch (e.key) {
-      case 'ArrowDown': {
-        e.preventDefault();
-        const next = (state.highlighted + 1) % state.items.length;
-        state.highlighted = next;
-        render(state.items, next);
-        break;
+  input.addEventListener(
+    'keydown',
+    (e) => {
+      if (!state) return;
+      switch (e.key) {
+        case 'ArrowDown': {
+          e.preventDefault();
+          const next = (state.highlighted + 1) % state.items.length;
+          state.highlighted = next;
+          render(state.items, next);
+          break;
+        }
+        case 'ArrowUp': {
+          e.preventDefault();
+          const len = state.items.length;
+          const next = (state.highlighted - 1 + len) % len;
+          state.highlighted = next;
+          render(state.items, next);
+          break;
+        }
+        case 'Enter':
+        case 'Tab':
+          e.preventDefault();
+          apply(state.highlighted);
+          break;
+        case 'Escape':
+          e.preventDefault();
+          e.stopPropagation();
+          close();
+          break;
       }
-      case 'ArrowUp': {
-        e.preventDefault();
-        const len = state.items.length;
-        const next = (state.highlighted - 1 + len) % len;
-        state.highlighted = next;
-        render(state.items, next);
-        break;
-      }
-      case 'Enter':
-      case 'Tab':
-        e.preventDefault();
-        apply(state.highlighted);
-        break;
-      case 'Escape':
-        e.preventDefault();
-        e.stopPropagation();
-        close();
-        break;
-    }
-  });
+    },
+    { signal }
+  );
 
   return { handleInput, close };
 }
