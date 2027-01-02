@@ -230,7 +230,7 @@ caused #136).
 | Responsibility | Current code | Contracts / verification |
 |---|---|---|
 | Single / Batch export mode | `src/popup/export-mode.ts` | `lastExportMode`; switching does not select an engine |
-| Engine selection, permission prompt, fetch mode, GraphQL progress | `src/popup/batch-engine-ui.ts` | `BatchEngine` (`scroll` \| `autoFull` \| `autoFast`), `FetchMode`; Auto Full sends `expandThreads: true`, Auto Fast sends `false` |
+| Engine selection, permission prompt, fetch mode, GraphQL progress | `src/popup/batch-engine-ui.ts`, `src/popup/x-access.ts` | `BatchEngine` (`scroll` \| `autoFull` \| `autoFast`), `FetchMode`; Auto Full sends `expandThreads: true`, Auto Fast sends `false`; `x-access.ts` is the sole popup `chrome.permissions` caller |
 | Source tabs, engine dispatch, Scroll progress | `src/popup/batch-ui.ts` | Scroll sends `SCROLL_BATCH_START`; Auto Full/Auto Fast send `GRAPHQL_BATCH_START` via `startGraphqlExport` |
 | Scroll acquisition and persisted job | `src/background/scroll-batch.ts`, `batch-state.ts`, `src/content/scroll-worker.ts` | `ScrollBatch*` types, `SCROLL_BATCH_*` actions; `tests/scroll-batch.test.ts`, `tests/batch-state.test.ts`, `tests/scroll-worker.test.ts` |
 | GraphQL acquisition for Auto Full/Auto Fast | `src/background/graphql-batch.ts`, `graphql-feed-planner.ts`, `graphql-expand.ts`, `x-graphql-client.ts`, `src/graphql/` | `GraphqlBatch*` types, `GRAPHQL_BATCH_*` actions; `tests/graphql-batch.test.ts`, `tests/graphql-feed-planner.test.ts`, `tests/graphql-expand.test.ts`, `tests/x-graphql-client.test.ts`, GraphQL mapper tests |
