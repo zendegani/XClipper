@@ -15,7 +15,7 @@ npm run screenshots:smoke                   # build + Chrome layout check on en 
 npx vitest run tests/post-process.test.ts   # single test file (or -t "pattern")
 ```
 
-CI (`.github/workflows/ci.yml`) runs `tsc --noEmit`, `npm run check`, `npm test`, `npm run build`, and `npm run build:firefox` on Node 22. `src/manifest.json` is the source of truth copied to `dist/` by `build.mjs` (no root `manifest.json`). Content/injector/popup/print bundles are IIFE; the MV3 background service worker is ESM.
+CI (`.github/workflows/ci.yml`) runs `tsc --noEmit`, `npm run check`, `npm test`, `npm run build`, and `npm run build:firefox` on Node 22. `src/manifest.json` is the source of truth copied to `dist/` by `build.mjs` (no root `manifest.json`). Content/popup/print bundles are IIFE; the MV3 background service worker is ESM.
 
 ## Read before changing
 
