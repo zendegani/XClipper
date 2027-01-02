@@ -609,11 +609,12 @@ describe('Collapsible 2x2 Options grid & pre-permission consent', () => {
     expect(consentCard.classList.contains('hidden')).toBe(false);
     expect(consentCard.textContent).toContain('locally');
 
-    // Use Scroll instead dismisses consent and returns to Scroll
+    // Use Scroll instead dismisses consent, returns to Scroll, and restores focus to Options trigger
     btnUseScroll.click();
     await flush();
     expect(consentCard.classList.contains('hidden')).toBe(true);
     expect((document.getElementById('batch-engine') as HTMLSelectElement).value).toBe('scroll');
+    expect(document.activeElement).toBe(document.getElementById('batch-opts-trigger'));
 
     // Selecting Auto Fast shows consent again; clicking Allow & continue invokes request() synchronously
     selectOption('batch-engine', 'autoFast');
