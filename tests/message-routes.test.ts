@@ -24,10 +24,6 @@ vi.mock('../src/background/graphql-batch', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../src/background/graphql-batch')>();
   return { ...actual, initGraphqlBatch: () => {} };
 });
-vi.mock('../src/background/single-zip', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../src/background/single-zip')>();
-  return { ...actual, buildSingleZipEntries: vi.fn(actual.buildSingleZipEntries) };
-});
 
 const runtime = (globalThis as unknown as { chrome: { runtime: Record<string, unknown> } }).chrome
   .runtime;
@@ -36,7 +32,6 @@ runtime.onStartup = { addListener: () => {} };
 
 await import('../src/background/background');
 const { dispatch } = await import('../src/background/router');
-const { buildSingleZipEntries } = await import('../src/background/single-zip');
 
 describe('background message routes', () => {
   // A change to this table changes who may do what. Review it as a security
@@ -72,19 +67,26 @@ describe('background message routes', () => {
   });
 
   it('sends the error when a zip download fails', async () => {
-    vi.mocked(buildSingleZipEntries).mockRejectedValueOnce(new Error('zip failed'));
-    const logError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const downloadsApi = (globalThis as unknown as { chrome: { downloads: { download: unknown } } })
+      .chrome.downloads;
+    const prevDownload = downloadsApi.download;
+    downloadsApi.download = () => {
+      throw new Error('zip failed');
+    };
     const respond = vi.fn();
     const sender = {
       id: 'test-extension',
       url: 'chrome-extension://test-extension/popup.html',
     } as chrome.runtime.MessageSender;
     const msg = { action: 'DOWNLOAD_MD', content: '# x', filename: 'x.md', zip: true };
-    expect(dispatch(routes, msg, sender, respond)).toBe(true);
-    await vi.waitFor(() =>
-      expect(respond).toHaveBeenCalledWith({ success: false, error: 'zip failed' })
-    );
-    logError.mockRestore();
+    try {
+      expect(dispatch(routes, msg, sender, respond)).toBe(true);
+      await vi.waitFor(() =>
+        expect(respond).toHaveBeenCalledWith({ success: false, error: 'zip failed' })
+      );
+    } finally {
+      downloadsApi.download = prevDownload;
+    }
   });
 
   // A listener outside the router would skip the trust check.
