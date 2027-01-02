@@ -827,7 +827,7 @@ describe('GraphQL phase localization contract', () => {
       readFileSync(resolve(__dirname, '../src/background/graphql-batch.ts'), 'utf8')
     );
     const uiCode = stripCommentsPreservingStrings(
-      readFileSync(resolve(__dirname, '../src/popup/batch-engine-ui.ts'), 'utf8')
+      readFileSync(resolve(__dirname, '../src/popup/batch.ts'), 'utf8')
     );
     const enMessages = JSON.parse(
       readFileSync(resolve(__dirname, '../src/_locales/en/messages.json'), 'utf8')

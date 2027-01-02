@@ -1,8 +1,7 @@
-// Settings view controller: restores persisted settings into the form, wires
-// every control back to storage, and owns the in-memory frontmatter-field maps
-// (the one piece of settings state that doesn't live on a DOM element). The
-// action flows snapshot the form via readSettingsForm(); everything else here
-// is self-contained UI behavior.
+// Settings view controller: owns persisted Settings load/read/persist and
+// Settings-view controls only (plus the in-memory frontmatter field maps).
+// Main-view Single and Batch controls live in single.ts and batch.ts and
+// update their slices of Settings through the direct setters exposed here.
 
 import {
   loadSettings,
@@ -21,26 +20,27 @@ import {
   DEFAULT_TAGS_TEMPLATE,
   FILENAME_PLACEHOLDERS,
 } from '../shared/post-process';
-import { isStatusUrl } from '../shared/x-routes';
 import { resetHistory } from '../shared/export-ledger';
 import { attachPlaceholderAutocomplete } from './placeholder-autocomplete';
-import type { BatchEngineUi } from './batch-engine-ui';
-import type { XAccess } from './x-access';
-import { POPUP_EVENTS } from './events';
 import type { PopupDom } from './dom';
+import { t } from './i18n';
 import { SURFACE_PRIORITY, type SurfaceStack } from './surfaces';
 
-const t = (key: string, fallback: string): string => chrome.i18n.getMessage(key) || fallback;
+// The Off / Images / Media control is presentation over two stored booleans
+// (`downloadImages` + `saveVideos`), not a setting of its own — see
+// Settings.saveVideos for why the pair can't collapse into one key.
+export type SaveLocal = 'off' | 'images' | 'media';
 
-// The Off / Images / Images + video control is presentation over two stored
-// booleans, not a setting of its own — see Settings.saveVideos for why the
-// pair can't collapse into one key. Media implies Images: the poster is an
-// image, and one control beats two.
-type SaveLocal = 'off' | 'images' | 'media';
-
-function parseSaveLocal(val: string): SaveLocal {
+export function parseSaveLocal(val: string): SaveLocal {
   if (val === 'media' || val === 'images') return val;
   return 'off';
+}
+
+export function saveLocalFromSettings(
+  settings: Pick<Settings, 'downloadImages' | 'saveVideos'>
+): SaveLocal {
+  if (!settings.downloadImages) return 'off';
+  return settings.saveVideos ? 'media' : 'images';
 }
 
 const PREVIEW_SAMPLE = {
@@ -52,47 +52,23 @@ const PREVIEW_SAMPLE = {
   tweetId: '1234567890',
 };
 
-type BatchEngineSettingsDeps = Pick<
-  BatchEngineUi,
-  'updateBatchOptionsSummary' | 'updateFloodHint'
->;
+export interface SettingsFormCallbacks {
+  onLoaded?: (settings: Settings) => void;
+  onRepostsChanged?: (includeReposts: boolean) => void;
+  onLedgerReset?: () => void;
+  onBatchZipChanged?: (batchZip: boolean) => void;
+}
 
 export function createSettingsForm(
   dom: PopupDom,
-  xAccess: XAccess,
-  batchEngine: BatchEngineSettingsDeps,
   surfaces: SurfaceStack,
+  callbacks: SettingsFormCallbacks,
   signal: AbortSignal
 ) {
   const {
     doc,
-    viewMain,
-    panelSingle,
-    fmtButtons,
-    fmtTriggerValue,
-    batchFormatSelect,
-    batchMediaPermissionCard,
-    batchOptsTrigger,
-    batchOutputSelect,
-    batchCsvLockNote,
-    batchMediaMdNote,
-    btnBatchMediaAllow,
-    btnBatchMediaCancel,
     chkZip,
     helpDisclosureToggles,
-    saveLocalField,
-    saveLocalSelect,
-    saveLocalSingle,
-    saveLocalSingleButtons,
-    saveLocalSingleCard,
-    singleMediaMdNote,
-    singleMediaPermissionCard,
-    btnSingleMediaAllow,
-    btnSingleMediaCancel,
-    singleMediaReloadCard,
-    btnSingleMediaReload,
-    btnSingleMediaReloadDismiss,
-    singleObsidianMdNote,
     chkMetadata,
     chkCloseTab,
     chkInlineCopies,
@@ -123,72 +99,24 @@ export function createSettingsForm(
     fmPickerSelectAllButtons,
   } = dom;
 
-  const { hasXAccess, onXAccessChange, refreshXAccess, requestXAccess } = xAccess;
-  const { updateBatchOptionsSummary, updateFloodHint } = batchEngine;
-
-  // In-memory snapshot of field selections — the source of truth that gets
-  // persisted. Checkbox `checked` state mirrors whichever mode is currently
-  // visible; the other mode's choices live here so toggling Obsidian doesn't
-  // lose them.
+  // In-memory snapshot of field selections and main-view persisted settings.
+  // Checkbox `checked` state mirrors whichever frontmatter mode is currently
+  // visible; the other mode's choices stay intact here when toggling Obsidian.
   let frontmatterFields: FieldMap = { ...DEFAULT_SETTINGS.frontmatterFields };
   let frontmatterFieldsObsidian: FieldMap = { ...DEFAULT_SETTINGS.frontmatterFieldsObsidian };
-
-  // List of expanded section ids. Mutated by handleSectionToggle below; read
-  // by persistAll. Users can open any combination with no eviction cap.
   let settingsSectionsOpen: string[] = [...DEFAULT_SETTINGS.settingsSectionsOpen];
+  let saveLocal: SaveLocal = saveLocalFromSettings(DEFAULT_SETTINGS);
+  let singleFormat: BatchFormat = DEFAULT_SETTINGS.singleFormat;
+  let batchFormat: BatchFormat = DEFAULT_SETTINGS.batchFormat;
+  let batchOutput: BatchOutput = DEFAULT_SETTINGS.batchOutput;
 
   // Suppress the `toggle` listener while we programmatically open/close on load.
   let sectionsSyncing = false;
 
-  // ─── Single-export format selector (md + html / json / txt / csv) ──
-  // The active button (aria-checked) is the source of truth read back into the
-  // persisted settings; the action flows read it the same way at click time.
-  function readSingleFormat(): BatchFormat {
-    const active = fmtButtons.find((b) => b.getAttribute('aria-checked') === 'true');
-    return (active?.dataset.format as BatchFormat) || 'md';
-  }
-
-  function applySingleFormat(fmt: BatchFormat): void {
-    let activeBtn: HTMLButtonElement | undefined;
-    for (const b of fmtButtons) {
-      const active = b.dataset.format === fmt;
-      b.setAttribute('aria-checked', String(active));
-      b.classList.toggle('active', active);
-      if (active) activeBtn = b;
-    }
-    if (fmtTriggerValue) {
-      const icon = activeBtn?.querySelector('.xc-fmt-icon');
-      const ext = activeBtn?.querySelector('.xc-fmt-ext');
-      if (icon && ext) {
-        fmtTriggerValue.replaceChildren(icon.cloneNode(true), ext.cloneNode(true));
-      } else {
-        fmtTriggerValue.textContent = `.${fmt}`;
-      }
-    }
-    syncSingleFormatDependents(fmt);
-  }
-
-  function syncSingleFormatDependents(fmt: BatchFormat): void {
-    const nonMd = fmt !== 'md';
-    saveLocalSingleCard?.classList.toggle('disabled', nonMd);
-    if (nonMd) saveLocalSingle?.setAttribute('aria-describedby', 'single-media-md-note');
-    else saveLocalSingle?.removeAttribute('aria-describedby');
-    for (const btn of saveLocalSingleButtons) btn.disabled = nonMd;
-    singleMediaMdNote?.classList.toggle('hidden', !nonMd);
-    singleObsidianMdNote?.classList.toggle('hidden', !nonMd);
-    if (nonMd) {
-      singleMediaPermissionCard?.classList.add('hidden');
-      singleMediaReloadCard?.classList.add('hidden');
-    }
-  }
-
-  // The form as a Settings object — what persistAll saves, and what the action
-  // flows hand to markdownOptions so the popup and the saved-settings paths share
-  // one Settings → options mapping.
-  function readSettingsForm(): Settings {
+  function readSettings(): Settings {
     return {
-      downloadImages: readSaveLocal() !== 'off',
-      saveVideos: readSaveLocal() === 'media',
+      downloadImages: saveLocal !== 'off',
+      saveVideos: saveLocal === 'media',
       includeMetadata: chkMetadata.checked,
       closeTabAfterExport: chkCloseTab.checked,
       inlineButtonCopies: chkInlineCopies.checked,
@@ -201,9 +129,9 @@ export function createSettingsForm(
       obsidianTagsTemplate: txtObsidianTags.value.trim(),
       downloadFolder: txtDownloadFolder.value.trim(),
       filenameTemplate: txtFilenameTemplate.value.trim(),
-      singleFormat: readSingleFormat(),
-      batchFormat: batchFormatSelect.value as BatchFormat,
-      batchOutput: readBatchOutput(),
+      singleFormat,
+      batchFormat,
+      batchOutput,
       batchZip: chkZip.checked,
       frontmatterFields,
       frontmatterFieldsObsidian,
@@ -212,74 +140,45 @@ export function createSettingsForm(
   }
 
   function persistAll(): void {
-    saveSettings(readSettingsForm());
+    saveSettings(readSettings());
   }
 
-  // ─── Batch format + output (<select> controls in the Output section) ──
+  // ─── Direct setters for main-view persisted slices ──────────────────
 
-  function readBatchOutput(): BatchOutput {
-    const val = batchOutputSelect.value;
-    if (val === 'both' || val === 'combined') return val;
-    return 'separate';
+  function setSingleFormat(format: BatchFormat): void {
+    singleFormat = format;
+    persistAll();
   }
 
-  function setBatchOutput(value: BatchOutput): void {
-    batchOutputSelect.value = value;
+  function setBatchFormat(format: BatchFormat): void {
+    batchFormat = format;
+    if (format === 'csv') batchOutput = 'combined';
+    persistAll();
   }
 
-  function readSaveLocal(): SaveLocal {
-    return parseSaveLocal(saveLocalSelect.value);
+  function setBatchOutput(output: BatchOutput): void {
+    batchOutput = output;
+    persistAll();
+  }
+
+  function setBatchZip(enabled: boolean): void {
+    chkZip.checked = enabled;
+    persistAll();
+    callbacks.onBatchZipChanged?.(enabled);
   }
 
   function setSaveLocal(value: SaveLocal): void {
-    saveLocalSelect.value = value;
-    for (const btn of saveLocalSingleButtons) {
-      const active = btn.dataset.saveLocal === value;
-      btn.classList.toggle('active', active);
-      btn.setAttribute('aria-pressed', String(active));
-    }
+    saveLocal = value;
+    persistAll();
   }
 
-  // CSV is metadata-only, so a per-item CSV makes no sense — force one combined
-  // file and lock the Files dropdown while CSV is selected.
-  function syncOutputForFormat(): void {
-    const csv = batchFormatSelect.value === 'csv';
-    if (csv) setBatchOutput('combined');
-    batchOutputSelect.disabled = csv;
-  }
-
-  // In Batch mode, gate the Batch local media control when a non-Markdown format
-  // is active and surface the CSV single-file lock and Markdown-only media notes.
-  // Export defaults and metadata live in Settings and remain
-  // editable there.
-  function syncBatchToggles(): void {
-    const fmt = batchFormatSelect.value;
-    const saveLocalDisabled = fmt !== 'md';
-    saveLocalSelect.disabled = saveLocalDisabled;
-    saveLocalField.classList.toggle('disabled', saveLocalDisabled);
-    batchCsvLockNote?.classList.toggle('hidden', fmt !== 'csv');
-    batchMediaMdNote?.classList.toggle('hidden', !saveLocalDisabled);
-    if (saveLocalDisabled) batchMediaPermissionCard?.classList.add('hidden');
-  }
-
-  // Reconcile both batch-only control groups (output radios + format-gated
-  // toggles) with the current format and mode. Called from mode switches,
-  // settings restore, and the format <select> change.
-  function syncBatchControls(): void {
-    syncOutputForFormat();
-    syncBatchToggles();
-    // The flood hint and Options summary read the format, media, and output state this sync just settled.
-    updateBatchOptionsSummary();
-    updateFloodHint();
-  }
+  // ─── Settings-view control helpers ──────────────────────────────────
 
   function updateInlineCopiesEnabled(): void {
     const enabled = chkShowInline.checked;
     chkInlineCopies.disabled = !enabled;
     chkInlineCopies.closest('.xc-toggle-row')?.classList.toggle('disabled', !enabled);
   }
-
-  // ─── Collapsible settings sections (unlimited — no eviction cap) ───
 
   function syncSectionDom(): void {
     sectionsSyncing = true;
@@ -300,8 +199,6 @@ export function createSettingsForm(
     }
     persistAll();
   }
-
-  // ─── Frontmatter field picker ──────────────────────────────────────
 
   function syncFieldCheckboxes(): void {
     for (const cb of fieldCheckboxes) {
@@ -337,8 +234,6 @@ export function createSettingsForm(
     });
   }
 
-  // ─── Filename + tags template previews ─────────────────────────────
-
   function updateFilenamePreview(): void {
     if (!filenamePreview) return;
     const template = txtFilenameTemplate.value.trim();
@@ -347,17 +242,12 @@ export function createSettingsForm(
     filenamePreview.title = preview;
   }
 
-  function isTagsFieldEnabledInPicker(): boolean {
-    // The user can hide the tags YAML entry from the Obsidian-friendly mode via
-    // the Frontmatter-fields picker. When hidden the tags template is irrelevant
-    // so we mirror that state into the input.
-    return frontmatterFieldsObsidian.tags !== false;
-  }
-
   function updateTagsTemplateEnabled(): void {
     if (!tagsFieldContainer) return;
     const enabled =
-      chkObsidianFriendly.checked && chkMetadata.checked && isTagsFieldEnabledInPicker();
+      chkObsidianFriendly.checked &&
+      chkMetadata.checked &&
+      frontmatterFieldsObsidian.tags !== false;
     tagsFieldContainer.classList.toggle('disabled', !enabled);
     txtObsidianTags.disabled = !enabled;
     btnTagsReset.disabled = !enabled;
@@ -367,39 +257,6 @@ export function createSettingsForm(
     if (!settingsResetConfirm || settingsResetConfirm.classList.contains('hidden')) return;
     settingsResetConfirm.classList.add('hidden');
     if (restoreFocus) btnSettingsResetAll?.focus();
-  }
-
-  function focusActiveSaveLocalSingle(): void {
-    const activeBtn = saveLocalSingleButtons.find(
-      (b) => b.getAttribute('aria-pressed') === 'true'
-    );
-    activeBtn?.focus();
-  }
-
-  function dismissSingleMediaConsent(restoreFocus: boolean): void {
-    if (!singleMediaPermissionCard || singleMediaPermissionCard.classList.contains('hidden')) {
-      return;
-    }
-    singleMediaPermissionCard.classList.add('hidden');
-    if (restoreFocus) focusActiveSaveLocalSingle();
-  }
-
-  function dismissSingleMediaReload(restoreFocus: boolean): void {
-    if (!singleMediaReloadCard || singleMediaReloadCard.classList.contains('hidden')) {
-      return;
-    }
-    singleMediaReloadCard.classList.add('hidden');
-    if (restoreFocus) focusActiveSaveLocalSingle();
-  }
-
-  function dismissBatchMediaConsent(restoreFocus: boolean): void {
-    if (!batchMediaPermissionCard || batchMediaPermissionCard.classList.contains('hidden')) {
-      return;
-    }
-    batchMediaPermissionCard.classList.add('hidden');
-    if (restoreFocus) {
-      batchOptsTrigger?.focus();
-    }
   }
 
   function updateTagsPreview(): void {
@@ -417,49 +274,24 @@ export function createSettingsForm(
     );
   }
 
-  // Restores persisted settings into the form and wires every control back to
-  // storage. Call once on popup mount.
+  // Restores persisted settings into the form and wires Settings controls back
+  // to storage. Call once on popup mount.
   function init(): void {
-    let committedSaveLocal: SaveLocal = readSaveLocal();
-
     surfaces.register({
       scope: 'settings',
       priority: SURFACE_PRIORITY.settingsResetConfirm,
-      isOpen: () => Boolean(settingsResetConfirm && !settingsResetConfirm.classList.contains('hidden')),
+      isOpen: () =>
+        Boolean(settingsResetConfirm && !settingsResetConfirm.classList.contains('hidden')),
       dismiss: dismissSettingsResetConfirm,
     });
-    surfaces.register({
-      scope: 'single',
-      priority: SURFACE_PRIORITY.singleMediaConsent,
-      isOpen: () =>
-        Boolean(singleMediaPermissionCard && !singleMediaPermissionCard.classList.contains('hidden')),
-      dismiss: dismissSingleMediaConsent,
-    });
-    surfaces.register({
-      scope: 'single',
-      priority: SURFACE_PRIORITY.singleMediaReload,
-      isOpen: () =>
-        Boolean(singleMediaReloadCard && !singleMediaReloadCard.classList.contains('hidden')),
-      dismiss: dismissSingleMediaReload,
-    });
-    surfaces.register({
-      scope: 'batch',
-      priority: SURFACE_PRIORITY.batchMediaConsent,
-      isOpen: () =>
-        Boolean(batchMediaPermissionCard && !batchMediaPermissionCard.classList.contains('hidden')),
-      dismiss: dismissBatchMediaConsent,
-    });
 
-    // Restore toggle states on popup open.
     loadSettings().then((settings) => {
       if (signal.aborted) return;
-      const initialSaveLocal: SaveLocal = settings.downloadImages
-        ? settings.saveVideos
-          ? 'media'
-          : 'images'
-        : 'off';
-      committedSaveLocal = initialSaveLocal;
-      setSaveLocal(initialSaveLocal);
+      saveLocal = saveLocalFromSettings(settings);
+      singleFormat = settings.singleFormat;
+      batchFormat = settings.batchFormat;
+      batchOutput = settings.batchFormat === 'csv' ? 'combined' : settings.batchOutput;
+
       chkMetadata.checked = settings.includeMetadata;
       chkCloseTab.checked = settings.closeTabAfterExport;
       chkInlineCopies.checked = settings.inlineButtonCopies;
@@ -472,14 +304,12 @@ export function createSettingsForm(
       txtObsidianTags.value = settings.obsidianTagsTemplate;
       txtDownloadFolder.value = settings.downloadFolder;
       txtFilenameTemplate.value = settings.filenameTemplate;
-      applySingleFormat(settings.singleFormat);
-      batchFormatSelect.value = settings.batchFormat;
-      setBatchOutput(settings.batchOutput);
       chkZip.checked = settings.batchZip;
-      syncBatchControls();
+
       frontmatterFields = { ...settings.frontmatterFields };
       frontmatterFieldsObsidian = { ...settings.frontmatterFieldsObsidian };
       settingsSectionsOpen = [...settings.settingsSectionsOpen];
+
       syncSectionDom();
       syncFieldCheckboxes();
       updateFieldPickerMode();
@@ -488,6 +318,8 @@ export function createSettingsForm(
       updateInlineCopiesEnabled();
       updateTagsTemplateEnabled();
       updateTagsPreview();
+
+      callbacks.onLoaded?.(settings);
     });
 
     // ─── Collapsible sections ───
@@ -570,7 +402,6 @@ export function createSettingsForm(
       );
     };
 
-    // ─── Tags template: preview, autocomplete (`{` opens, filters as typed) ───
     const tagsAutocompleteWidget = attachPlaceholderAutocomplete({
       input: txtObsidianTags,
       popover: tagsAutocomplete,
@@ -581,7 +412,6 @@ export function createSettingsForm(
       },
       signal,
     });
-
     wireAutocompleteInput(txtObsidianTags, tagsAutocompleteWidget, updateTagsPreview);
 
     btnTagsReset.addEventListener(
@@ -596,202 +426,24 @@ export function createSettingsForm(
       { signal }
     );
 
-    // ─── Plain change/blur persistence for the remaining controls ───
-    // Saving the video file needs X's own GraphQL payload — the DOM only carries
-    // the poster. In both Single and Batch, selecting Media without optional X
-    // access displays an inline local-first consent card; clicking Allow &
-    // continue calls chrome.permissions.request() synchronously inside the click
-    // handler (Firefox user-gesture compliance). Single offers an explicit Reload
-    // post button instead of silently reloading the active tab (#237).
-    refreshXAccess();
-    onXAccessChange((granted) => {
-      if (signal.aborted) return;
-      if (granted) {
-        singleMediaPermissionCard?.classList.add('hidden');
-        batchMediaPermissionCard?.classList.add('hidden');
-      }
+    const filenameAutocompleteWidget = attachPlaceholderAutocomplete({
+      input: txtFilenameTemplate,
+      popover: filenameAutocomplete,
+      placeholders: FILENAME_PLACEHOLDERS,
+      onSelect: () => {
+        updateFilenamePreview();
+        persistAll();
+      },
+      signal,
     });
+    wireAutocompleteInput(txtFilenameTemplate, filenameAutocompleteWidget, updateFilenamePreview);
 
-    const commitSaveLocal = (nextValue: SaveLocal): void => {
-      committedSaveLocal = nextValue;
-      setSaveLocal(nextValue);
-      syncBatchControls();
-      persistAll();
-    };
-
-    // Firefox strictly requires chrome.permissions.request() to run synchronously
-    // inside the Allow & continue click handler (no await or async check before
-    // it). Persist optimistically before requesting so if Firefox closes the
-    // popup when showing the permission doorhanger, granting still preserves
-    // Media; revert to the previous value if the user declines.
-    const requestMediaPermission = (
-      card: HTMLElement | null,
-      onGranted?: () => void
-    ): void => {
-      const previous = committedSaveLocal;
-      requestXAccess({
-        onOptimistic: () => {
-          commitSaveLocal('media');
-        },
-        onResult: (granted) => {
-          card?.classList.add('hidden');
-          if (!granted) {
-            commitSaveLocal(previous);
-            return;
-          }
-          commitSaveLocal('media');
-          onGranted?.();
-        },
-      });
-    };
-
-    saveLocalSelect.addEventListener(
-      'change',
-      () => {
-        const nextValue = readSaveLocal();
-        if (nextValue === 'media' && !hasXAccess()) {
-          setSaveLocal(committedSaveLocal);
-          surfaces.dismissScope('batch', false);
-          batchMediaPermissionCard?.classList.remove('hidden');
-          return;
-        }
-        singleMediaPermissionCard?.classList.add('hidden');
-        batchMediaPermissionCard?.classList.add('hidden');
-        if (nextValue !== 'media') singleMediaReloadCard?.classList.add('hidden');
-        commitSaveLocal(nextValue);
-      },
-      { signal }
-    );
-
-    btnBatchMediaAllow?.addEventListener(
-      'click',
-      () => {
-        requestMediaPermission(batchMediaPermissionCard);
-      },
-      { signal }
-    );
-
-    btnBatchMediaCancel?.addEventListener(
-      'click',
-      () => {
-        dismissBatchMediaConsent(true);
-      },
-      { signal }
-    );
-
-    for (const btn of saveLocalSingleButtons) {
-      btn.addEventListener(
-        'click',
-        () => {
-          const nextValue = parseSaveLocal(btn.dataset.saveLocal || 'off');
-          if (nextValue === 'media' && !hasXAccess()) {
-            singleMediaReloadCard?.classList.add('hidden');
-            singleMediaPermissionCard?.classList.remove('hidden');
-            return;
-          }
-          singleMediaPermissionCard?.classList.add('hidden');
-          batchMediaPermissionCard?.classList.add('hidden');
-          if (nextValue !== 'media') singleMediaReloadCard?.classList.add('hidden');
-          commitSaveLocal(nextValue);
-        },
-        { signal }
-      );
-    }
-
-    // Once granted on a clippable status tab, show an explicit Reload post card
-    // — never call chrome.tabs.reload() silently.
-    btnSingleMediaAllow?.addEventListener(
-      'click',
-      () => {
-        requestMediaPermission(singleMediaPermissionCard, () => {
-          void chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
-            if (
-              signal.aborted ||
-              !isStatusUrl(tab?.url) ||
-              viewMain?.classList.contains('hidden') ||
-              panelSingle?.classList.contains('hidden') ||
-              readSingleFormat() !== 'md'
-            ) {
-              return;
-            }
-            if (btnSingleMediaReload) {
-              btnSingleMediaReload.disabled = false;
-              btnSingleMediaReload.textContent = t('single_reload_post', 'Reload post');
-            }
-            singleMediaReloadCard?.classList.remove('hidden');
-          });
-        });
-      },
-      { signal }
-    );
-
-    btnSingleMediaCancel?.addEventListener(
-      'click',
-      () => {
-        dismissSingleMediaConsent(true);
-      },
-      { signal }
-    );
-
-    btnSingleMediaReload?.addEventListener(
-      'click',
-      () => {
-        btnSingleMediaReload.disabled = true;
-        btnSingleMediaReload.textContent = t('batch_step_reloading', 'Reloading…');
-        const req = new CustomEvent(POPUP_EVENTS.singleReloadRequest, { cancelable: true });
-        window.dispatchEvent(req);
-        if (!req.defaultPrevented) {
-          void chrome.tabs.query({ active: true, currentWindow: true }).then(async ([tab]) => {
-            if (signal.aborted) return;
-            if (tab?.id && isStatusUrl(tab.url)) await chrome.tabs.reload(tab.id);
-            if (!signal.aborted) window.dispatchEvent(new Event(POPUP_EVENTS.singleReloadDone));
-          });
-        }
-      },
-      { signal }
-    );
-
-    window.addEventListener(
-      POPUP_EVENTS.singleReloadDone,
-      () => {
-        if (btnSingleMediaReload) {
-          btnSingleMediaReload.disabled = false;
-          btnSingleMediaReload.textContent = t('single_reload_post', 'Reload post');
-        }
-        singleMediaReloadCard?.classList.add('hidden');
-      },
-      { signal }
-    );
-
-    btnSingleMediaReloadDismiss?.addEventListener(
-      'click',
-      () => {
-        dismissSingleMediaReload(true);
-      },
-      { signal }
-    );
+    // ─── Plain change/blur persistence for Settings controls ───
     chkZip.addEventListener(
       'change',
       () => {
-        updateBatchOptionsSummary();
-        updateFloodHint();
         persistAll();
-      },
-      { signal }
-    );
-    batchFormatSelect.addEventListener(
-      'change',
-      () => {
-        syncBatchControls();
-        persistAll();
-      },
-      { signal }
-    );
-    batchOutputSelect.addEventListener(
-      'change',
-      () => {
-        updateFloodHint();
-        persistAll();
+        callbacks.onBatchZipChanged?.(chkZip.checked);
       },
       { signal }
     );
@@ -826,7 +478,7 @@ export function createSettingsForm(
       () => {
         updateFieldPickerEnabled();
         persistAll();
-        window.dispatchEvent(new Event(POPUP_EVENTS.repostsChanged));
+        callbacks.onRepostsChanged?.(chkIncludeReposts.checked);
       },
       { signal }
     );
@@ -852,21 +504,8 @@ export function createSettingsForm(
     txtDownloadFolder.addEventListener('blur', persistAll, { signal });
     txtObsidianFolder.addEventListener('change', persistAll, { signal });
     txtObsidianFolder.addEventListener('blur', persistAll, { signal });
-    // ─── Filename template: preview, autocomplete (`{` opens, filters as typed) ───
-    const filenameAutocompleteWidget = attachPlaceholderAutocomplete({
-      input: txtFilenameTemplate,
-      popover: filenameAutocomplete,
-      placeholders: FILENAME_PLACEHOLDERS,
-      onSelect: () => {
-        updateFilenamePreview();
-        persistAll();
-      },
-      signal,
-    });
 
-    wireAutocompleteInput(txtFilenameTemplate, filenameAutocompleteWidget, updateFilenamePreview);
-
-    // ─── Accessible inline placeholder disclosures (filename template, Obsidian tags) ───
+    // ─── Accessible inline placeholder disclosures ───
     for (const { button, panel } of helpDisclosureToggles) {
       button.addEventListener(
         'click',
@@ -912,7 +551,7 @@ export function createSettingsForm(
               );
               settingsResetStatus.classList.remove('hidden');
             }
-            window.dispatchEvent(new Event(POPUP_EVENTS.ledgerReset));
+            callbacks.onLedgerReset?.();
           } catch {
             // storage failure — avoid claiming ledgers were cleared
           } finally {
@@ -926,12 +565,11 @@ export function createSettingsForm(
 
   return {
     init,
-    readSingleFormat,
-    applySingleFormat,
-    readSettingsForm,
-    persistAll,
-    syncBatchControls,
+    readSettings,
+    setSingleFormat,
+    setBatchFormat,
+    setBatchOutput,
+    setBatchZip,
+    setSaveLocal,
   };
 }
-
-export type SettingsForm = ReturnType<typeof createSettingsForm>;

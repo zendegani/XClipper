@@ -13,8 +13,7 @@ import type {
   GraphqlBatchProgress,
   ScrollBatchStatusResponse,
 } from '../types/messages';
-
-export type SaveLocal = 'off' | 'images' | 'media';
+import type { SaveLocal } from './settings-form';
 
 export type ScrollJobSnapshot = NonNullable<ScrollBatchStatusResponse['job']>;
 

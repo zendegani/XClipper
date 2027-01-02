@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { POPUP_EVENTS } from '../src/popup/events';
 import { queryPopupDom } from '../src/popup/dom';
 import { t } from '../src/popup/i18n';
 import { readPopupTsFiles } from './ts-scan';
@@ -594,7 +593,7 @@ describe('Settings view navigation, accordions, coupling, inline help, and globa
   });
 });
 
-describe('popup DOM & custom event hygiene contract', () => {
+describe('popup DOM hygiene contract', () => {
   it('centralizes all document.getElementById calls in src/popup/ inside src/popup/dom.ts', () => {
     const offenders: string[] = [];
     for (const [file, code] of readPopupTsFiles()) {
@@ -604,28 +603,6 @@ describe('popup DOM & custom event hygiene contract', () => {
     }
 
     expect(offenders).toEqual([]);
-  });
-
-  it('centralizes all xclipper-* custom window event names in src/popup/ inside src/popup/events.ts', () => {
-    const files = readPopupTsFiles();
-    const rawEventOffenders: string[] = [];
-    const nonEventsChunks: string[] = [];
-
-    for (const [file, code] of files) {
-      if (file === 'events.ts') continue;
-      nonEventsChunks.push(code);
-      if (/['"`]xclipper-[^'"`\n]+['"`]/i.test(code) || /`xclipper-/i.test(code)) {
-        rawEventOffenders.push(file);
-      }
-    }
-
-    expect(rawEventOffenders).toEqual([]);
-
-    const nonEventsCode = nonEventsChunks.join('\n');
-    const unusedEvents = Object.keys(POPUP_EVENTS).filter(
-      (key) => !new RegExp(`\\bPOPUP_EVENTS\\.${key}\\b`).test(nonEventsCode)
-    );
-    expect(unusedEvents).toEqual([]);
   });
 });
 

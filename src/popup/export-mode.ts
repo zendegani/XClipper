@@ -6,9 +6,6 @@
 import type { BatchSource, GraphqlBatchSource } from '../types/messages';
 import { isLedgerSource } from '../shared/storage-keys';
 import { pageFromUrl } from '../shared/x-routes';
-import type { SettingsForm } from './settings-form';
-import type { BatchEngineUi } from './batch-engine-ui';
-import type { PopupActions } from './actions';
 import type { PopupDom } from './dom';
 import type { SurfaceStack } from './surfaces';
 
@@ -47,12 +44,8 @@ export function loadSavedExportMode(): Promise<unknown> {
 }
 
 interface ExportModeDeps {
-  settingsForm: Pick<SettingsForm, 'syncBatchControls'>;
-  batchEngine: Pick<
-    BatchEngineUi,
-    'syncBatchEngineVisibility' | 'updateBatchOptionsSummary'
-  >;
-  actions: Pick<PopupActions, 'refreshSingleReadiness'>;
+  onModeChange: (single: boolean) => void;
+  refreshSingleReadiness: () => Promise<void>;
   surfaces: SurfaceStack;
 }
 
@@ -65,7 +58,7 @@ export function createExportMode(dom: PopupDom, deps: ExportModeDeps, signal: Ab
     tabBatch,
     tabSingle,
   } = dom;
-  const { settingsForm, batchEngine, actions, surfaces } = deps;
+  const { onModeChange, refreshSingleReadiness, surfaces } = deps;
 
   let currentSingle = true;
   let userChoseMode = false;
@@ -90,14 +83,11 @@ export function createExportMode(dom: PopupDom, deps: ExportModeDeps, signal: Ab
     batchReadiness?.classList.toggle('hidden', single);
     if (single) {
       surfaces.dismissScope('batch', false);
-      if (!wasSingle) void actions.refreshSingleReadiness();
+      if (!wasSingle) void refreshSingleReadiness();
     } else {
       surfaces.dismissScope('single', false);
     }
-    // Engine controls ride with the export mode too (batch-only).
-    batchEngine.syncBatchEngineVisibility(single);
-    settingsForm.syncBatchControls();
-    batchEngine.updateBatchOptionsSummary();
+    onModeChange(single);
     if (persist) chrome.storage.local.set({ [EXPORT_MODE_KEY]: single ? 'single' : 'batch' });
   }
 
