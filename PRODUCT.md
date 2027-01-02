@@ -37,7 +37,7 @@ Success means:
   - The **right-click context menu** holds quick variants (e.g., copy just this tweet without its thread) without requiring the popup to open.
 - **Popup mode routing (target behavior):** The popup can switch the user *into* **Batch** (e.g., on Bookmarks, Likes, or Profile pages, with that source selected) and always opens to progress while a batch is running, but never switches *out* of Batch onto Single when opening a tweet page (needed to initialize GraphQL session capture). Everywhere else opens the last mode used.
 - **Obsidian integration:** Local desktop handoff via the clipboard and `obsidian://new` URI scheme (optional vault name configured in Settings).
-- **Popup vs. Settings split (target behavior):** Only settings changed between exports — **Format** and **Save locally** (Off / Images / Media) — stay on the main popup. Set-once options (engagement stats, metadata, zip, Obsidian vault, filename templates, global reset) live behind the Settings gear.
+- **Popup vs. Settings split (target behavior):** Only settings changed between exports — **Format**, **Save locally** (Off / Images / Media), and **Zip files** — stay on the main popup. Set-once options (engagement stats, metadata, Obsidian vault, filename templates, global reset) live behind the Settings gear.
 - **Batch mental model (target behavior):** Users choose the **task** first (**Catch-up** or **Backfill** for Bookmarks, Likes, and Profile; one-off loaded/picked export for Timeline and Selection), with the **Batch engine** (**Scroll**, **Auto Full**, **Auto Fast**) remembered as a secondary choice. Auto engine setup (optional permission + opening one tweet per browser session) appears as a setup card only when a step is missing.
 
 ## Capabilities and Constraints

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Changed
+
+- **Zip files now appears beside Save locally in Single and Batch**: moved **Zip files (one download)** out of Settings into both Single export and Batch Options so it visibly greys out with a one-line explanation whenever Zip does not apply (Save locally set to Off or non-Markdown in Single; local Markdown media or One for all / CSV in Batch), and appends `· Zip` to the collapsed Batch Options summary when active. (#286)
+
 ## [2.9.0] - 2026-12-28
 
 ### Changed
