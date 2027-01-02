@@ -29,7 +29,7 @@ export interface MockContentPort {
 }
 
 export interface ContentMessageResult {
-  handled: boolean;
+  asyncResponse: boolean;
   responded: boolean;
   response: unknown;
   promise: Promise<unknown>;
@@ -184,7 +184,7 @@ export function mountContentHarness(opts: ContentHarnessOptions = {}): ContentHa
   };
 
   const dispatchMessage = (msg: unknown): ContentMessageResult => {
-    let handled = false;
+    let asyncResponse = false;
     let responded = false;
     let response: unknown;
     let resolvePromise!: (value: unknown) => void;
@@ -201,11 +201,11 @@ export function mountContentHarness(opts: ContentHarnessOptions = {}): ContentHa
 
     for (const listener of Array.from(messageListeners)) {
       if (listener(msg, {} as chrome.runtime.MessageSender, sendResponse) === true) {
-        handled = true;
+        asyncResponse = true;
       }
     }
 
-    return { handled, responded, response, promise };
+    return { asyncResponse, responded, response, promise };
   };
 
   const openPort = (name = SINGLE_EXPORT_PORT): MockContentPort => {

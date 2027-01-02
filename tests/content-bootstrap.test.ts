@@ -89,17 +89,17 @@ describe('content bootstrap', () => {
 
   it('returns false for unknown or empty messages without responding', () => {
     const unknown = harness.dispatchMessage({ action: 'UNKNOWN_ACTION' });
-    expect(unknown.handled).toBe(false);
+    expect(unknown.asyncResponse).toBe(false);
     expect(unknown.responded).toBe(false);
 
     const empty = harness.dispatchMessage(null);
-    expect(empty.handled).toBe(false);
+    expect(empty.asyncResponse).toBe(false);
     expect(empty.responded).toBe(false);
   });
 
   it('routes EXPORT_PDF through the merged listener and records the export only on success', async () => {
     const okCall = harness.dispatchMessage({ action: 'EXPORT_PDF' });
-    expect(okCall.handled).toBe(true);
+    expect(okCall.asyncResponse).toBe(true);
     expect(await okCall.promise).toEqual({ success: true });
     expect(harness.runtimeSendMessage).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'PDF_PRINT_REQUEST' })
@@ -110,7 +110,7 @@ describe('content bootstrap', () => {
 
     pdfAnswer = { success: false, error: 'Print tab failed' };
     const failCall = harness.dispatchMessage({ action: 'EXPORT_PDF' });
-    expect(failCall.handled).toBe(true);
+    expect(failCall.asyncResponse).toBe(true);
     expect(await failCall.promise).toEqual({ success: false, error: 'Print tab failed' });
     await Promise.resolve();
     expect((harness.storageLocal[REVIEW_KEY] as ReviewState | undefined)?.count).toBe(1);
@@ -118,7 +118,7 @@ describe('content bootstrap', () => {
 
   it('routes XCLIPPER_AUTOEXTRACT pdf through the merged listener and records the export only on success', async () => {
     const okCall = harness.dispatchMessage({ action: 'XCLIPPER_AUTOEXTRACT', subAction: 'pdf' });
-    expect(okCall.handled).toBe(true);
+    expect(okCall.asyncResponse).toBe(true);
     expect(await okCall.promise).toEqual({ ok: true });
     await vi.waitFor(() =>
       expect((harness.storageLocal[REVIEW_KEY] as ReviewState | undefined)?.count).toBe(1)
@@ -134,23 +134,23 @@ describe('content bootstrap', () => {
   it('routes XCLIPPER_HARVEST, XCLIPPER_HARVEST_RESET, and XCLIPPER_SELECTION through the single merged listener', () => {
     harness.setLocation('/i/bookmarks');
     const harvest = harness.dispatchMessage({ action: 'XCLIPPER_HARVEST' });
-    expect(harvest.handled).toBe(false);
+    expect(harvest.asyncResponse).toBe(false);
     expect(harvest.response).toEqual({
       source: 'bookmarks',
       urls: ['https://x.com/alice/status/222'],
     });
 
     const reset = harness.dispatchMessage({ action: 'XCLIPPER_HARVEST_RESET' });
-    expect(reset.handled).toBe(false);
+    expect(reset.asyncResponse).toBe(false);
     expect(reset.response).toEqual({ count: 1 });
 
     const selOn = harness.dispatchMessage({ action: 'XCLIPPER_SELECTION', enable: true });
-    expect(selOn.handled).toBe(false);
+    expect(selOn.asyncResponse).toBe(false);
     expect(selOn.response).toEqual({ ok: true });
     expect(document.querySelectorAll('[data-xclipper-select]')).toHaveLength(1);
 
     const selOff = harness.dispatchMessage({ action: 'XCLIPPER_SELECTION', enable: false });
-    expect(selOff.handled).toBe(false);
+    expect(selOff.asyncResponse).toBe(false);
     expect(document.querySelectorAll('[data-xclipper-select]')).toHaveLength(0);
   });
 

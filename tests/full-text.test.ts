@@ -172,25 +172,33 @@ describe('the post\'s own page (#xclipper=fulltext)', () => {
     disposeContentHarnesses();
   });
 
-  it('waits out an error in the sidebar while the post loads', async () => {
-    // The 1100 px window shows the Trending sidebar, which can say this on a
-    // normal page (as in the Huawei capture) before the post has loaded.
-    let resolveResult!: (msg: unknown) => void;
-    const result = new Promise<unknown>((resolve) => {
+  function mountFullTextPage(hash: string, html?: string) {
+    let resolveResult!: (msg: Record<string, unknown>) => void;
+    const result = new Promise<Record<string, unknown>>((resolve) => {
       resolveResult = resolve;
     });
-    mountContentHarness({
+    const harness = mountContentHarness({
       pathname: '/bob/status/111',
-      hash: '#xclipper=fulltext',
-      html: `
-        <div id="react-root">
-          <div data-testid="primaryColumn"></div>
-          <div data-testid="sidebarColumn"><span>Something went wrong. Try reloading.</span></div>
-        </div>`,
+      hash,
+      ...(html !== undefined ? { html } : {}),
       onSendMessage: (msg) => {
         if (msg.action === 'FULL_TEXT_RESULT') resolveResult(msg);
       },
     });
+    return { harness, result };
+  }
+
+  it('waits out an error in the sidebar while the post loads', async () => {
+    // The 1100 px window shows the Trending sidebar, which can say this on a
+    // normal page (as in the Huawei capture) before the post has loaded.
+    const { result } = mountFullTextPage(
+      '#xclipper=fulltext',
+      `
+        <div id="react-root">
+          <div data-testid="primaryColumn"></div>
+          <div data-testid="sidebarColumn"><span>Something went wrong. Try reloading.</span></div>
+        </div>`
+    );
     await new Promise((r) => setTimeout(r, 400));
     document.querySelector('[data-testid="primaryColumn"]')!.innerHTML = `
       <article role="article">
@@ -235,17 +243,7 @@ describe('the post\'s own page (#xclipper=fulltext)', () => {
       textEl.setAttribute('lang', 'fa');
       textEl.innerHTML = '<span>متن کامل اصلی فارسی</span>';
     });
-    let resolveResult!: (msg: unknown) => void;
-    const result = new Promise<unknown>((resolve) => {
-      resolveResult = resolve;
-    });
-    mountContentHarness({
-      pathname: '/bob/status/111',
-      hash: '#xclipper=fulltext&original=1',
-      onSendMessage: (msg) => {
-        if (msg.action === 'FULL_TEXT_RESULT') resolveResult(msg);
-      },
-    });
+    const { result } = mountFullTextPage('#xclipper=fulltext&original=1');
     expect(await result).toEqual({
       action: 'FULL_TEXT_RESULT',
       tweetId: '111',
@@ -274,17 +272,7 @@ describe('the post\'s own page (#xclipper=fulltext)', () => {
           <a href="/bob/status/111">Aug 25</a>
         </article>
       </main>`;
-    let resolveResult!: (msg: Record<string, unknown>) => void;
-    const result = new Promise<Record<string, unknown>>((resolve) => {
-      resolveResult = resolve;
-    });
-    const harness = mountContentHarness({
-      pathname: '/bob/status/111',
-      hash: '#xclipper=fulltext&original=1',
-      onSendMessage: (msg) => {
-        if (msg.action === 'FULL_TEXT_RESULT') resolveResult(msg);
-      },
-    });
+    const { harness, result } = mountFullTextPage('#xclipper=fulltext&original=1');
     // Simulate SSR: button is already in the DOM at document_idle, but React
     // does not attach its click handler until hydration completes (~200 ms later),
     // and TanStack Router clears the hash during hydration.
