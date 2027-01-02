@@ -28,6 +28,7 @@ import type { BatchEngineUi } from './batch-engine-ui';
 import type { XAccess } from './x-access';
 import { POPUP_EVENTS } from './events';
 import type { PopupDom } from './dom';
+import { SURFACE_PRIORITY, type SurfaceStack } from './surfaces';
 
 const t = (key: string, fallback: string): string => chrome.i18n.getMessage(key) || fallback;
 
@@ -53,16 +54,14 @@ const PREVIEW_SAMPLE = {
 
 type BatchEngineSettingsDeps = Pick<
   BatchEngineUi,
-  | 'collapseBatchOptions'
-  | 'dismissBatchEngineConsent'
-  | 'updateBatchOptionsSummary'
-  | 'updateFloodHint'
+  'dismissBatchEngineConsent' | 'updateBatchOptionsSummary' | 'updateFloodHint'
 >;
 
 export function createSettingsForm(
   dom: PopupDom,
   xAccess: XAccess,
   batchEngine: BatchEngineSettingsDeps,
+  surfaces: SurfaceStack,
   signal: AbortSignal
 ) {
   const {
@@ -123,12 +122,7 @@ export function createSettingsForm(
   } = dom;
 
   const { hasXAccess, onXAccessChange, refreshXAccess, requestXAccess } = xAccess;
-  const {
-    collapseBatchOptions,
-    dismissBatchEngineConsent,
-    updateBatchOptionsSummary,
-    updateFloodHint,
-  } = batchEngine;
+  const { dismissBatchEngineConsent, updateBatchOptionsSummary, updateFloodHint } = batchEngine;
 
   // In-memory snapshot of field selections — the source of truth that gets
   // persisted. Checkbox `checked` state mirrors whichever mode is currently
@@ -367,18 +361,15 @@ export function createSettingsForm(
     btnTagsReset.disabled = !enabled;
   }
 
-  // Closes the Settings Export ledger confirmation dialog if open. Returns true
-  // when it was open and dismissed so callers (like Escape handling) can stop.
-  function dismissSettingsResetConfirm(restoreFocus: boolean): boolean {
-    if (!settingsResetConfirm || settingsResetConfirm.classList.contains('hidden')) return false;
+  function dismissSettingsResetConfirm(restoreFocus: boolean): void {
+    if (!settingsResetConfirm || settingsResetConfirm.classList.contains('hidden')) return;
     settingsResetConfirm.classList.add('hidden');
     if (restoreFocus) btnSettingsResetAll?.focus();
-    return true;
   }
 
-  function dismissSingleMediaConsent(restoreFocus: boolean): boolean {
+  function dismissSingleMediaConsent(restoreFocus: boolean): void {
     if (!singleMediaPermissionCard || singleMediaPermissionCard.classList.contains('hidden')) {
-      return false;
+      return;
     }
     singleMediaPermissionCard.classList.add('hidden');
     if (restoreFocus) {
@@ -387,18 +378,16 @@ export function createSettingsForm(
       );
       activeBtn?.focus();
     }
-    return true;
   }
 
-  function dismissBatchMediaConsent(restoreFocus: boolean): boolean {
+  function dismissBatchMediaConsent(restoreFocus: boolean): void {
     if (!batchMediaPermissionCard || batchMediaPermissionCard.classList.contains('hidden')) {
-      return false;
+      return;
     }
     batchMediaPermissionCard.classList.add('hidden');
     if (restoreFocus) {
       batchOptsTrigger?.focus();
     }
-    return true;
   }
 
   function updateTagsPreview(): void {
@@ -420,6 +409,27 @@ export function createSettingsForm(
   // storage. Call once on popup mount.
   function init(): void {
     let committedSaveLocal: SaveLocal = readSaveLocal();
+
+    surfaces.register({
+      scope: 'settings',
+      priority: SURFACE_PRIORITY.settingsResetConfirm,
+      isOpen: () => Boolean(settingsResetConfirm && !settingsResetConfirm.classList.contains('hidden')),
+      dismiss: dismissSettingsResetConfirm,
+    });
+    surfaces.register({
+      scope: 'single',
+      priority: SURFACE_PRIORITY.singleMediaConsent,
+      isOpen: () =>
+        Boolean(singleMediaPermissionCard && !singleMediaPermissionCard.classList.contains('hidden')),
+      dismiss: dismissSingleMediaConsent,
+    });
+    surfaces.register({
+      scope: 'batch',
+      priority: SURFACE_PRIORITY.batchMediaConsent,
+      isOpen: () =>
+        Boolean(batchMediaPermissionCard && !batchMediaPermissionCard.classList.contains('hidden')),
+      dismiss: dismissBatchMediaConsent,
+    });
 
     // Restore toggle states on popup open.
     loadSettings().then((settings) => {
@@ -623,7 +633,7 @@ export function createSettingsForm(
         if (nextValue === 'media' && !hasXAccess()) {
           setSaveLocal(committedSaveLocal);
           dismissBatchEngineConsent();
-          collapseBatchOptions(false);
+          surfaces.dismissScope('batch', false);
           batchMediaPermissionCard?.classList.remove('hidden');
           return;
         }
@@ -895,9 +905,6 @@ export function createSettingsForm(
     readSettingsForm,
     persistAll,
     syncBatchControls,
-    dismissSettingsResetConfirm,
-    dismissSingleMediaConsent,
-    dismissBatchMediaConsent,
   };
 }
 

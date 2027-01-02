@@ -31,6 +31,7 @@ import type {
   GraphqlBatchStatusResponse,
 } from '../types/messages';
 import type { PopupDom } from './dom';
+import { SURFACE_PRIORITY, type SurfaceStack } from './surfaces';
 
 type StepState = 'ready' | 'missing' | 'active' | 'done' | 'pending';
 function setStep(el: HTMLElement | undefined, state: StepState, tooltip = ''): void {
@@ -134,6 +135,7 @@ function graphqlRunSourceLabel(p: GraphqlBatchProgress): string {
 export function createBatchEngineUi(
   dom: PopupDom,
   xAccess: XAccess,
+  surfaces: SurfaceStack,
   signal: AbortSignal
 ) {
   const {
@@ -146,7 +148,6 @@ export function createBatchEngineUi(
     batchExhaustedBody,
     batchExhaustedTitle,
     batchFormatSelect,
-    batchMediaPermissionCard,
     batchOneOffNote,
     batchOptionsSummary,
     batchOptsBody,
@@ -332,14 +333,6 @@ export function createBatchEngineUi(
     if (!open && restoreFocus) batchOptsTrigger?.focus();
   }
 
-  // Collapses the 2x2 Options box if open. Returns true when it was open so
-  // document Escape handling can stop further dismissal.
-  function collapseBatchOptions(restoreFocus: boolean): boolean {
-    if (!optionsOpen) return false;
-    setBatchOptionsOpen(false, restoreFocus);
-    return true;
-  }
-
   function updateBatchOptionsSummary(): void {
     if (!batchOptionsSummary) return;
     const effEngine =
@@ -431,8 +424,7 @@ export function createBatchEngineUi(
     }
 
     if (running) {
-      setBatchOptionsOpen(false);
-      batchMediaPermissionCard?.classList.add('hidden');
+      surfaces.dismissScope('batch', false);
     }
     if (graphqlRunActive) btnBatch.classList.add('hidden');
 
@@ -440,7 +432,7 @@ export function createBatchEngineUi(
 
     const showConsent = !running && primary && pendingConsentEngine !== null;
     batchPermissionCard?.classList.toggle('hidden', !showConsent);
-    if (showConsent) batchMediaPermissionCard?.classList.add('hidden');
+    if (showConsent) surfaces.dismissScope('batch', false);
 
     const showGraphqlExtras =
       inBatchMode && !running && primary && preferredEngine !== 'scroll' && !showConsent;
@@ -619,6 +611,13 @@ export function createBatchEngineUi(
 
   function init(): void {
     if (!batchEngineSelect) return;
+
+    surfaces.register({
+      scope: 'batch',
+      priority: SURFACE_PRIORITY.batchOptions,
+      isOpen: () => optionsOpen,
+      dismiss: (restoreFocus) => setBatchOptionsOpen(false, restoreFocus),
+    });
 
     // Restore saved engine (migrating legacy values/booleans) and sync permission state.
     chrome.storage.local.get(
@@ -1158,7 +1157,6 @@ export function createBatchEngineUi(
     getGraphqlTerminalState,
     clearGraphqlTerminalNotice,
     dismissBatchEngineConsent,
-    collapseBatchOptions,
     updateBatchOptionsSummary,
     setActiveBatchSource,
     updateFloodHint,
